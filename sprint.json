@@ -276,6 +276,9 @@
     },
     "update-shows-each-step-whole": {
       "state": "planning"
+    },
+    "readme-check-that-finds-nothing-is-recorded": {
+      "state": "planning"
     }
   },
   "notes": {}
