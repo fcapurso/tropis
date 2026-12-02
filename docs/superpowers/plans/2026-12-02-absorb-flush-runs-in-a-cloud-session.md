@@ -1,0 +1,401 @@
+# The maintainer can absorb a flush from a cloud session — Implementation Plan
+
+> **For agentic workers:** execute task by task, in order. Read the whole plan first,
+> including *Traps*. Nothing in it stops for the developer.
+
+**Goal:** `/absorb-flush` runs from a Claude Code cloud session as from the maintainer's
+computer. Every GitHub step it names goes through `gh api` or `gh run`, which work in
+both places; a new script lists the open pull requests with their files through REST, in
+the shape the listing script already reads; the command takes the merge token before a
+group's pull request opens and releases it once the main branch has reported after the
+merge; and where the session cannot delete the flush's branches, it says so and prints
+one command for the maintainer.
+
+**Backlog items:** `absorb-flush-runs-in-a-cloud-session` (type bug) and
+`first-cloud-flush-is-tried` (type spike), in `feature-catalog.yaml`. The spike's answer
+is already written by the specifying session, which measured it:
+docs/superpowers/specs/2026-12-02-first-cloud-flush-finding.md. Read its *The
+pull-request calls absorbing a flush needs* table before starting: it is the evidence for
+every call this plan names. The earlier finding,
+docs/superpowers/specs/2026-11-05-cloud-session-gh-routes-finding.md, is the evidence for
+`POST pulls` and for reading lists page by page.
+
+**One plan:** what becomes true is one sentence — the maintainer can absorb a flush from a
+cloud session as from their own computer, and the spike that answered how ships with it.
+
+**Model tier: Medium.** The command's new text is specified closely below; the executor
+writes one small script and its tests against `guards/absorb-flush.test.js`.
+
+**Merge authority: parent review.** The specifying session reviews, runs the fresh-agent
+probe of the command, opens the pull request, moves both backlog items to `shipped` and
+merges. Stop after Task 6; do not open a pull request, write a review record, edit
+`feature-catalog.yaml` or merge.
+
+**Decided by the specifying session while shaping** (the developer left these to it):
+
+1. **Keep `gh`, through `gh api` and `gh run`; describe no session tools.** The finding
+   measured every call below passing a cloud session's proxy. One text for both places.
+2. **Merge a group outright, by REST, after the maintainer's yes:**
+   `gh api -X PUT 'repos/{owner}/{repo}/pulls/<number>/merge' -f merge_method=rebase`.
+   Rejected: `scripts/auto-merge.mjs --rebase`, which refuses anything that is not prose
+   (FW-076) and should keep doing so; and widening it for flushed groups, which would put
+   a second definition of what may land by rebase in a shared script for a command that
+   never ships. The outright merge is what `gh pr merge --rebase` did, and the host's
+   ruleset still refuses it while checks are red or the branch is behind.
+3. **The listing is a new script, `.github/scripts/open-pulls.mjs`**, not a subcommand of
+   `absorb-flush.mjs`, whose header promises it never talks to GitHub. It prints the JSON
+   `gh pr list --json number,title,url,headRefName,files` printed, plus
+   `headRepository`, so `absorb-flush.mjs list` is unchanged.
+4. **The merge happens from the group's worktree, before it is removed.** The old order
+   removed the worktree first only because `gh pr merge --delete-branch` needed the local
+   branch free. Nothing deletes the group's branch now: the repository deletes merged head
+   branches itself. So a merge refused because the branch is behind can be rebased and
+   pushed from where it stands.
+5. **Branches are deleted after the maintainer's yes, and only those on this
+   repository.** A flush's head branch on a contributor's fork is not ours to delete. Where
+   the push is refused, the command says the session cannot delete branches and prints
+   one `git push origin --delete` naming them all.
+6. **A decision record, FW-081, amending FW-076**, whose *Consequences* says absorb runs
+   `gh pr merge --rebase`. The comment in `scripts/auto-merge.mjs` that says the same is
+   corrected too.
+
+## Delivers
+
+- `absorb-flush-runs-in-a-cloud-session`
+- `first-cloud-flush-is-tried`
+
+## Repositories
+
+| Checkout | Role | Isolation |
+|---|---|---|
+| `tropis` | execute here | `git worktree add ../tropis-absorb-cloud -b plan/absorb-flush-runs-in-a-cloud-session origin/main` |
+
+## Global Constraints
+
+- **Edit the source, never the installed release** — with one exception: the command
+  this plan changes, `.claude/commands/absorb-flush.md`, exists only installed. It lives
+  in this repository only and never ships, so there is no source copy (see
+  `REPOSITORY_ONLY_COMMANDS` in `guards/contributing-page.test.js`). Edit it there. Do not
+  edit any other file under `.claude/`, `.cursor/`, `.tropis/`, `CLAUDE.md` or
+  `AGENTS.md`; the installed `.claude/framework/DECISIONS.md` in particular stays as it is.
+- **Add no dependency. Do not lower, skip or delete a guard or a test**; change an
+  existing assertion only where this plan changes what it asserts.
+- **Every commit has a body** saying what becomes true.
+- **This repository is public.** No home paths, hostnames, personal or computer names in
+  anything committed or in the handover. Name the adopting project only as
+  `first-adopter`.
+- **Every agent runs on the developer's plan (FW-053):** no API key, no cloud agent API.
+- **Make no write to GitHub.** No push, no pull request, no comment, no merge. The
+  verification below runs against fakes.
+- **Write the code yourself against this repository's own names**, and say in the
+  handover which named source, if any, you worked from.
+
+## File Structure
+
+| File | Change |
+|---|---|
+| `.github/scripts/open-pulls.mjs` | new: the REST listing |
+| `guards/absorb-flush.test.js` | tests for `open-pulls.mjs` and for the command's text |
+| `.claude/commands/absorb-flush.md` | steps 1, 2, 6, 7 and 8 rewritten as below |
+| `scripts/auto-merge.mjs` | the one comment line about the maintainer's flushed groups |
+| `framework/DECISIONS.md` | FW-081 appended; FW-076 gains an amendment line |
+| `CONTRIBUTING.md` | one sentence in *What happens next* |
+| `feature-catalog.yaml` | both backlog items move to `shipped` (the specifying session, at merge) |
+| `docs/superpowers/plans/2026-12-02-absorb-flush-runs-in-a-cloud-session.md` | this plan; the handover report |
+
+## Task 1 — `.github/scripts/open-pulls.mjs`
+
+A Node ES module, run as `node .github/scripts/open-pulls.mjs` from the repository root.
+It prints to stdout one JSON array, one element per open pull request of the repository
+`gh` resolves `{owner}/{repo}` to, in the order the API returns them:
+
+```json
+{ "number": 7, "title": "…", "url": "<html_url>", "headRefName": "<head.ref>",
+  "headRepository": "<head.repo.full_name, or null when the fork is gone>",
+  "files": [{ "path": "<filename>", "additions": 1, "deletions": 0 }] }
+```
+
+- Pull requests: `gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=100&page=<n>'`
+  for n = 1, 2, … until a page holds fewer than 100. Never `--paginate`: in a cloud
+  session its next-page link is refused (the 2026-11-05 finding).
+- Files, per pull request: `gh api 'repos/{owner}/{repo}/pulls/<number>/files?per_page=100&page=<n>'`,
+  paged the same way.
+- `gh` is run with `spawnSync('gh', [...], { encoding: 'utf8' })`, taken from `PATH`, so a
+  test puts a fake first on `PATH`. On a non-zero exit or output that is not a JSON array,
+  print one line to stderr, `open-pulls: gh api <path> failed: <first line of gh's stderr
+  or of its output>`, and exit 1, printing nothing to stdout.
+- Exit 0 after printing. Export the pure part (turning a page of pulls and the files of
+  each into the elements above) so the test can call it directly, and run the command line
+  only when the file is run directly, as `.github/scripts/absorb-flush.mjs` does.
+- The header comment says what it prints, that it is the only part of `/absorb-flush` that
+  reads GitHub, why it pages by hand, and names its guard.
+
+Tests, in `guards/absorb-flush.test.js`, in a new `describe('open-pulls', …)`:
+
+- With a fake `gh` (a small executable script written into a temporary directory put first
+  on `PATH`, answering by the path it is given, and recording each path to a file) serving
+  two pages of pulls (100, then 1) and, for one pull request, two pages of files: the
+  output has 101 elements, the files of that one are both pages joined, each element has
+  exactly the six keys above, and `headRepository` is `null` for a pull request whose
+  `head.repo` is `null`.
+- The recorded paths contain no `--paginate` and every one carries `per_page=100` and a
+  `page=`. Assert by filtering the recorded calls, not by counting all of them
+  (`rules/tests.md`, *Assert a shared fake by name*).
+- A fake that exits 1 on the files call: exit 1, stdout empty, stderr starting
+  `open-pulls: gh api`.
+- **Its output feeds `absorb-flush.mjs list` unchanged:** pipe the script's output, from a
+  fake serving pull requests whose `head.ref` starts with a prefix, into `absorb-flush.mjs
+  list <prefix>` run in a git repository as the existing *absorb-flush subcommands* tests
+  do, and assert it exits 0 and names them. This is the one test of the real sequence
+  between the two scripts (`rules/tests.md`, the first bullet). Read the existing `list`
+  implementation for what it needs from git (it fetches `refs/pull/<N>/head`); reuse the
+  existing `beforeAll` fixture if it fits, or build the smallest repository that does.
+
+Run the guard (*Task 6* says how) after writing the tests and after writing the script.
+Before the script exists the new tests fail; that is expected.
+
+## Task 2 — the command
+
+Edit `.claude/commands/absorb-flush.md`. Keep the front matter, the opening paragraphs,
+steps 3, 4 and 5 and *Do not* as they are, except where named below. Replace:
+
+**Step 1, Preflight**, with:
+
+> `gh api user --jq .login` must print a login, and
+> `gh api 'repos/{owner}/{repo}' --jq .permissions.push` must print `true`. Otherwise say
+> which failed and stop. Do not test `gh auth status`: in a Claude Code cloud session it
+> reports the token invalid while every `gh api` call works.
+>
+> If the flush's branch prefix was not given, ask for it. An example is
+> `upstream/first-adopter/2026-10-19-`.
+
+**Step 2, List** — the code block becomes:
+
+```bash
+node .github/scripts/open-pulls.mjs | node .github/scripts/absorb-flush.mjs list <prefix>
+```
+
+Add after it one sentence: the listing reads GitHub through REST alone, page by page,
+so it runs the same from the maintainer's computer and from a cloud session. Keep the
+rest of step 2.
+
+**Step 6, Push and open, after a yes**, with, in this order:
+
+1. Take the merge token, as every pull request does (`.claude/framework/workflow.md`,
+   *The merge token*): `node .tropis/scripts/merge-token.mjs take`, run in the background
+   from the group's worktree. In a session that may not last, such as a cloud session,
+   with `--once` and `--holder absorb/<group-slug>`, as that workflow's *Waiting where a
+   session may not last* says. On `STOPPED`, report the line and stop.
+2. `git fetch origin && git rebase origin/main`. If `origin/main` moved since step 5, run
+   step 5's checks again and show them; a rebase that conflicts goes back to the
+   maintainer, after releasing the token.
+3. `git push -u origin absorb/<group-slug>`.
+4. Open the pull request:
+   ```bash
+   gh api -X POST 'repos/{owner}/{repo}/pulls' -f base=main -f head=absorb/<group-slug> \
+     -f title="<title>" -F body=@<body file> --jq .number
+   ```
+   with a body listing every pull request in the group and what became of it: taken,
+   taken with a change (say which), or declined (say why). (Keep this sentence from the
+   old step.)
+5. Wait for its checks:
+   ```bash
+   gh run list --branch absorb/<group-slug> --event pull_request --limit 1 --json databaseId --jq '.[0].databaseId'
+   gh run watch <run id> --exit-status
+   ```
+   Where the session can subscribe to the pull request's activity, it may wait that way
+   instead. A red run goes to the maintainer.
+6. Then ask whether to merge. The token stays held while the maintainer decides.
+
+**Step 7, Merge, after a yes**, with:
+
+> In this order. Never squash a group, and never push to `main`. Note the sha the first
+> line prints: step 8 needs it. Run these from the group's worktree.
+>
+> ```bash
+> git fetch origin && git rev-parse origin/main
+> gh api -X PUT 'repos/{owner}/{repo}/pulls/<number>/merge' -f merge_method=rebase --jq .sha
+> node .tropis/scripts/main-status.mjs --wait <the sha the merge printed>
+> node .tropis/scripts/merge-token.mjs release --holder absorb/<group-slug>
+> ```
+>
+> When GitHub refuses the merge because the branch is behind `main`, rebase on
+> `origin/main`, push with `--force-with-lease`, wait for the checks as in step 6, and
+> merge again; nothing needs asking again, since no contribution changed. Any other
+> refusal goes to the maintainer, after releasing the token. When `main-status.mjs` exits
+> 1, the main branch is red: say so with the line it printed, and stop. Release the token
+> once it has reported, green or red. Then remove the worktree and the local branch:
+>
+> ```bash
+> cd <this repository's main checkout>
+> git worktree remove --force ../tropis-absorb-<group-slug>
+> git branch -D absorb/<group-slug>
+> ```
+>
+> The repository deletes the group's branch on GitHub itself once it has merged.
+
+**Step 8, Close**, with:
+
+> ```bash
+> git fetch origin
+> node .github/scripts/absorb-flush.mjs landed <sha of origin/main before the merge>
+> ```
+>
+> Close each absorbed pull request, commenting first:
+>
+> ```bash
+> gh api -X POST 'repos/{owner}/{repo}/issues/<N>/comments' -f body="Landed on main as \
+> <short sha>, reviewed in <group pull request URL>: <note>. Thank you."
+> gh api -X PATCH 'repos/{owner}/{repo}/pulls/<N>' -f state=closed
+> ```
+>
+> Close each declined one the same way, with the reason the maintainer gave.
+>
+> Then the branches. List the head branches of the closed pull requests whose
+> `headRepository` in the listing is this repository; a branch on a contributor's fork is
+> theirs, and is not listed. Ask the maintainer whether to delete them. On a yes, run one
+> command naming them all:
+>
+> ```bash
+> git push origin --delete <branch> <branch> …
+> ```
+>
+> Where it is refused — a Claude Code cloud session refuses deleting a branch, by git push
+> and by the REST route alike — say that this session cannot delete branches, and print
+> that same command, whole, for the maintainer to run from their own computer. Delete the
+> local `refs/absorb/*` refs with
+> `git for-each-ref --format='delete %(refname)' refs/absorb/ | git update-ref --stdin`.
+
+**Do not** — keep the list, and change nothing in it except: the line "Push or merge in
+the step that asks." stays; add "Open a group's pull request without holding the merge
+token." and "Delete a branch without the maintainer's yes."
+
+Also change the opening paragraph's "and the script it runs never talks to GitHub" to
+say that `absorb-flush.mjs` never talks to GitHub, and that `open-pulls.mjs` only reads
+it.
+
+## Task 3 — the command's guard
+
+In `guards/absorb-flush.test.js`, a new `describe('the /absorb-flush command', …)` that
+reads `.claude/commands/absorb-flush.md` (path relative to the guard, as `SCRIPT` is)
+and asserts:
+
+- it names no `gh pr ` command and no `gh repo `, and does not contain `gh auth status`
+  except in the sentence telling the reader not to test it (assert that every occurrence
+  of `gh auth status` is in a line that also says `Do not`);
+- it contains `--paginate` nowhere;
+- `merge-token.mjs take` appears before the `POST 'repos/{owner}/{repo}/pulls'` line, and
+  `merge-token.mjs release` appears after the `main-status.mjs --wait` line;
+- it contains `git push origin --delete` and, in the same step, the words `cannot delete
+  branches`;
+- it names `open-pulls.mjs`, and `.github/scripts/open-pulls.mjs` exists.
+
+Check each assertion fails against the command as it is on `origin/main` before your edit
+(write the test first, run it, see it fail, then edit the command), and say in the
+handover which assertions you saw fail.
+
+## Task 4 — the decision and the comment
+
+Append to `framework/DECISIONS.md`, after FW-080, in the format the file uses:
+
+> ## FW-081: The maintainer absorbs a flush through gh api, and merges a group outright
+>
+> **Date:** 2026-12-02 · **Status:** Accepted; built by the backlog item
+> `absorb-flush-runs-in-a-cloud-session`. Amends FW-076.
+>
+> **Decision:** `/absorb-flush` talks to GitHub only through `gh api` and `gh run`, so it
+> runs the same from the maintainer's computer and from a Claude Code cloud session. Its
+> preflight asks GitHub who is signed in and whether that account may push, instead of
+> `gh auth status`. A small script lists the open pull requests and their files through
+> REST, page by page, in the shape the listing script reads. A group's pull request opens
+> under the merge token and is merged outright, after the maintainer's yes, by
+> `PUT pulls/<number>/merge` with `merge_method=rebase`; the token is released once the
+> run on the main branch has reported. The flush's branches on this repository are deleted
+> after the maintainer's yes, and where the session cannot delete them it prints one
+> `git push origin --delete` naming them all.
+>
+> **Context:** Two sittings absorbed a flush from a cloud session, on 2026-11-05 and
+> 2026-11-14, and each replaced every `gh pr` call by hand: a cloud session's proxy refuses
+> GitHub's GraphQL interface, which every `gh pr` command uses, while `gh auth status`
+> reports the token invalid although REST calls succeed. The second opened its pull
+> request without the merge token, which the command never named, and could not delete a
+> branch by either route. The finding of `first-cloud-flush-is-tried` measured the outright
+> merge and the close passing the proxy.
+>
+> **Alternatives considered:** `auto-merge.mjs --rebase`: it refuses a pull request that
+> is not prose, and a flushed group is not; widening it would put a second definition of
+> what may land by rebase into a shared script, for a command that never ships. Describing
+> the session's own GitHub tools in the command: two texts to keep true, where one works
+> in both places.
+>
+> **Consequences:** FW-076's sentence that absorb runs `gh pr merge --rebase` no longer
+> holds; the group still lands by rebase and still never passes through `auto-merge.mjs`.
+> A merge refused because the branch fell behind is rebased and pushed by the session, as
+> a prose batch is.
+
+Read FW-076 and FW-080 for the exact heading and field format and match it. Add to FW-076,
+directly under its **Date** line, a line in the form other amended decisions use (search
+`Amended by` in the file for it) saying it is amended by FW-081.
+
+In `scripts/auto-merge.mjs`, the header comment's sentence "The maintainer's flushed groups
+run `gh pr merge --rebase` themselves and never come here." becomes "The maintainer's
+flushed groups merge outright by REST (FW-081) and never come here." Change nothing else in
+that file.
+
+## Task 5 — CONTRIBUTING.md
+
+In *What happens next*, after "…or the reason it was declined.", add: "The maintainer may
+do this from a Claude Code cloud session; your branch is then deleted afterwards, from
+their own computer." Keep the line wrapped at 88 columns or fewer like the rest of the
+page.
+
+## Task 6 — verification, then the handover report
+
+Run each check from the worktree, after committing. Paste each command and its output into
+the handover, with the tool versions and `uname -sm`.
+
+1. The guard alone. `CLAUDE.md`, *To run one source guard alone*, gives the recipe; in
+   short, in a scratch directory:
+   ```bash
+   D=$(mktemp -d) && git archive HEAD | tar -x -C "$D" \
+     && echo '{"type":"module"}' > "$D/package.json" \
+     && cp templates/framework-jest.config.js "$D/jest.config.js" \
+     && ln -s "$PWD/.tropis/node_modules" "$D/node_modules" \
+     && (cd "$D" && node --experimental-vm-modules node_modules/.bin/jest --config jest.config.js guards/absorb-flush.test.js)
+   ```
+   Run `npm --prefix .tropis ci` in the worktree first. Passes: every test passes, the new
+   `open-pulls` and command describes among them. Fails: any failing test — fix the work and
+   run again.
+2. `bash scripts/check-blueprint.sh`. Passes: it ends reporting success with exit 0.
+   Fails: it names a failing guard — fix and run again; a failure you cannot attribute to
+   this plan's files, report under Outstanding and stop.
+3. `npm --prefix .tropis test`. Passes: exit 0. It checks this repository as a project:
+   the backlog, among others, which this plan does not edit.
+4. Scope: `git diff --stat origin/main...HEAD` lists only files in the File Structure
+   table.
+5. A red check: revert your edit of `.claude/commands/absorb-flush.md` in a throwaway
+   commit (`git revert --no-edit <the commit>`), run check 1, see the command's guard fail,
+   then `git reset --hard HEAD~1`. The guard reads committed content only, so the revert
+   must be committed. Quote the failing test names.
+
+Then append `## Handover report` to this plan with the six sections `rules/planning.md`
+names (Task completion, Verification results, Scope — with the worktree path —, Judgment
+calls, What the plan got wrong, Outstanding), commit it, and run checks 1 to 4 again on
+that commit, recording the second run too.
+
+## Traps
+
+- **The command file is under `.claude/`**, which every other plan forbids. It is the one
+  exception here (Global Constraints). `capture-at-write.sh` does not fire on
+  `.claude/commands/`; `framework-commit-check.sh` may speak on the commit, saying a
+  command edit needs a commit body: give it one.
+- **`{owner}/{repo}` in the command and the script is literal.** `gh api` fills it from
+  the repository's remote. Do not substitute a name.
+- **`main-status.mjs --wait` takes a commit, not a pull request.** The rebase merge prints
+  the new head of `main` as `.sha`. Do not use `--pull-request` here: it waits for a pull
+  request set to merge itself, and this one merges outright.
+- **The fake `gh` in the tests must not reach the network.** Put it first on `PATH` in the
+  environment the test spawns the script with, never in the script.
+- **`framework-integrity`** fails the self-check on a backticked path under `docs/`,
+  `scripts/` or `.claude/` in a framework document that does not exist. FW-081 as written
+  names none; if you add one, it must exist.
