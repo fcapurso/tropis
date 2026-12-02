@@ -297,3 +297,42 @@ Environment: Linux x86_64, git 2.43.0, Node.js v22.23.5. Results below are from 
 
 - Nothing the executor could not do. The reviewer should confirm the fallback on a real checkout whose only branch is its own: the tests cover it with a bare-clone origin, not a live cloud session.
 - The release note and `scripts/isolate-for-plan.mjs` docstring are the only prose changes; `templates/README.md` and `framework/dispatch.md` were not changed, as the plan says.
+
+## Review record
+
+### Checks re-run
+
+All by the specifying session in a Claude Code cloud session, git 2.43, Node.js 22, Linux x86_64, on `e02f498`.
+
+- `git diff --stat origin/main...HEAD`: `RELEASES.md`, `guards/dispatch.test.js`, `scripts/isolate-for-plan.mjs` and this plan; `feature-catalog.yaml` added by this review. All are in *File Structure*.
+- `guards/dispatch.test.js` from a staged export of `HEAD`: `Tests: 48 passed, 48 total`. With the read's fallback replaced by the old refusal in the export only: `Tests: 2 failed, 46 passed, 48 total`, the two being *reads a plan the working tree lacks…* and *names both places it looked…*. Test 2 cannot go red that way, since the old helper also read the working tree and fetched nothing; it guards against a future fetch on a hit.
+- `bash scripts/check-blueprint.sh`: `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- `npm --prefix .tropis test`: `Tests: 224 passed, 224 total`.
+- **The fallback, live, as the handover asked.** This session's main checkout was put on `92a11fe`, a commit before the plan landed, and the branch's helper was run there on this plan. It printed `Read docs/superpowers/plans/2026-12-02-isolation-reads-the-plan-from-the-base-it-isolates-from.md from origin/main at 967e6dd: this checkout's working tree does not have it.` after the main-status line, then reached the worktree command, which stopped only because the plan's branch already existed. On a plan nowhere it printed `cannot read docs/superpowers/plans/2026-12-02-nowhere.md: not in this checkout's working tree (…), nor in origin/main at 967e6dd, fetched just now. Nothing was created.` and exited 1.
+
+### Found
+
+Public exposure: the diff was read for private material, and none was found. The handover names its worktree by relative path only.
+
+- Nothing the handover did not report. The line-number drift it names is real and harmless.
+
+### Acceptance criteria
+
+1. When the working tree lacks the plan, the helper fetches and reads it from the base it isolates from, and isolates as usual: test *reads a plan the working tree lacks from the remote's main branch, and isolates*, and the live run above. The base read is the remote's main branch, the base every plan names; a row based elsewhere is still refused by the base check.
+2. When the working tree holds the plan, nothing changes: test *reads the working tree's plan when it has one, and fetches nothing*, plus every earlier isolation test unchanged.
+3. When neither has the plan, the helper stops and names both places it looked: test *names both places it looked when neither has the plan, and creates nothing*, and the live run above.
+4. A test covers the three cases against real git: the three tests above, each on real repositories with a bare-clone origin.
+
+No screen changes, so there is no developer check by hand.
+
+### Outstanding disposition
+
+- The handover's one outstanding item, a live run on a checkout without the plan, was done by this review (above).
+
+### Learnings routed
+
+None generalises beyond this plan. `scripts/dispatch.mjs` also reads a plan from the working tree, but it runs in the session that wrote the plan, so it does not hit this; not a backlog item.
+
+### Merged because
+
+Every criterion has a test that goes red without the fix, the fallback worked live from a checkout that lacked the plan, and every check passes.

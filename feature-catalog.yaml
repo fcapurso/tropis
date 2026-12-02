@@ -7193,9 +7193,11 @@
 # 2026-12-02, shaped and claimed in a sprint. The helper reads a plan the working tree
 # lacks from the remote's main branch, the base every plan names, because the base a
 # row isolates from is written in the plan itself.
+# Shipped by docs/superpowers/plans/2026-12-02-isolation-reads-the-plan-from-the-base-it-isolates-from.md;
+# each criterion's test is in that plan's review record.
 - id: isolation-reads-the-plan-from-the-base-it-isolates-from
   title: A plan claimed after a cloud session started can still be isolated there
-  status: building
+  status: shipped
   value: A session whose only checkout stays on a branch it must leave alone can isolate
     for a plan that reached the main branch after the session started. Today the
     isolation helper reads the plan from the working tree it runs in, where that plan is
