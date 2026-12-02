@@ -288,6 +288,9 @@
     },
     "isolation-reads-the-plan-from-the-base-it-isolates-from": {
       "state": "planning"
+    },
+    "main-status-knows-a-merged-pull-request-from-a-failed-update": {
+      "state": "planning"
     }
   },
   "notes": {}
