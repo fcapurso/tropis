@@ -2670,3 +2670,31 @@ A pull request force-pushed from code to prose alone keeps its environment when 
 `branch-create` asks GitHub but declares no permissions, because it runs `create.sh`;
 it reads the pull request with the `pull-requests: read` the caller grants for `plan`
 (FW-077), and a caller that withholds it fails the job, saying why.
+
+## FW-080: Design feedback on a backlog item that passed its criteria is a new backlog item
+
+**Date:** 2026-12-02 · **Status:** Accepted. Amends the workflow's *When review finds a
+defect*.
+
+**Decision:** Once every acceptance criterion of a backlog item under review is met, the
+item ships on those criteria. A change of design raised after that, by the review or by
+the developer using the item, is captured as a new backlog item, shaped and planned on its
+own; the plan the workflow says to dispatch for a design defect is that new item's plan,
+not a revision of the running item's. A developer's answer to a design question decides
+what the new item does and does not extend the running one. Feedback showing that a
+criterion was not in fact met stays a defect of the running item, which does not ship
+until it is fixed.
+
+**Evidence:** In an adopting project, feedback on an item that had passed its acceptance
+checks was folded into the running item. The workflow said a review turning up design
+defects should stop and "dispatch a plan", without saying the plan belonged to a new
+backlog item, and was read as "revise this item's plan". Source: none in particular.
+
+**Rejected:** Letting the developer's answer decide whether the running item grows: that
+is the reading the old text allowed, and it leaves the grown part with no criteria, and
+the plan, review record and squash commit describing something other than what landed.
+Holding the item until the feedback is built: an item that met its criteria would wait on
+work nobody had shaped.
+
+**Consequences:** Not breaking: a project changes nothing by hand. Design feedback after a
+passed check now costs a backlog item and its own plan, and the passed item merges sooner.

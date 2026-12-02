@@ -17,7 +17,7 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+- Design feedback on a backlog item that has passed its acceptance criteria now becomes a new backlog item: the item ships on the criteria it passed, and a developer's answer to a design question no longer reads as permission to extend it (FW-080).
 
 ## [0.11.0] — 2026-11-15
 
