@@ -331,5 +331,17 @@ the full run printed it before this change was not checked.
 
 ### Outstanding
 
-Nothing. The backlog item's move to `shipped`, the review record, the pull request and
+- **A self-check failure that passed on a rerun with nothing changed.** On commit
+  `85b924d` (this report's first pushed form) the full self-check failed once, at the
+  clean baseline:
+  `● watch › † reports an ended entry once, then says none is running`
+  (`guards/team-member-cli.test.js:688`), where the expected `PARKED: needs a decision`
+  line was instead `STOPPED: Sprint: could not fetch the sprint record — error: cannot lock ref 'refs/remotes/origin/tropis/sprint': is at <sha> but expected <sha>`.
+  The next full run on the same commit passed, exit 0, as did the two runs on `0fa1afb`
+  and `fcfe231` before it. Neither the guard nor `scripts/sprint.mjs` is touched by this
+  plan; the race looks like two git fetches of the sprint record racing on one ref, but
+  that cause is not verified. The workflow calls this a bug to record in the backlog
+  with both runs; this plan forbids editing `feature-catalog.yaml`, so the specifying
+  session records it. Same tools and platform as above.
+- The backlog item's move to `shipped`, the review record, the pull request and
 the merge are the specifying session's.
