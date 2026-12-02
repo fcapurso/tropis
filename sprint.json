@@ -291,6 +291,9 @@
     },
     "main-status-knows-a-merged-pull-request-from-a-failed-update": {
       "state": "planning"
+    },
+    "backlog-board-online-without-a-checkout": {
+      "state": "planning"
     }
   },
   "notes": {}
