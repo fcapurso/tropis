@@ -324,6 +324,9 @@
     "one-guard-recipe-names-framework-root": [
       "Fix is a --guard mode of check-blueprint.sh rather than a new script, so it cannot drift from the full run; kept the executor's two additions (stray getcwd line removed, exact guard file name passed to Jest).",
       "A self-check failed once in the sprint watch test (cannot lock ref) and passed on rerun; recorded as the bug sprint-watch-test-passes-on-a-rerun."
+    ],
+    "isolation-reads-the-plan-from-the-base-it-isolates-from": [
+      "A plan the working tree lacks is read from the remote's main branch; scripts/dispatch.mjs left alone since it runs where the plan was written."
     ]
   }
 }
