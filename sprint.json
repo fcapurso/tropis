@@ -13,7 +13,8 @@
     "integration-stage-keeps-its-evidence",
     "test-coverage-per-level-on-the-board",
     "first-cloud-flush-is-tried",
-    "launch-grants-case-passes-on-rerun"
+    "launch-grants-case-passes-on-rerun",
+    "update-shows-each-step-whole"
   ],
   "entries": [
     {
