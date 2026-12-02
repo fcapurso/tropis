@@ -78,12 +78,42 @@ function paragraphs(lines) {
   return lines.join('\n').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 }
 
+/** A line that opens or closes a fenced code block. */
+const FENCE = /^\s*(```|~~~)/;
+
+/**
+ * The steps in one by-hand subsection, each whole: from a line that starts like a
+ * numbered step, after a blank line and outside a fenced code block, up to the next such
+ * line or the end of the subsection — lists, code and closing paragraphs included, as
+ * the notes wrote them. Text before the first step belongs to no step.
+ * @param {string[]} lines
+ * @returns {string[]}
+ */
+function stepsIn(lines) {
+  const steps = [];
+  let current = null;
+  let fenced = false;
+  let afterBlank = true;
+  for (const line of lines) {
+    if (!fenced && afterBlank && STEP.test(line)) {
+      current = [];
+      steps.push(current);
+    }
+    if (FENCE.test(line)) fenced = !fenced;
+    afterBlank = line.trim() === '';
+    if (current) current.push(line);
+  }
+  return steps.map((step) => step.join('\n').trim());
+}
+
 /**
  * What the release notes ask a project to do by hand, from each `## [x.y.z] — date`
  * section with held < x.y.z ≤ target, in version order. Steps are read from every
  * `###` subsection whose heading names steps to do by hand ("After updating: what to do
- * by hand" and "What to do by hand" alike). A step is a paragraph whose first line
- * starts `**<n>. `; it is optional when that lead starts `**<n>. Optional:`.
+ * by hand" and "What to do by hand" alike). A step starts at a line that starts `**<n>. `
+ * after a blank line, outside a fenced code block, and runs whole to the next step or
+ * the end of its subsection, lists and code included; it is optional when that lead
+ * starts `**<n>. Optional:`.
  * `unread` lists each version whose notes ask for something by hand that no step was
  * read from: a by-hand subsection with no step in it, or a paragraph shaped as a step
  * under any other heading.
@@ -124,14 +154,17 @@ export function releaseSteps(text, held, target) {
     for (const line of item.lines) {
       if (line.startsWith('### ')) {
         inHand = BY_HAND.test(line);
-        if (inHand) hasHand = true;
-        hand.push('');
+        if (inHand) {
+          hasHand = true;
+          hand.push([]);
+        }
         other.push('');
         continue;
       }
-      (inHand ? hand : other).push(line);
+      if (inHand) hand[hand.length - 1].push(line);
+      else other.push(line);
     }
-    const read = paragraphs(hand).filter((p) => STEP.test(p));
+    const read = hand.flatMap(stepsIn);
     for (const textOf of read) {
       steps.push({
         version: item.version,

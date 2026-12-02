@@ -356,3 +356,86 @@ the `Tests:` line. Discard the scratch copy.
 3. `git push -u origin plan/update-shows-each-step-whole`. **Do not open a pull
    request**, write a review record, set auto-merge or merge. Leave the worktree in
    place.
+
+## Handover report
+
+### Task completion
+
+- Task 0 (setup): done. `npm --prefix .tropis ci` installed; `git status` was clean; the baseline self-check printed `Self-check passed`.
+- Task 1 (tests, red): done. Commit `1153ecc`. Both new cases failed where the plan said: the first on step 1's text cut at `Look for these:`, the second at `toContain("- No run's summary warns")`. Every other case passed.
+- Task 2 (change): done. Commit `9573592`. All 13 cases pass. The scratch red check (old per-subsection reading) failed both new cases. The scratch copy was discarded.
+- Task 3 (backlog and board): done. Commit `90d4b1d` (amended once, message only). Catalog item set to `shipped` with the evidence comment; the band block for the item was removed (the last 18 lines of `docs/backlog-board/bands.yaml`). `docs/backlog-board/index.html` was not changed by the board hook.
+- Task 4 (verification and this report): done. No pull request, review record, auto-merge or merge.
+
+### Verification results
+
+- `git --version` git 2.43.0; `node --version` v22.23.5; `uname -sm` Linux x86_64; Jest 30.5.2 (installed release).
+- Task 1, guard alone on a fresh `git archive` stage: `Tests: 2 failed, 11 passed, 13 total`.
+- Task 2, guard alone on a fresh stage: `Tests: 13 passed, 13 total`.
+- Task 2, scratch red check: `Tests: 2 failed, 11 passed, 13 total`.
+- Task 3 and 4, `npm --prefix .tropis test`: `Test Suites: 13 passed, 13 total`, `Tests: 221 passed, 221 total`.
+- Task 4, `bash scripts/check-blueprint.sh` on the committed branch at `90d4b1d`: last line `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- Task 4, scope check `git diff --stat origin/main...HEAD` before this report: four files, all in *File Structure*: `docs/backlog-board/bands.yaml` (-18), `feature-catalog.yaml` (+6/-1), `guards/update.test.js` (+71), `scripts/update.mjs` (+39/-6). This report adds the plan file, also in *File Structure*.
+
+### Scope
+
+As above: four source files, plus this report on the plan's own file. Nothing under `.claude/`, `.tropis/`, `.github/`, `CLAUDE.md` or `AGENTS.md` was touched, and no dependency was added.
+
+### Judgment calls
+
+- `stepsIn` starts `afterBlank` as `true`, so a subsection whose first line is a step lead starts a step, as the plan's text says. Text before a subsection's first step is still dropped, as the plan decided.
+- Plan Task 3's commit body is the agent's own wording; the first draft claimed that a shipped item is not banded, which I did not verify. I amended the message to remove that sentence before the branch went anywhere. The commit body now only says the band entry is removed with the item.
+- Plan Task 0's stage directories were created with the plan's own `mktemp -d` command, which writes under `/tmp`, not the session scratchpad. The stages are throwaway.
+- The privacy hook's reminder about checking commits for private material arrived after commit `1153ecc` was made. I then read that commit's diff and the later ones: they hold test code and YAML, with no home paths, hostnames, names or email addresses.
+
+### What the plan got wrong
+
+Nothing that changed the outcome. Every stated expected failure and pass matched. The plan's line-length rule holds for the lines this change adds: none of them is over 90 columns (the `update.mjs` lines the awk check flagged were already there before this change).
+
+### Outstanding
+
+- The change has no screen, so there is no developer check (`/manual-check` not needed; the review record should say so).
+- Not done, as the plan asked: the overlap check (`plan-overlap.mjs --claim`), the merge token, the pull request, auto-merge, and `main-status.mjs`. The branch `plan/update-shows-each-step-whole` is pushed and this worktree (`../tropis-update-steps`) is left in place.
+- The catalog says `shipped` on this branch before anything is on `main`, as the plan specified. Until the merge lands, `main` still reads `building`.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22.23.5 on Linux x86_64, in a stage
+built from the branch's `HEAD` as *Traps* says:
+
+- `guards/update.test.js`: `Tests:       13 passed, 13 total`.
+- Red check of my own: the stage's `scripts/update.mjs` replaced whole with the one on
+  `origin/main`. `Tests:       2 failed, 11 passed, 13 total`, the two new cases.
+- The diff read line by line against *The change*: `FENCE`, `stepsIn`, the by-hand loop
+  and the JSDoc carry exactly the given text; the stray-step check and `unread` are
+  untouched.
+- `git diff --stat origin/main...HEAD`: five files, every one in *File Structure*.
+- The full self-check is left to the required check on the rebased commit; the
+  executor's run on its own commit passed.
+
+### Found
+
+The handover named the worktree by its absolute path under the home directory, which
+`guards/private-material.test.js` did not refuse. Fixed by the reviewer on the branch,
+to `../tropis-update-steps`: mechanical, and nothing else in the diff changes. Otherwise
+the diff was read for private material and nothing was found.
+
+### Outstanding disposition
+
+- No screen, so no developer check.
+- A release-note line: the developer's at `/release`.
+- A paragraph before a subsection's first step (v0.8.0's) still belongs to no step, as
+  the plan decided; no backlog item, since no release since v0.8.0 has written one.
+
+### Learnings routed
+
+None generalises beyond this plan. A home path the private-material guard misses is a
+gap in that guard only if the guard means to catch it; its scope is the hashed names and
+the listed shapes, and this repository's own instructions already say to read one's diff.
+
+### Merged because
+
+`/update`'s helper now reads each by-hand step whole, the tests pin it on invented notes
+and on Tropis's own, they fail on the old reading, and nothing else changed.
