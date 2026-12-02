@@ -7602,6 +7602,7 @@
 # earlier ones, and a publish that loses the race publishes on top of the winner.
 # Criterion 4 by cases 5 and 6, publishes with git alone, and the shipped workflow runs
 # the publisher on the default branch with contents write only.
+# Its first criterion no longer counts the files: test-coverage-per-level-on-the-board added coverage.md.
 - id: backlog-board-online-without-a-checkout
   title: The backlog board is online for anyone with repository access, no working copy needed
   status: shipped
@@ -7613,8 +7614,8 @@
     and one who has not rebuilt since the last merge sees a stale board that looks
     current.
   acceptanceCriteria:
-    - After a push to the main branch, the branch tropis/board on origin holds three
-      files built from that commit, the board page index.html, a landing page
+    - After a push to the main branch, the branch tropis/board on origin holds files
+      built from that commit, among them the board page index.html, a landing page
       README.md and history.jsonl, and the main branch is unchanged.
     - The landing page names the commit and the time it was built from, the backlog
       items being built, the next suggested backlog item and the open and shipped
@@ -7644,9 +7645,17 @@
 # criteria to tests). Per-level totals go into history.jsonl on the published branch.
 # Left out at first: any merge gate on a figure, and coverage of the framework's own
 # Bash scripts.
+# Shipped by docs/superpowers/plans/2026-12-02-test-coverage-per-level-on-the-board.md.
+# Criterion 1 is covered by guards/coverage.test.js, each stage job keeps its coverage report after running the stage.
+# Criterion 2 by guards/coverage.test.js, takes the newest report of the same code, passes over others, and says why for each level; and the board fetches the reports with actions read, then publishes them.
+# Criterion 3 by guards/publish-board.test.js, the landing page shows each level's lines and criteria, and a level with no report, or a report with no lines, reads not measured; and guards/coverage.test.js, reading an LCOV report.
+# Criterion 4 by guards/coverage.test.js, finding the tags in tests, the verification log and the figures; and guards/publish-board.test.js, the landing page shows each level's lines and criteria.
+# Criterion 5 by guards/publish-board.test.js, the landing page shows each level's lines and criteria, and coverage.md lists every criterion; and publishes the board, a landing page and a history line, which now expects four files.
+# Criterion 6 by guards/publish-board.test.js, each publish appends one history line, which expects the coverage key, and a later publish shows what each figure was when it changed.
+# Criterion 7 by guards/coverage.test.js, tags that name nothing; guards/catalog-entries.test.js, names only backlog items and their criteria in covers tags; and the conformance defect dangling-covers-tag.
 - id: test-coverage-per-level-on-the-board
   title: The published board shows test coverage at every test level
-  status: building
+  status: shipped
   value: Anyone with repository access sees, for each test level, how much of the code
     it runs and which acceptance criteria it covers, with every criterion that nothing
     covers marked as a gap, and how both have moved over time. Today no coverage is
@@ -7679,6 +7688,19 @@
       its backlog item does not have, naming the file and line.
   type: feature
   layer: product
-  modules: []
+  modules:
+    - scripts/coverage.js
+    - scripts/coverage-reports.mjs
+    - scripts/publish-board.mjs
   refs:
     - docs/superpowers/plans/2026-12-02-test-coverage-per-level-on-the-board.md
+# 2026-12-02, left out of test-coverage-per-level-on-the-board's plan, which added the tag without a rule.
+- id: tests-name-the-criteria-they-cover
+  title: An agent writing a test tags the acceptance criterion it covers
+  status: idea
+  value: The board counts a criterion as covered at a level only when a test carries a covers tag naming it, and nothing tells an agent writing a test to add one, so criteria stay gaps on the board although tests cover them. The test rule says when to tag and how.
+  acceptanceCriteria: []
+  type: improvement
+  layer: product
+  modules: []
+  refs: []

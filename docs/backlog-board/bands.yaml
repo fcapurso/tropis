@@ -334,20 +334,6 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
-test-coverage-per-level-on-the-board:
-  band: B
-  value: 4
-  valueWhy: Coverage is reported nowhere today, and the shipping condition that every
-    criterion has a test or a log entry is a claim nothing checks.
-  effort: 4
-  effortWhy: A report contract for each stage, an LCOV reader, a scan for covers tags
-    with a guard, the verification log's Closes lines, and a section on the published
-    page with its history.
-  verdict: "Worth doing once the board is published; it is blocked by that and banded
-    as though it were done."
-  seen:
-    status: idea
-    blockers: [backlog-board-online-without-a-checkout]
 test-rules-reach-whoever-edits-a-stage-script:
   band: B
   value: 2

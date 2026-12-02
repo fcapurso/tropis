@@ -21,6 +21,7 @@ For the full development history, see the git log.
 - Waiting on a pull request no longer reports one as not merged when the host merged it while the wait was bringing its branch up to date: a failed update is followed by a second look, and a merged pull request is waited on as any merge.
 - The backlog board is online for anyone who can read the repository: on every push to main, Tropis's new workflow `tropis-board.yml` publishes it to the branch `tropis/board`, whose landing page shows what is in flight and what is next, with the whole board one download away. From another host's CI, run `node .tropis/scripts/publish-board.mjs` (FW-081).
 - The isolation helper `/dispatch`'s prompt runs now reads a plan its checkout does not have from the remote's main branch, after fetching it, so a session whose only checkout stays on its own branch, as a cloud session's does, can isolate a plan that landed after it started.
+- The published board shows test coverage at every test level: for sanity, unit, integration, end-to-end and by hand, how much of the code each ran and how many acceptance criteria it covers, every criterion nothing covers listed as a gap in `coverage.md`, and how each figure moved since the last publish. A stage script that measures writes `coverage/<stage>/lcov.info`; a test names what it covers with a `covers <level>: <backlog id>#<criterion number>` comment, and the project's checks refuse one that names nothing (FW-082).
 
 ## [0.11.0] — 2026-11-15
 
