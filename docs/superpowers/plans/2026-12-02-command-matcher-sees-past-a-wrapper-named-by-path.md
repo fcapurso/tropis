@@ -321,3 +321,48 @@ Every file is in *File Structure*. The branch is one commit behind `origin/main`
 ### Outstanding
 
 The change has no screen, so there is no developer check. Projects get it when a release carrying it is installed. The branch `plan/wrapper-path-command-matcher` is pushed; no pull request is open, and no review record or merge has been made. The execute-here worktree is left in place.
+
+## Review record
+
+Reviewed and merged by the specifying session, 2026-12-02 (git 2.43.0, node v22.23.5,
+Python 3.13.18, Linux x86_64, in a Claude Code cloud session).
+
+### Checks re-run
+
+- Every matcher row, outside Jest: each of the 77 rows run against the script from
+  `origin/main` and against the branch's script. On the branch every row gives its
+  expected exit; on `origin/main` rows 66–74 give the other exit and rows 1–65 and 75–77
+  the same one. No anomaly.
+- After the rebase onto `origin/main` (clean, no conflict): `npm --prefix .tropis test`
+  and `bash scripts/check-blueprint.sh` on the rebased head, results below.
+- Scope: `git diff --stat origin/main...HEAD` lists the five files in *File Structure*.
+
+### Found
+
+- Row 70 as first written could not fail before the change. The plan's mistake: the
+  specifying session checked its code against the new rows but not each new row against
+  the unchanged script. The executor stopped on it as told. The fix was mechanical (one
+  row to the separate-argument form) and made by the reviewer on the branch, declared in
+  the plan above *Traps* and in the commit body.
+- No defect in the change itself. The code is the plan's text, verbatim.
+
+### Outstanding disposition
+
+- The executor's two points on *Traps*: the single-guard recipe fails for a guard whose
+  tests need `.tropis/` (export-ignored), and the self-check outlasts a 120-second tool
+  limit. The first is the subject of the backlog item `one-guard-recipe-names-framework-root`,
+  already claimed; the second is a property of the agent tool, not of the framework.
+  Nothing new is raised.
+- No screen, so no developer check. Projects get the change with the next release.
+
+### Learnings routed
+
+No durable change. That a red check must be shown to fail on the unchanged code is already
+the harness-scripts rule's first clause; this plan met it through the executor's Task 1,
+which is where it caught row 70.
+
+### Merged because
+
+Every acceptance criterion has a test that fails before the change and passes after it,
+the existing rows are unchanged and pass, and the self-check and the installed checks pass
+on the rebased head.
