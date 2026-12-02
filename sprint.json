@@ -294,6 +294,9 @@
     },
     "backlog-board-online-without-a-checkout": {
       "state": "planning"
+    },
+    "test-coverage-per-level-on-the-board": {
+      "state": "planning"
     }
   },
   "notes": {}
