@@ -252,3 +252,87 @@ read in the staged export only and confirm tests 1 and 3 go red; restore it.
 - **This plan quotes no worktree command outside its Repositories table.** The test
   fixture spells the subcommand with `W`; keep it that way, or the plan check refuses
   this plan and the guard scanning the tests may too.
+
+## Handover report
+
+### Task completion
+
+- **Task 1 (the helper): done.** `scripts/isolate-for-plan.mjs`: `git` and `remoteName` moved above the plan read; `planPath`, `notes` and `remoteMainRef()` declared there; the read's catch now calls `readFromRemoteMain()`, which fetches origin, reads `git show <remote main>:<planPath>`, pushes the *Read ...* note, or refuses with the two-place message. The base check uses `remoteMainRef()`. Docstring paragraph added. `RELEASES.md` bullet added under `## [Unreleased]`, after the existing one.
+- **Task 2 (the tests): done.** Three tests and the `LATE` / `fromOrigin` / `withLatePlan` fixture added inside `describe('isolation helper')`, after the existing *no note* test. Rows use `W` and `isolation()`; the literal subcommand appears only in the Repositories table.
+- **Task 3 (verification and report): done**, see below. Step 5 committed this report and the checks were run again on the report's own commit.
+- Not done, as the plan says: no pull request, no review record, no edit to `feature-catalog.yaml`, no merge.
+
+### Verification results
+
+Environment: Linux x86_64, git 2.43.0, Node.js v22.23.5. Results below are from the code commit `5dd0fb1`, run before this report was written. The same checks were run again on the commit that carries this report, after committing it; those results are in the final reply, because this report cannot name its own commit.
+
+1. `git diff --stat origin/main...HEAD` (on `5dd0fb1`): `RELEASES.md | 1 +`, `guards/dispatch.test.js | 63 +++`, `scripts/isolate-for-plan.mjs | 75 +++---`, `3 files changed, 126 insertions(+), 13 deletions(-)`. Every file is in *File Structure*; `feature-catalog.yaml` is untouched.
+2. Dispatch guard from an export of `HEAD` (`git archive HEAD`, `{"type":"module"}` written, `templates/framework-jest.config.js` as `jest.config.js`, `node_modules` linked to the one `scripts/check-blueprint.sh` installed in `.self-check/`), command `node --experimental-vm-modules node_modules/.bin/jest --config jest.config.js guards/dispatch.test.js`:
+   `Tests: 48 passed, 48 total`.
+3. Red check: the original read (`git show <base>:scripts/isolate-for-plan.mjs`) written into the export only, same guard with `-t 'isolation helper'`:
+   `● isolation helper › reads a plan the working tree lacks from the remote's main branch, and isolates`
+   `● isolation helper › names both places it looked when neither has the plan, and creates nothing`
+   `Tests: 2 failed, 37 skipped, 9 passed`. Test 2 (`reads the working tree's plan ... fetches nothing`) stayed green, as the plan predicts. The export's helper was then restored from the worktree and compared byte for byte (`cmp`: same).
+4. `bash scripts/check-blueprint.sh` (exports `HEAD`): exit 0, `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.` The `private-material` guard passed on the full copy of `HEAD`.
+5. `npm --prefix .tropis ci` in the worktree: exit 0 (npm audit notice only, no action taken). Then `npm --prefix .tropis test`: `Test Suites: 13 passed, 13 total`, `Tests: 224 passed, 224 total`, exit 0.
+
+### Scope
+
+- Worktree used: `../tropis-isolation-reads-plan` (sibling of the main checkout), branch `plan/isolation-reads-the-plan-from-the-base-it-isolates-from`, created by `.tropis/scripts/isolate-for-plan.sh` from `origin/main`. The helper printed the one `git worktree add` it ran; I did not run that command myself.
+- Diff stat is in Verification item 1; all three files appear in *File Structure*.
+
+### Judgment calls
+
+- **Order of the refusal checks.** The plan says to fetch, then choose the refusal `<where>`. I check for a remote named `origin` before fetching, so a checkout with no `origin` gets no fetch at all. The message is the same as the plan's first case.
+- **Notes on the read path.** The read note is pushed into `notes` before any base-check note, so it prints after the main-status line and before any worktree is created, as *Decided* asks.
+- **The "not fetched" path is not exercised live here.** This working tree already held the plan, so the fallback ran only through the fixture's bare clone of origin (tests 1 and 3), not against a real cloud checkout.
+- **A log file.** The self-check's output went to a file under `/tmp` in this container, outside the repository, because I did not redirect it to the scratchpad. Nothing from it is committed.
+
+### What the plan got wrong
+
+- **Line numbers are slightly off.** `git(cwd, ...)` is at line 74 (the plan says ~77), `notes` at 81 (~85), `remoteName` at 82 (~87) and `planPath` at 87 (~92). The code they name is as the plan describes; only the line references were wrong. Each was found by reading the file, not by the plan's references.
+- Nothing else in the plan was untrue. Its claims about the fixtures (`withOrigin` creating `refs/remotes/origin/main` and no `origin/HEAD`), the stdout ordering the existing tests assert, and the `W` constant all held.
+
+### Outstanding
+
+- Nothing the executor could not do. The reviewer should confirm the fallback on a real checkout whose only branch is its own: the tests cover it with a bare-clone origin, not a live cloud session.
+- The release note and `scripts/isolate-for-plan.mjs` docstring are the only prose changes; `templates/README.md` and `framework/dispatch.md` were not changed, as the plan says.
+
+## Review record
+
+### Checks re-run
+
+All by the specifying session in a Claude Code cloud session, git 2.43, Node.js 22, Linux x86_64, on `e02f498`.
+
+- `git diff --stat origin/main...HEAD`: `RELEASES.md`, `guards/dispatch.test.js`, `scripts/isolate-for-plan.mjs` and this plan; `feature-catalog.yaml` added by this review. All are in *File Structure*.
+- `guards/dispatch.test.js` from a staged export of `HEAD`: `Tests: 48 passed, 48 total`. With the read's fallback replaced by the old refusal in the export only: `Tests: 2 failed, 46 passed, 48 total`, the two being *reads a plan the working tree lacks…* and *names both places it looked…*. Test 2 cannot go red that way, since the old helper also read the working tree and fetched nothing; it guards against a future fetch on a hit.
+- `bash scripts/check-blueprint.sh`: `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- `npm --prefix .tropis test`: `Tests: 224 passed, 224 total`.
+- **The fallback, live, as the handover asked.** This session's main checkout was put on `92a11fe`, a commit before the plan landed, and the branch's helper was run there on this plan. It printed `Read docs/superpowers/plans/2026-12-02-isolation-reads-the-plan-from-the-base-it-isolates-from.md from origin/main at 967e6dd: this checkout's working tree does not have it.` after the main-status line, then reached the worktree command, which stopped only because the plan's branch already existed. On a plan nowhere it printed `cannot read docs/superpowers/plans/2026-12-02-nowhere.md: not in this checkout's working tree (…), nor in origin/main at 967e6dd, fetched just now. Nothing was created.` and exited 1.
+
+### Found
+
+Public exposure: the diff was read for private material, and none was found. The handover names its worktree by relative path only.
+
+- Nothing the handover did not report. The line-number drift it names is real and harmless.
+
+### Acceptance criteria
+
+1. When the working tree lacks the plan, the helper fetches and reads it from the base it isolates from, and isolates as usual: test *reads a plan the working tree lacks from the remote's main branch, and isolates*, and the live run above. The base read is the remote's main branch, the base every plan names; a row based elsewhere is still refused by the base check.
+2. When the working tree holds the plan, nothing changes: test *reads the working tree's plan when it has one, and fetches nothing*, plus every earlier isolation test unchanged.
+3. When neither has the plan, the helper stops and names both places it looked: test *names both places it looked when neither has the plan, and creates nothing*, and the live run above.
+4. A test covers the three cases against real git: the three tests above, each on real repositories with a bare-clone origin.
+
+No screen changes, so there is no developer check by hand.
+
+### Outstanding disposition
+
+- The handover's one outstanding item, a live run on a checkout without the plan, was done by this review (above).
+
+### Learnings routed
+
+None generalises beyond this plan. `scripts/dispatch.mjs` also reads a plan from the working tree, but it runs in the session that wrote the plan, so it does not hit this; not a backlog item.
+
+### Merged because
+
+Every criterion has a test that goes red without the fix, the fallback worked live from a checkout that lacked the plan, and every check passes.

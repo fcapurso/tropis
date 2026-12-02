@@ -20,6 +20,7 @@ For the full development history, see the git log.
 - Design feedback on a backlog item that has passed its acceptance criteria now becomes a new backlog item: the item ships on the criteria it passed, and a developer's answer to a design question no longer reads as permission to extend it (FW-080).
 - Waiting on a pull request no longer reports one as not merged when the host merged it while the wait was bringing its branch up to date: a failed update is followed by a second look, and a merged pull request is waited on as any merge.
 - The backlog board is online for anyone who can read the repository: on every push to main, Tropis's new workflow `tropis-board.yml` publishes it to the branch `tropis/board`, whose landing page shows what is in flight and what is next, with the whole board one download away. From another host's CI, run `node .tropis/scripts/publish-board.mjs` (FW-081).
+- The isolation helper `/dispatch`'s prompt runs now reads a plan its checkout does not have from the remote's main branch, after fetching it, so a session whose only checkout stays on its own branch, as a cloud session's does, can isolate a plan that landed after it started.
 
 ## [0.11.0] — 2026-11-15
 
