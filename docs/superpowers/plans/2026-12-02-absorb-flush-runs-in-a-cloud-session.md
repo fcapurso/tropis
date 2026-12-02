@@ -631,6 +631,10 @@ address and the pseudonym `first-adopter`.
   closed and the listing cannot be rerun. Fixed on the branch by the reviewer: step 8 reads
   each pull request's head branch and repository by REST; and step 7's rebase-on-refusal
   path now re-runs step 5's checks and keeps the token. Mechanical, declared here.
+- **Renumbered at merge.** On the rebase before merging, `main` had gained its own FW-081
+  and FW-082, so this plan's decision is FW-083; the heading, FW-076's amendment line and
+  the comment in `scripts/auto-merge.mjs` say so. The plan and the handover above keep the
+  number they were written with.
 - The plan was wrong twice more, as the handover says: its check 1 could not see the
   command, and its `--paginate` assertion could not fail against the old text.
 
