@@ -312,7 +312,8 @@
       "Not yet seen on GitHub: the workflow runs here only once a release carrying it is installed; check tropis/board and its landing page during the next release's staging check."
     ],
     "readme-check-that-finds-nothing-is-recorded": [
-      "A check finding nothing to change reuses refreshedAt (no new field) and needs no developer yes; fresh-agent probe passed (Claude Code 2.1.334, Linux x86_64)."
+      "A check finding nothing to change reuses refreshedAt (no new field) and needs no developer yes; fresh-agent probe passed (Claude Code 2.1.334, Linux x86_64).",
+      "Ran a background token take every 30 s alongside the 30-minute wakes, which had missed the token twice."
     ]
   }
 }
