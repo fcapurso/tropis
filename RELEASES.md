@@ -18,6 +18,7 @@ For the full development history, see the git log.
 ## [Unreleased]
 
 - Design feedback on a backlog item that has passed its acceptance criteria now becomes a new backlog item: the item ships on the criteria it passed, and a developer's answer to a design question no longer reads as permission to extend it (FW-080).
+- Waiting on a pull request no longer reports one as not merged when the host merged it while the wait was bringing its branch up to date: a failed update is followed by a second look, and a merged pull request is waited on as any merge.
 
 ## [0.11.0] — 2026-11-15
 
