@@ -286,6 +286,7 @@ describe('the shipped board workflow', () => {
     expect(workflow.permissions).toEqual({ contents: 'write' });
     expect(job.permissions).toEqual({ contents: 'write' });
     expect(workflow.concurrency['cancel-in-progress']).toBe(false);
+    expect(workflow.concurrency.group).toContain('${{ github.ref }}');
     expect(job.steps.map((s) => s.run)).toContain('node .tropis/scripts/publish-board.mjs');
   });
 });

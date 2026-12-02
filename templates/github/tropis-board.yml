@@ -8,10 +8,12 @@ name: Tropis board
 on:
   push:
 
-# One publish at a time; a later one waits rather than cancelling an earlier one, so no
-# history line is lost.
+# One publish at a time per branch: a running publish is never cancelled. GitHub keeps
+# only the newest waiting run in a group, so a burst of pushes publishes the newest
+# commit and the board never goes back to an older one. The group names the branch, so
+# a push to any other branch cannot cancel a waiting publish of the default branch.
 concurrency:
-  group: tropis-board
+  group: tropis-board-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
