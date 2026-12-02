@@ -664,3 +664,77 @@ Written against this repository's own names; no outside source was worked from.
   the backlog beyond its own items, so it is left to the reviewer.
 - The rule telling agents to tag their tests is the new idea
   `tests-name-the-criteria-they-cover`.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session with git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude
+Code cloud session, on an export of `73aff51` staged as the self-check stages it:
+
+- `guards/coverage.test.js` and `guards/publish-board.test.js` together:
+  `Tests:       21 passed, 21 total`.
+- Re-broken in the export, one at a time, each restored afterwards:
+  - `coverage-reports.mjs` taking any artifact, whatever its code: `coverage.test.js`
+    `Tests:       1 failed, 10 passed, 11 total`.
+  - `manualCovers` counting an entry whatever its result: `1 failed, 10 passed, 11 total`.
+  - `scanTags` no longer skipping `docs/` and `coverage/`: `1 failed, 10 passed, 11 total`.
+  - the publisher's `(was …)` beside lines removed: `publish-board.test.js`
+    `Tests:       1 failed, 9 passed, 10 total`.
+- The conformance defect `dangling-covers-tag` and the self-check are left to the
+  host's required check, which runs `scripts/check-blueprint.sh` on the pull request's
+  commit before anything merges; the handover reports it caught on four commits.
+- `git diff --stat origin/main...HEAD`: 17 files, every one in *File Structure*, and this
+  plan.
+- The handover's one diagnosis, that the Task 8 scan command could not import
+  `./scripts/load-yaml.mjs` from the source because `yaml` is installed under `.tropis/`
+  only: holds — the source folder has no `node_modules`, and the installed copy resolves.
+
+### Found
+
+Public exposure: the diff was read for people's names, other projects, home paths and
+hostnames; nothing.
+
+Nothing the handover did not report. The executor's judgment calls (singular gap wording,
+the landing page rebuilt inside the retry loop, `coverage-reports.mjs` printing to stdout
+and refusing a non-hex `head_sha`, the operator guide's paragraph split) are sound and
+kept.
+
+### Outstanding disposition
+
+- **Not yet seen on GitHub:** accepted. The artifact uploads, the fetch through
+  `gh api` and `gh run download` with `actions: read`, and the published coverage run in
+  a project only once a release carrying them is installed; this repository's own
+  workflows are the installed release. That release's staging check is where they are
+  first observed (criteria 1 and 2 rest on the workflow assertions and the `gh` shim
+  until then).
+- **A test that failed once and passed on a rerun with nothing changed**
+  (`guards/team-member-cli.test.js`, the watch case for a run whose process died without
+  a result, on `967e6dd`): recorded as the idea `team-member-watch-test-passes-on-a-rerun`
+  in this branch, with the run the executor saw.
+- **The rule telling agents to tag their tests:** the idea
+  `tests-name-the-criteria-they-cover`, written by Task 7.
+
+### Learnings routed
+
+The plan's Task 8 command imported a shared module from the source folder, where its
+dependency is not installed: the trap the project config already names (a source script
+does not load outside a staged export or `.tropis/`). No durable change: it is already
+written down.
+
+### Rebased before merge
+
+Rebased on `origin/main` once the three plans it merges after had shipped. Two
+conflicts: `RELEASES.md`, both bullets kept (mechanical); and the `integration` job in
+`templates/github/tropis-pipeline.yml`, where `integration-stage-keeps-its-evidence` had
+added an evidence upload after the stage step. Resolved by putting the coverage upload
+after the stage step and before the evidence upload, as in `end-to-end-deployed`. Then
+`bash scripts/check-blueprint.sh`: `caught      dangling-covers-tag    catalog-entries`
+and `Self-check passed: every guard caught its defect, the clean baseline passed, and the
+framework repository's own guards passed.`; `npm --prefix .tropis test`:
+`Tests:       226 passed, 226 total`.
+
+### Merged because
+
+Every criterion has a case that goes red without its behaviour, the scope matches the
+plan, and what cannot be seen before a release is recorded for that release's check.

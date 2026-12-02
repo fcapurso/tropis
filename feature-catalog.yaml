@@ -7704,3 +7704,18 @@
   layer: product
   modules: []
   refs: []
+# 2026-12-02, found executing test-coverage-per-level-on-the-board: the first self-check,
+# on the unchanged base 967e6dd (git 2.43.0, node v22.23.5, Linux x86_64, a cloud
+# session), failed its clean-baseline step on guards/team-member-cli.test.js, the case
+# "watch reports a run whose process died without a result" (line 697), and passed on
+# every later run with nothing near it changed. The workflow counts a check that passes
+# on a rerun with nothing changed as a bug.
+- id: team-member-watch-test-passes-on-a-rerun
+  title: The team member watch test gives the same result on every run
+  status: idea
+  value: The self-check fails only when something is wrong. Today one case of the team member command's watch failed once on an unchanged commit and passed when run again, so a red self-check there may mean nothing, and a real failure in that case can be dismissed as the same flake.
+  acceptanceCriteria: []
+  type: bug
+  layer: framework
+  modules: []
+  refs: []
