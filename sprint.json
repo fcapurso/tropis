@@ -315,6 +315,9 @@
     "readme-check-that-finds-nothing-is-recorded": [
       "A check finding nothing to change reuses refreshedAt (no new field) and needs no developer yes; fresh-agent probe passed (Claude Code 2.1.334, Linux x86_64).",
       "Ran a background token take every 30 s alongside the 30-minute wakes, which had missed the token twice."
+    ],
+    "command-matcher-sees-past-a-wrapper-named-by-path": [
+      "A wrapper is recognised by the last part of its path; a local script named like a wrapper is skipped too (errs toward a match); a command named by its own path and combined short options left out as outside the criteria."
     ]
   }
 }
