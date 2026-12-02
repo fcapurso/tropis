@@ -9,7 +9,8 @@
     "readme-check-that-finds-nothing-is-recorded",
     "command-matcher-sees-past-a-wrapper-named-by-path",
     "one-guard-recipe-names-framework-root",
-    "isolation-reads-the-plan-from-the-base-it-isolates-from"
+    "isolation-reads-the-plan-from-the-base-it-isolates-from",
+    "integration-stage-keeps-its-evidence"
   ],
   "entries": [
     {
