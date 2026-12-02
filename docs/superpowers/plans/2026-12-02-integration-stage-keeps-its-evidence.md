@@ -369,3 +369,64 @@ also in *File Structure*. `.github/workflows/` was not touched.
 - The `getcwd() failed` line printed after the self-check comes from the script's own
   cleanup of its temporary directory; the self-check exits 0 and prints
   `Self-check passed`.
+
+## Review record
+
+Reviewed by the specifying session, a Claude Code cloud session on Linux x86_64 (git
+2.43.0, node v22.23.5).
+
+### Checks re-run
+
+- `git diff --stat origin/main...HEAD`: six files, every one in *File Structure*
+  (`docs/backlog-board/bands.yaml`, the plan, `feature-catalog.yaml`,
+  `guards/pipeline.test.js`, `templates/README.md`, `templates/github/tropis-pipeline.yml`);
+  nothing under `.claude/`, `.tropis/` or `.github/`. The diff of each matches *The change*
+  word for word.
+- The *GitHub workflow* cases, from a stage built from `HEAD` with `git archive`:
+  `Tests:       202 skipped, 9 passed, 211 total`.
+- Re-broke the guard myself in a different way than the executor's two red checks: the
+  upload's `path` changed to `integration-evidenc/` in the stage. The new case failed,
+  `Tests:       1 failed, 210 skipped, 211 total`, its diff showing
+  `+   "path": "integration-evidenc/",`.
+- `bash scripts/check-blueprint.sh`, twice on the executor's last commit: both exit 0,
+  `Self-check passed: every guard caught its defect, the clean baseline passed, and the
+  framework repository's own guards passed.`
+- `npm --prefix .tropis test`: `Tests:       219 passed, 219 total`.
+- The handover's diagnosis that Task 1 failed one assertion earlier than the plan said:
+  true. Today `steps.at(-1)` is the run step, so `indexOf(upload)` equals `run`; the
+  plan's prediction was wrong, the guard is right.
+
+### Found
+
+Public exposure: read the whole diff; nothing — no names, hosts, paths or other
+projects' internals.
+
+The plan's Task 1 prediction was wrong as the handover says; nothing else. The
+executor's hand-back, not the handover, also reported one self-check run on its final
+commit that exited 1 with no output captured, and passed on an immediate re-run. Its
+output was not kept, so the failing guard is unknown.
+
+### Outstanding disposition
+
+- Criteria 1 and 2 on a real failed run: observed on the first failed integration run
+  after a release carrying this is installed in a project whose stage writes the folder;
+  the backlog item's shipped comment names it. No developer check: the change has no
+  screen.
+- The `npm ci` audit advisories: dropped here; they concern the installed release's
+  locked dev dependencies, which this plan does not touch, and Dependabot alerts are on
+  for the repository.
+- The unexplained self-check exit 1: dropped as a backlog item, because nothing names
+  the failing guard and two later runs of mine on the same commit passed; a backlog item
+  with no failing run to read would have nothing to act on. If it recurs, keep the log
+  and record it with both runs.
+
+### Learnings routed
+
+None generalises. The wrong Task 1 prediction came from asserting the order before the
+`if`; the planning rule already asks for a check's failing output to be worked out
+against the repository as it stands, which would have caught it.
+
+### Merged because
+
+The change is the plan's verbatim, the guard pins it and goes red when it is broken, and
+every merge criterion passed again after the rebase onto `main`.
