@@ -270,3 +270,128 @@ prints `Test Suites: … passed` with no failure. Run `git diff --stat origin/ma
 every file is in *File Structure*. Add a section `## Handover report` at the end of this plan (task completion,
 verification results with each command and what it printed, scope, judgment calls, what
 the plan got wrong, outstanding), commit it, and push the branch. Stop.
+
+## Handover report
+
+**Task completion.** Tasks 0 to 4 done as written, with three deviations noted under
+*What the plan got wrong*. Stopped after Task 4: no pull request, review record or merge.
+
+**Environment.** Claude Code cloud session, Linux x86_64, 4 cores, Node v22.23.5, Jest
+30.5.2 (the installed release's test tool). `npm --prefix .tropis ci` in the worktree
+succeeded. Guards were run from a `git archive HEAD` export in the session scratchpad,
+staged as *Task 0* says.
+
+**Task 0, baseline on the unchanged file:** `Tests: 28 passed, 28 total`, `Time: 15.484 s`.
+
+**Task 1, red (the new case and the fake change, no wait change):**
+`● launch › † waits for a run that answers only after the 20 seconds its waits once allowed`,
+`Expected: true`, `Received: false`, at `guards/team-member-cli.test.js:436`,
+`Tests: 1 failed, 28 passed, 29 total`.
+
+**Task 2, green (the limits, the wait default and the seven slow fakes):**
+`Tests: 29 passed, 29 total`, `Time: 40.6 s`. Counts from the file: `grep -c "FAKE_SLEEP: '600'"`
+prints `7`; no call site passes a wait limit; `const T = 600000;` and
+`until(test, ms = 300000)`.
+
+**Task 3, under load (the same final export, 24 busy loops on 4 cores, 6 loops per core):**
+- Pass 1: `Tests: 29 passed, 29 total`, `Time: 92.801 s`, `real 1m33.777s`.
+- Pass 2: `Tests: 29 passed, 29 total`, `Time: 91.143 s`, `real 1m32.213s`.
+Both passes: no busy loops left after the run.
+
+**Task 4, backlog and checks:** `feature-catalog.yaml` (status `shipped`, three evidence
+comment lines above the item) and `docs/backlog-board/bands.yaml` (`seen.status: shipped`)
+edited; both files parse as YAML. `npm --prefix .tropis test` before this handover section
+was added: `Test Suites: 13 passed, 13 total`, `Tests: 226 passed, 226 total`, exit 0.
+
+**Scope.** `git diff --stat origin/main...HEAD` lists `guards/team-member-cli.test.js`,
+`feature-catalog.yaml` and `docs/backlog-board/bands.yaml`, all in *File Structure*, plus
+this plan file (this section).
+
+**Commits on `plan/launch-grants-case-passes-on-rerun`** (each with the two trailers):
+1. `test(launch): a run that answers after 25 seconds is waited for` (red, Task 1)
+2. `test(launch): the launcher's waits and cases have a deadline no machine reaches` (green, Task 2)
+3. `backlog: launch-grants-case-passes-on-rerun is shipped` (Task 4)
+Then this handover commit.
+
+**Judgment calls.**
+- The commit messages state the Jest and Node versions measured here; the plan asked for no
+  version in them.
+- The first commit's message first said Jest 29, which was wrong; it was amended to 30.5.2
+  before anything was pushed, and the trailers were added by rewording the three commits
+  onto `origin/main`. No tree content changed in either step.
+- Each commit message is one thing that becomes true, matching the plan's one sentence.
+
+**What the plan got wrong.**
+- Task 3's cleanup `pkill -f 'while :; do :; done'` matches the shell running that very
+  command, so it can kill its own shell. I used `pkill -f 'while :; do :[;] done'`, which
+  matches the loops and not the command text. Both runs left no loops behind.
+- The plan does not say the commit trailers the instructions require; I initially left them
+  out and fixed it by rewording before pushing.
+- The new case adds about 25 seconds to the file: the file took 15.5 s before and 40.6 s
+  alone after. The plan's "about 25 seconds" is right.
+- The plan does not check the red case under load. Task 1 ran with no load, so the
+  pre-fix failure under load (the case that failed in the backlog item) was not reproduced
+  here; Task 3 proves the fix under load, not that the old code fails under it.
+
+**Outstanding.**
+- Nothing merged, no pull request opened, no review record: parent review, as the plan says.
+- The plan expected the installed release's check *gives every executed plan a review
+  record* to fail once this section exists. It did not: after this section was added,
+  `npm --prefix .tropis test` printed `Test Suites: 13 passed, 13 total` and
+  `Tests: 226 passed, 226 total`, exit 0. The review record is still the specifying
+  session's to write.
+
+## Review record
+
+Reviewed by the specifying session, a Claude Code cloud session on Linux x86_64, 4 cores,
+Node v22, against the branch at `2efe4a4`. The executor ran on Claude Haiku 5.5, the
+Small–medium tier's pick, signed in to the developer's plan.
+
+### Checks re-run
+
+- The diff of `guards/team-member-cli.test.js` against `origin/main` matches the plan's five
+  changes word for word: `const T = 600000;`, `until`'s default `ms = 300000` with no
+  call site passing a limit, the fake's tail wrapped in `FAKE_DELAY`, seven
+  `FAKE_SLEEP: '600'`, and the new case after the grants case.
+- From a `git archive HEAD` export, staged as *Task 0* says: `Tests: 29 passed, 29 total`.
+- Re-broken: the same export with only `until`'s default put back to `20000`:
+  `● launch › † waits for a run that answers only after the 20 seconds its waits once
+  allowed`, `Tests: 1 failed, 28 passed, 29 total`. So the slowed case catches a
+  tightened wait on its own, without the case limit.
+- Under load, 24 busy loops on 4 cores: `Tests: 29 passed, 29 total`.
+- `npm --prefix .tropis test`: `Test Suites: 13 passed, 13 total`, `Tests: 226 passed, 226 total`.
+- Scope: `git diff --stat origin/main...HEAD` lists the three files in *File Structure*
+  and this plan. Nothing private in the added lines.
+- `bash scripts/check-blueprint.sh` was not run locally. The pull request's pipeline runs
+  it (`pipeline.mjs plan` prints `framework=run`, `unit=run`).
+
+### Found
+
+No defect. On the handover's points:
+
+- The `pkill` pattern in *Task 3* matching its own shell is a real slip in the plan. The
+  executor's `[;]` pattern is the right fix. The plan is history now; the review keeps
+  the note here.
+- The installed review-record check did not fail with the handover present. That check
+  looks only at plans already executed on `origin/main`, so the trap in the plan was
+  wrong. It costs nothing.
+- The pre-fix failure under load was not reproduced in execution. The shaping evidence
+  covers it: the same file at `92a11fe` failed one case at its 20-second wait under 24
+  busy loops. The re-broken run above shows the slowed case fails at that limit on any
+  machine.
+
+### Outstanding disposition
+
+Nothing outstanding. The change has no screen, so there is no check for the developer
+to run by hand.
+
+### Learnings routed
+
+None new. The change applies `rules/tests.md`, *A deadline in a test stops a hang*, as
+written. The `pkill` slip is particular to this plan's load step and does not generalise
+into a rule.
+
+### Merged because
+
+The waits now have limits no machine reaches, the slowed case goes red when the old limit
+returns, and the file passes under load. The diff is the plan's, and the checks pass.

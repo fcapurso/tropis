@@ -158,7 +158,7 @@ launch-grants-case-passes-on-rerun:
     that has none and leaves an existing file alone' in guards/team-member-cli.test.js;
     it failed once under load in the review of #227 and passed on reruns."
   seen:
-    status: idea
+    status: shipped
     blockers: []
 living-documents-stay-current:
   band: C

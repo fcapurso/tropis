@@ -29,7 +29,9 @@ const FILES = [
   'main-status.mjs', 'merge-token.mjs', 'team-member-cli.mjs',
 ];
 const read = (path) => readFileSync(resolve(here, '..', path), 'utf8');
-const T = 60000;
+// Limits no machine reaches: a wait or a case that ends at one is hung, not slow
+// (rules/tests.md, a deadline in a test stops a hang).
+const T = 600000;
 
 const roots = [];
 afterAll(() => roots.forEach((r) => rmSync(r, { recursive: true, force: true })));
@@ -50,7 +52,7 @@ const git = (cwd, args) => {
   return r.stdout.trim();
 };
 const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
-const until = async (test, ms = 20000) => {
+const until = async (test, ms = 300000) => {
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (test()) return true;
@@ -161,10 +163,13 @@ const go = () => {
   if (mode === 'shipped') ship();
   result({ result: 'done\\nSHIPPED' });
 };
-console.log('not json at all');
-emit({ type: 'system', subtype: 'init', session_id: sid });
-if (mode === 'slow') setTimeout(() => result({ result: 'late\\nSHIPPED' }), Number(process.env.FAKE_SLEEP || 5) * 1000);
-else go();
+// FAKE_DELAY holds back the whole run, so a case can show its waits outlast a slow machine.
+setTimeout(() => {
+  console.log('not json at all');
+  emit({ type: 'system', subtype: 'init', session_id: sid });
+  if (mode === 'slow') setTimeout(() => result({ result: 'late\\nSHIPPED' }), Number(process.env.FAKE_SLEEP || 5) * 1000);
+  else go();
+}, Number(process.env.FAKE_DELAY || 0) * 1000);
 `;
 
 /** Fake tools first on PATH, and the environment a launch is run with. */
@@ -353,7 +358,7 @@ describe('launch refuses', () => {
   it('† a second launch while the first still runs', async () => {
     const world = simple();
     const clone = makeClone(world);
-    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '20' });
+    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '600' });
     expect(run(clone, ['start', 'e1', '--way', 'claude']).status).toBe(0);
     expect(launch(clone, ['e1'], fakes.env).status).toBe(0);
     const again = launch(clone, ['e1'], fakes.env);
@@ -367,7 +372,7 @@ describe('launch', () => {
   it('† starts the tool at once, detached, in a worktree of origin/main, with the brief and no key', async () => {
     const world = simple();
     const clone = makeClone(world);
-    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '30' });
+    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '600' });
     expect(run(clone, ['start', 'e1', '--way', 'claude']).status).toBe(0);
     const brief = run(clone, ['brief', 'e1'], fakes.env).stdout;
 
@@ -422,6 +427,17 @@ describe('launch', () => {
     expect(readFileSync(join(worktreeOf(clone2, 'e1'), '.cursor/cli.json'), 'utf8')).toBe(own);
     expect(await until(() => hasResult(clone2, 'e1'))).toBe(true);
     noteFakePids(fakes2);
+  }, T);
+
+  it('† waits for a run that answers only after the 20 seconds its waits once allowed', async () => {
+    const world = simple();
+    const clone = makeClone(world);
+    const fakes = withFakes(world, { FAKE_MODE: 'parked', FAKE_DELAY: '25' });
+    expect(run(clone, ['start', 'e1', '--way', 'claude']).status).toBe(0);
+    expect(launch(clone, ['e1'], fakes.env).status).toBe(0);
+    expect(await until(() => hasResult(clone, 'e1'))).toBe(true);
+    noteFakePids(fakes);
+    expect(resultOf(clone, 'e1').line).toBe('PARKED: needs a decision');
   }, T);
 });
 
@@ -521,7 +537,7 @@ describe('launch without --model', () => {
   it('† starts the tool on the pick its picks name, and says so', async () => {
     const world = simple();
     const clone = makeClone(world);
-    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '30' });
+    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '600' });
     withPicks(clone, NAMED, 'Claude Code: gold\n');
     expect(run(clone, ['start', 'e1', '--way', 'claude']).status).toBe(0);
     const r = launch(clone, ['e1'], fakes.env);
@@ -539,7 +555,7 @@ describe('launch without --model', () => {
   it('† starts on the default model, with the reason, when there are no picks', async () => {
     const world = simple();
     const clone = makeClone(world);
-    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '30' });
+    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '600' });
     rmSync(join(clone, 'docs/model-picks.md'), { force: true });
     expect(run(clone, ['start', 'e1', '--way', 'cursor']).status).toBe(0);
     const r = launch(clone, ['e1'], fakes.env);
@@ -557,7 +573,7 @@ describe('launch without --model', () => {
   it('keeps the model it is given and adds no line', async () => {
     const world = simple();
     const clone = makeClone(world);
-    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '30' });
+    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '600' });
     withPicks(clone, NAMED, 'Claude Code: gold\n');
     expect(run(clone, ['start', 'e1', '--way', 'claude']).status).toBe(0);
     const r = launch(clone, ['e1', '--model', 'haiku'], fakes.env);
@@ -618,7 +634,7 @@ describe('a run ends', () => {
   it('† shows a running entry with its log', async () => {
     const world = simple();
     const clone = makeClone(world);
-    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '20' });
+    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '600' });
     expect(run(clone, ['start', 'e1', '--way', 'claude']).status).toBe(0);
     expect(launch(clone, ['e1'], fakes.env).status).toBe(0);
     expect(await until(() => fakes.records().length > 0)).toBe(true);
@@ -697,7 +713,7 @@ describe('watch', () => {
   it('† reports a run whose process died without a result', async () => {
     const world = simple();
     const clone = makeClone(world);
-    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '30' });
+    const fakes = withFakes(world, { FAKE_MODE: 'slow', FAKE_SLEEP: '600' });
     expect(run(clone, ['start', 'e1', '--way', 'claude']).status).toBe(0);
     expect(launch(clone, ['e1'], fakes.env).status).toBe(0);
     expect(await until(() => fakes.records().length > 0)).toBe(true);
