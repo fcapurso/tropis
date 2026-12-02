@@ -596,3 +596,57 @@ Worktree used: `../tropis-board-online` (a sibling of the main checkout), on
 - `docs/backlog-board/bands.yaml` still names `backlog-board-online-without-a-checkout`
   in the `seen.blockers` of `test-coverage-per-level-on-the-board`; no guard asked for it
   to change, so the plan left it.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session with git 2.43.0 and node v22.23.5 on Linux x86_64, on the
+branch with the review fix committed:
+
+- `guards/publish-board.test.js` alone, on an export of `HEAD` staged as the self-check
+  stages it: `Tests:       7 passed, 7 total`.
+- Re-broken on a throwaway commit (the publisher's attempts set to 1, the workflow's
+  concurrency group back to a fixed name): `Tests:       2 failed, 5 passed, 7 total`
+  (the race case and the workflow case); the commit was dropped.
+- `bash scripts/check-blueprint.sh`: `Self-check passed: every guard caught its defect,
+  the clean baseline passed, and the framework repository's own guards passed.`
+- `npm --prefix .tropis test`: `Tests:       217 passed, 217 total`.
+- `git diff --stat origin/main...HEAD`: the 14 files of *File Structure* and this plan.
+- The handover's diagnosis of the build-failure message (Node prints a source location
+  before the error) was checked against the seventh case's expected stderr, which
+  matches `Error: ENOENT`; it holds.
+
+### Found
+
+One defect the handover did not report, in the plan's own workflow text: the
+`concurrency` group was one fixed name for a workflow that runs on a push to any
+branch. GitHub keeps only the newest waiting run in a group, so a push to a plan branch
+could cancel a waiting publish of the default branch, and the comment "so no history
+line is lost" was false. **Fixed in review on the branch** (understood and mechanical):
+the group is now `tropis-board-${{ github.ref }}`, the comment says what it guarantees
+(a running publish is never cancelled; a burst of pushes publishes the newest commit),
+and case 6 asserts the group names the ref. The executor's other decisions
+(`fetch-depth: 0`, refusing the default branch as `--branch`, the seventh case, the
+`installed-files` edit) are sound and kept.
+
+### Outstanding disposition
+
+- **Not yet seen on GitHub:** accepted. The workflow runs in this repository only once a
+  release carrying it is installed; the first push to main after that is the first real
+  run. A manual check of the landing page on GitHub belongs to that release's staging
+  check. Nothing on the branch can show it sooner, and publishing to the real origin from
+  a session was ruled out by the plan.
+- **`seen.blockers` on `test-coverage-per-level-on-the-board`:** left. A `seen` block is
+  the snapshot the band was judged against; the board's build reports the row as moved,
+  which is the prompt to re-judge it now that its blocker has shipped.
+
+### Learnings routed
+
+No durable change: the concurrency defect is specific to this workflow and is now
+asserted by its guard.
+
+### Merged because
+
+Every criterion has a case that goes red without its behaviour, the self-check and the
+installed checks pass, and the one defect found was fixed and asserted before merge.
