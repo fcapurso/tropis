@@ -329,6 +329,9 @@
     ],
     "isolation-reads-the-plan-from-the-base-it-isolates-from": [
       "A plan the working tree lacks is read from the remote's main branch; scripts/dispatch.mjs left alone since it runs where the plan was written."
+    ],
+    "integration-stage-keeps-its-evidence": [
+      "Same folder name and 7-day retention as the end-to-end evidence; staging and runner-side end-to-end left alone; an unexplained self-check failure seen once by the executor recorded in the review record, no backlog item."
     ]
   }
 }
