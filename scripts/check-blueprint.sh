@@ -274,6 +274,14 @@ else
   keep_log private-material "full copy"
   echo "  FAILED      private-material fails on the full copy of HEAD"; framework=1
 fi
+# The /absorb-flush command exists only under .claude/, which the export leaves out, so its
+# guard checks the command's text only here, on the full copy.
+if run_guard "$FULL" absorb-flush; then
+  echo "  passed      absorb-flush on the full copy of HEAD"
+else
+  keep_log absorb-flush "full copy"
+  echo "  FAILED      absorb-flush fails on the full copy of HEAD"; framework=1
+fi
 plant_add "home path" "/Us""ers/alice/notes"
 plant_add "hostname" "run on alice-Mac""Book-Pro"
 plant_add "hostname" "run on alice-lap""top.lo""cal"

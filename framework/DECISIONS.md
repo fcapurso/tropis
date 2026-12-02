@@ -2501,6 +2501,7 @@ judging its own directory.
 
 **Date:** 2026-11-15 · **Status:** Accepted; built by the backlog item
 `a-sessions-prose-lands-as-one-pull-request`.
+**Amended 2026-12-02** — a flushed group is merged outright by REST, not by `gh pr merge --rebase`; FW-083.
 
 **Decision:** On a gated main branch, a session collects its prose steps on one branch
 of its own, one commit and one push per step, and lands them through one pull request,
@@ -2771,3 +2772,38 @@ published before that run ends, and shows the newest earlier report of the same 
 none. Tags name criteria by number, so reordering an item's criteria moves what its tags
 name, and the guard catches only a number past the end. Ideas and shaped items count no
 criteria: an idea has none, and a shaped item is not built.
+
+## FW-083: The maintainer absorbs a flush through gh api, and merges a group outright
+
+**Date:** 2026-12-02 · **Status:** Accepted; built by the backlog item
+`absorb-flush-runs-in-a-cloud-session`. Amends FW-076.
+
+**Decision:** `/absorb-flush` talks to GitHub only through `gh api` and `gh run`, so it
+runs the same from the maintainer's computer and from a Claude Code cloud session. Its
+preflight asks GitHub who is signed in and whether that account may push, instead of
+`gh auth status`. A small script lists the open pull requests and their files through
+REST, page by page, in the shape the listing script reads. A group's pull request opens
+under the merge token and is merged outright, after the maintainer's yes, by
+`PUT pulls/<number>/merge` with `merge_method=rebase`; the token is released once the
+run on the main branch has reported. The flush's branches on this repository are deleted
+after the maintainer's yes, and where the session cannot delete them it prints one
+`git push origin --delete` naming them all.
+
+**Context:** Two sittings absorbed a flush from a cloud session, on 2026-11-05 and
+2026-11-14, and each replaced every `gh pr` call by hand: a cloud session's proxy refuses
+GitHub's GraphQL interface, which every `gh pr` command uses, while `gh auth status`
+reports the token invalid although REST calls succeed. The second opened its pull
+request without the merge token, which the command never named, and could not delete a
+branch by either route. The finding of `first-cloud-flush-is-tried` measured the outright
+merge and the close passing the proxy.
+
+**Alternatives considered:** `auto-merge.mjs --rebase`: it refuses a pull request that
+is not prose, and a flushed group is not; widening it would put a second definition of
+what may land by rebase into a shared script, for a command that never ships. Describing
+the session's own GitHub tools in the command: two texts to keep true, where one works
+in both places.
+
+**Consequences:** FW-076's sentence that absorb runs `gh pr merge --rebase` no longer
+holds; the group still lands by rebase and still never passes through `auto-merge.mjs`.
+A merge refused because the branch fell behind is rebased and pushed by the session, as
+a prose batch is.

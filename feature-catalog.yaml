@@ -6830,9 +6830,12 @@
 # 2026-12-02, shaped by its sprint session with first-cloud-flush-is-tried, one plan: the
 # finding in refs measured merging outright and closing through gh api. Criterion 3 added
 # by that session, from the finding's recommendations.
+# Shipped 2026-12-02 by docs/superpowers/plans/2026-12-02-absorb-flush-runs-in-a-cloud-session.md.
+# Criteria 1 to 3: guards/absorb-flush.test.js, "the /absorb-flush command", run by the
+# self-check on its full copy of HEAD.
 - id: absorb-flush-runs-in-a-cloud-session
   title: The maintainer can absorb a flush from a cloud session
-  status: building
+  status: shipped
   value: The maintainer can take in a project's flush from a Claude Code cloud session,
     with the same listing, decisions and group pull requests as from their own computer,
     instead of the command stopping at its preflight and the sitting depending on an
@@ -6848,7 +6851,9 @@
       status as a test, gh pr).
   type: bug
   layer: framework
-  modules: []
+  modules:
+    - .claude/commands/absorb-flush.md
+    - .github/scripts/open-pulls.mjs
   refs:
     - docs/superpowers/specs/2026-12-02-first-cloud-flush-finding.md
     - docs/superpowers/plans/2026-12-02-absorb-flush-runs-in-a-cloud-session.md
@@ -7041,9 +7046,11 @@
 # fallback written for a refusal nobody has yet seen.
 # 2026-12-02, shaped by its sprint session and answered in the same sitting: the finding
 # is the second spec in refs. Lands with absorb-flush-runs-in-a-cloud-session's plan.
+# Shipped 2026-12-02 with that plan. Criteria to the finding: 1, Forking; 2, Pushing to a
+# repository that is not the session's own; 3, Recommendations. A spike, so no modules.
 - id: first-cloud-flush-is-tried
   title: Find out whether a flush from a cloud session can push to another repository and fork
-  status: building
+  status: shipped
   value: The first adopter to flush from a cloud session is not the one who finds out,
     mid-flush, whether pushing to the framework's repository or to a fork works there,
     or whether the fallback written for a refusal holds.
@@ -7079,6 +7086,24 @@
   modules: []
   refs:
     - docs/superpowers/specs/2026-12-02-first-cloud-flush-finding.md
+
+# 2026-12-02, found by the fresh-agent check of absorb-flush-runs-in-a-cloud-session's
+# plan: /absorb-flush step 6 takes the merge token before the group's first push, so in a
+# cloud session whose container is replaced while it waits, the built group and its
+# refs/absorb refs are lost, and the workflow's recovery re-creates a worktree only from a
+# pushed branch.
+- id: absorb-group-survives-a-replaced-container
+  title: A group built by /absorb-flush survives a cloud session's container being replaced
+  status: idea
+  value: A maintainer absorbing from a cloud session does not lose a built group, and
+    redo every apply, because the container was replaced while the command waited for
+    the merge token.
+  acceptanceCriteria: []
+  type: bug
+  layer: framework
+  modules: []
+  refs:
+    - docs/superpowers/plans/2026-12-02-absorb-flush-runs-in-a-cloud-session.md
 
 # 2026-11-05, found by the sprint session: sprint.mjs brief for a bundle's first item
 # names that item only. The bundle readme-outline's brief was extended by hand to name

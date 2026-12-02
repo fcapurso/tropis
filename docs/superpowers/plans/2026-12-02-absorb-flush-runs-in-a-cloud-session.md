@@ -98,6 +98,7 @@ merges. Stop after Task 6; do not open a pull request, write a review record, ed
 | `guards/absorb-flush.test.js` | tests for `open-pulls.mjs` and for the command's text |
 | `.claude/commands/absorb-flush.md` | steps 1, 2, 6, 7 and 8 rewritten as below |
 | `scripts/auto-merge.mjs` | the one comment line about the maintainer's flushed groups |
+| `scripts/check-blueprint.sh` | runs the absorb-flush guard on the full copy of HEAD (added at review: the command is export-ignored) |
 | `framework/DECISIONS.md` | FW-081 appended; FW-076 gains an amendment line |
 | `CONTRIBUTING.md` | one sentence in *What happens next* |
 | `feature-catalog.yaml` | both backlog items move to `shipped` (the specifying session, at merge) |
@@ -399,3 +400,280 @@ that commit, recording the second run too.
 - **`framework-integrity`** fails the self-check on a backticked path under `docs/`,
   `scripts/` or `.claude/` in a framework document that does not exist. FW-081 as written
   names none; if you add one, it must exist.
+
+## Handover report
+
+### Task completion
+
+- **Task 1 — `.github/scripts/open-pulls.mjs`:** done. Prints the six-key listing through
+  `gh api` alone, paging pulls and each pull request's files by hand (`per_page=100&page=<n>`
+  until a short page), exports `toListing`, and runs `main()` only when run directly. On a
+  non-zero exit or output that is not a JSON array it prints one line,
+  `open-pulls: gh api <path> failed: <first line>`, and exits 1 with nothing on stdout. Tests in
+  `describe('open-pulls')`: two pages of pulls (100 + 1) and two pages of files for #7, the
+  six keys, `headRepository` null for a gone fork, calls filtered by kind (no `--paginate`,
+  each with `per_page=100` and `page=`), a failing files call, and a page that is not an
+  array. The sequence test, `absorb-flush subcommands › lists what open-pulls.mjs prints,
+  unchanged`, pipes the script's output from a fake `gh` into `absorb-flush.mjs list
+  upstream/demo/` in a fresh clone of the existing fixture's origin (which carries
+  `refs/pull/2/head` and `refs/pull/3/head`), and asserts exit 0, #2 and #3 in their groups,
+  and the pull request on another prefix left out. The tests failed before the script
+  existed (5 of the 10 new ones; the other 5 are the command's, below) and pass after.
+- **Task 2 — the command:** done, as specified: steps 1, 2, 6, 7, 8, the opening paragraph and
+  two new *Do not* lines. Steps 3–5 are unchanged.
+- **Task 3 — the command's guard:** done, in `describe('the /absorb-flush command')`, with one
+  change the plan did not foresee (see *What the plan got wrong*): it runs only where
+  `.claude/commands/absorb-flush.md` exists. Written first and run against the command as it
+  was on `origin/main`: these five failed —
+  `names no gh pr or gh repo command`, `names gh auth status only to say not to test it`,
+  `takes the merge token before opening the pull request, and releases it after main has
+  reported`, `deletes branches with one push, and says in that step when the session cannot`,
+  `lists through open-pulls.mjs, which exists`. `never pages with --paginate` passed against
+  the old command, which never contained `--paginate`, so it cannot fail on that text; it
+  guards against the word being added later.
+- **Task 4 — decision and comment:** done. FW-081 appended after FW-080; FW-076 gains
+  `**Amended 2026-12-02** — a flushed group is merged outright by REST, not by
+  `gh pr merge --rebase`; FW-081.` directly under its Date paragraph. The one comment
+  sentence in `scripts/auto-merge.mjs` is replaced as written.
+- **Task 5 — CONTRIBUTING.md:** done; the sentence is added after "…or the reason it was
+  declined.", and the lines it changed are 88 columns or fewer.
+- **Task 6 — verification:** done, below. No step needed the developer.
+
+### Verification results
+
+Run with node v22.23.5, Jest 30.5.2, git 2.43.0, on Linux x86_64, in a Claude Code 2.1.334
+cloud session. First run on `eb001e3` (the work), second on the report's own commit.
+
+**1. The guard alone, as the plan writes it (`git archive HEAD`)** — on `eb001e3`:
+
+```
+Test Suites: 1 passed, 1 total
+Tests:       6 skipped, 35 passed, 41 total
+exit 0
+```
+
+The six skipped are the command's describe: the export has no `.claude/` (see *What the
+plan got wrong*). So the same check was also run on **a full copy of HEAD**, built as
+`scripts/check-blueprint.sh` builds its `FULL` copy (`GIT_INDEX_FILE=<tmp> git read-tree
+HEAD && GIT_INDEX_FILE=<tmp> git checkout-index -a --prefix=<dir>/`, then the same
+`package.json`, `jest.config.js` and `node_modules` link) — on `eb001e3`:
+
+```
+Test Suites: 1 passed, 1 total
+Tests:       41 passed, 41 total
+exit 0
+```
+
+**2. `bash scripts/check-blueprint.sh`** — on `eb001e3`, exit 0, ending:
+
+```
+  caught      private-material: email planted in docs/superpowers/specs/planted-private-material.md:2
+
+Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.
+```
+
+**3. `npm --prefix .tropis test`** — on `eb001e3`, exit 0:
+
+```
+Test Suites: 13 passed, 13 total
+Tests:       220 passed, 220 total
+```
+
+**4. Scope** — `git diff --stat origin/main...HEAD` on `eb001e3`:
+
+```
+ .claude/commands/absorb-flush.md | 110 ++++++++++++-----
+ .github/scripts/open-pulls.mjs   |  92 +++++++++++++++
+ CONTRIBUTING.md                  |   4 +-
+ framework/DECISIONS.md           |  36 ++++++
+ guards/absorb-flush.test.js      | 247 ++++++++++++++++++++++++++++++-
+ scripts/auto-merge.mjs           |   2 +-
+ 6 files changed, 460 insertions(+), 31 deletions(-)
+```
+
+**5. Red check** — `git revert --no-edit 0c05a9b` (the command commit) as throwaway commit
+`aa2d17c`, then check 1 and the full-copy run, then `git reset --hard HEAD~1`:
+
+- check 1 as written (`git archive`): `Tests: 6 skipped, 35 passed, 41 total`, exit 0 — it
+  cannot go red, because the command is not in the export.
+- full copy of HEAD: `Tests: 5 failed, 36 passed, 41 total`, exit 1, failing:
+  ```
+  ● the /absorb-flush command › deletes branches with one push, and says in that step when the session cannot
+  ● the /absorb-flush command › lists through open-pulls.mjs, which exists
+  ● the /absorb-flush command › names gh auth status only to say not to test it
+  ● the /absorb-flush command › names no gh pr or gh repo command
+  ● the /absorb-flush command › takes the merge token before opening the pull request, and releases it after main has reported
+  ```
+
+**Second run, on the report's commit:** recorded in *Second run* at the end of this report.
+
+### Scope
+
+Worktree used: `../tropis-absorb-cloud` (sibling of the main checkout), branch
+`plan/absorb-flush-runs-in-a-cloud-session`, created from `origin/main` at `cb5778d` by
+`.tropis/scripts/isolate-for-plan.sh`. The diff stat above lists six files, all in the File
+Structure table; with this report the plan file is the seventh, also in it.
+`feature-catalog.yaml` is untouched, as the plan says (the specifying session moves it).
+
+### Judgment calls
+
+- **The command's guard skips where the command is absent** (see below), rather than
+  failing the self-check or editing `scripts/check-blueprint.sh`, which is outside the
+  table. The skip is conditional on the file, not on the environment, so any tree that has
+  the command runs the six tests.
+- **`cannot delete branches` is matched with whitespace collapsed.** The command wraps prose
+  at about 80 columns, and the phrase first landed across a line break; the test collapses
+  each run of whitespace to one space before looking, so a rewrap cannot defeat it.
+- **The FW-076 amendment line** follows the dated form other decisions use
+  (`**Amended <date>** — <what>; FW-0xx.`), placed directly under the Date paragraph as the
+  plan says. The only `Amended by` in the file is inline prose in another decision, so the
+  dated form was the one to match.
+- **The fake `gh`** is a CommonJS Node script, with a `{"type":"commonjs"}` package file in its
+  temporary directory, answering by exact path from a JSON file and logging every argument
+  line. A path it has no answer for exits 1 with an `HTTP 404` line, so an unexpected call
+  fails a test rather than reaching anything.
+- **Error line for a page that is not an array:** the first non-empty line of gh's stderr,
+  else of its stdout, else `(no output)`.
+- **Commits:** four on the branch (script and tests; the command; FW-081 with the comment and
+  CONTRIBUTING; the skip), each with a body, plus this report.
+- **Source:** written against this repository's own scripts only —
+  `.github/scripts/absorb-flush.mjs` for the run-when-invoked pattern, and the existing
+  guard's fixture — and no outside source in particular.
+
+### What the plan got wrong
+
+- **The command's guard cannot run where the plan runs it.** `.gitattributes` marks
+  `/.claude/ export-ignore`, so `git archive HEAD` — check 1's recipe, and the tree
+  `scripts/check-blueprint.sh` stages and runs every guard in (`check-conformance.sh`'s clean
+  baseline) — has no `.claude/commands/absorb-flush.md`. As written, the describe's
+  `readFileSync` threw at collection and failed the whole guard file
+  (`ENOENT: … .claude/commands/absorb-flush.md`), which would have turned the self-check red.
+  Consequently check 5 as written (revert, run check 1, see the command's guard fail) cannot
+  go red; it went red only on a full copy of HEAD.
+- **"Keep the line wrapped at 88 columns or fewer like the rest of the page"**: the page
+  already has 13 lines over 88 on `origin/main` (up to 93). The new lines are within 88.
+- **`never pages with --paginate` cannot fail against the old command**, which never named
+  `--paginate`; Task 3 asked to see each assertion fail before the edit.
+
+### Outstanding
+
+- **The command's guard does not run in the self-check.** For the reviewer to decide: the
+  smallest change that makes it run there is in `scripts/check-blueprint.sh`, which already
+  builds `FULL` (a copy of HEAD with export-ignored paths) before the conformance run —
+  for example exporting that path for guards and having this guard read the command from it
+  — or a `FRAMEWORK_GUARDS`-style run of this guard on `FULL` with a planted defect. Both are
+  outside this plan's File Structure table, so neither was made. Until then the command's
+  text is checked only by a run on a full copy, as in check 1's second form above.
+- The fresh-agent probe of the command, the pull request, both backlog items to `shipped`
+  and the merge are the specifying session's, as the plan says.
+
+### Second run
+
+On `006f68c`, the commit adding this report; same tools and platform as above.
+
+- Check 1 (`git archive HEAD`): `Tests: 6 skipped, 35 passed, 41 total`, exit 0. Full copy
+  of HEAD: `Tests: 41 passed, 41 total`, exit 0.
+- Check 2 (`bash scripts/check-blueprint.sh`): exit 0, `Self-check passed: every guard caught
+  its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- Check 3 (`npm --prefix .tropis test`): exit 0, `Test Suites: 13 passed, 13 total`,
+  `Tests: 220 passed, 220 total`.
+- Check 4: `7 files changed, 626 insertions(+), 31 deletions(-)` — the six above and this
+  plan file, all in the File Structure table.
+
+This section only adds prose to the plan file, which `git archive` does not export
+(`/docs/superpowers/` is export-ignored), so it changes nothing checks 1 and 2 read.
+
+## Review record
+
+Reviewed by the specifying session, in a Claude Code cloud session (Claude Code 2.1.334,
+node 22, git 2.43.0, `gh` 2.89.0, Linux x86_64).
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh` on `885a365` (before the step 8 fix): exit 0,
+  `passed      absorb-flush on the full copy of HEAD` and `Self-check passed: …`.
+- The red check, as the plan's check 5 asks: `git revert --no-edit 0c05a9b` as a throwaway
+  commit on top of `885a365`, then `bash scripts/check-blueprint.sh`: exit 1,
+  `FAILED      absorb-flush fails on the full copy of HEAD`, its log
+  `Tests: 5 failed, 36 passed, 41 total`; the commit was then dropped.
+- Before the review fixes the same red check stayed green (exit 0, `passed      absorb-flush
+  on the full copy of HEAD`): the cause is in *Found*.
+- `npm --prefix .tropis test`: `Tests: 220 passed, 220 total`.
+- `node .github/scripts/open-pulls.mjs` against this repository, read-only: exit 0, one open
+  pull request, with its head branch, `fcapurso/tropis` as its repository and 15 files; piped
+  into `absorb-flush.mjs list upstream/` it printed `First listing.` and `Overlaps: none`.
+- The checks were run again on the final head before merging; the pull request's pipeline
+  runs them too.
+
+### Found
+
+Public exposure: read every added line for names, home paths, hostnames, email
+addresses, session ids and other projects; found only this public repository's own
+address and the pseudonym `first-adopter`.
+
+- **The command's guard ran nowhere.** The handover's diagnosis was right in half:
+  `.claude/` is export-ignored, so the guard skips in the export. Its proposed remedy,
+  running the guard on the self-check's full copy, was not enough on its own: guards load
+  from the export and learn the tree under test from `FRAMEWORK_ROOT`, and the guard looked
+  for the command beside itself, so it skipped on the full copy too. Fixed on the branch by
+  the reviewer, in two commits: `scripts/check-blueprint.sh` runs the guard on the full
+  copy (added to the plan's table), and the guard reads the command under
+  `FRAMEWORK_ROOT`, as `private-material` and `contributing-page` do. Mechanical; the red
+  check above is its proof. The reviewer approved its own lines here.
+- **Fresh-agent check of the command.** A fresh agent on Claude Opus 5.5 (the Large pick
+  `dispatch.mjs --tier Large` names), in this cloud session with only the repository,
+  was asked to write out every command of a pretend sitting, with the group's branch
+  deletion refused. It took the merge token before opening the pull request and released
+  it after `main-status.mjs --wait` reported, opened, waited, merged and closed only through
+  `gh api` and `gh run`, ran no `gh auth status`, and on the refused deletion said the
+  session cannot delete branches and printed the one command. It also found that step 8
+  asked for head branches the listing never prints, at a point where the pull requests are
+  closed and the listing cannot be rerun. Fixed on the branch by the reviewer: step 8 reads
+  each pull request's head branch and repository by REST; and step 7's rebase-on-refusal
+  path now re-runs step 5's checks and keeps the token. Mechanical, declared here.
+- **Renumbered at merge.** On the rebase before merging, `main` had gained its own FW-081
+  and FW-082, so this plan's decision is FW-083; the heading, FW-076's amendment line and
+  the comment in `scripts/auto-merge.mjs` say so. The plan and the handover above keep the
+  number they were written with.
+- The plan was wrong twice more, as the handover says: its check 1 could not see the
+  command, and its `--paginate` assertion could not fail against the old text.
+
+### Acceptance criteria
+
+`absorb-flush-runs-in-a-cloud-session`: 1, the merge token, and 3, gh api and gh run only,
+are held by `guards/absorb-flush.test.js` › *the /absorb-flush command*, now run by the
+self-check on the full copy and seen red with the command reverted; 2, the refused branch
+deletion, by the same tests (`git push origin --delete` and `cannot delete branches` in one
+step), and followed by the fresh agent above. `first-cloud-flush-is-tried`: the finding,
+docs/superpowers/specs/2026-12-02-first-cloud-flush-finding.md, answers 1 (*Forking*) and
+2 (*Pushing to a repository that is not the session's own*, with what stopped it), and 3
+(*Recommendations*), whose unbuilt part is `cloud-flush-needs-push-access`.
+
+### Outstanding disposition
+
+- The handover's one item, the guard in the self-check: fixed at review (*Found*).
+- From the fresh agent, the build can be lost in a cloud session: step 6 takes the token
+  before the first push, so a container replaced during the wait loses the group's
+  commits. Backlog item `absorb-group-survives-a-replaced-container`.
+- From the fresh agent, dropped with reasons: long waits not marked for the background (the
+  workflow's *Waiting where a session may not last* governs every wait the command names);
+  `gh run list` racing the run's start (a wrong or empty id shows at once, and the step is
+  run again); "the main checkout" in a cloud session (the command runs only this
+  repository's scripts, which the assigned branch carries as `main` does); the body file's
+  place and quoting (an agent's ordinary care); rebase merging allowed (this repository's
+  setting; a refusal names it).
+
+### Learnings routed
+
+- A guard that reads an export-ignored file must read it under `FRAMEWORK_ROOT` and be run
+  by the self-check on its full copy, or it checks nothing while reporting green. Not
+  written as a rule: `private-material` and `contributing-page` already show the pattern,
+  this is the first guard to miss it, and the self-check's red run here proves the fix; a
+  second would make it a gotcha in `CLAUDE.md`.
+- Nothing for an upstream queue: this repository is the upstream.
+
+### Merged because
+
+Every criterion is held by a guard the self-check now runs and that goes red with the
+command reverted, or by the finding, and the fresh agent followed the command to the
+criteria with the one gap it found closed.
