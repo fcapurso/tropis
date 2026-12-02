@@ -13,6 +13,9 @@
 #
 # Usage, from anywhere:
 #   bash scripts/check-blueprint.sh
+#   bash scripts/check-blueprint.sh --guard <name>
+#     runs one guard from guards/, from HEAD, where the full run runs it: a guard in
+#     FRAMEWORK_GUARDS against the export, any other against a clean composed project.
 #
 # Its test tools are exactly what templates/package-lock.json pins at HEAD, the lockfile
 # setup gives every project, so the versions a release was checked with are the versions
@@ -32,6 +35,24 @@
 # lines of a red verdict name the folder, and on GitHub Actions print each log there.
 
 set -euo pipefail
+
+usage() {
+  echo "Usage: bash scripts/check-blueprint.sh [--guard <name>]" >&2
+  exit 2
+}
+GUARD=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --guard)
+      { [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$GUARD" ]; } || usage
+      GUARD="$2"
+      shift 2
+      ;;
+    *) usage ;;
+  esac
+done
+GUARD="${GUARD#guards/}"
+GUARD="${GUARD%.test.js}"
 
 BP="$(cd "$(dirname "$0")/.." && pwd)"
 if [ -n "${NODE_MODULES:-}" ]; then
@@ -63,6 +84,7 @@ RUNLOG="$(mktemp "${TMPDIR:-/tmp}/blueprint-run-XXXXXX")"
 LOGS="${LOGS:-$BP/.self-check/logs/$(date -u +%Y%m%dT%H%M%SZ)-$(git -C "$BP" rev-parse --short HEAD)}"
 export LOGS
 cleanup() {
+  cd /
   rm -f "$RUNLOG"
   rm -rf "$STAGE"
   if [ -n "${FULL:-}" ]; then rm -rf "$FULL" "$FULL.index"; fi
@@ -84,9 +106,57 @@ echo '{"type":"module"}' > "$STAGE/package.json"
 cp "$STAGE/templates/framework-jest.config.js" "$STAGE/jest.config.js"
 ln -s "$NM" "$STAGE/node_modules"
 
+# Guards that check the framework repository itself skip on the project-shaped tree
+# check-conformance.sh builds, so they run here, on HEAD as staged. The list is explicit:
+# a guard that calls isBlueprintTree and is missing from it is an error, and a listed
+# guard that does not exist fails to run. TROPIS_EXPECT_FRAMEWORK turns a skip into a
+# failure, and each guard must also fail on a planted defect.
+FRAMEWORK_GUARDS="operator-page-closeout readme-usable private-material dependency-overrides contributing-page rule-incidents backlog-words"
+
+cd "$STAGE"
+
+# one_guard <name>: run guards/<name>.test.js where the full run runs it, its output on
+# stdout, then one verdict line. Returns the guard's status, or 2 when HEAD has no such guard.
+one_guard() {
+  local name="$1" tree where status
+  if [ ! -f "$STAGE/guards/$name.test.js" ]; then
+    echo "No guard $name: guards/$name.test.js is not in HEAD." >&2
+    return 2
+  fi
+  case " $FRAMEWORK_GUARDS " in
+    *" $name "*)
+      if [ "$name" = private-material ]; then
+        tree="$FULL"; where="the full copy of HEAD"
+      else
+        tree="$STAGE"; where="the export of HEAD"
+      fi
+      if FRAMEWORK_ROOT="$tree" TROPIS_EXPECT_FRAMEWORK=1 \
+        node --experimental-vm-modules "$NM/.bin/jest" --config "$STAGE/jest.config.js" \
+        "guards/$name.test.js"; then status=0; else status=$?; fi
+      ;;
+    *)
+      where="a clean composed project"
+      if INSTRUCTIONS="$STAGE" FIXTURES="$STAGE/fixtures" SCRIPTS="$STAGE/scripts" \
+        TEST_CMD="node --experimental-vm-modules $NM/.bin/jest --config $STAGE/jest.config.js" \
+        GUARD="$name" bash "$STAGE/scripts/check-conformance.sh"; then status=0; else status=$?; fi
+      ;;
+  esac
+  if [ "$status" -eq 0 ]; then
+    echo "Guard $name passed against $where."
+  else
+    echo "Guard $name FAILED against $where."
+  fi
+  return "$status"
+}
+
+if [ -n "$GUARD" ]; then
+  echo "Checking $(git -C "$BP" rev-parse --short HEAD) of $BP: guard $GUARD"
+  echo
+  if one_guard "$GUARD"; then exit 0; else exit $?; fi
+fi
+
 echo "Checking $(git -C "$BP" rev-parse --short HEAD) of $BP"
 echo
-cd "$STAGE"
 set +e
 INSTRUCTIONS="$STAGE" FIXTURES="$STAGE/fixtures" SCRIPTS="$STAGE/scripts" \
   TEST_CMD="node --experimental-vm-modules $NM/.bin/jest --config $STAGE/jest.config.js" \
@@ -94,12 +164,6 @@ INSTRUCTIONS="$STAGE" FIXTURES="$STAGE/fixtures" SCRIPTS="$STAGE/scripts" \
 conformance=$?
 set -e
 
-# Guards that check the framework repository itself skip on the project-shaped tree
-# check-conformance.sh builds, so they run here, on HEAD as staged. The list is explicit:
-# a guard that calls isBlueprintTree and is missing from it is an error, and a listed
-# guard that does not exist fails to run. TROPIS_EXPECT_FRAMEWORK turns a skip into a
-# failure, and each guard must also fail on a planted defect.
-FRAMEWORK_GUARDS="operator-page-closeout readme-usable private-material dependency-overrides contributing-page rule-incidents backlog-words"
 framework=0
 echo
 echo "Framework repository: its own guards must pass here and fail on a planted defect"
@@ -217,6 +281,24 @@ plant_add "Atlassian site" "see acme.atlas""sian.net"
 plant_add "session id" "id 123e4567-e89b-12d3-a456-4266141""74000"
 plant_add "session id" "id session_""0123456789abcdefABCD"
 plant_add "email" "mail alice@corp""mail.com"
+
+echo
+echo "One guard alone: --guard must run a project guard and a framework guard on a clean tree"
+echo
+for name in rule-delivery readme-usable; do
+  if one_guard "$name" >"$RUNLOG" 2>&1; then
+    echo "  ok          --guard $name"
+  else
+    keep_log "$name" "one guard alone"
+    echo "  FAILED      --guard $name fails on a clean tree"; framework=1
+  fi
+done
+if one_guard no-such-guard >"$RUNLOG" 2>&1; then status=0; else status=$?; fi
+if [ "$status" -eq 2 ]; then
+  echo "  ok          --guard no-such-guard exits 2"
+else
+  echo "  FAILED      --guard no-such-guard exited $status, not 2"; framework=1
+fi
 
 echo
 if [ "$conformance" -eq 0 ] && [ "$framework" -eq 0 ]; then

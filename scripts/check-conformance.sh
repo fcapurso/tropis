@@ -29,6 +29,9 @@ RUNLOG="${TMPDIR:-/tmp}/conformance-run-$$.log"
 # documents and commands. Unset, the base fixture's stubs are what is tested.
 INSTRUCTIONS="${INSTRUCTIONS:-}"
 
+# Set by check-blueprint.sh --guard: one guard to run against the clean project; nothing else runs.
+GUARD="${GUARD:-}"
+
 # defect directory : guard filename fragment
 CASES="${CASES:-
 orphan-rule:rule-areas
@@ -132,6 +135,16 @@ compose() {
   [ -n "${1:-}" ] && cp -R "$FIXTURES/defects/$1/." "$WORK/"
   return 0
 }
+
+# One guard alone, against the clean project, its output on the terminal. The exit status
+# is the guard's.
+if [ -n "$GUARD" ]; then
+  compose ""
+  FRAMEWORK_ROOT="$WORK" $TEST_CMD "guards/$GUARD.test.js"
+  status=$?
+  rm -rf "$WORK"
+  exit "$status"
+fi
 
 echo "Conformance: every guard must fail on its planted defect"
 echo
