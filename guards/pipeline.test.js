@@ -2887,6 +2887,26 @@ describe('GitHub workflow', () => {
     expect(gateRun).toContain('end-to-end-deployed=$END_TO_END_DEPLOYED');
   });
 
+  it('keeps what a failed integration stage wrote, and tells the project where to write it', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    const steps = jobs.integration.steps;
+    const run = steps.findIndex((step) => step.run === 'node .tropis/scripts/pipeline.mjs run integration');
+    expect(run).toBeGreaterThan(-1);
+    const upload = steps.at(-1);
+    expect(steps.indexOf(upload)).toBeGreaterThan(run);
+    expect(upload.if).toBe('failure()');
+    expect(upload.uses).toBe('actions/upload-artifact@v7');
+    expect(upload.with).toEqual({
+      name: 'integration-evidence',
+      path: 'integration-evidence/',
+      'retention-days': 7,
+      'if-no-files-found': 'ignore',
+    });
+    const guide = readFileSync(join(blueprint, 'templates/README.md'), 'utf8').replace(/\s+/g, ' ');
+    expect(guide).toContain('wrote to `integration-evidence/` at the project root is kept as an artifact named `integration-evidence` for 7 days');
+    expect(guide).toContain('A run that writes no such folder uploads nothing');
+  });
+
   it('runs every stage between framework and deploy on the commit it deploys to staging', () => {
     const stagingPath = join(blueprint, 'templates/github/tropis-staging.yml');
     const stagingText = readFileSync(stagingPath, 'utf8');
