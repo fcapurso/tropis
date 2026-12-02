@@ -346,6 +346,9 @@
     ],
     "launch-grants-case-passes-on-rerun": [
       "Fixed the 20 s wait shared by the whole launcher guard (5 min per wait, 10 per case), not only the grants case; executor on the small tier since the plan gave every change verbatim."
+    ],
+    "update-shows-each-step-whole": [
+      "Text before step 1 still belongs to no step; projects see whole steps from the update after they hold this release. Reviewer replaced an absolute home path in the handover report that private-material guard did not catch. Merge waited ~2.5 h: 30-min wakes kept losing the token to continuous takers."
     ]
   }
 }
