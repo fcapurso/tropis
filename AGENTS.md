@@ -48,14 +48,15 @@ with Jest; no package file at the root.
   installed.** The installed dispatch script reads only the first line of `Requires:`
   and drops the rest without saying so; the source in `scripts/plan-binding.js` reads a
   field to the end of its paragraph and refuses one that reads empty.
-- **To run one source guard alone, stage it the way the self-check does.** Jest with
-  `--rootDir .` and no config refuses, and the guards are ES modules that will not load
-  without a `{"type":"module"}` package file. In an export of `HEAD` (`git archive`),
-  write that package file, copy `templates/framework-jest.config.js` to
-  `jest.config.js`, link a `node_modules` holding Jest, and run
-  `node --experimental-vm-modules node_modules/.bin/jest --config jest.config.js guards/<name>.test.js`.
-  `scripts/check-blueprint.sh` shows each step. A plan that names a shorter command
-  sends its executor to work this out again, as the plan for flush-runs-in-a-cloud-session did.
+- **To run one source guard alone, run `bash scripts/check-blueprint.sh --guard <name>`.**
+  It runs `guards/<name>.test.js` from committed `HEAD` where the self-check runs it,
+  in seconds: the framework repository's own guards against the export, every other
+  guard against the clean project the self-check composes, its hooks and scripts
+  installed. Staging an export by hand is not enough: a guard that reads a project,
+  such as `rule-delivery`, finds none there and fails on a clean tree. Commit first. A
+  plan that names another command sends its executor to work this out again, as the
+  plans for flush-runs-in-a-cloud-session and executor-never-interrupts-its-dispatcher
+  did.
 - **The worktree command may appear in a plan only in its Repositories table.** Anywhere
   else in the plan, the plan check refuses it as undispatchable.
 - **A colon followed by a space inside an unquoted backlog value breaks the YAML.**
@@ -109,6 +110,7 @@ them, so **in Cursor, read the area's rule yourself before changing files there.
 
 ```bash
 bash scripts/check-blueprint.sh           # the framework's self-check; committed content only
+bash scripts/check-blueprint.sh --guard <name>   # one guard alone, from HEAD
 npm --prefix .tropis test                 # the installed release's checks on this repository
 npm --prefix .tropis run next             # the backlog report
 npm --prefix .tropis run board            # the backlog board, one page to open in a browser

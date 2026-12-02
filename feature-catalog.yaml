@@ -6992,9 +6992,12 @@
 # framework-integrity, entry-file, doc-currency, catalog-entries): every guard but the
 # framework repository's own reads a project, which the self-check composes and the recipe
 # does not. The recipe becomes one command that runs a guard where the self-check runs it.
+# Shipped by docs/superpowers/plans/2026-12-02-one-guard-recipe-names-framework-root.md.
+# Criteria 1 to 3: the "One guard alone" section of scripts/check-blueprint.sh, which every
+# self-check runs. Criterion 4: AGENTS.md, read in that plan's review record.
 - id: one-guard-recipe-names-framework-root
   title: The recipe for running one source guard alone works for a guard that runs a hook
-  status: building
+  status: shipped
   value: An executor told to run one guard alone runs it the first time, instead of
     reading the self-check to find that a guard running a shipped hook needs
     FRAMEWORK_ROOT pointed at a composed fixture.
@@ -7014,6 +7017,23 @@
     - scripts/check-conformance.sh
   refs:
     - docs/superpowers/plans/2026-12-02-one-guard-recipe-names-framework-root.md
+
+# 2026-12-02, found executing one-guard-recipe-names-framework-root: one full self-check on
+# commit 85b924d of that plan's branch failed at the clean baseline, in
+# guards/team-member-cli.test.js "watch - reports an ended entry once, then says none is
+# running", with STOPPED and "cannot lock ref refs/remotes/origin/tropis/sprint" in
+# place of the PARKED line; the next full run on the same commit passed. Two fetches
+# racing on one ref is a guess, not verified. Git 2.43, Node.js 22, Linux x86_64.
+- id: sprint-watch-test-passes-on-a-rerun
+  title: The sprint watch test fails only when it fails for a reason
+  status: idea
+  value: A self-check that fails in the sprint watch test is a defect someone must look
+    at, not one that passes when run again with nothing changed.
+  acceptanceCriteria: []
+  type: bug
+  layer: product
+  modules: []
+  refs: []
 
 # 2026-11-05, left open by flush-runs-in-a-cloud-session: its session's only repository
 # was the framework itself, so a push to another repository and a fork from a cloud
