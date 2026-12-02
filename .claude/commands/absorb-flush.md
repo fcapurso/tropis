@@ -155,8 +155,8 @@ node .tropis/scripts/merge-token.mjs release --holder absorb/<group-slug>
 ```
 
 When GitHub refuses the merge because the branch is behind `main`, rebase on
-`origin/main`, push with `--force-with-lease`, wait for the checks as in step
-6, and merge again; nothing needs asking again, since no contribution changed.
+`origin/main`, run step 5's checks again, push with `--force-with-lease`, wait
+for the checks as in step 6, and merge again, keeping the token; nothing needs asking again, since no contribution changed.
 Any other refusal goes to the maintainer, after releasing the token. When
 `main-status.mjs` exits 1, the main branch is red: say so with the line it
 printed, and stop. Release the token once it has reported, green or red. Then
@@ -187,9 +187,15 @@ gh api -X PATCH 'repos/{owner}/{repo}/pulls/<N>' -f state=closed
 
 Close each declined one the same way, with the reason the maintainer gave.
 
-Then the branches. List the head branches of the closed pull requests whose
-`headRepository` in the listing is this repository; a branch on a
-contributor's fork is theirs, and is not listed. Ask the maintainer whether to
+Then the branches. For each closed pull request, read its head branch and the
+repository it lives in:
+
+```bash
+gh api 'repos/{owner}/{repo}/pulls/<N>' --jq '[.head.ref, .head.repo.full_name] | @tsv'
+```
+
+List the branches whose repository is this one; a branch on a contributor's
+fork is theirs, and is not listed. Ask the maintainer whether to
 delete them. On a yes, run one command naming them all:
 
 ```bash
