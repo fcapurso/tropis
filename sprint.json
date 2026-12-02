@@ -6,7 +6,8 @@
   "archived": [
     "main-status-knows-a-merged-pull-request-from-a-failed-update",
     "backlog-board-online-without-a-checkout",
-    "readme-check-that-finds-nothing-is-recorded"
+    "readme-check-that-finds-nothing-is-recorded",
+    "command-matcher-sees-past-a-wrapper-named-by-path"
   ],
   "entries": [
     {
