@@ -6490,17 +6490,27 @@
 # not kept. The workflow counts a check that passes on a rerun with nothing changed as a
 # defect; the case waits on fakes with until(), which the tests rule says must not race a
 # busy machine.
+# 2026-12-02, shaping: alone the file passed; under 24 busy loops on 4 cores a sibling
+# case, waiting in the same until(), failed at its 20-second limit, so the fix is to the
+# file's shared wait.
 - id: launch-grants-case-passes-on-rerun
   title: The Cursor grants launch case fails only when the machine is busy
-  status: idea
+  status: building
   value: The launch guard fails only when launch is broken, so a red run is believed and
     not rerun until it passes.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - No wait on a launched run in the launcher's guard gives up in under 5 minutes, and
+      no case in it is stopped in under 10.
+    - A case whose fake answers only after 25 seconds passes, and fails with the waits put
+      back to 20 seconds.
+    - The launcher's guard passes, twice, while busy loops outnumber the machine's cores
+      six to one.
   type: bug
   layer: product
   modules:
     - guards/team-member-cli.test.js
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-02-launch-grants-case-passes-on-rerun.md
 
 # Found on 2026-11-04 taking v0.8.2 into this repository: the helper returned no steps
 # although the notes held two optional ones. The notes have headed the by-hand steps
