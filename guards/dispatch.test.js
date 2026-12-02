@@ -570,6 +570,69 @@ esac
       rmSync(parent, { recursive: true, force: true });
     }
   });
+
+  const LATE = 'docs/superpowers/plans/2026-01-03-late.md';
+  const fromOrigin = (dir) => `| project (\`example-project\`) | execute here | \`git ${W} add ../${dir} -b plan/example origin/main\` |`;
+
+  /** withOrigin, plus a plan that reached origin's main branch after this checkout last fetched. */
+  function withLatePlan() {
+    const made = withOrigin();
+    const other = join(made.parent, 'other-clone');
+    git(made.parent, 'clone', '-q', join(made.parent, 'remote.git'), other);
+    git(other, 'config', 'user.email', 't@t');
+    git(other, 'config', 'user.name', 't');
+    writeFileSync(join(other, LATE), plan([fromOrigin('example-project-wt')]));
+    git(other, 'add', '.');
+    git(other, 'commit', '-qm', 'a plan lands on main');
+    git(other, 'push', '-q', 'origin', 'main');
+    return made;
+  }
+
+  it('reads a plan the working tree lacks from the remote\'s main branch, and isolates', () => {
+    const { parent, root } = withLatePlan();
+    try {
+      expect(existsSync(join(root, LATE))).toBe(false);
+      const r = run(root, 'bash', ['.tropis/scripts/isolate-for-plan.sh', LATE]);
+      expect(r.status).toBe(0);
+      expect(r.stdout).toContain(`Read ${LATE} from origin/main at `);
+      expect(r.stdout).toContain("this checkout's working tree does not have it");
+      expect(existsSync(join(parent, 'example-project-wt', LATE))).toBe(true);
+      expect(existsSync(join(root, LATE))).toBe(false);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  it("reads the working tree's plan when it has one, and fetches nothing", () => {
+    const { parent, root } = withLatePlan();
+    try {
+      writeFileSync(join(root, LATE), plan([fromOrigin('example-project-local')]));
+      const r = run(root, 'bash', ['.tropis/scripts/isolate-for-plan.sh', LATE]);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain(`${LATE} is not committed in`);
+      expect(r.stdout).not.toContain('Read ');
+      expect(existsSync(join(parent, 'example-project-local'))).toBe(false);
+      expect(existsSync(join(parent, 'example-project-wt'))).toBe(false);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  it('names both places it looked when neither has the plan, and creates nothing', () => {
+    const { parent, root } = withOrigin();
+    try {
+      const nowhere = 'docs/superpowers/plans/2026-01-04-nowhere.md';
+      const r = run(root, 'bash', ['.tropis/scripts/isolate-for-plan.sh', nowhere]);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain(`cannot read ${nowhere}`);
+      expect(r.stderr).toContain("not in this checkout's working tree (");
+      expect(r.stderr).toContain('in origin/main at ');
+      expect(r.stderr).toContain('fetched just now');
+      expect(existsSync(join(parent, 'example-project-wt'))).toBe(false);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('dispatch names the pick to use', () => {
