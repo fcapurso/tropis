@@ -1,0 +1,255 @@
+# One source guard runs alone with one command — Implementation Plan
+
+> **For agentic workers:** execute task by task, in order. Read the whole plan first,
+> including *Traps*. Nothing in it stops for the developer.
+
+**Goal:** `bash scripts/check-blueprint.sh --guard <name>` runs one source guard from
+committed `HEAD` exactly where the full self-check runs it, every self-check run proves
+that path works, and the gotcha in `AGENTS.md` names that command instead of the staging
+steps that fail for most guards.
+
+**Backlog item:** `one-guard-recipe-names-framework-root` in `feature-catalog.yaml`
+(type bug). There is no design document; the decisions below are the design.
+
+**One plan:** what becomes true is one sentence — an executor runs any one source guard
+alone, the first time, with one command.
+
+**Model tier: Medium.** The shell is described step by step below, with names and
+output lines given; the executor writes it against the two scripts as they stand.
+
+**Merge authority: parent review.** The specifying session reviews, moves the backlog
+item to `shipped`, opens the pull request and merges. Stop after Task 4; do not open a
+pull request, write a review record, edit `feature-catalog.yaml` or merge.
+
+**No fresh-agent check is owed:** nothing under `framework/`, `rules/` or `commands/`
+changes. Neither script ships to projects (neither is listed in
+`scripts/installed-scripts.txt` or `scripts/installed-hooks.txt`), so no release note
+and no operator-guide change is owed.
+
+**What the specifying session verified on 2026-12-02, against `origin/main` at `92a11fe`
+(git 2.43, Node.js 22, Linux x86_64):**
+
+- **The defect, measured.** An export of `HEAD` staged exactly as `AGENTS.md`'s gotcha
+  *To run one source guard alone* says (`git archive HEAD | tar -x`, a
+  `{"type":"module"}` package file, `templates/framework-jest.config.js` copied to
+  `jest.config.js`, `node_modules` linked to `.self-check/node_modules`), then
+  `node --experimental-vm-modules node_modules/.bin/jest --config jest.config.js guards/rule-delivery.test.js`:
+  the suite fails, every hook test among the failures (for example
+  `capture-at-merge fires on a plan merge and stays silent otherwise › emits the routing questions for gh pr merge`).
+  The same staging with no guard named: `Test Suites: 8 failed, 43 passed, 51 total`;
+  the eight are `rule-delivery`, `rules-generated`, `rule-areas`, `fresh-clone`,
+  `framework-integrity`, `entry-file`, `doc-currency`, `catalog-entries`.
+- **Why.** Every guard resolves its root as `process.env.FRAMEWORK_ROOT ?? resolve(here, '../..')`
+  (or `'..'` for the framework repository's own guards, `'../../..'` for two). The
+  project guards expect to sit at `.tropis/guards/` inside a project, so in a bare
+  export their root is the export's parent directory. The self-check never runs them
+  there: `scripts/check-conformance.sh` builds a clean project with `compose ""` (the
+  base fixture, the shipped hooks and scripts copied into `.tropis/hooks/` and
+  `.tropis/scripts/`, the shipped instruction layer when `INSTRUCTIONS` is set, the
+  rules generated) into `$WORK` and runs `FRAMEWORK_ROOT="$WORK" $TEST_CMD <guard>`.
+- **The framework repository's own guards run elsewhere.** `scripts/check-blueprint.sh`
+  lists them in `FRAMEWORK_GUARDS` (line ~102) and runs each through `run_guard <tree>
+  <guard>`, which sets `FRAMEWORK_ROOT="<tree>" TROPIS_EXPECT_FRAMEWORK=1`; the tree is
+  `$STAGE` (the export) for every one except `private-material`, whose clean run is
+  `run_guard "$FULL" private-material` (line ~207): `$FULL` is the second copy of
+  `HEAD` that keeps the export-ignored paths.
+- **How `check-blueprint.sh` is laid out.** It takes no arguments today. In order: the
+  test tools are installed into `.self-check/` (or `NODE_MODULES` is used) and `NM` set;
+  `STAGE`, `RUNLOG`, `LOGS` and the `cleanup` trap; the export into `$STAGE` and the full
+  copy into `$FULL`; the package file, Jest config and `node_modules` link in `$STAGE`;
+  `cd "$STAGE"`; the conformance run (`INSTRUCTIONS="$STAGE" FIXTURES="$STAGE/fixtures"
+  SCRIPTS="$STAGE/scripts" TEST_CMD="node --experimental-vm-modules $NM/.bin/jest --config $STAGE/jest.config.js" bash "$STAGE/scripts/check-conformance.sh"`);
+  then `FRAMEWORK_GUARDS`, `run_guard`, `keep_log`, the `UNLISTED` loop, `plant`,
+  `plant_word`, `plant_add`; then the verdict, whose passing line is
+  `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+  and whose failing lines start `Self-check FAILED:`.
+- **How `check-conformance.sh` is laid out.** Variables (`TEST_CMD`, `FIXTURES`,
+  `SCRIPTS`, `WORK`, `LOGS`, `RUNLOG`, `INSTRUCTIONS`, `CASES`), `keep`, the stray-script
+  check, `install_instructions`, `compose`, then the `CASES` loop, the clean baseline and
+  its verdict. It is run only by `check-blueprint.sh`.
+- A full `bash scripts/check-blueprint.sh` took about five minutes here; one guard alone
+  takes seconds (`rule-delivery` about 12).
+- The gotcha's paragraph in `AGENTS.md` is the only place the staging recipe is written
+  (a search of `AGENTS.md`, `framework/`, `rules/`, `commands/`, `templates/`,
+  `README.md` and `CONTRIBUTING.md` for "one source guard" and `guards/<name>` finds
+  that paragraph and nothing else). Older plans under `docs/superpowers/plans/` quote it;
+  they are records and are not changed.
+
+**Decided by the specifying session:**
+
+- **One mode of the existing script, not a new script.** It reuses the install, the
+  staging and the composition the self-check already does, so it cannot drift from it.
+- **Where a guard runs:** a name in `FRAMEWORK_GUARDS` runs through `run_guard`, against
+  `$FULL` for `private-material` and `$STAGE` for the rest; any other name runs against
+  the clean project `check-conformance.sh` composes. Nothing is planted.
+- **Output:** the guard's Jest output goes to the terminal as it runs, not to a log
+  file, followed by one verdict line (below). The exit status is the guard's.
+- **The self-check proves the path on every run**, through the same function the flag
+  calls, on `rule-delivery` (a project guard that runs shipped hooks) and `readme-usable`
+  (a framework repository guard).
+
+---
+
+## Delivers
+
+one-guard-recipe-names-framework-root
+
+## Repositories
+
+| Checkout | Role | Isolation |
+|---|---|---|
+| `tropis` | execute here | `git worktree add ../tropis-one-guard -b plan/one-guard-recipe-names-framework-root origin/main` |
+
+## Global Constraints
+
+- **Edit the source, never the installed release.** Do not edit anything under
+  `.claude/`, `.cursor/`, `.tropis/` or `CLAUDE.md`. `AGENTS.md` is this repository's
+  own project config and is edited in Task 3.
+- **Add no dependency. Do not lower, skip or delete a guard or a test.**
+- **Every commit has a body** saying what becomes true.
+- **This repository is public.** No home paths, hostnames, personal or computer names in
+  anything committed or in the handover.
+- **Every agent runs on the developer's plan (FW-053):** no API key, no cloud agent API.
+- **Write the code yourself against this repository's own names**, and say in the
+  handover which named source, if any, you worked from.
+
+## File Structure
+
+| File | Change |
+|---|---|
+| `scripts/check-conformance.sh` | a `GUARD` mode: compose the clean project, run one guard, exit with its status |
+| `scripts/check-blueprint.sh` | the `--guard <name>` argument, the `one_guard` function, its use in the full run, the usage comment |
+| `AGENTS.md` | the gotcha *To run one source guard alone* rewritten; the *Commands* block gains one line |
+| `feature-catalog.yaml` | the backlog item moves to `shipped` (the specifying session, at merge) |
+| `docs/superpowers/plans/2026-12-02-one-guard-recipe-names-framework-root.md` | this plan; the handover report |
+
+## Task 1 — `GUARD` in `check-conformance.sh`
+
+1. Add a variable beside the others, with a one-line comment:
+   `GUARD="${GUARD:-}"` — set by `check-blueprint.sh --guard`, it names one guard to run
+   against the clean project, and nothing else runs.
+2. After `compose()` is defined and before `echo "Conformance: every guard must fail on its planted defect"`,
+   when `GUARD` is non-empty: `compose ""`; run `FRAMEWORK_ROOT="$WORK" $TEST_CMD "$GUARD"`
+   with its output going to the terminal (not to `$RUNLOG`); keep its status; `rm -rf "$WORK"`;
+   `exit` with that status. The stray-script check above it still runs first.
+
+## Task 2 — `--guard` in `check-blueprint.sh`
+
+1. **Arguments**, at the top, before anything is installed: no argument is today's full
+   run. `--guard <name>` sets `GUARD=<name>`. Anything else — `--guard` with no name, a
+   second name, an unknown option — prints
+   `Usage: bash scripts/check-blueprint.sh [--guard <name>]` to stderr and exits 2.
+   Strip a trailing `.test.js` and a leading `guards/` from the name, so
+   `guards/rule-delivery.test.js` and `rule-delivery` both work.
+2. **Move `FRAMEWORK_GUARDS`** (and its comment) above the conformance run, so the
+   guard mode can read it. Its value does not change.
+3. **`one_guard <name>`**, defined after `cd "$STAGE"` and before the conformance run:
+   - When `$STAGE/guards/<name>.test.js` does not exist, print
+     `No guard <name>: guards/<name>.test.js is not in HEAD.` to stderr and return 2.
+   - When `<name>` is in `FRAMEWORK_GUARDS`: run
+     `FRAMEWORK_ROOT="<tree>" TROPIS_EXPECT_FRAMEWORK=1 node --experimental-vm-modules "$NM/.bin/jest" --config "$STAGE/jest.config.js" "guards/<name>.test.js"`,
+     where `<tree>` is `$FULL` for `private-material` and `$STAGE` otherwise, with its
+     output on the terminal. `run_guard` is defined later and writes to `$RUNLOG`, so
+     write the command here; do not reorder `run_guard`.
+   - Otherwise: run `check-conformance.sh` with the same `INSTRUCTIONS`, `FIXTURES`,
+     `SCRIPTS` and `TEST_CMD` the full run passes it, plus `GUARD=<name>`.
+   - Return the guard's status, and before returning print one line: on 0,
+     `Guard <name> passed against <where>.`; otherwise `Guard <name> FAILED against <where>.`,
+     where `<where>` is `the export of HEAD` (`$STAGE`), `the full copy of HEAD`
+     (`$FULL`) or `a clean composed project`.
+4. **The flag:** right after `one_guard` is defined, when `GUARD` is set, print
+   `Checking <short HEAD> of <repository>: guard <name>` (the full run's opening line, with
+   `: guard <name>`), run `one_guard "$GUARD"` and exit with its status. The full run's
+   own `Checking …` line stays where it is for the full run.
+5. **The full run proves the path.** After the `plant_add` lines and before the verdict,
+   add a section:
+   ```
+   echo
+   echo "One guard alone: --guard must run a project guard and a framework guard on a clean tree"
+   echo
+   ```
+   then, for each of `rule-delivery` and `readme-usable`: run `one_guard <name>` with
+   its output (the Jest output and its verdict line) sent to `$RUNLOG`; on status 0 print
+   `  ok          --guard <name>` and delete nothing else; otherwise `keep_log <name> "one guard alone"`,
+   print `  FAILED      --guard <name> fails on a clean tree` and set `framework=1`. Then
+   run `one_guard no-such-guard` with its output to `$RUNLOG` and require status 2:
+   print `  ok          --guard no-such-guard exits 2`, or
+   `  FAILED      --guard no-such-guard exited <status>, not 2` and set `framework=1`.
+   The verdict lines are unchanged: a failure here is reported as the framework
+   repository's own guards failing.
+6. **The usage comment** at the top gains, after `bash scripts/check-blueprint.sh`:
+   ```
+   #   bash scripts/check-blueprint.sh --guard <name>
+   #     runs one guard from guards/, from HEAD, where the full run runs it: a guard in
+   #     FRAMEWORK_GUARDS against the export, any other against a clean composed project.
+   ```
+
+## Task 3 — `AGENTS.md`
+
+1. Replace the whole bullet that begins `- **To run one source guard alone, stage it the way the self-check does.**`
+   (it ends `as the plan for flush-runs-in-a-cloud-session did.`) with exactly:
+
+   ```
+   - **To run one source guard alone, run `bash scripts/check-blueprint.sh --guard <name>`.**
+     It runs `guards/<name>.test.js` from committed `HEAD` where the self-check runs it,
+     in seconds: the framework repository's own guards against the export, every other
+     guard against the clean project the self-check composes, its hooks and scripts
+     installed. Staging an export by hand is not enough: a guard that reads a project,
+     such as `rule-delivery`, finds none there and fails on a clean tree. Commit first. A
+     plan that names another command sends its executor to work this out again, as the
+     plans for flush-runs-in-a-cloud-session and executor-never-interrupts-its-dispatcher
+     did.
+   ```
+2. In the *Commands* code block, after the `check-blueprint.sh` line, add
+   `bash scripts/check-blueprint.sh --guard <name>   # one guard alone, from HEAD`.
+
+## Task 4 — verification, then the handover report
+
+Commit Tasks 1–3 first: every check here reads committed content.
+
+1. `git diff --stat origin/main...HEAD` lists only files in *File Structure*, less
+   `feature-catalog.yaml` (which the claim already changed on `main`; it must not appear).
+2. `bash scripts/check-blueprint.sh --guard rule-delivery` ends
+   `Guard rule-delivery passed against a clean composed project.` and exits 0. Before
+   the work this command ran the whole self-check, ignoring the argument.
+3. `bash scripts/check-blueprint.sh --guard guards/readme-usable.test.js` ends
+   `Guard readme-usable passed against the export of HEAD.`, exit 0;
+   `--guard private-material` ends `… against the full copy of HEAD.`, exit 0.
+4. `bash scripts/check-blueprint.sh --guard no-such-guard` prints the *No guard* line
+   and exits 2; `bash scripts/check-blueprint.sh --guard` and
+   `bash scripts/check-blueprint.sh --bogus` print the usage line and exit 2.
+5. **The flag reports a failure.** Make a throwaway commit that deletes one line from
+   `scripts/capture-at-merge.sh` that `rule-delivery` depends on (or replaces its body
+   with `exit 0`), run `--guard rule-delivery`: it must end
+   `Guard rule-delivery FAILED against a clean composed project.` and exit non-zero.
+   Then `git reset --hard HEAD~1`.
+6. `bash scripts/check-blueprint.sh` ends with the *Self-check passed* line, and its
+   output contains the three `ok` lines of the *One guard alone* section.
+7. `npm --prefix .tropis test` passes.
+8. Append to this plan a `## Handover report` with the subsections `### Task completion`,
+   `### Verification results`, `### Scope`, `### Judgment calls`,
+   `### What the plan got wrong` and `### Outstanding`, filled in with each command's
+   actual closing lines and exit status, and the tool versions, operating system and
+   architecture. Commit it, run checks 2 and 6 again on that commit, and push the branch.
+   Stop.
+
+If a check fails, fix the work and run it again; if it cannot pass as written, say so
+under *What the plan got wrong* and stop.
+
+## Traps
+
+- **Every check reads committed content.** A change left in the working tree is not
+  what `check-blueprint.sh` exports. The red check in Task 4 step 5 is a throwaway
+  commit for that reason.
+- **`set -euo pipefail` is on in `check-blueprint.sh`.** Capture a guard's status with
+  `set +e` … `set -e` (as the conformance call does) or `if … then … else … fi`; a bare
+  failing command ends the script before the verdict line.
+- **The `cleanup` trap removes `$STAGE` and `$FULL` on exit.** The guard mode exits
+  through it too; leave it in place.
+- **`check-conformance.sh` refuses to run when the base fixture carries a `.sh` file.**
+  That check stays before the `GUARD` branch.
+- **Do not add a guard name to `FRAMEWORK_GUARDS`** or change its value; the `UNLISTED`
+  loop depends on it.
+- **`AGENTS.md` names other plans by backlog id in plain text**, never as a path in
+  backticks: `framework-integrity` fails a backticked path under `docs/` that does not
+  exist.
