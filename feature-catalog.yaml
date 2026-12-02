@@ -7436,16 +7436,24 @@
 # in templates/rule-areas.json is test files only.
 - id: test-rules-reach-whoever-edits-a-stage-script
   title: The test rules reach someone editing a pipeline stage script
-  status: idea
+  status: building
   value: Someone filling or changing a pipeline stage is handed the test rules that
     describe it, which level a test belongs at and where a suite keeps its record of
     writes. Today the rule is delivered only for test files, so a session that edits a
     stage script or a scheduled workflow never receives the clauses written about them.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - In a project set up from the next release, the tests rule's area covers
+      pipeline/** and .github/workflows/**, so a session editing a stage script or a
+      workflow is handed the rule in Claude Code and in Cursor.
+    - A session in this repository that opens pipeline/unit.sh is handed the tests rule.
+    - The rule says it is for whoever writes a stage or workflow that runs tests, as
+      well as a test.
+    - The release notes tell a project set up earlier how to widen its own tests area.
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-02-test-rules-reach-whoever-edits-a-stage-script.md
 
 # 2026-11-15, raised by the developer after absorbing first-adopter's flush of
 # 2026-11-14. Its entry pipeline-starts-no-job-for-seconds-of-work said that on a push to
