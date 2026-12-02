@@ -18,6 +18,8 @@ its stage wrote to `integration-evidence/` as a downloadable artifact for 7 days
 **Merge authority: parent review.** The specifying session reviews and merges. Stop
 after Task 4; do not open a pull request, write a review record or merge.
 
+**Merges after:** backlog-board-online-without-a-checkout
+
 **What the specifying session verified on 2026-12-02, against `origin/main` at `92a11fe`
 (git 2.43.0, node v22.23.5, Linux x86_64, in a Claude Code cloud session):**
 
