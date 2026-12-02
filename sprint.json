@@ -282,6 +282,9 @@
     },
     "launch-grants-case-passes-on-rerun": {
       "state": "planning"
+    },
+    "command-matcher-sees-past-a-wrapper-named-by-path": {
+      "state": "planning"
     }
   },
   "notes": {}
