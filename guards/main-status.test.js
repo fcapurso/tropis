@@ -359,6 +359,17 @@ describe('main branch status', () => {
         + 'merge conflict between base and head (HTTP 422).\n');
     });
 
+    it('reports a pull request that merged while its update was refused as merged', () => {
+      pulls(pull({ mergeable_state: 'behind' }), MERGED);
+      writeFileSync(join(dir, 'update-fails'), '');
+      const r = cli('--pull-request', '7', ...settles);
+      expect(r.status).toBe(0);
+      expect(r.stdout).toBe(GREEN);
+      expect(updates()).toHaveLength(1);
+      expect(lines('api repos/{owner}/{repo}/pulls/7')
+        .filter((l) => !l.includes('update-branch'))).toHaveLength(3);
+    });
+
     it('stops with exit 4 on a conflict, without asking for an update', () => {
       pulls(pull({ mergeable_state: 'dirty' }));
       const r = cli('--pull-request', '7', ...settles);
