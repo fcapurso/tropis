@@ -270,3 +270,71 @@ prints `Test Suites: … passed` with no failure. Run `git diff --stat origin/ma
 every file is in *File Structure*. Add a section `## Handover report` at the end of this plan (task completion,
 verification results with each command and what it printed, scope, judgment calls, what
 the plan got wrong, outstanding), commit it, and push the branch. Stop.
+
+## Handover report
+
+**Task completion.** Tasks 0 to 4 done as written, with three deviations noted under
+*What the plan got wrong*. Stopped after Task 4: no pull request, review record or merge.
+
+**Environment.** Claude Code cloud session, Linux x86_64, 4 cores, Node v22.23.5, Jest
+30.5.2 (the installed release's test tool). `npm --prefix .tropis ci` in the worktree
+succeeded. Guards were run from a `git archive HEAD` export in the session scratchpad,
+staged as *Task 0* says.
+
+**Task 0, baseline on the unchanged file:** `Tests: 28 passed, 28 total`, `Time: 15.484 s`.
+
+**Task 1, red (the new case and the fake change, no wait change):**
+`● launch › † waits for a run that answers only after the 20 seconds its waits once allowed`,
+`Expected: true`, `Received: false`, at `guards/team-member-cli.test.js:436`,
+`Tests: 1 failed, 28 passed, 29 total`.
+
+**Task 2, green (the limits, the wait default and the seven slow fakes):**
+`Tests: 29 passed, 29 total`, `Time: 40.6 s`. Counts from the file: `grep -c "FAKE_SLEEP: '600'"`
+prints `7`; no call site passes a wait limit; `const T = 600000;` and
+`until(test, ms = 300000)`.
+
+**Task 3, under load (the same final export, 24 busy loops on 4 cores, 6 loops per core):**
+- Pass 1: `Tests: 29 passed, 29 total`, `Time: 92.801 s`, `real 1m33.777s`.
+- Pass 2: `Tests: 29 passed, 29 total`, `Time: 91.143 s`, `real 1m32.213s`.
+Both passes: no busy loops left after the run.
+
+**Task 4, backlog and checks:** `feature-catalog.yaml` (status `shipped`, three evidence
+comment lines above the item) and `docs/backlog-board/bands.yaml` (`seen.status: shipped`)
+edited; both files parse as YAML. `npm --prefix .tropis test` before this handover section
+was added: `Test Suites: 13 passed, 13 total`, `Tests: 226 passed, 226 total`, exit 0.
+
+**Scope.** `git diff --stat origin/main...HEAD` lists `guards/team-member-cli.test.js`,
+`feature-catalog.yaml` and `docs/backlog-board/bands.yaml`, all in *File Structure*, plus
+this plan file (this section).
+
+**Commits on `plan/launch-grants-case-passes-on-rerun`** (each with the two trailers):
+1. `test(launch): a run that answers after 25 seconds is waited for` (red, Task 1)
+2. `test(launch): the launcher's waits and cases have a deadline no machine reaches` (green, Task 2)
+3. `backlog: launch-grants-case-passes-on-rerun is shipped` (Task 4)
+Then this handover commit.
+
+**Judgment calls.**
+- The commit messages state the Jest and Node versions measured here; the plan asked for no
+  version in them.
+- The first commit's message first said Jest 29, which was wrong; it was amended to 30.5.2
+  before anything was pushed, and the trailers were added by rewording the three commits
+  onto `origin/main`. No tree content changed in either step.
+- Each commit message is one thing that becomes true, matching the plan's one sentence.
+
+**What the plan got wrong.**
+- Task 3's cleanup `pkill -f 'while :; do :; done'` matches the shell running that very
+  command, so it can kill its own shell. I used `pkill -f 'while :; do :[;] done'`, which
+  matches the loops and not the command text. Both runs left no loops behind.
+- The plan does not say the commit trailers the instructions require; I initially left them
+  out and fixed it by rewording before pushing.
+- The new case adds about 25 seconds to the file: the file took 15.5 s before and 40.6 s
+  alone after. The plan's "about 25 seconds" is right.
+- The plan does not check the red case under load. Task 1 ran with no load, so the
+  pre-fix failure under load (the case that failed in the backlog item) was not reproduced
+  here; Task 3 proves the fix under load, not that the old code fails under it.
+
+**Outstanding.**
+- Nothing merged, no pull request opened, no review record: parent review, as the plan says.
+- After this section is committed, the installed release's check *gives every executed plan
+  a review record* is expected to fail until the specifying session writes the review record.
+  Its output is recorded in the post-push run noted by the specifying session.
