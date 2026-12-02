@@ -53,7 +53,10 @@ with anything but `true`, none of this happens.
 `docs/backlog-board/index.html`, is the backlog as one page to open in a browser. It
 rebuilds itself at each commit, merge, checkout and rebase, through git hooks that `npm
 --prefix .tropis install` writes, and is never committed; `npm --prefix .tropis run board`
-rebuilds it at once, such as after an edit not yet committed. Where the install found a
+rebuilds it at once, such as after an edit not yet committed. On GitHub, the workflow
+`tropis-board.yml` also publishes it on every push to main to the branch `tropis/board`,
+whose landing page anyone who can read the repository can open; from any other host's CI,
+run `node .tropis/scripts/publish-board.mjs` after each push to main. Where the install found a
 hook of your own, or `core.hooksPath` set, it wrote nothing there and printed the line to
 add. `/refresh-board` walks through banding and refreshing it; `/next` shows product work
 and framework work as two streams, each with its next step: dispatching the plan that is
