@@ -2713,7 +2713,7 @@ next, and how to download the page), and one line of totals appended to
 write access to the repository's contents only; any other host's CI can call the
 same script. The host shows the landing page on opening the branch. The main branch
 and its gate are untouched, and the page stays local and uncommitted on every other
-branch.
+branch. Amended by FW-082.
 
 **Rejected:** GitHub Pages: on a private repository the site is public outside
 Enterprise Cloud, and it is GitHub's alone. HTML committed to a branch without a
@@ -2729,3 +2729,45 @@ readable on a phone; the full board needs the download. A project whose CI is no
 GitHub Actions calls the script from its own CI with write access to push a branch.
 The history file gives later work, such as coverage over time, a place to append
 to.
+
+## FW-082: The board shows coverage at each test level, read from what the project measures
+
+**Date:** 2026-12-02 · **Status:** Accepted. Amends FW-081.
+
+**Decision:** The published board shows test coverage at five levels: the four stages
+that run tests, `sanity`, `unit`, `integration` and `end-to-end`, and `by hand`, the
+verification log. The scheduled watch of outside services runs outside the pipeline and
+has no level. For each stage level it shows the share of lines run, from an LCOV report
+the stage script writes at `coverage/<stage>/lcov.info`; a level with no report, or a
+report with no lines, reads not measured, never 0%. Each stage job keeps the report as
+the artifact `tropis-coverage-<stage>`, and on a push to the default branch
+`coverage-reports.mjs` takes, per level, the newest one from a commit whose code is the
+published commit's: the same commit, or one that differs from it only in prose and
+framework files, which is the pull request's head for a squash-merged branch whose stages
+the main branch's run skipped as passed. The publisher reads a folder and knows nothing of
+GitHub, so another host's CI fills the folder its own way. For every level it shows how
+many acceptance criteria of `building` and `shipped` backlog items the level covers: a
+test names a criterion with a comment of the form
+`covers <level>: <backlog id>#<criterion number>`, several separated by commas, numbers
+counting from 1; the by-hand level is the criteria the verification log's passed entries
+close. A criterion nothing covers is a gap. Each history line gains a `coverage` key with
+the figures, and the landing page shows each beside the one the history last recorded.
+A fourth file on the branch, `coverage.md`, lists every counted criterion with its levels
+or as a gap. The project's catalog guard refuses a tag naming an id the catalog lacks or
+a criterion number past the item's criteria.
+
+**Rejected:** Tropis running a coverage tool: it measures nothing itself (FW-005), and
+every stack has its own tool that writes LCOV. A tag without a level, or levels told by
+path: nothing in a project says which level a file belongs to without a configuration
+file of its own, and the tag beside the test is where a reader looks. Stage jobs writing
+to the board branch: a pull request's code is not the main branch's. Fresh-agent checks as
+a level: they are recorded in commit bodies and check framework text, not a backlog
+item's criteria. A merge gate on any figure. The figures inside `index.html`: the landing
+page and `coverage.md` are what the host renders.
+
+**Consequences:** A level reads not measured until its stage script writes a report. A
+push to the main branch whose own run measures, rather than one skipped as passed, is
+published before that run ends, and shows the newest earlier report of the same code, or
+none. Tags name criteria by number, so reordering an item's criteria moves what its tags
+name, and the guard catches only a number past the end. Ideas and shaped items count no
+criteria: an idea has none, and a shaped item is not built.

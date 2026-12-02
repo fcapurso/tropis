@@ -58,7 +58,22 @@ rebuilds it at once, such as after an edit not yet committed. On GitHub, the wor
 whose landing page anyone who can read the repository can open; from any other host's CI,
 run `node .tropis/scripts/publish-board.mjs` after each push to main. Where the install found a
 hook of your own, or `core.hooksPath` set, it wrote nothing there and printed the line to
-add. `/refresh-board` walks through banding and refreshing it; `/next` shows product work
+add.
+
+The published board also shows test coverage at each level: for sanity, unit,
+integration and end-to-end, how much of the code the stage ran, and for those and by hand,
+how many acceptance criteria of building and shipped backlog items the level covers, with
+every criterion nothing covers listed as a gap in `coverage.md` on the branch. Tropis
+measures nothing itself. A stage script that measures writes `coverage/<stage>/lcov.info`
+in LCOV, which most coverage tools write; the pipeline keeps it, and the board workflow
+fetches the report of the same code. A test names the criterion it covers in a comment of
+the form `covers <level>: <backlog id>#<criterion number>`, several separated by commas,
+numbers counting from 1, and the project's checks refuse one that names nothing. The
+by-hand level is the passed entries of `docs/verification-log.md`. From another host's CI,
+fill a folder with `<level>/lcov.info` for each level measured and run
+`node .tropis/scripts/publish-board.mjs --coverage <folder>`.
+
+`/refresh-board` walks through banding and refreshing it; `/next` shows product work
 and framework work as two streams, each with its next step: dispatching the plan that is
 waiting, or writing one. With bands written it suggests by band, and by value over effort
 points inside one, lists the ideas banded A or B to shape, and says when an epic under way
