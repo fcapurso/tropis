@@ -146,6 +146,13 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run sanity
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: tropis-coverage-sanity
+          path: coverage/sanity/lcov.info
+          if-no-files-found: ignore
 
   unit:
     needs: [plan, framework]
@@ -165,6 +172,13 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run unit
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: tropis-coverage-unit
+          path: coverage/unit/lcov.info
+          if-no-files-found: ignore
 
   integration:
     needs: [plan, framework]
@@ -184,6 +198,13 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run integration
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: tropis-coverage-integration
+          path: coverage/integration/lcov.info
+          if-no-files-found: ignore
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -210,6 +231,13 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run end-to-end
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: tropis-coverage-end-to-end
+          path: coverage/end-to-end/lcov.info
+          if-no-files-found: ignore
 
   # Opening or reopening a pull request that is not prose creates the environment,
   # and so does the first push that gives a prose pull request other changes, once
@@ -275,6 +303,13 @@ jobs:
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: tropis-coverage-end-to-end
+          path: coverage/end-to-end/lcov.info
+          if-no-files-found: ignore
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
