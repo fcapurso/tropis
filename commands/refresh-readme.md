@@ -117,13 +117,40 @@ the page —
 the page is restructured to the skeleton: those become its sections, in that order,
 and what the old page said is rewritten into the section whose job it serves.
 
+## When nothing is out of date
+
+Only at `writes` or `suggests`, and only when every section is fine, the page is
+within its limit and it is not being restructured. Then the check itself is recorded
+as a refresh, so the notice on the backlog board and in `/next` stops naming work that
+was just checked.
+
+Say that the page is up to date, with its word count against its limit. Do not edit
+`README.md` or the skeleton, and ask nothing: the page is unchanged.
+
+If `refreshedAt` already names the current `HEAD`, say so: there is nothing to commit.
+Stop. Otherwise set `refreshedAt` in `docs/readme/readme.yaml` to the current `HEAD` —
+`git rev-parse HEAD`, written in double quotes so YAML reads it as text — and keep the
+file's comments. Commit that one file only:
+`git add docs/readme/readme.yaml` then
+`git commit -m "…" -- docs/readme/readme.yaml`. The message says the README was
+checked against that commit and found up to date. Do not push. Stop.
+
+At `manual`, or with the level unchosen, record nothing: at `manual` there is no
+notice to quiet, and writing the file would choose a level for the developer.
+
 ## At `suggests`, or `manual`, or an unchosen level
 
 Report, per section, what is missing or out of date and why, and the page's word count
 against its limit. Change nothing: do not
 edit `README.md`, the settings file, or the skeleton. Stop.
 
+At `suggests`, when every section is fine and the page is within its limit, do what
+*When nothing is out of date* says instead of stopping.
+
 ## At `writes`
+
+When every section is fine and the page is within its limit, rewrite nothing: do what
+*When nothing is out of date* says, and stop there.
 
 Rewrite each out-of-date or missing section in `README.md`, whole, in the order the
 skeleton gives. Leave a section you judged fine as it is, unless the page is being
