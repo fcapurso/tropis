@@ -285,6 +285,9 @@
     },
     "command-matcher-sees-past-a-wrapper-named-by-path": {
       "state": "planning"
+    },
+    "isolation-reads-the-plan-from-the-base-it-isolates-from": {
+      "state": "planning"
     }
   },
   "notes": {}
