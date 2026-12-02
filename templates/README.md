@@ -171,6 +171,11 @@ stage with no script is empty and passes. Run one locally with
 `node .tropis/scripts/pipeline.mjs run <stage>`. The run summary says what each
 stage did, including why a deploy was held or skipped.
 
+If the integration stage fails on GitHub, whatever `pipeline/integration.sh` wrote to
+`integration-evidence/` at the project root is kept as an artifact named
+`integration-evidence` for 7 days: a log, a response, a dump of the service it talked
+to. A run that writes no such folder uploads nothing, and fails nothing for it.
+
 On GitHub, a push to a pull request skips the four filled stages when only prose and
 framework files changed since that pull request's last green run, and so does the push
 to the main branch when its tree is what the merged pull request's green run tested;

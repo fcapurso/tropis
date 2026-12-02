@@ -184,6 +184,13 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run integration
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-evidence
+          path: integration-evidence/
+          retention-days: 7
+          if-no-files-found: ignore
 
   end-to-end:
     needs: [plan, framework]

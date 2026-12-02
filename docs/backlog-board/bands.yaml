@@ -129,22 +129,6 @@ framework-installs-as-a-package:
   seen:
     status: idea
     blockers: []
-integration-stage-keeps-its-evidence:
-  band: B
-  value: 2
-  valueWhy: A failed integration run is judged from its log alone today; only projects
-    whose stage writes files lose anything.
-  effort: 1
-  effortWhy: One upload step on failure in the integration job, as the deployed
-    end-to-end job has, and a line where a project fills the stage.
-  verdict: "Worth doing, with no deadline: small, and it copies what the end-to-end job
-    already does."
-  evidence: "2026-11-14 — templates/github/tropis-pipeline.yml on main: the integration
-    job (lines 143 to 154) has no upload step; end-to-end-deployed uploads on failure
-    (line 215)."
-  seen:
-    status: idea
-    blockers: []
 isolation-reads-the-plan-from-the-base-it-isolates-from:
   band: B
   value: 3
