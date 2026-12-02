@@ -444,3 +444,209 @@ Make the `templates/README.md` change. Commit. `bash scripts/check-blueprint.sh`
 3. `git push -u origin plan/backlog-board-online-without-a-checkout`. **Do not open a
    pull request**, write a review record, set auto-merge or merge. Leave the worktree in
    place.
+
+## Handover report
+
+### Task completion
+
+- Task 0 done: `npm --prefix .tropis ci`, a clean `git status --porcelain`, and the
+  self-check passed on `8b9e6a8` before any change.
+- Task 1 done: the six cases, committed red.
+- Task 2 done: `scripts/publish-board.mjs`, listed after `build-backlog-board.mjs` in
+  `scripts/installed-scripts.txt`.
+- Task 3 done: `templates/github/tropis-board.yml`, `SHIPPED_PATHS`, and the guards that
+  list shipped workflows.
+- Task 4 done: FW-081, and FW-017's amendment line.
+- Task 5 done: one sentence in `templates/README.md`.
+- Task 6 done: the release note, the backlog item shipped with its comment lines, and its
+  band row removed. No guard required the `test-coverage-per-level-on-the-board` row to
+  change, so it was left alone.
+- Task 7 done: this report. No step needed the developer.
+
+### Verification results
+
+Run with git 2.43.0, node v22.23.5, Jest from `.self-check/` (what
+`templates/package-lock.json` pins), on Linux x86_64, in a cloud session.
+
+Task 1, the guard alone on the red commit: `Tests:       6 failed, 6 total`, failing
+
+- publishes the board, a landing page and a history line to tropis/board, leaving main alone
+- the landing page names the commit, the time, the totals, what is in flight and what is next
+- each publish appends one history line and keeps the earlier ones
+- a publish that loses the race publishes on top of the winner
+- publishes with git alone
+- the shipped workflow runs the publisher on the default branch with contents write only
+
+Cases 1 to 5 failed copying the absent `publish-board.mjs` into the staged project; case 6
+on the absent workflow file.
+
+Task 2, the guard alone: `Tests:       1 failed, 5 passed, 6 total`, the failure case 6
+(`ENOENT ... templates/github/tropis-board.yml`).
+
+Task 3: the guard alone `Tests:       6 passed, 6 total`; each listing guard alone:
+`framework-checks-workflow` 4 passed, `installed-files` 23 passed, `set-up-project` 24
+passed, `take-version` 62 passed, `pipeline` 210 passed (`framework-integrity` reads a
+project-shaped tree and runs only inside the self-check). Self-check: `Self-check passed:
+every guard caught its defect, the clean baseline passed, and the framework repository's
+own guards passed.`
+
+Task 5, self-check: the same `Self-check passed` line.
+
+Task 6, `npm --prefix .tropis test`: `Tests:       217 passed, 217 total`.
+
+Task 7, on the commit before this report:
+
+- `npm --prefix .tropis test`: `Tests:       217 passed, 217 total`
+- `bash scripts/check-blueprint.sh`, last line: `Self-check passed: every guard caught its
+  defect, the clean baseline passed, and the framework repository's own guards passed.`
+- the guard alone: `Tests:       7 passed, 7 total` (the seventh case: *Judgment calls*)
+- `git diff --stat origin/main...HEAD`:
+
+```
+ RELEASES.md                              |   1 +
+ docs/backlog-board/bands.yaml            |  13 --
+ feature-catalog.yaml                     |  15 +-
+ framework/DECISIONS.md                   |  33 +++-
+ guards/framework-checks-workflow.test.js |   8 +-
+ guards/framework-integrity.test.js       |   1 +
+ guards/installed-files.test.js           |   2 +
+ guards/publish-board.test.js             | 291 +++++++++++++++++++++++++++++++
+ guards/set-up-project.test.js            |   1 +
+ scripts/installed-files.js               |   1 +
+ scripts/installed-scripts.txt            |   1 +
+ scripts/publish-board.mjs                | 226 ++++++++++++++++++++++++
+ templates/README.md                      |   5 +-
+ templates/github/tropis-board.yml        |  40 +++++
+ 14 files changed, 618 insertions(+), 20 deletions(-)
+```
+
+The guard alone was run as the self-check stages it, from a script in the session's
+scratch folder:
+
+```
+S=$(mktemp -d)
+git -C <worktree> archive HEAD | tar -x -C "$S"
+echo '{"type":"module"}' > "$S/package.json"
+cp "$S/templates/framework-jest.config.js" "$S/jest.config.js"
+ln -s <worktree>/.self-check/node_modules "$S/node_modules"
+cd "$S" && node --experimental-vm-modules node_modules/.bin/jest --config jest.config.js guards/publish-board.test.js
+```
+
+Also, by hand: the source scripts staged at `.tropis/scripts/` in a one-commit copy of this
+repository's `HEAD` with a scratch bare repository as `origin`, never the real one. Two
+runs printed `Board published to tropis/board from 1903b43.` and exited 0; the branch held
+exactly `README.md`, `history.jsonl`, `index.html`; the landing page read `33 open, 153
+shipped.`, one item in flight and one next; `history.jsonl` had two lines;
+`git status --porcelain` showed only the untracked staged `.tropis/`. `--branch main`
+exited 2 with `publish-board: --branch must not be the default branch`. Before the
+catalog was added to that copy (the export leaves it out), the build failure read
+`publish-board: the board did not build — node:fs:440`, which led to the fix under
+*Judgment calls*.
+
+### Scope
+
+The diff stat above: 14 files, every one in *File Structure*, plus this plan file.
+Worktree used: `../tropis-board-online` (a sibling of the main checkout), on
+`plan/backlog-board-online-without-a-checkout` from `origin/main` at `8b9e6a8`, made by
+`isolate-for-plan.sh`.
+
+### Judgment calls
+
+- **`fetch-depth: 0` in the workflow.** The build's README notice reads the catalog at
+  the commit the README was last refreshed from (`readmeFreshnessAt` runs `git show` and
+  `git log` on it); a depth-1 checkout would print "refresh point not found" on the board.
+- **A failed build names the error line, not the first stderr line.** Node prints an
+  uncaught error's source location first (`node:fs:440`), so the plan's "first stderr
+  line" said nothing. The publisher reports the first line matching `Error:` or
+  `<Name>Error:`, falling back to the first line, and a seventh case, *publishes nothing
+  when the board does not build, and says why*, checks it and that nothing reaches the
+  branch.
+- **`--branch` refuses the default branch** (`main`, `master`, or what
+  `origin/HEAD` names) and a name git would not accept, exiting 2: a publish there would
+  replace the default branch's tree with the three board files. Exit 2 also covers an
+  unknown argument and a `TROPIS_NOW` that is not a timestamp.
+- **`builtAt` is `Date.toISOString()`**, with milliseconds (`2026-12-02T09:15:30.000Z`).
+- **The landing page's title falls back to `Backlog`** when the page has no `<title>`.
+- **`guards/installed-files.test.js` was extended** although it passed without the new
+  workflow: its fixture now writes `tropis-board.yml` and expects it among the shipped
+  files, so that `SHIPPED_PATHS` naming the workflow is checked somewhere. `take-version`
+  and `pipeline` passed unchanged and were not edited.
+- **`guards/framework-checks-workflow.test.js`**: the cache rule now keys every workflow
+  in a `FRAMEWORK_ONLY` list (`tropis-framework-checks.yml`, `tropis-board.yml`) on
+  `.tropis/package-lock.json`, and its comment says four workflows.
+- **The test's project** is named `Kiln & Co`, so case 2 also checks that the title is
+  unescaped from `Kiln &amp; Co backlog`; case 1 also checks the commit's author is
+  `Tropis board <noreply@tropis.invalid>` and its message.
+- **Source:** written against this repository's own `merge-token.mjs` (the lease and
+  lost-race patterns) and `guards/merge-token.test.js` (the bare origin and git shim),
+  as the plan says; no outside source.
+
+### What the plan got wrong
+
+- "On a non-zero exit, exit 1 with `publish-board: the board did not build — <its first
+  stderr line>`": for a Node crash that line is a source location. Fixed as above.
+- Nothing else: every claim under *What the specifying session verified* held.
+
+### Outstanding
+
+- The workflow first runs in this repository only once a release carrying it is
+  installed, so the branch `tropis/board` on the real host is not yet observed: nobody has
+  yet seen GitHub render the landing page, the job's `if` on a real push, or the push by
+  the workflow's token.
+- `docs/backlog-board/bands.yaml` still names `backlog-board-online-without-a-checkout`
+  in the `seen.blockers` of `test-coverage-per-level-on-the-board`; no guard asked for it
+  to change, so the plan left it.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session with git 2.43.0 and node v22.23.5 on Linux x86_64, on the
+branch with the review fix committed:
+
+- `guards/publish-board.test.js` alone, on an export of `HEAD` staged as the self-check
+  stages it: `Tests:       7 passed, 7 total`.
+- Re-broken on a throwaway commit (the publisher's attempts set to 1, the workflow's
+  concurrency group back to a fixed name): `Tests:       2 failed, 5 passed, 7 total`
+  (the race case and the workflow case); the commit was dropped.
+- `bash scripts/check-blueprint.sh`: `Self-check passed: every guard caught its defect,
+  the clean baseline passed, and the framework repository's own guards passed.`
+- `npm --prefix .tropis test`: `Tests:       217 passed, 217 total`.
+- `git diff --stat origin/main...HEAD`: the 14 files of *File Structure* and this plan.
+- The handover's diagnosis of the build-failure message (Node prints a source location
+  before the error) was checked against the seventh case's expected stderr, which
+  matches `Error: ENOENT`; it holds.
+
+### Found
+
+One defect the handover did not report, in the plan's own workflow text: the
+`concurrency` group was one fixed name for a workflow that runs on a push to any
+branch. GitHub keeps only the newest waiting run in a group, so a push to a plan branch
+could cancel a waiting publish of the default branch, and the comment "so no history
+line is lost" was false. **Fixed in review on the branch** (understood and mechanical):
+the group is now `tropis-board-${{ github.ref }}`, the comment says what it guarantees
+(a running publish is never cancelled; a burst of pushes publishes the newest commit),
+and case 6 asserts the group names the ref. The executor's other decisions
+(`fetch-depth: 0`, refusing the default branch as `--branch`, the seventh case, the
+`installed-files` edit) are sound and kept.
+
+### Outstanding disposition
+
+- **Not yet seen on GitHub:** accepted. The workflow runs in this repository only once a
+  release carrying it is installed; the first push to main after that is the first real
+  run. A manual check of the landing page on GitHub belongs to that release's staging
+  check. Nothing on the branch can show it sooner, and publishing to the real origin from
+  a session was ruled out by the plan.
+- **`seen.blockers` on `test-coverage-per-level-on-the-board`:** left. A `seen` block is
+  the snapshot the band was judged against; the board's build reports the row as moved,
+  which is the prompt to re-judge it now that its blocker has shipped.
+
+### Learnings routed
+
+No durable change: the concurrency defect is specific to this workflow and is now
+asserted by its guard.
+
+### Merged because
+
+Every criterion has a case that goes red without its behaviour, the self-check and the
+installed checks pass, and the one defect found was fixed and asserted before merge.

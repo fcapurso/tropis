@@ -639,7 +639,8 @@ reads those bands when the file has rows and suggests by them — highest band f
 an arc already under way first within a band, D and E listed and never suggested. With
 no bands file, or a header and no rows, `/next` prints what it printed before bands
 existed. Amended by FW-034: four bands, C and D listed and never suggested. Amended by
-FW-042: without bands it prints a product and a framework stream.
+FW-042: without bands it prints a product and a framework stream. Amended by FW-081: CI
+also publishes the page to a branch.
 
 **Rejected:** Publishing to a hosted page, which works in one agent tool, and whose
 address belongs to one project. Bands inside the catalog, a judgment beside facts,
@@ -2698,3 +2699,33 @@ work nobody had shaped.
 
 **Consequences:** Not breaking: a project changes nothing by hand. Design feedback after a
 passed check now costs a backlog item and its own plan, and the passed item merges sooner.
+
+## FW-081: CI publishes the board to a branch anyone with repository access can open
+
+**Date:** 2026-12-02 · **Status:** Accepted. Amends FW-017.
+
+**Decision:** On every push to the default branch, `publish-board.mjs` builds the
+board from that commit and pushes it to the branch `tropis/board` on `origin` with
+git alone: the page as `index.html`, a short Markdown landing page as `README.md`
+(the commit and time it was built from, the totals, what is in flight and what is
+next, and how to download the page), and one line of totals appended to
+`history.jsonl`. On GitHub, the shipped workflow `tropis-board.yml` runs it with
+write access to the repository's contents only; any other host's CI can call the
+same script. The host shows the landing page on opening the branch. The main branch
+and its gate are untouched, and the page stays local and uncommitted on every other
+branch.
+
+**Rejected:** GitHub Pages: on a private repository the site is public outside
+Enterprise Cloud, and it is GitHub's alone. HTML committed to a branch without a
+landing page: hosts show it as source. Hosting behind a login of its own: a second
+set of permissions to keep. A viewer Tropis hosts that reads the branch through the
+host's API with the viewer's login: a service Tropis would run, kept for later if
+the download proves a nuisance. Markdown pages per band and per backlog item: the
+downloaded page does all of it.
+
+**Consequences:** FW-017 rejected a hosted page for being tied to one agent tool and
+one project's address; a branch the host renders is neither. The landing page is
+readable on a phone; the full board needs the download. A project whose CI is not
+GitHub Actions calls the script from its own CI with write access to push a branch.
+The history file gives later work, such as coverage over time, a place to append
+to.

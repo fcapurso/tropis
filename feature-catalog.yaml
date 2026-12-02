@@ -7525,9 +7525,18 @@
 # kept for later if the download proves a nuisance); Markdown pages per band and per
 # item (the downloaded page does all of it, and the developer judged the download no
 # real friction).
+# Shipped by docs/superpowers/plans/2026-12-02-backlog-board-online-without-a-checkout.md.
+# Criterion 1 is covered by guards/publish-board.test.js case 1, publishes the board, a
+# landing page and a history line to tropis/board, leaving main alone.
+# Criterion 2 by case 2, the landing page names the commit, the time, the totals, what is
+# in flight and what is next.
+# Criterion 3 by cases 3 and 4, each publish appends one history line and keeps the
+# earlier ones, and a publish that loses the race publishes on top of the winner.
+# Criterion 4 by cases 5 and 6, publishes with git alone, and the shipped workflow runs
+# the publisher on the default branch with contents write only.
 - id: backlog-board-online-without-a-checkout
   title: The backlog board is online for anyone with repository access, no working copy needed
-  status: building
+  status: shipped
   value: Anyone who can read the repository sees the current backlog board from a
     browser or a phone without cloning or building anything. The host shows a short
     page with what is in flight and what is next, built from the latest main, and one
@@ -7550,7 +7559,9 @@
       with write access to the repository's contents and to nothing else.
   type: feature
   layer: product
-  modules: []
+  modules:
+    - scripts/publish-board.mjs
+    - templates/github/tropis-board.yml
   refs:
     - docs/superpowers/plans/2026-12-02-backlog-board-online-without-a-checkout.md
 # Raised by the developer on 2026-12-02, shaped in conversation the same day. Two axes,
