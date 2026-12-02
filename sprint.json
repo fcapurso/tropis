@@ -267,6 +267,9 @@
     },
     "one-guard-recipe-names-framework-root": {
       "state": "planning"
+    },
+    "integration-stage-keeps-its-evidence": {
+      "state": "planning"
     }
   },
   "notes": {}
