@@ -7472,7 +7472,7 @@
 # real friction).
 - id: backlog-board-online-without-a-checkout
   title: The backlog board is online for anyone with repository access, no working copy needed
-  status: idea
+  status: building
   value: Anyone who can read the repository sees the current backlog board from a
     browser or a phone without cloning or building anything. The host shows a short
     page with what is in flight and what is next, built from the latest main, and one
@@ -7480,11 +7480,24 @@
     someone built it locally, so a reader with no working copy at hand sees nothing,
     and one who has not rebuilt since the last merge sees a stale board that looks
     current.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - After a push to the main branch, the branch tropis/board on origin holds three
+      files built from that commit, the board page index.html, a landing page
+      README.md and history.jsonl, and the main branch is unchanged.
+    - The landing page names the commit and the time it was built from, the backlog
+      items being built, the next suggested backlog item and the open and shipped
+      totals, and links to index.html with the words to download it and open it in a
+      browser.
+    - Each publish adds one line of totals to history.jsonl naming its commit, and
+      keeps every earlier line, also when another publish reached the branch first.
+    - The publisher pushes with git alone, so any host's CI can call it, and a
+      workflow Tropis ships runs it on GitHub on every push to the default branch
+      with write access to the repository's contents and to nothing else.
   type: feature
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-02-backlog-board-online-without-a-checkout.md
 # Raised by the developer on 2026-12-02, shaped in conversation the same day. Two axes,
 # each per test level. Code coverage: each stage script writes
 # coverage/<stage>/lcov.info, LCOV because nearly every language's coverage tool emits
