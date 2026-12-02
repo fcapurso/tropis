@@ -395,5 +395,47 @@ Nothing that changed the outcome. Every stated expected failure and pass matched
 ### Outstanding
 
 - The change has no screen, so there is no developer check (`/manual-check` not needed; the review record should say so).
-- Not done, as the plan asked: the overlap check (`plan-overlap.mjs --claim`), the merge token, the pull request, auto-merge, and `main-status.mjs`. The branch `plan/update-shows-each-step-whole` is pushed and this worktree (`/home/user/tropis-update-steps`) is left in place.
+- Not done, as the plan asked: the overlap check (`plan-overlap.mjs --claim`), the merge token, the pull request, auto-merge, and `main-status.mjs`. The branch `plan/update-shows-each-step-whole` is pushed and this worktree (`../tropis-update-steps`) is left in place.
 - The catalog says `shipped` on this branch before anything is on `main`, as the plan specified. Until the merge lands, `main` still reads `building`.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22.23.5 on Linux x86_64, in a stage
+built from the branch's `HEAD` as *Traps* says:
+
+- `guards/update.test.js`: `Tests:       13 passed, 13 total`.
+- Red check of my own: the stage's `scripts/update.mjs` replaced whole with the one on
+  `origin/main`. `Tests:       2 failed, 11 passed, 13 total`, the two new cases.
+- The diff read line by line against *The change*: `FENCE`, `stepsIn`, the by-hand loop
+  and the JSDoc carry exactly the given text; the stray-step check and `unread` are
+  untouched.
+- `git diff --stat origin/main...HEAD`: five files, every one in *File Structure*.
+- The full self-check is left to the required check on the rebased commit; the
+  executor's run on its own commit passed.
+
+### Found
+
+The handover named the worktree by its absolute path under the home directory, which
+`guards/private-material.test.js` did not refuse. Fixed by the reviewer on the branch,
+to `../tropis-update-steps`: mechanical, and nothing else in the diff changes. Otherwise
+the diff was read for private material and nothing was found.
+
+### Outstanding disposition
+
+- No screen, so no developer check.
+- A release-note line: the developer's at `/release`.
+- A paragraph before a subsection's first step (v0.8.0's) still belongs to no step, as
+  the plan decided; no backlog item, since no release since v0.8.0 has written one.
+
+### Learnings routed
+
+None generalises beyond this plan. A home path the private-material guard misses is a
+gap in that guard only if the guard means to catch it; its scope is the hashed names and
+the listed shapes, and this repository's own instructions already say to read one's diff.
+
+### Merged because
+
+`/update`'s helper now reads each by-hand step whole, the tests pin it on invented notes
+and on Tropis's own, they fail on the old reading, and nothing else changed.
