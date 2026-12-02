@@ -7,7 +7,7 @@
  * executing branch would be red from its handover until its review record. Full history
  * is what lets their exemption for the executing branch apply on a pull request.
  *
- * Also: every job in the three shipped workflows that sets up Node and installs, or runs
+ * Also: every job in the four shipped workflows that sets up Node and installs, or runs
  * the project's commands, turns the npm cache on keyed on its lock files, only when one
  * exists; plan, host and gate leave it off.
  *
@@ -31,7 +31,9 @@ describe('the framework checks workflow', () => {
   });
 });
 
-const workflows = ['tropis-pipeline.yml', 'tropis-staging.yml', 'tropis-framework-checks.yml'];
+const workflows = ['tropis-pipeline.yml', 'tropis-staging.yml', 'tropis-framework-checks.yml', 'tropis-board.yml'];
+// The workflows whose jobs install the framework's packages only.
+const FRAMEWORK_ONLY = ['tropis-framework-checks.yml', 'tropis-board.yml'];
 const parse = (name) => YAML.parse(readFileSync(resolve(here, '../templates/github', name), 'utf8'));
 const NO_INSTALL = ['plan', 'gate'];
 const PROJECT_LOCKS = ['**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**'];
@@ -56,7 +58,7 @@ describe('the npm cache in the shipped workflows', () => {
   it('is on in every job that installs or runs the project, keyed on its lock files', () => {
     for (const { name, job, step } of setupNodeSteps()) {
       if (NO_INSTALL.includes(job) && name === 'tropis-pipeline.yml') continue;
-      const locks = name === 'tropis-framework-checks.yml' ? FRAMEWORK_LOCKS : PROJECT_LOCKS;
+      const locks = FRAMEWORK_ONLY.includes(name) ? FRAMEWORK_LOCKS : PROJECT_LOCKS;
       const where = `${name} ${job}`;
       expect({ where, cache: step.with?.cache }).toEqual({ where, cache: cacheOf(locks) });
       const paths = String(step.with?.['cache-dependency-path'] ?? '').split('\n').filter(Boolean);
