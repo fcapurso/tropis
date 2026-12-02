@@ -6969,17 +6969,33 @@
 # else, so a guard that runs a shipped hook, such as rule-delivery, looks for it under
 # .tropis/hooks/ in the export, finds no file, and fails; it needs FRAMEWORK_ROOT
 # pointed at a composed fixture, as scripts/check-blueprint.sh sets it.
+# Shaped 2026-12-02: measured on an export of HEAD staged as the recipe says, 8 of 51
+# guards fail on a clean tree (rule-delivery, rules-generated, rule-areas, fresh-clone,
+# framework-integrity, entry-file, doc-currency, catalog-entries): every guard but the
+# framework repository's own reads a project, which the self-check composes and the recipe
+# does not. The recipe becomes one command that runs a guard where the self-check runs it.
 - id: one-guard-recipe-names-framework-root
   title: The recipe for running one source guard alone works for a guard that runs a hook
-  status: idea
+  status: building
   value: An executor told to run one guard alone runs it the first time, instead of
     reading the self-check to find that a guard running a shipped hook needs
     FRAMEWORK_ROOT pointed at a composed fixture.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - bash scripts/check-blueprint.sh --guard <name> runs that one source guard from
+      committed HEAD where the self-check runs it - a framework repository guard against
+      the export, any other against the composed clean project - prints its output and
+      exits with its status.
+    - An unknown guard name exits 2 and names the guard, without running anything.
+    - Every self-check run runs one project guard that runs a shipped hook and one
+      framework repository guard through the --guard path, and fails when either fails.
+    - The gotcha in AGENTS.md names that one command in place of the staging steps.
   type: bug
   layer: product
-  modules: []
-  refs: []
+  modules:
+    - scripts/check-blueprint.sh
+    - scripts/check-conformance.sh
+  refs:
+    - docs/superpowers/plans/2026-12-02-one-guard-recipe-names-framework-root.md
 
 # 2026-11-05, left open by flush-runs-in-a-cloud-session: its session's only repository
 # was the framework itself, so a push to another repository and a fork from a cloud
