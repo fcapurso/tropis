@@ -341,6 +341,9 @@
     ],
     "first-cloud-flush-is-tried": [
       "Cloud proxy refuses forking the framework (403); merge/close by REST pass. Follow-up idea cloud-flush-needs-push-access. absorb-flush now REST-only; decision FW-083 amends FW-076."
+    ],
+    "launch-grants-case-passes-on-rerun": [
+      "Fixed the 20 s wait shared by the whole launcher guard (5 min per wait, 10 per case), not only the grants case; executor on the small tier since the plan gave every change verbatim."
     ]
   }
 }
