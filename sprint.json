@@ -279,6 +279,9 @@
     },
     "readme-check-that-finds-nothing-is-recorded": {
       "state": "planning"
+    },
+    "launch-grants-case-passes-on-rerun": {
+      "state": "planning"
     }
   },
   "notes": {}
