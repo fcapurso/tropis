@@ -93,4 +93,28 @@ describe('how a project chooses the README level', () => {
     expect(readmeStep).toMatch(/\/refresh-readme manual/);
     expect(readmeStep).not.toMatch(/^\*\*\d+\. Optional:/);
   });
+
+  // Backs readme-check-that-finds-nothing-is-recorded: a check that finds the page
+  // current moves refreshedAt, at writes and suggests only, with no yes asked.
+  const quietAt = refresh.indexOf('## When nothing is out of date');
+  const quiet = flat(refresh.slice(quietAt, refresh.indexOf('## At `suggests`', quietAt)));
+
+  it.each([
+    ['Only at `writes` or `suggests`'],
+    ['ask nothing'],
+    ['set `refreshedAt` in `docs/readme/readme.yaml` to the current `HEAD`'],
+    ['Commit that one file only'],
+    ['there is nothing to commit'],
+    ['record nothing'],
+  ])('the up-to-date section contains %s', (phrase) => {
+    expect(quietAt).toBeGreaterThanOrEqual(0);
+    expect(quiet).toContain(phrase);
+  });
+
+  it('both levels send an up-to-date page there', () => {
+    const writesAt = refresh.indexOf('## At `writes`');
+    const suggestsAt = refresh.indexOf('## At `suggests`');
+    expect(flat(refresh.slice(writesAt))).toContain('do what *When nothing is out of date* says');
+    expect(flat(refresh.slice(suggestsAt, writesAt))).toContain('do what *When nothing is out of date* says');
+  });
 });

@@ -373,6 +373,7 @@ describe('the /release README stage', () => {
     ['manual skips the stage', 'At `manual`, skip this stage'],
     ['an unknown level still refreshes', 'or a level that is none of these — run `/refresh-readme`'],
     ['the push carries only the README commit', 'the push carries only that commit'],
+    ['a recorded check is pushed too', 'or the settings file recording a check that found nothing to change — push it'],
     ['a refresh that could not judge is reported', 'stopped before it could judge the page, say why'],
     ['a README still behind asks', 'ask whether to release anyway'],
     ['a no stops the release', 'On no, stop'],
