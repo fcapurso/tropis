@@ -345,3 +345,43 @@ the full run printed it before this change was not checked.
   session records it. Same tools and platform as above.
 - The backlog item's move to `shipped`, the review record, the pull request and
 the merge are the specifying session's.
+
+## Review record
+
+### Checks re-run
+
+All by the specifying session in a Claude Code cloud session, git 2.43, Node.js 22, Linux
+x86_64, on `ab063e4`, with `NODE_MODULES` pointing at the main checkout's `.self-check/`.
+
+- `--guard rule-delivery`: `Tests: 181 passed, 181 total`, ends `Guard rule-delivery passed against a clean composed project.`, exit 0.
+- `--guard guards/readme-usable.test.js`: `Tests: 14 passed, 14 total`, ends `Guard readme-usable passed against the export of HEAD.`, exit 0.
+- `--guard framework-integrity`, one of the eight guards that failed under the old recipe: ends `Guard framework-integrity passed against a clean composed project.`, exit 0.
+- `--guard no-such-guard`: the *No guard* line, exit 2. `--guard` alone and `--bogus`: the usage line, exit 2.
+- Red check: a throwaway commit replacing `scripts/capture-at-merge.sh` with `exit 0`: `Tests: 4 failed, 177 passed, 181 total`, ends `Guard rule-delivery FAILED against a clean composed project.`, exit 1; the commit was then dropped.
+- Diff: `AGENTS.md`, the two scripts and this plan, as the File Structure table says; `feature-catalog.yaml` added by this review.
+- The full self-check was not re-run here: the required check `pipeline / gate` runs it (`pipeline/unit.sh`) on the merge commit before anything lands. The executor's three full runs passed with the three *One guard alone* `ok` lines.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found.
+
+- Two changes beyond the plan, both in listed files and both right: `cd /` at the start of `cleanup()` (the trap deleted the directory the shell stood in, so every run, the full one included, ended with `sh: 0: getcwd() failed`; the specifying session saw that line after its own full run before the plan), and the conformance mode passing `guards/<name>.test.js` to Jest rather than a bare pattern.
+
+### Acceptance criteria
+
+1. `--guard <name>` runs the guard where the self-check runs it, prints its output and exits with its status: the runs above, and the *One guard alone* section, which every self-check runs on `rule-delivery` and `readme-usable`. Automated.
+2. An unknown name exits 2 naming the guard: the same section's `no-such-guard` case. Automated.
+3. Every self-check run proves the path and fails when it fails: the section sets `framework=1`, which turns the verdict red. Automated.
+4. `AGENTS.md` names the one command: read in the diff above.
+
+### Outstanding disposition
+
+- The sprint watch test that failed once and passed on a rerun with nothing changed: backlog item `sprint-watch-test-passes-on-a-rerun`, with both runs in its comment.
+
+### Learnings routed
+
+The gotcha in `AGENTS.md` is itself the routed learning. Nothing else generalises.
+
+### Merged because
+
+The one command runs every guard the old recipe failed on, the self-check proves it on every run, and the red check shows the flag reports a failure.
