@@ -378,21 +378,3 @@ update-names-a-changed-closed-skeleton:
   seen:
     status: idea
     blockers: []
-update-shows-each-step-whole:
-  band: B
-  value: 4
-  valueWhy: The by-hand steps are the one part of a release a project follows
-    literally, and the step most likely to carry a list is the most careful one; v0.11.0's
-    step 2 already reaches every project taking it without its five checks.
-  effort: 2
-  effortWhy: One parser in scripts/update.mjs keeps a list that follows a step as part
-    of it, with a test built from v0.11.0's own notes.
-  verdict: "Worth doing next, with no deadline: a project taking v0.11.0 sees step 2 cut
-    off, but the check tells it to read the release's notes, so nothing is lost for
-    anyone who does."
-  evidence: "2026-11-17 — scripts/update.mjs on main: paragraphs() splits the by-hand
-    section at blank lines and releaseSteps keeps only paragraphs matching STEP, so a
-    list set off by a blank line is neither a step nor unread."
-  seen:
-    status: idea
-    blockers: []

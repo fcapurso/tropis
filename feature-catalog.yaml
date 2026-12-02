@@ -7566,9 +7566,14 @@
 # releaseSteps in scripts/update.mjs splits the by-hand section into paragraphs at blank
 # lines and keeps only those that start like a numbered step, so the list, set off by a
 # blank line, is neither a step nor unread.
+# Shipped by docs/superpowers/plans/2026-12-02-update-shows-each-step-whole.md.
+# Criteria 1 and 2: guards/update.test.js, "releaseSteps keeps each step whole".
+# Criterion 3: guards/update.test.js, "Tropis's own release notes", the v0.11.0 and
+# v0.8.2 case. A project sees it from the first update it takes after holding a
+# release that carries this.
 - id: update-shows-each-step-whole
   title: /update shows every by-hand step whole, lists included
-  status: building
+  status: shipped
   value: Someone taking a release sees each step it asks them to do by hand in full
     before they say yes, as the release notes wrote it. Today a step whose instructions
     continue in a list after a blank line is shown cut off at that line, with nothing
