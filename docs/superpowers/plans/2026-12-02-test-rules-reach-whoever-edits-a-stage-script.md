@@ -278,3 +278,64 @@ fails, its diff showing `".github/workflows/**"`. Paste the line.
 3. `git push -u origin plan/test-rules-reach-whoever-edits-a-stage-script`. **Do not open
    a pull request**, write a review record, set auto-merge or merge. Leave the worktree
    in place.
+
+## Handover report
+
+### Task completion
+
+- Task 0, setup: done. `npm --prefix .tropis ci`, a clean `git status`, and the baseline self-check passed.
+- Task 1, guard red before the change: done. Commit `87042e4`.
+- Task 2, the change: done. Commit `e68b61c`. Regeneration changed only `.claude/rules/tests.md` and `.cursor/rules/tests.mdc`.
+- Task 3, backlog and board: done. Commit `e2aadd2`.
+- Task 4, verification and this report: done here, on the commit after `e2aadd2`.
+
+No task was skipped or changed in substance. Task 3 step 1 set `status: shipped` directly, as the plan allows, because the item read `building`.
+
+### Verification results
+
+Environment for every run: Linux x86_64 (`uname -sm`), git 2.43.0, node v22.23.5, Jest through the self-check's staged `.self-check/` install.
+
+- Guard red before the change (Task 1): `Tests:       1 failed, 1 total`. The diff showed an array holding `"pipeline/**"` and `".github/workflows/**"` where `[]` was expected.
+- Guard green after the change (Task 2): `Tests:       1 passed, 1 total`.
+- `grep -c 'pipeline/\*\*' .claude/rules/tests.md .cursor/rules/tests.mdc` printed `1` and `1`.
+- Red check in a scratch copy with `".github/workflows/**"` removed from the template's `tests` area: `1 failed, 1 total`. The diff showed `+ ".github/workflows/**",` as the missing entry.
+- Installed release's checks after the backlog edit (Task 3): `Tests:       227 passed, 227 total`.
+- Task 4, `npm --prefix .tropis test` on the final content: `Tests:       227 passed, 227 total`.
+- Task 4, `bash scripts/check-blueprint.sh` on the committed content: last line `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- Task 4, `git diff --stat origin/main...HEAD` before this report was appended:
+
+```
+ .claude/rule-areas.json           |  2 +-
+ .claude/rules/tests.md            |  4 ++--
+ .cursor/rules/tests.mdc           |  4 ++--
+ RELEASES.md                       |  1 +
+ docs/backlog-board/bands.yaml     | 15 ---------------
+ feature-catalog.yaml              | 11 +++++++++--
+ guards/default-rule-areas.test.js | 25 +++++++++++++++++++++++++
+ rules/tests.md                    |  2 +-
+ templates/rule-areas.json         |  2 +-
+ 9 files changed, 42 insertions(+), 24 deletions(-)
+```
+
+Every file is in *File Structure*. The four generated Cursor and `.claude` rule files the plan lists as expected unchanged are unchanged.
+
+### Scope
+
+Nothing outside *File Structure* changed. Under `.claude/` and `.cursor/` only the areas file was edited by hand; the two rule files came from `npm --prefix .tropis run rules`. Nothing under `.tropis/`, `.github/`, `CLAUDE.md` or `AGENTS.md` changed.
+
+### Judgment calls
+
+- The guard, the template's `tests` line and this repository's areas line are the plan's text verbatim. The rule's opening sentence and the release bullet are also verbatim.
+- The commit message for Task 2 says the fresh-agent check was not run by the executing agent, as the plan's Outstanding section assigns it to the specifying session.
+- Stage builds used `mktemp` directories under `/tmp`, as *Traps* specifies. Two console logs were also written to `/tmp`. Nothing committed refers to them.
+
+### What the plan got wrong
+
+- Task 2 says "exactly the five files those sections change", but it lists six: the two areas or template files, the two regenerated rule files, `rules/tests.md` and `RELEASES.md`. The six listed are exactly what changed, so the count is the error, not the list.
+- Nothing else in the plan failed. Every command and expected result matched.
+
+### Outstanding
+
+- The change has no screen, so there is no developer check. The developer's manual check was not drafted or needed.
+- The fresh-agent check for this change to `rules/` and `.claude/rules/` is the specifying session's, at review. Its result belongs in the squash commit's body, as the plan says.
+- Not opened: a pull request, a review record, auto-merge and a merge, as the plan requires. The branch is pushed. The worktree is left in place.
