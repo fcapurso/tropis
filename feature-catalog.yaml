@@ -7601,16 +7601,39 @@
 # Bash scripts.
 - id: test-coverage-per-level-on-the-board
   title: The published board shows test coverage at every test level
-  status: idea
+  status: building
   value: Anyone with repository access sees, for each test level, how much of the code
     it runs and which acceptance criteria it covers, with every criterion that nothing
     covers marked as a gap, and how both have moved over time. Today no coverage is
     reported anywhere, and whether a criterion has a test is a claim in a plan's table
     that nothing checks, although the backlog rule makes it the condition for shipping.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - A pipeline run on GitHub keeps, for each of the sanity, unit, integration and
+      end-to-end stages that left coverage/<stage>/lcov.info, that report as an artifact
+      named tropis-coverage-<stage>; a stage that leaves none uploads nothing and fails
+      nothing.
+    - Before publishing on a push to the default branch, the board workflow fetches for
+      each stage the newest kept report from a commit whose code is the published
+      commit's, and prints for each stage the run it came from or that there is none.
+    - The landing page shows one row per test level - sanity, unit, integration,
+      end-to-end and by hand - with the share of lines that level ran, or not measured
+      where no report was found and never 0%, and the number of acceptance criteria of
+      shipped and building backlog items it covers.
+    - A test in any language names what it covers with a covers tag giving the level, the
+      backlog item and the criterion's number, and a code level's count is the criteria
+      its tags name; the by-hand count is the criteria quoted on the Closes lines of
+      verification-log entries whose last result is pass.
+    - The branch also holds coverage.md, listing each criterion of every shipped and
+      building backlog item with the levels that cover it and marking every criterion
+      nothing covers as a gap, and the landing page gives the number of gaps and links to
+      it.
+    - Each publish's history line records every level's lines run and criteria covered,
+      and the landing page shows beside each figure the one from the latest earlier line
+      that had it, where they differ.
+    - The project's checks refuse a covers tag that names no backlog item, or a criterion
+      its backlog item does not have, naming the file and line.
   type: feature
   layer: product
-  blockedBy:
-    - backlog-board-online-without-a-checkout
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-02-test-coverage-per-level-on-the-board.md
