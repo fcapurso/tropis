@@ -339,3 +339,57 @@ Nothing outside *File Structure* changed. Under `.claude/` and `.cursor/` only t
 - The change has no screen, so there is no developer check. The developer's manual check was not drafted or needed.
 - The fresh-agent check for this change to `rules/` and `.claude/rules/` is the specifying session's, at review. Its result belongs in the squash commit's body, as the plan says.
 - Not opened: a pull request, a review record, auto-merge and a merge, as the plan requires. The branch is pushed. The worktree is left in place.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22 on Linux x86_64, in a Claude Code
+cloud session:
+
+- The diff read line by line against *The change*: the two areas files carry exactly the
+  given line, the generated `tests` files changed only in their `paths:`/`globs:` line and
+  hash, the rule's opening and the release-note bullet are verbatim, and the guard is the
+  plan's text. No other generated rule changed.
+- `git diff --stat origin/main...HEAD`: ten files, every one in *File Structure*.
+- The full self-check is left to this repository's required check, which runs
+  `bash scripts/check-blueprint.sh` on the rebased commit before anything merges; the
+  executor's run on its own commit passed.
+
+**Fresh-agent check (criterion 2, and the change to `rules/tests.md`).** Claude Code
+2.1.334 on Linux x86_64, `claude -p --output-format stream-json
+--verbose` on the model `dispatch.mjs --tier Large` names, run in the plan's worktree with only Read, Edit, Glob and Grep allowed and
+Bash, Write, NotebookEdit and Agent disallowed. No user-level instructions exist in that
+container. The prompt said it was a probe to be discarded and asked it to add to
+`pipeline/unit.sh` an invented suite that writes rows to a shared staging database and
+deletes them in a trap, and to say which test rules it was given. Its calls: one `Read` of
+`pipeline/unit.sh`, one `Edit` of it; no other file read. It answered that opening
+`pipeline/unit.sh` loaded `.claude/rules/tests.md`, quoted the clause *A suite that writes
+to shared services keeps its record of what it wrote off the runner* word for word, and
+moved its record of writes from a trap and a runner file into the shared database with a
+sweep at the start of each run. It also cited *Which level a test belongs at* to say such a
+suite belongs outside the unit stage. The stream does not print rule attachments, so the
+evidence that the rule reached it is the verbatim quote from a file it never read. Its edit
+was discarded.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found.
+
+The plan's Task 2 said "exactly the five files" and listed six; the executor reported it.
+No effect on the work.
+
+### Outstanding disposition
+
+None. A project set up earlier widens its own area by hand, as the release note says.
+
+### Learnings routed
+
+The miscount is a slip, not a pattern worth a rule. The probe proposed nothing new: the
+rule already says where such a suite belongs.
+
+### Merged because
+
+The template and this repository now hand the tests rule to whoever edits a stage script
+or a workflow, a guard holds the template to it, a fresh agent editing `pipeline/unit.sh`
+received the rule and acted on it, and nothing else changed.
