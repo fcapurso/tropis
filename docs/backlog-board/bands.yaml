@@ -70,15 +70,15 @@ command-matcher-sees-past-a-wrapper-named-by-path:
     status: idea
     blockers: []
 commands-reach-cursor:
-  band: B
-  value: 3
-  valueWhy: Cursor is a supported tool, and nobody knows whether /dispatch, /next and
-    /sprint exist there.
+  band: D
+  value: 1
+  valueWhy: Cursor stays a supported tool, but the developer no longer holds a Cursor
+    subscription (2026-12-02), so no one is waiting on the answer.
   effort: 2
   effortWhy: A measurement in Cursor on the developer's machine, then a projection of
     the commands if they are missing.
-  verdict: Measure next; it needs the developer's Cursor, so pair it with the Cursor
-    check framework-reaches-every-tool ends with.
+  verdict: "Leave it until someone with Cursor can run the measurement: the developer
+    dropped their subscription on 2026-12-02."
   seen:
     status: idea
     blockers: []
