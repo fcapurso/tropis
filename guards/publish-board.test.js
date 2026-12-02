@@ -260,6 +260,18 @@ exec "$REAL_GIT" "$@"
     expect(r.status).toBe(0);
     expect(existsSync(record)).toBe(false);
   }, 30000);
+
+  it('publishes nothing when the board does not build, and says why', () => {
+    const { bare, clone, env } = stage();
+    rmSync(join(clone, 'feature-catalog.yaml'));
+
+    const r = publish(clone, env);
+
+    expect(r.status).toBe(1);
+    expect(r.stdout).toBe('');
+    expect(r.stderr).toMatch(/^publish-board: the board did not build — Error: ENOENT: .*feature-catalog\.yaml'\n$/);
+    expect(spawnSync('git', ['rev-parse', '--verify', '--quiet', BOARD], { cwd: bare }).status).not.toBe(0);
+  }, 30000);
 });
 
 describe('the shipped board workflow', () => {

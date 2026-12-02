@@ -44,6 +44,13 @@ const BOARD_IDENTITY = {
 };
 
 const firstLine = (text) => String(text ?? '').split('\n').map((l) => l.trim()).find(Boolean);
+/**
+ * The line of a script's stderr that says what went wrong: Node prints an uncaught
+ * error's source location first and its message later, so the first line naming an error
+ * wins over the first line.
+ */
+const errorLine = (text) => String(text ?? '').split('\n').map((l) => l.trim())
+  .find((l) => /^([A-Za-z]*Error|Error \[[A-Z_]+\]):/.test(l)) ?? firstLine(text);
 
 class Failure extends Error {
   constructor(message, exit = 1) {
@@ -94,7 +101,7 @@ function now() {
 function build() {
   const r = spawnSync(process.execPath, [resolve(here, 'build-backlog-board.mjs')], { cwd: root, encoding: 'utf8' });
   if (r.error || r.status !== 0) {
-    throw new Failure(`${NAME}: the board did not build — ${firstLine(r.stderr) ?? r.error?.message ?? `exit ${r.status}`}`);
+    throw new Failure(`${NAME}: the board did not build — ${errorLine(r.stderr) ?? r.error?.message ?? `exit ${r.status}`}`);
   }
   return readFileSync(resolve(root, 'docs/backlog-board/index.html'), 'utf8');
 }
