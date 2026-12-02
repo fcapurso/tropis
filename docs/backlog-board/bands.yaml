@@ -40,6 +40,19 @@ adopt-into-a-project-with-its-own-framework:
   seen:
     status: idea
     blockers: []
+backlog-board-online-without-a-checkout:
+  band: B
+  value: 4
+  valueWhy: The board is the backlog's only readable view, and today nobody without a
+    freshly built working copy can see it, on any project.
+  effort: 3
+  effortWhy: A script that pushes a branch, as merge-token.mjs already does, a CI job
+    with write access to call it, a short landing page beside the existing page, and an
+    amendment to FW-017.
+  verdict: "Worth doing next: the design is agreed, and the coverage report waits on it."
+  seen:
+    status: idea
+    blockers: []
 command-matcher-sees-past-a-wrapper-named-by-path:
   band: B
   value: 3
@@ -304,6 +317,18 @@ project-settings-are-listed-and-held-once:
   seen:
     status: shaped
     blockers: []
+readme-check-that-finds-nothing-is-recorded:
+  band: B
+  value: 2
+  valueWhy: A notice that keeps asking about work already read teaches readers to ignore
+    it, but it costs only attention, once per release.
+  effort: 1
+  effortWhy: Recording refreshedAt when a check finds nothing to change, in
+    commands/refresh-readme.md and its guard.
+  verdict: "A small fix with no deadline; do it when next near the README refresh."
+  seen:
+    status: idea
+    blockers: []
 release-notes-stay-a-readable-size:
   band: D
   value: 1
@@ -354,6 +379,20 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
+test-coverage-per-level-on-the-board:
+  band: B
+  value: 4
+  valueWhy: Coverage is reported nowhere today, and the shipping condition that every
+    criterion has a test or a log entry is a claim nothing checks.
+  effort: 4
+  effortWhy: A report contract for each stage, an LCOV reader, a scan for covers tags
+    with a guard, the verification log's Closes lines, and a section on the published
+    page with its history.
+  verdict: "Worth doing once the board is published; it is blocked by that and banded
+    as though it were done."
+  seen:
+    status: idea
+    blockers: [backlog-board-online-without-a-checkout]
 test-rules-reach-whoever-edits-a-stage-script:
   band: B
   value: 2
