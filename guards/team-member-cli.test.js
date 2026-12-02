@@ -161,10 +161,13 @@ const go = () => {
   if (mode === 'shipped') ship();
   result({ result: 'done\\nSHIPPED' });
 };
-console.log('not json at all');
-emit({ type: 'system', subtype: 'init', session_id: sid });
-if (mode === 'slow') setTimeout(() => result({ result: 'late\\nSHIPPED' }), Number(process.env.FAKE_SLEEP || 5) * 1000);
-else go();
+// FAKE_DELAY holds back the whole run, so a case can show its waits outlast a slow machine.
+setTimeout(() => {
+  console.log('not json at all');
+  emit({ type: 'system', subtype: 'init', session_id: sid });
+  if (mode === 'slow') setTimeout(() => result({ result: 'late\\nSHIPPED' }), Number(process.env.FAKE_SLEEP || 5) * 1000);
+  else go();
+}, Number(process.env.FAKE_DELAY || 0) * 1000);
 `;
 
 /** Fake tools first on PATH, and the environment a launch is run with. */
@@ -422,6 +425,17 @@ describe('launch', () => {
     expect(readFileSync(join(worktreeOf(clone2, 'e1'), '.cursor/cli.json'), 'utf8')).toBe(own);
     expect(await until(() => hasResult(clone2, 'e1'))).toBe(true);
     noteFakePids(fakes2);
+  }, T);
+
+  it('† waits for a run that answers only after the 20 seconds its waits once allowed', async () => {
+    const world = simple();
+    const clone = makeClone(world);
+    const fakes = withFakes(world, { FAKE_MODE: 'parked', FAKE_DELAY: '25' });
+    expect(run(clone, ['start', 'e1', '--way', 'claude']).status).toBe(0);
+    expect(launch(clone, ['e1'], fakes.env).status).toBe(0);
+    expect(await until(() => hasResult(clone, 'e1'))).toBe(true);
+    noteFakePids(fakes);
+    expect(resultOf(clone, 'e1').line).toBe('PARKED: needs a decision');
   }, T);
 });
 
