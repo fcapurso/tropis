@@ -7508,16 +7508,23 @@
 # "on the last yes" after a rewrite.
 - id: readme-check-that-finds-nothing-is-recorded
   title: A README check that finds nothing to change is recorded as a refresh
-  status: idea
+  status: building
   value: The board's README notice asks for a refresh only when the README has not been
     checked since something shipped. Today a check that finds the page up to date
     changes nothing and records nothing, so the notice keeps asking about work that was
     just read, and a reader learns to ignore it before the day it is right.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - At the writes or suggests level, a /refresh-readme that judges every section fine
+      and the page within its limit changes nothing in README.md, asks nothing, sets
+      refreshedAt to the commit it checked and commits docs/readme/readme.yaml alone, or
+      says there is nothing to commit when refreshedAt already names that commit.
+    - At the manual level, or with no level chosen, such a check records nothing.
+    - /release pushes that commit as it pushes a refreshed README.
   type: bug
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-02-readme-check-that-finds-nothing-is-recorded.md
 # Raised by the developer on 2026-12-02, shaped in conversation the same day. The design
 # agreed: on every push to main, CI writes the board's self-contained HTML page and a
 # short Markdown landing page (README.md, which the host shows on opening the branch:
