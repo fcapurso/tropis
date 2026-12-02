@@ -4,7 +4,8 @@
   "way": "session",
   "archive": true,
   "archived": [
-    "main-status-knows-a-merged-pull-request-from-a-failed-update"
+    "main-status-knows-a-merged-pull-request-from-a-failed-update",
+    "backlog-board-online-without-a-checkout"
   ],
   "entries": [
     {
