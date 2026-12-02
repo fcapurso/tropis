@@ -168,7 +168,7 @@ In `describe('command-at-position')`, after row `'65'` and before the closing `]
       ['67', '/usr/bin/sudo -u ci git commit', ['git commit'], 0],
       ['68', 'sudo -g wheel git commit -m x', ['git commit'], 0],
       ['69', 'sudo --user ci git commit', ['git commit'], 0],
-      ['70', 'sudo --group=wheel -u ci git commit', ['git commit'], 0],
+      ['70', 'sudo --group wheel -u ci git commit', ['git commit'], 0],
       ['71', 'env -C /tmp git commit', ['git commit'], 0],
       ['72', 'time -o t.txt git commit', ['git commit'], 0],
       ['73', 'exec -a name git commit', ['git commit'], 0],
@@ -177,6 +177,11 @@ In `describe('command-at-position')`, after row `'65'` and before the closing `]
       ['76', 'envy git commit', ['git commit'], 1],
       ['77', 'sudo -g wheel echo git commit', ['git commit'], 1],
 ```
+
+**Corrected in review on 2026-12-02:** row 70 first read `sudo --group=wheel -u ci git commit`,
+which the old matcher already matched (`--group=wheel` is one token, and `-u` took its
+argument for every wrapper), so it could not fail before the change. The executor stopped
+at Task 1 on it, as the plan said to. It now reads `sudo --group wheel -u ci git commit`.
 
 ## Traps
 
@@ -263,3 +268,101 @@ Commit. Rebuild the stage and run the matcher's cases alone: all pass. Paste the
    installed). Commit, and run the self-check again on that commit.
 3. `git push -u origin plan/wrapper-path-command-matcher`. **Do not open a pull request**,
    write a review record, set auto-merge or merge. Leave the worktree in place.
+
+## Handover report
+
+### Task completion
+
+- **Task 0, setup:** done. `npm --prefix .tropis ci` ran; the worktree was clean; the baseline self-check passed on `ba6db31`. Recorded below.
+- **Task 1, the rows:** done on the corrected row 70 (`2374ce3`). Rows 66–74 fail, all other matcher rows pass. The first run, before correction, found row 70 already passing; the executor stopped there as the plan says, and the correction above was made in review.
+- **Task 2, the change:** done (`8e093f9`). All four edits applied as written; `grep -n "cap\." scripts/branch-in-worktree.sh` names no `WRAPPERS`. The matcher rows pass. The full `guards/rule-delivery.test.js` run in the stage did not work; see *Verification results*.
+- **Task 3, backlog and board:** done (`904c235`). The item is `status: shipped`, with `modules` set and the criteria comment above it. Its block is removed from `bands.yaml`. `docs/backlog-board/index.html` was not touched: no hook rebuilt it in this commit.
+- **Task 4:** this section, the self-check and the test run on the handover commit, and the push.
+
+### Verification results
+
+Tool versions: git 2.43.0, Node v22.23.5, Python 3.13.18, npm 10.9.9, Linux x86_64.
+
+- Baseline self-check on `ba6db31`, before any change: last line `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- Red, on `2374ce3`: `scripts/check-blueprint.sh` was not used here. Ran the matcher cases alone from a staged export (`git archive` plus `package.json`, `jest.config.js` from the template, `node_modules` linked to `.self-check`), with `-t "command-at-position"`. `Tests: 9 failed, 116 skipped, 68 passed, 193 total`. The nine failures are rows 66–74, the predicted set.
+- Green, on `8e093f9`, same staged command: `Tests: 116 skipped, 77 passed, 193 total`. No row fails.
+- The full guard `guards/rule-delivery.test.js` run from that stage: `Tests: 100 failed, 93 passed`. This is not a result about the change. The export lacks `.tropis/hooks`, because `.gitattributes` marks `/.tropis/` export-ignored, so every hook-running test fails with exit 127. The self-check handles this through its second full copy. Self-check on `8e093f9`: last line `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- `npm --prefix .tropis test` on `904c235`: `Tests: 223 passed, 223 total`.
+- Handover commit (below): self-check and `npm --prefix .tropis test` re-run; results in the final line of this report.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` (against `origin/main` at `6a6192f`):
+
+```
+ docs/backlog-board/bands.yaml                      | 16 ----------------
+ ...nd-matcher-sees-past-a-wrapper-named-by-path.md |  7 +++++-
+ feature-catalog.yaml                               |  9 +++++--
+ guards/rule-delivery.test.js                       | 14 +++++++++++
+ scripts/command-at-position.py                     | 28 ++++++++++++++++++----
+ 5 files changed, 51 insertions(+), 23 deletions(-)
+```
+
+Every file is in *File Structure*. The branch is one commit behind `origin/main` (`6a6192f`, a README-check commit); its base is `ba6db31`, so the merge step will need a rebase. Nothing was rebased here.
+
+### Judgment calls
+
+- **Row 70 change:** applied the coordinator's correction as written (the plan's correction note above *Traps*). The commit message of `2374ce3` still says rows 66–74 fail, which is now true.
+- **Staged full-guard run:** did not use the staged export to judge the whole guard, because `.tropis` is export-ignored. The self-check's result is the evidence for that guard.
+- **Only the `guards/rule-delivery.test.js` change is the test; no other guard edited.** No guard or test was deleted or skipped.
+- **No `WRAPPERS` consumers outside the script:** confirmed by grep (none in `branch-in-worktree.sh`).
+
+### What the plan got wrong
+
+- The row 70 expectation (above; already corrected).
+- *Traps* says to run the guard alone from a staged export. This does not work for `rule-delivery.test.js`: its hook tests need `.tropis/hooks`, which the export drops. The plan should say to run the guard through the self-check, or to build a full copy the way `check-blueprint.sh` does.
+- *Traps* says `bash scripts/check-blueprint.sh` runs in the foreground. It takes longer than the 120-second tool timeout here. It must run in the background, with output to a file.
+
+### Outstanding
+
+The change has no screen, so there is no developer check. Projects get it when a release carrying it is installed. The branch `plan/wrapper-path-command-matcher` is pushed; no pull request is open, and no review record or merge has been made. The execute-here worktree is left in place.
+
+## Review record
+
+Reviewed and merged by the specifying session, 2026-12-02 (git 2.43.0, node v22.23.5,
+Python 3.13.18, Linux x86_64, in a Claude Code cloud session).
+
+### Checks re-run
+
+- Every matcher row, outside Jest: each of the 77 rows run against the script from
+  `origin/main` and against the branch's script. On the branch every row gives its
+  expected exit; on `origin/main` rows 66–74 give the other exit and rows 1–65 and 75–77
+  the same one. No anomaly.
+- After the rebase onto `origin/main` (clean, no conflict): `npm --prefix .tropis test`
+  and `bash scripts/check-blueprint.sh` on the rebased head, results below.
+- Scope: `git diff --stat origin/main...HEAD` lists the five files in *File Structure*.
+
+### Found
+
+- Row 70 as first written could not fail before the change. The plan's mistake: the
+  specifying session checked its code against the new rows but not each new row against
+  the unchanged script. The executor stopped on it as told. The fix was mechanical (one
+  row to the separate-argument form) and made by the reviewer on the branch, declared in
+  the plan above *Traps* and in the commit body.
+- No defect in the change itself. The code is the plan's text, verbatim.
+
+### Outstanding disposition
+
+- The executor's two points on *Traps*: the single-guard recipe fails for a guard whose
+  tests need `.tropis/` (export-ignored), and the self-check outlasts a 120-second tool
+  limit. The first is the subject of the backlog item `one-guard-recipe-names-framework-root`,
+  already claimed; the second is a property of the agent tool, not of the framework.
+  Nothing new is raised.
+- No screen, so no developer check. Projects get the change with the next release.
+
+### Learnings routed
+
+No durable change. That a red check must be shown to fail on the unchanged code is already
+the harness-scripts rule's first clause; this plan met it through the executor's Task 1,
+which is where it caught row 70.
+
+### Merged because
+
+Every acceptance criterion has a test that fails before the change and passes after it,
+the existing rows are unchanged and pass, and the self-check and the installed checks pass
+on the rebased head.

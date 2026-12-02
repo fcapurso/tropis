@@ -40,22 +40,6 @@ adopt-into-a-project-with-its-own-framework:
   seen:
     status: idea
     blockers: []
-command-matcher-sees-past-a-wrapper-named-by-path:
-  band: B
-  value: 3
-  valueWhy: A hook that stays silent behind /usr/bin/env says nothing about it, so
-    the guard it gives is thinner than it reads.
-  effort: 2
-  effortWhy: The wrapper test compares the last part of a path, and each wrapper's
-    options that take an argument are listed, with tests.
-  verdict: "Worth doing, with no deadline: a real gap in a shared guard, met only by a
-    command written in an unusual way."
-  evidence: "2026-11-14 — scripts/command-at-position.py from main, watching git commit:
-    no match behind /usr/bin/env, /usr/bin/sudo or sudo -g wheel; a match behind sudo -u
-    root and env -i (Python 3.13.18, Linux x86_64)."
-  seen:
-    status: idea
-    blockers: []
 commands-reach-cursor:
   band: D
   value: 1
