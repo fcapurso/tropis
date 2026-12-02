@@ -7452,3 +7452,62 @@
   layer: product
   modules: []
   refs: []
+# Raised by the developer on 2026-12-02, shaped in conversation the same day. The design
+# agreed: on every push to main, CI writes the board's self-contained HTML page and a
+# short Markdown landing page (README.md, which the host shows on opening the branch:
+# the commit and time it was built from, a few headline lines, the link to download the
+# page) to a branch tropis/board, and appends one line of totals per run to
+# history.jsonl there. The writer is a Tropis script that pushes a branch, as
+# merge-token.mjs does, so any host's CI can call it; the GitHub workflow is only the
+# caller, and its job needs contents write. Gated main is untouched. Amends FW-017,
+# which rejected a hosted page for being tied to one agent tool and one project's
+# address; a branch the host renders is neither. Considered and set aside: GitHub Pages
+# (on a private repository the site is public outside Enterprise Cloud, unverified, and
+# GitHub only); HTML committed to a branch alone (hosts show it as source); hosting with
+# a login of its own (a second set of permissions); a viewer Tropis hosts that reads the
+# branch through the host's API with the viewer's login (a service Tropis would run,
+# kept for later if the download proves a nuisance); Markdown pages per band and per
+# item (the downloaded page does all of it, and the developer judged the download no
+# real friction).
+- id: backlog-board-online-without-a-checkout
+  title: The backlog board is online for anyone with repository access, no working copy needed
+  status: idea
+  value: Anyone who can read the repository sees the current backlog board from a
+    browser or a phone without cloning or building anything. The host shows a short
+    page with what is in flight and what is next, built from the latest main, and one
+    download opens the full interactive board. Today the board exists only where
+    someone built it locally, so a reader with no working copy at hand sees nothing,
+    and one who has not rebuilt since the last merge sees a stale board that looks
+    current.
+  acceptanceCriteria: []
+  type: feature
+  layer: product
+  modules: []
+  refs: []
+# Raised by the developer on 2026-12-02, shaped in conversation the same day. Two axes,
+# each per test level. Code coverage: each stage script writes
+# coverage/<stage>/lcov.info, LCOV because nearly every language's coverage tool emits
+# it; Tropis reads the report and measures nothing itself (FW-005), and a stage with no
+# report shows as not measured, never as 0%. Criterion coverage: a test names what it
+# covers with a tag `covers: <backlog id>#<criterion number>`, found by a scan in any
+# language, and a guard refuses a tag that names no backlog item or criterion; the
+# verification log's Closes lines give the manual level, and recorded fresh-agent
+# checks a third route. Blank cells are the point (rules/planning.md, on tables mapping
+# criteria to tests). Per-level totals go into history.jsonl on the published branch.
+# Left out at first: any merge gate on a figure, and coverage of the framework's own
+# Bash scripts.
+- id: test-coverage-per-level-on-the-board
+  title: The published board shows test coverage at every test level
+  status: idea
+  value: Anyone with repository access sees, for each test level, how much of the code
+    it runs and which acceptance criteria it covers, with every criterion that nothing
+    covers marked as a gap, and how both have moved over time. Today no coverage is
+    reported anywhere, and whether a criterion has a test is a claim in a plan's table
+    that nothing checks, although the backlog rule makes it the condition for shipping.
+  acceptanceCriteria: []
+  type: feature
+  layer: product
+  blockedBy:
+    - backlog-board-online-without-a-checkout
+  modules: []
+  refs: []
