@@ -302,3 +302,32 @@ re-run results are given with the branch head in the final message to the caller
   and the plan says none is owed here.
 - Nothing from this plan was dispositioned as a learning. The plan's Learnings routing is
   for the review record, which is not this executor's to write.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session in a Claude Code cloud session, git 2.43, Node.js 22, Linux x86_64.
+
+- `guards/main-status.test.js` from an export of `c92c92e`, staged as the self-check stages it: `Tests: 52 passed, 52 total`.
+- The diff against `origin/main` is the code, test and notes text the plan gave verbatim, in the three files of *File Structure*; `feature-catalog.yaml` changes in this review.
+
+### Found
+
+Nothing to fix. Public exposure: the diff and the handover were read for private material, and none was found.
+
+### Acceptance criteria
+
+1. A failed update is followed by a second read, and a merged pull request is waited on as any merge: the case *reports a pull request that merged while its update was refused as merged* in `guards/main-status.test.js` (red with the re-read removed, as the handover records).
+2. A pull request still open after a failed update stops as today, with the reason: the existing case *stops with exit 4 when the update is refused*, whose second read is still behind, passes unchanged.
+3. A test covers a pull request that merges between the read and the update: the case under 1.
+
+No manual check: the change has no screen, and its behaviour against GitHub is reproduced by the guard's stub.
+
+### Learnings routed
+
+No durable change. The executor noted that the guard-alone run needs `.self-check/node_modules`, which only the self-check creates; the plan and this repository's `AGENTS.md` already say to run the self-check once first.
+
+### Merged because
+
+The fix is the plan's, its test fails without it, the existing refusal case still passes, and the self-check and the installed checks pass.
