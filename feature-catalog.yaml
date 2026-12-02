@@ -6493,9 +6493,13 @@
 # 2026-12-02, shaping: alone the file passed; under 24 busy loops on 4 cores a sibling
 # case, waiting in the same until(), failed at its 20-second limit, so the fix is to the
 # file's shared wait.
+# Shipped by docs/superpowers/plans/2026-12-02-launch-grants-case-passes-on-rerun.md.
+# Criterion 1: const T and until's default in guards/team-member-cli.test.js, read in review.
+# Criterion 2: "waits for a run that answers only after the 20 seconds its waits once allowed" (guards/team-member-cli.test.js), red with until's old default.
+# Criterion 3: the run under load recorded in the plan's handover report.
 - id: launch-grants-case-passes-on-rerun
   title: The Cursor grants launch case fails only when the machine is busy
-  status: building
+  status: shipped
   value: The launch guard fails only when launch is broken, so a red run is believed and
     not rerun until it passes.
   acceptanceCriteria:
