@@ -26,7 +26,9 @@ what the project learned or built. Or you change the framework here, in this rep
   related pull requests at a time. Each one is taken, taken with a stated change, or
   declined with a reason. Taken ones land as one commit each, with you as the author. Your
   pull request is then closed with a comment naming where it landed, or the reason it was
-  declined. A declined lesson stays applied in the project that raised it.
+  declined. The maintainer may do this from a Claude Code cloud session; your branch
+  is then deleted afterwards, from their own computer. A declined lesson stays applied
+  in the project that raised it.
 
 The mechanism is decided in `framework/DECISIONS.md` (FW-011) and written out in
 `commands/flush-upstream.md`.
