@@ -272,3 +272,100 @@ after:
 3. `git push -u origin plan/integration-stage-keeps-its-evidence`. **Do not open a pull
    request**, write a review record, set auto-merge or merge. Leave the worktree in
    place.
+
+## Handover report
+
+Executed by a fresh agent on Linux x86_64, git 2.43.0, node v22.23.5. Worktree:
+`../tropis-integration-evidence`, branch `plan/integration-stage-keeps-its-evidence`.
+
+### Task completion
+
+- Task 0 (setup): done. `npm --prefix .tropis ci` completed; its output reported npm
+  audit advisories, which were not examined or acted on (no dependency was added or
+  changed). `git status --porcelain` was empty; the self-check passed before any change.
+- Task 1 (red guard): done, committed as `e59fca3`. Red for the expected reason, but at
+  a different line than the plan predicted; see *What the plan got wrong*.
+- Task 2 (change): done, committed as `ab31cfa`. Both red checks run, in scratch stage
+  copies that were discarded.
+- Task 3 (backlog and board): done, committed as `a359eff`. The item was `building`, set
+  to `shipped`. `refs` already held the plan path. `modules` set to the three files.
+  The band block was removed; `docs/backlog-board/index.html` was not rebuilt or changed.
+- Task 4 (verification and handover): done here; the report's own commit follows, then
+  the checks run again on it. Not opened as a pull request, no review record, no merge.
+
+### Verification results
+
+Each check ran in the worktree or a stage built from `HEAD` with `git archive`.
+
+- `git --version` -> `git version 2.43.0`; `node --version` -> `v22.23.5`; `uname -sm`
+  -> `Linux x86_64`.
+- Task 0 self-check, last line: `Self-check passed: every guard caught its defect, the
+  clean baseline passed, and the framework repository's own guards passed.`
+- Task 1, red, GitHub workflow cases:
+  `Tests:       1 failed, 202 skipped, 8 passed, 211 total`; failing expectation
+  `expect(steps.indexOf(upload)).toBeGreaterThan(run)`, `Expected: > 2`, `Received: 2`.
+- Task 2, after the change, GitHub workflow cases:
+  `Tests:       202 skipped, 9 passed, 211 total`.
+- Red check 1 (new step's `if-no-files-found: ignore` changed to `error`, on the new
+  step's line only): `Tests:       1 failed, 202 skipped, 8 passed, 211 total`; the failing
+  line `-   "if-no-files-found": "ignore",` / `+   "if-no-files-found": "error",`.
+- Red check 2 (`for 7 days` changed to `for 5 days` in the new paragraph): `Tests:
+  1 failed, 202 skipped, 8 passed, 211 total`; fails at the first `toContain` on the
+  guide, `expect(guide).toContain('wrote to \`integration-evidence/\` ... for 7 days')`,
+  line 2906 of the guard file.
+- Task 3, `npm --prefix .tropis test` (installed release, on this repository as a
+  project): `Tests:       219 passed, 219 total`.
+- Task 4 checks are run again after the report's commit; their output is in the
+  in the handback, not in this file.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` (before this report):
+
+```
+ docs/backlog-board/bands.yaml        | 16 ----------------
+ feature-catalog.yaml                 | 12 ++++++++++--
+ guards/pipeline.test.js              | 20 ++++++++++++++++++++
+ templates/README.md                  |  5 +++++
+ templates/github/tropis-pipeline.yml |  7 +++++++
+ 5 files changed, 42 insertions(+), 18 deletions(-)
+```
+
+Every file is in *File Structure*. `docs/backlog-board/index.html` is absent, as the
+plan allows when the hook did not stage a rebuild. This report adds
+`docs/superpowers/plans/2026-12-02-integration-stage-keeps-its-evidence.md`, which is
+also in *File Structure*. `.github/workflows/` was not touched.
+
+### Judgment calls
+
+- The first attempt at red check 1 used a global `sed` that changed every
+  `if-no-files-found: ignore` line, including the end-to-end job's upload. That broke
+  the existing case for the end-to-end upload too. It was discarded and redone with a
+  line-targeted edit to the new step only, which is the result recorded above.
+- The isolate helper printed `isolated in /home/user/tropis` (the main checkout) while
+  the worktree it had named was `../tropis-integration-evidence`. `git worktree list`
+  showed the worktree on the plan branch and the main checkout on `main`, clean, so the
+  work was done only in the worktree.
+- Commit messages for the guard and the change state what becomes true in the same
+  terms the plan gives; no other wording was decided.
+
+### What the plan got wrong
+
+- Task 1 predicted the red failure at `expect(upload.if).toBe('failure()')`. It does not
+  fail there. `steps.at(-1)` is the integration job's run step today, so `indexOf(upload)`
+  equals `run` and the earlier `toBeGreaterThan(run)` assertion fails first, with
+  `Expected: > 2`, `Received: 2`. The reason is the same (no upload step follows the
+  run step); the guard text was left verbatim, as *The guard* says.
+
+### Outstanding
+
+- No developer check. The change has no screen, so there is none to use. Criteria 1 and
+  2 (upload on a real failed run, and nothing uploaded and nothing failed when no folder
+  is written) are observed only on the first failed integration run after a release
+  carrying this change is installed in a project whose stage writes the folder. The
+  backlog's `shipped` comment names that observation.
+- The `npm ci` audit advisories were not examined. They are outside this change and
+  were not acted on.
+- The `getcwd() failed` line printed after the self-check comes from the script's own
+  cleanup of its temporary directory; the self-check exits 0 and prints
+  `Self-check passed`.
