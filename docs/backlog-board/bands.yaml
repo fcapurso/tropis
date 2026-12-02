@@ -40,19 +40,6 @@ adopt-into-a-project-with-its-own-framework:
   seen:
     status: idea
     blockers: []
-backlog-board-online-without-a-checkout:
-  band: B
-  value: 4
-  valueWhy: The board is the backlog's only readable view, and today nobody without a
-    freshly built working copy can see it, on any project.
-  effort: 3
-  effortWhy: A script that pushes a branch, as merge-token.mjs already does, a CI job
-    with write access to call it, a short landing page beside the existing page, and an
-    amendment to FW-017.
-  verdict: "Worth doing next: the design is agreed, and the coverage report waits on it."
-  seen:
-    status: idea
-    blockers: []
 command-matcher-sees-past-a-wrapper-named-by-path:
   band: B
   value: 3
