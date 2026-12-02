@@ -98,6 +98,7 @@ merges. Stop after Task 6; do not open a pull request, write a review record, ed
 | `guards/absorb-flush.test.js` | tests for `open-pulls.mjs` and for the command's text |
 | `.claude/commands/absorb-flush.md` | steps 1, 2, 6, 7 and 8 rewritten as below |
 | `scripts/auto-merge.mjs` | the one comment line about the maintainer's flushed groups |
+| `scripts/check-blueprint.sh` | runs the absorb-flush guard on the full copy of HEAD (added at review: the command is export-ignored) |
 | `framework/DECISIONS.md` | FW-081 appended; FW-076 gains an amendment line |
 | `CONTRIBUTING.md` | one sentence in *What happens next* |
 | `feature-catalog.yaml` | both backlog items move to `shipped` (the specifying session, at merge) |
