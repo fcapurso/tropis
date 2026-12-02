@@ -315,8 +315,8 @@ Each check ran in the worktree or a stage built from `HEAD` with `git archive`.
   line 2906 of the guard file.
 - Task 3, `npm --prefix .tropis test` (installed release, on this repository as a
   project): `Tests:       219 passed, 219 total`.
-- Task 4 checks are run again after the report's commit; their output is in the
-  in the handback, not in this file.
+- Task 4 checks are run again on the commit that carries this report. This file does not
+  hold their output; the handback does.
 
 ### Scope
 
