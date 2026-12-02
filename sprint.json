@@ -310,6 +310,9 @@
       "Publisher in its own workflow (tropis-board.yml), not in the pipeline, so the required check is unchanged; FW-081 amends FW-017.",
       "Review fixed on the branch a mechanical defect from the plan: the workflow's concurrency group is now keyed on the branch.",
       "Not yet seen on GitHub: the workflow runs here only once a release carrying it is installed; check tropis/board and its landing page during the next release's staging check."
+    ],
+    "readme-check-that-finds-nothing-is-recorded": [
+      "A check finding nothing to change reuses refreshedAt (no new field) and needs no developer yes; fresh-agent probe passed (Claude Code 2.1.334, Linux x86_64)."
     ]
   }
 }
