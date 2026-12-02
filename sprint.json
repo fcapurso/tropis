@@ -3,7 +3,9 @@
   "budget": 24,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "main-status-knows-a-merged-pull-request-from-a-failed-update"
+  ],
   "entries": [
     {
       "id": "first-cloud-flush-is-tried",
