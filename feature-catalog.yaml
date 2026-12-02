@@ -7480,17 +7480,27 @@
 # blank line, is neither a step nor unread.
 - id: update-shows-each-step-whole
   title: /update shows every by-hand step whole, lists included
-  status: idea
+  status: building
   value: Someone taking a release sees each step it asks them to do by hand in full
     before they say yes, as the release notes wrote it. Today a step whose instructions
     continue in a list after a blank line is shown cut off at that line, with nothing
     to say that anything is missing, so a careful step loses exactly the part that says
     what to do.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - The update helper gives each by-hand step from its numbered lead up to the next
+      step or the end of its subsection, so a list, code block or closing paragraph
+      after a blank line is part of it, as the notes wrote it.
+    - A step-shaped line inside a fenced code block does not start a step, and a step
+      never runs on into the next subsection.
+    - Read from Tropis's own notes, v0.11.0's step 2 holds its five checks and its
+      closing paragraph, and v0.8.2's step 2 holds the block it says to paste.
   type: bug
   layer: product
-  modules: []
-  refs: []
+  modules:
+    - scripts/update.mjs
+    - guards/update.test.js
+  refs:
+    - docs/superpowers/plans/2026-12-02-update-shows-each-step-whole.md
 # Found 2026-11-17 on the board after the v0.11.0 release: /refresh-readme judged every
 # section fine at the release's Stage 1b and committed nothing, so refreshedAt stayed at
 # 2026-11-06, and scripts/readme-freshness.js went on asking for a refresh over the five
