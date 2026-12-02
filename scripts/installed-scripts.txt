@@ -3,6 +3,8 @@ next-work.js
 board-bands.js
 build-backlog-board.mjs
 publish-board.mjs
+coverage.js
+coverage-reports.mjs
 install-board-hooks.mjs
 dispatch.mjs
 plan-binding.js

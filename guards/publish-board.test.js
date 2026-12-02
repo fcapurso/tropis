@@ -2,7 +2,9 @@
 /**
  * The board publisher builds the backlog board from the commit checked out and pushes it,
  * with a Markdown landing page and a line of history, to the branch tropis/board on
- * origin, with git alone (framework/DECISIONS.md, FW-081).
+ * origin, with git alone (framework/DECISIONS.md, FW-081), and with it the test coverage
+ * at each level read from a folder of LCOV reports, the tags in tests and the verification
+ * log (FW-082).
  *
  * Each case runs a copy of the script installed at .tropis/scripts/ in a clone of a local
  * bare repository shaped as a project, as CI would run it, so the build, the plumbing and
@@ -25,7 +27,7 @@ const BOARD = 'refs/heads/tropis/board';
 const NOW = '2026-12-02T09:15:30Z';
 const SCRIPTS = [
   'publish-board.mjs', 'build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js',
-  'readme-freshness.js',
+  'readme-freshness.js', 'coverage.js', 'pipeline.mjs',
 ];
 
 const roots = [];
@@ -86,7 +88,7 @@ glaze-library:
  * installed at .tropis/scripts/. The clone has no user.name; `env` runs commands in it as
  * CI would, with HOME an empty folder and no global or system git configuration.
  */
-function stage({ catalog = CATALOG, name = 'Kiln & Co' } = {}) {
+function stage({ catalog = CATALOG, name = 'Kiln & Co', files = {} } = {}) {
   const dir = scratch('publish-board-');
   const home = join(dir, 'home');
   mkdirSync(home);
@@ -105,6 +107,10 @@ function stage({ catalog = CATALOG, name = 'Kiln & Co' } = {}) {
   writeFileSync(join(seed, 'feature-catalog.yaml'), catalog);
   mkdirSync(join(seed, 'docs/backlog-board'), { recursive: true });
   writeFileSync(join(seed, 'docs/backlog-board/bands.yaml'), BANDS);
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(seed, file)), { recursive: true });
+    writeFileSync(join(seed, file), text);
+  }
   git(seed, ['add', '.'], seedEnv);
   git(seed, ['commit', '-q', '-m', 'seed'], seedEnv);
   git(seed, ['push', '-q', bare, 'main'], seedEnv);
@@ -125,7 +131,7 @@ function stage({ catalog = CATALOG, name = 'Kiln & Co' } = {}) {
   return { dir, bare, clone, env, seedEnv, stub };
 }
 
-const publish = (clone, env) => spawnSync('node', [join(clone, '.tropis/scripts/publish-board.mjs')], {
+const publish = (clone, env, args = []) => spawnSync('node', [join(clone, '.tropis/scripts/publish-board.mjs'), ...args], {
   cwd: clone, env, encoding: 'utf8',
 });
 /** A file on origin's board branch, byte for byte. */
@@ -153,7 +159,7 @@ describe('the board publisher, against a local origin', () => {
     expect(r.stderr).toBe('');
     expect(r.stdout).toBe(`Board published to tropis/board from ${head.slice(0, 7)}.\n`);
     expect(r.status).toBe(0);
-    expect(git(bare, ['ls-tree', '--name-only', BOARD]).split('\n')).toEqual(['README.md', 'history.jsonl', 'index.html']);
+    expect(git(bare, ['ls-tree', '--name-only', BOARD]).split('\n')).toEqual(['README.md', 'coverage.md', 'history.jsonl', 'index.html']);
     expect(onBoard(bare, 'index.html')).toBe(readFileSync(join(clone, 'docs/backlog-board/index.html'), 'utf8'));
     expect(git(bare, ['rev-parse', 'refs/heads/main'])).toBe(mainBefore);
     expect(git(clone, ['status', '--porcelain'], env)).toBe('');
@@ -197,8 +203,20 @@ describe('the board publisher, against a local origin', () => {
       open: 2,
       shipped: 1,
       statuses: { building: 1, shaped: 1, shipped: 1 },
+      coverage: {
+        levels: {
+          sanity: { lines: null, criteria: 0 },
+          unit: { lines: null, criteria: 0 },
+          integration: { lines: null, criteria: 0 },
+          'end-to-end': { lines: null, criteria: 0 },
+          'by-hand': { criteria: 0 },
+        },
+        criteria: 2,
+        covered: 0,
+        gaps: 2,
+      },
     });
-    expect(Object.keys(JSON.parse(firstLine))).toEqual(['commit', 'builtAt', 'open', 'shipped', 'statuses']);
+    expect(Object.keys(JSON.parse(firstLine))).toEqual(['commit', 'builtAt', 'open', 'shipped', 'statuses', 'coverage']);
 
     writeFileSync(join(clone, 'feature-catalog.yaml'), CATALOG.replace('status: building', 'status: shipped'));
     git(clone, ['-c', 'user.name=Dev', '-c', 'user.email=dev@example.com', 'commit', '-q', '-am', 'ship'], env);
@@ -274,8 +292,140 @@ exec "$REAL_GIT" "$@"
   }, 30000);
 });
 
+// Every concrete tag is built from parts: once a release carrying the catalog guard is
+// installed in this repository, that guard scans this file.
+const tag = (level, refs) => `cov${'ers'} ${level}: ${refs}`;
+
+const COVERED_CATALOG = [
+  entry('firing-schedule', 'Firing schedule', 'building').replace('    - It works.\n',
+    '    - It fires the kiln.\n    - It warns before a firing.\n'),
+  entry('glaze-library', 'Glaze library', 'shaped'),
+  entry('clay-stock', 'Clay stock', 'shipped').replace('It works.', 'It counts the clay.'),
+].join('');
+
+const VERIFICATION_LOG = `# Verification log
+
+## Entries
+
+### 2026-12-01 — Clay stock counts (Screen)
+
+- **Closes:** \`clay-stock\` — "It   counts the clay."
+- **Result:** pass
+`;
+
+/** An LCOV report of four lines, `hit` of them run. */
+const lcov = (hit) => `TN:\nSF:src/kiln.js\n${[1, 2, 3, 4].map((n) => `DA:${n},${n <= hit ? 1 : 0}`).join('\n')}\nend_of_record\n`;
+
+function coverageFolder(dir, reports) {
+  const folder = join(dir, `reports-${Object.keys(reports).join('-')}-${Math.random().toString(36).slice(2)}`);
+  for (const [level, text] of Object.entries(reports)) {
+    mkdirSync(join(folder, level), { recursive: true });
+    writeFileSync(join(folder, level, 'lcov.info'), text);
+  }
+  return folder;
+}
+
+describe('test coverage on the board', () => {
+  const covered = () => stage({
+    catalog: COVERED_CATALOG,
+    files: {
+      'src/kiln.test.js': `import { heat } from './kiln.js';\n// ${tag('unit', 'firing-schedule#1, glaze-library#1')}\n`,
+      'docs/verification-log.md': VERIFICATION_LOG,
+    },
+  });
+
+  it('the landing page shows each level\'s lines and criteria, and coverage.md lists every criterion', () => {
+    const { dir, bare, clone, env } = covered();
+    const head = git(clone, ['rev-parse', 'HEAD'], env);
+
+    const r = publish(clone, env, ['--coverage', coverageFolder(dir, { unit: lcov(3) })]);
+
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    const readme = onBoard(bare, 'README.md');
+    expect(readme).toContain(`## Next
+
+Glaze library (\`glaze-library\`)
+
+## Test coverage
+
+| Level | Lines run | Criteria covered |
+|---|---|---|
+| sanity | not measured | 0 |
+| unit | 75.0% of 4 lines | 1 |
+| integration | not measured | 0 |
+| end-to-end | not measured | 0 |
+| by hand | — | 1 |
+
+2 of 3 acceptance criteria of shipped and building backlog items are covered at some level; 1 is a gap, listed in [coverage.md](coverage.md).
+
+## The whole board
+`);
+    expect(onBoard(bare, 'coverage.md')).toBe(`# Kiln & Co backlog — test coverage by criterion
+
+Built from commit \`${head.slice(0, 7)}\` at 2026-12-02 09:15 UTC. A criterion nothing covers is a **gap**.
+
+## Firing schedule (\`firing-schedule\`), building
+
+1. It fires the kiln. — unit
+2. It warns before a firing. — **gap**
+
+## Clay stock (\`clay-stock\`), shipped
+
+1. It counts the clay. — by hand
+`);
+    const [line] = historyLines(bare);
+    expect(JSON.parse(line).coverage).toEqual({
+      levels: {
+        sanity: { lines: null, criteria: 0 },
+        unit: { lines: { hit: 3, found: 4 }, criteria: 1 },
+        integration: { lines: null, criteria: 0 },
+        'end-to-end': { lines: null, criteria: 0 },
+        'by-hand': { criteria: 1 },
+      },
+      criteria: 3,
+      covered: 2,
+      gaps: 1,
+    });
+  }, 30000);
+
+  it('a later publish shows what each figure was when it changed', () => {
+    const { dir, bare, clone, env } = covered();
+    expect(publish(clone, env, ['--coverage', coverageFolder(dir, { unit: lcov(3) })]).status).toBe(0);
+
+    writeFileSync(join(clone, 'src/warn.test.js'), `// ${tag('unit', 'firing-schedule#2')}\n`);
+    git(clone, ['add', 'src/warn.test.js'], env);
+    git(clone, ['-c', 'user.name=Dev', '-c', 'user.email=dev@example.com', 'commit', '-q', '-m', 'warn'], env);
+    git(clone, ['push', '-q', 'origin', 'main'], env);
+    expect(publish(clone, env, ['--coverage', coverageFolder(dir, { unit: lcov(2) })]).status).toBe(0);
+
+    const readme = onBoard(bare, 'README.md');
+    expect(readme).toContain('| sanity | not measured | 0 |\n');
+    expect(readme).toContain('| unit | 50.0% of 4 lines (was 75.0%) | 2 (was 1) |\n');
+    expect(readme).toContain('| by hand | — | 1 |\n');
+    expect(readme).toContain('\n3 of 3 acceptance criteria of shipped and building backlog items are covered at some level; 0 are gaps,');
+    expect(onBoard(bare, 'coverage.md')).toContain('2. It warns before a firing. — unit\n');
+    expect(historyLines(bare)).toHaveLength(2);
+  }, 30000);
+
+  it('a level with no report, or a report with no lines, reads not measured', () => {
+    const { dir, bare, clone, env } = covered();
+    const folder = coverageFolder(dir, { integration: 'TN:\nSF:src/kiln.js\nend_of_record\n' });
+
+    expect(publish(clone, env, ['--coverage', folder]).status).toBe(0);
+
+    const readme = onBoard(bare, 'README.md');
+    expect(readme).toContain('| unit | not measured | 1 |\n');
+    expect(readme).toContain('| integration | not measured | 0 |\n');
+    expect(readme).not.toContain('(was');
+    const { levels } = JSON.parse(historyLines(bare)[0]).coverage;
+    expect(levels.unit.lines).toBeNull();
+    expect(levels.integration.lines).toBeNull();
+  }, 30000);
+});
+
 describe('the shipped board workflow', () => {
-  it('the shipped workflow runs the publisher on the default branch with contents write only', () => {
+  it('the shipped workflow fetches the coverage reports and runs the publisher on the default branch, with contents write and actions read', () => {
     const workflow = YAML.parse(readFileSync(resolve(here, '../templates/github/tropis-board.yml'), 'utf8'));
     expect(Object.keys(workflow.on)).toContain('push');
     const jobs = Object.values(workflow.jobs);
@@ -283,10 +433,13 @@ describe('the shipped board workflow', () => {
     const [job] = jobs;
     expect(job.if).toMatch(/github\.ref\b/);
     expect(job.if).toMatch(/github\.event\.repository\.default_branch/);
-    expect(workflow.permissions).toEqual({ contents: 'write' });
-    expect(job.permissions).toEqual({ contents: 'write' });
+    expect(workflow.permissions).toEqual({ contents: 'write', actions: 'read' });
+    expect(job.permissions).toEqual({ contents: 'write', actions: 'read' });
     expect(workflow.concurrency['cancel-in-progress']).toBe(false);
     expect(workflow.concurrency.group).toContain('${{ github.ref }}');
-    expect(job.steps.map((s) => s.run)).toContain('node .tropis/scripts/publish-board.mjs');
+    const runs = job.steps.map((s) => s.run);
+    const fetch = runs.indexOf('node .tropis/scripts/coverage-reports.mjs --into "$RUNNER_TEMP/tropis-coverage"');
+    expect(fetch).toBeGreaterThanOrEqual(0);
+    expect(runs.indexOf('node .tropis/scripts/publish-board.mjs --coverage "$RUNNER_TEMP/tropis-coverage"')).toBeGreaterThan(fetch);
   });
 });

@@ -553,3 +553,188 @@ Make the `framework/DECISIONS.md` and `templates/README.md` changes. Commit.
    that commit.
 4. `git push -u origin plan/test-coverage-per-level-on-the-board`. **Do not open a pull
    request**, write a review record, set auto-merge or merge. Leave the worktree in place.
+
+## Handover report
+
+### Task completion
+
+| Task | Commit | State |
+|---|---|---|
+| 0 Setup | — | done; the first self-check on the base `967e6dd` was red on a timing flake in a guard this plan does not touch (*Outstanding*) |
+| 1 Tests, red | `test(board): coverage at each test level, red` | done |
+| 2 Shared module | `feat(board): shared machinery for coverage at each test level` | done |
+| 3 Publisher | `feat(board): the published board shows coverage at each test level` | done |
+| 4 Fetch script and workflows | `feat(board): the pipeline keeps each stage's coverage report and the board fetches it` | done |
+| 5 Shipped guard and defect | `feat(catalog): the project's checks refuse a covers tag that names nothing` | done |
+| 6 Decision record and operator guide | `docs(board): FW-082 and the operator guide on coverage at each level` | done |
+| 7 Release note, backlog, bands | `chore(backlog): ship test-coverage-per-level-on-the-board` | done |
+| 8 Verification and handover | this commit | done |
+
+### Verification results
+
+Run with git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude Code cloud session.
+
+One guard alone, as the self-check stages it: in an empty scratch folder,
+`git -C <worktree> archive HEAD | tar -x`, `echo '{"type":"module"}' > package.json`,
+`cp templates/framework-jest.config.js jest.config.js`,
+`ln -s <worktree>/.self-check/node_modules node_modules`, then
+`node --experimental-vm-modules node_modules/.bin/jest --config jest.config.js guards/<name>.test.js`.
+
+- Task 1, red: `Tests: 17 failed, 4 passed, 21 total` for both guards together. Every case
+  of `coverage.test.js` failed (11). In `publish-board.test.js` these failed: *publishes
+  the board, a landing page and a history line to tropis/board, leaving main alone*; *each
+  publish appends one history line and keeps the earlier ones*; the three new cases in
+  *test coverage on the board*; and the workflow case. The other four passed.
+- Task 2, `guards/coverage.test.js`: `Tests: 4 failed, 7 passed, 11 total`; the four
+  failures were cases 6 and 7 (script and workflows not yet written), cases 1 to 5 passed.
+- Task 3, `guards/publish-board.test.js`: `Tests: 1 failed, 9 passed, 10 total`, the
+  workflow case alone failing.
+- Task 4: both guards `Tests: 21 passed, 21 total`; `bash scripts/check-blueprint.sh`
+  ended `Self-check passed: every guard caught its defect, the clean baseline passed, and
+  the framework repository's own guards passed.`
+- Task 5 and 6: the self-check passed each time, with
+  `  caught      dangling-covers-tag    catalog-entries`.
+- Task 7: `npm --prefix .tropis test` → `Tests: 225 passed, 225 total`.
+- Task 8, on `921b83f` (everything but this report):
+  - `npm --prefix .tropis test` → `Tests: 225 passed, 225 total`
+  - `bash scripts/check-blueprint.sh` → `  caught      dangling-covers-tag    catalog-entries`
+    and `Self-check passed: every guard caught its defect, the clean baseline passed, and
+    the framework repository's own guards passed.`
+  - `guards/coverage.test.js` alone → `Tests: 11 passed, 11 total`
+  - `guards/publish-board.test.js` alone → `Tests: 10 passed, 10 total`
+  - The scan of this repository → `0 []`, run with `./.tropis/scripts/load-yaml.mjs` in
+    place of `./scripts/load-yaml.mjs` (*What the plan got wrong*).
+  - `git diff --stat origin/main...HEAD`: 17 files, every one in *File Structure*
+    (`RELEASES.md`, `docs/backlog-board/bands.yaml`, `feature-catalog.yaml`, the two
+    overlay files, `framework/DECISIONS.md`, `guards/catalog-entries.test.js`,
+    `guards/coverage.test.js`, `guards/publish-board.test.js`,
+    `scripts/check-conformance.sh`, `scripts/coverage-reports.mjs`, `scripts/coverage.js`,
+    `scripts/installed-scripts.txt`, `scripts/publish-board.mjs`, `templates/README.md`,
+    both workflows), plus this plan with this report.
+
+### Scope
+
+Only files in *File Structure*. None of the conditional ones was needed:
+`guards/pipeline.test.js`, `guards/set-up-project.test.js`, `guards/dispatch.test.js`,
+`guards/framework-checks-workflow.test.js` and `fixtures/README.md` passed unchanged.
+Written against this repository's own names; no outside source was worked from.
+
+### Judgment calls
+
+- **One gap reads `1 is a gap`**, every other count `<n> are gaps`; the plan's example
+  showed only the plural. The test pins the singular.
+- **`(was …)` beside lines run shows the percentage alone**, as the plan's example does,
+  and appears only when the percentage at one decimal differs and the level is measured
+  now; a level now not measured shows no `(was …)`.
+- **The landing page's `(was …)` reads the history just fetched**: the README is written
+  inside the retry loop, while `coverage.md` and the history line are written once.
+- **A final LCOV record with no `end_of_record` still counts**; lines outside any record
+  are ignored.
+- **`coverage-reports.mjs` prints every line to stdout**, the could-not-be-fetched line
+  included, and also treats unparseable JSON from `gh api` as could-not-be-fetched. It
+  accepts only a 40-hex `head_sha` before handing it to git, and creates
+  `<folder>/<level>` before `gh run download`.
+- **The operator guide's paragraph** splits the long board paragraph after "printed the
+  line to add.", so it sits right after the `tropis-board.yml` text instead of after the
+  code block that follows.
+- **The criterion mapping comments** in `feature-catalog.yaml` name each case by its title,
+  as the earlier board item's comments do.
+
+### What the plan got wrong
+
+- **Task 8's scan command imports `./scripts/load-yaml.mjs`, which refuses to run from
+  the source**: it says "the framework's packages are not installed", since `yaml`
+  resolves only under `.tropis/`. Run with `./.tropis/scripts/load-yaml.mjs` it printed
+  `0 []`.
+- Nothing else: no expected output in the plan had to change.
+
+### Outstanding
+
+- **Nothing has been seen on GitHub.** The workflows first run in a project once a release
+  carrying them is installed, so no `tropis-coverage-<stage>` artifact, no fetch by
+  `coverage-reports.mjs` and no published coverage has been observed. In particular,
+  `gh api "repos/{owner}/{repo}/..."` and `gh run download` resolving the repository from
+  the checkout's `origin`, and an `actions: read` token being enough to list and download
+  artifacts, are taken from GitHub's documentation, not seen.
+- **A flaky guard on `main`.** The first self-check, on the unchanged base `967e6dd`,
+  failed the clean baseline on `guards/team-member-cli.test.js`, *watch › † reports a run
+  whose process died without a result* (line 703, waiting for the fake launch's first
+  record), and passed on every later run with nothing in that area changed. By the
+  workflow that is a bug to record in the backlog with both runs; this plan may not edit
+  the backlog beyond its own items, so it is left to the reviewer.
+- The rule telling agents to tag their tests is the new idea
+  `tests-name-the-criteria-they-cover`.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session with git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude
+Code cloud session, on an export of `73aff51` staged as the self-check stages it:
+
+- `guards/coverage.test.js` and `guards/publish-board.test.js` together:
+  `Tests:       21 passed, 21 total`.
+- Re-broken in the export, one at a time, each restored afterwards:
+  - `coverage-reports.mjs` taking any artifact, whatever its code: `coverage.test.js`
+    `Tests:       1 failed, 10 passed, 11 total`.
+  - `manualCovers` counting an entry whatever its result: `1 failed, 10 passed, 11 total`.
+  - `scanTags` no longer skipping `docs/` and `coverage/`: `1 failed, 10 passed, 11 total`.
+  - the publisher's `(was …)` beside lines removed: `publish-board.test.js`
+    `Tests:       1 failed, 9 passed, 10 total`.
+- The conformance defect `dangling-covers-tag` and the self-check are left to the
+  host's required check, which runs `scripts/check-blueprint.sh` on the pull request's
+  commit before anything merges; the handover reports it caught on four commits.
+- `git diff --stat origin/main...HEAD`: 17 files, every one in *File Structure*, and this
+  plan.
+- The handover's one diagnosis, that the Task 8 scan command could not import
+  `./scripts/load-yaml.mjs` from the source because `yaml` is installed under `.tropis/`
+  only: holds — the source folder has no `node_modules`, and the installed copy resolves.
+
+### Found
+
+Public exposure: the diff was read for people's names, other projects, home paths and
+hostnames; nothing.
+
+Nothing the handover did not report. The executor's judgment calls (singular gap wording,
+the landing page rebuilt inside the retry loop, `coverage-reports.mjs` printing to stdout
+and refusing a non-hex `head_sha`, the operator guide's paragraph split) are sound and
+kept.
+
+### Outstanding disposition
+
+- **Not yet seen on GitHub:** accepted. The artifact uploads, the fetch through
+  `gh api` and `gh run download` with `actions: read`, and the published coverage run in
+  a project only once a release carrying them is installed; this repository's own
+  workflows are the installed release. That release's staging check is where they are
+  first observed (criteria 1 and 2 rest on the workflow assertions and the `gh` shim
+  until then).
+- **A test that failed once and passed on a rerun with nothing changed**
+  (`guards/team-member-cli.test.js`, the watch case for a run whose process died without
+  a result, on `967e6dd`): recorded as the idea `team-member-watch-test-passes-on-a-rerun`
+  in this branch, with the run the executor saw.
+- **The rule telling agents to tag their tests:** the idea
+  `tests-name-the-criteria-they-cover`, written by Task 7.
+
+### Learnings routed
+
+The plan's Task 8 command imported a shared module from the source folder, where its
+dependency is not installed: the trap the project config already names (a source script
+does not load outside a staged export or `.tropis/`). No durable change: it is already
+written down.
+
+### Rebased before merge
+
+Rebased on `origin/main` once the three plans it merges after had shipped. Two
+conflicts: `RELEASES.md`, both bullets kept (mechanical); and the `integration` job in
+`templates/github/tropis-pipeline.yml`, where `integration-stage-keeps-its-evidence` had
+added an evidence upload after the stage step. Resolved by putting the coverage upload
+after the stage step and before the evidence upload, as in `end-to-end-deployed`. Then
+`bash scripts/check-blueprint.sh`: `caught      dangling-covers-tag    catalog-entries`
+and `Self-check passed: every guard caught its defect, the clean baseline passed, and the
+framework repository's own guards passed.`; `npm --prefix .tropis test`:
+`Tests:       226 passed, 226 total`.
+
+### Merged because
+
+Every criterion has a case that goes red without its behaviour, the scope matches the
+plan, and what cannot be seen before a release is recorded for that release's check.

@@ -1,7 +1,9 @@
 # Tropis's board publisher. Replaced on update. On every push to the default branch it
 # builds the backlog board from that commit and pushes it, with a landing page and a
 # line of history, to the branch tropis/board, which anyone who can read the
-# repository can open. FW-081.
+# repository can open. FW-081. The board also shows test coverage at each level, read
+# from the coverage reports the pipeline's stage jobs keep as artifacts, which need
+# actions read to list and download. FW-082.
 
 name: Tropis board
 
@@ -18,6 +20,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read
 
 # npm cache: keyed on .tropis/package-lock.json, the one lock file this job installs
 # from.
@@ -27,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       # Full history: the board's README notice reads the catalog at the commit the
       # README was last refreshed from, which a shallow checkout does not have.
@@ -39,4 +43,7 @@ jobs:
           cache: ${{ hashFiles('.tropis/package-lock.json') != '' && 'npm' || '' }}
           cache-dependency-path: .tropis/package-lock.json
       - run: npm --prefix .tropis ci
-      - run: node .tropis/scripts/publish-board.mjs
+      - run: node .tropis/scripts/coverage-reports.mjs --into "$RUNNER_TEMP/tropis-coverage"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: node .tropis/scripts/publish-board.mjs --coverage "$RUNNER_TEMP/tropis-coverage"
