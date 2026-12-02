@@ -18,7 +18,9 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, '../.github/scripts/absorb-flush.mjs');
 const OPEN_PULLS = join(HERE, '../.github/scripts/open-pulls.mjs');
-const COMMAND = join(HERE, '../.claude/commands/absorb-flush.md');
+// The self-check runs guards from its export and names the tree under test in
+// FRAMEWORK_ROOT; the command is looked for there.
+const COMMAND = join(process.env.FRAMEWORK_ROOT ?? join(HERE, '..'), '.claude/commands/absorb-flush.md');
 
 // A fake `gh` put first on PATH in the environment a test spawns the script with. It
 // answers `gh api <path>` from responses.json in its own directory, by exact path, and
@@ -793,8 +795,8 @@ describe('open-pulls', () => {
 });
 
 // `.claude/` is export-ignored, so the command is absent from an export of HEAD, the tree
-// the self-check runs guards in. There these tests are skipped; they run in a copy of HEAD
-// that keeps export-ignored paths (git read-tree and checkout-index into a scratch folder).
+// the self-check runs most guards in. There these tests are skipped; the self-check runs
+// this guard again with FRAMEWORK_ROOT on its full copy of HEAD, which keeps the command.
 const describeCommand = existsSync(COMMAND) ? describe : describe.skip;
 
 describeCommand('the /absorb-flush command', () => {
