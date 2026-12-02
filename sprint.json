@@ -261,6 +261,10 @@
     "backlog-board-online-without-a-checkout",
     "test-coverage-per-level-on-the-board"
   ],
-  "marks": {},
+  "marks": {
+    "first-cloud-flush-is-tried": {
+      "state": "planning"
+    }
+  },
   "notes": {}
 }
