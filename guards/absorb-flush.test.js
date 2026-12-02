@@ -792,8 +792,13 @@ describe('open-pulls', () => {
   });
 });
 
-describe('the /absorb-flush command', () => {
-  const text = readFileSync(COMMAND, 'utf8');
+// `.claude/` is export-ignored, so the command is absent from an export of HEAD, the tree
+// the self-check runs guards in. There these tests are skipped; they run in a copy of HEAD
+// that keeps export-ignored paths (git read-tree and checkout-index into a scratch folder).
+const describeCommand = existsSync(COMMAND) ? describe : describe.skip;
+
+describeCommand('the /absorb-flush command', () => {
+  const text = existsSync(COMMAND) ? readFileSync(COMMAND, 'utf8') : '';
   const lines = text.split('\n');
 
   function step(number) {
