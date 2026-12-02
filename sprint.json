@@ -270,6 +270,9 @@
     },
     "integration-stage-keeps-its-evidence": {
       "state": "planning"
+    },
+    "test-rules-reach-whoever-edits-a-stage-script": {
+      "state": "planning"
     }
   },
   "notes": {}
