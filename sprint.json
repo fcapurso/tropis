@@ -5,7 +5,8 @@
   "archive": true,
   "archived": [
     "main-status-knows-a-merged-pull-request-from-a-failed-update",
-    "backlog-board-online-without-a-checkout"
+    "backlog-board-online-without-a-checkout",
+    "readme-check-that-finds-nothing-is-recorded"
   ],
   "entries": [
     {
