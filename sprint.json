@@ -338,6 +338,9 @@
     "test-coverage-per-level-on-the-board": [
       "The covers tag names its level (covers <level>: <id>#<n>) so no config maps tests to levels; gaps count shipped and building items only; fresh-agent checks are not a level; the board item's first criterion reworded for four files.",
       "Board workflow gains actions: read to fetch coverage reports. Not yet seen on GitHub until a release carrying it is installed."
+    ],
+    "first-cloud-flush-is-tried": [
+      "Cloud proxy refuses forking the framework (403); merge/close by REST pass. Follow-up idea cloud-flush-needs-push-access. absorb-flush now REST-only; decision FW-083 amends FW-076."
     ]
   }
 }
