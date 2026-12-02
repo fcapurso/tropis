@@ -168,7 +168,7 @@ In `describe('command-at-position')`, after row `'65'` and before the closing `]
       ['67', '/usr/bin/sudo -u ci git commit', ['git commit'], 0],
       ['68', 'sudo -g wheel git commit -m x', ['git commit'], 0],
       ['69', 'sudo --user ci git commit', ['git commit'], 0],
-      ['70', 'sudo --group=wheel -u ci git commit', ['git commit'], 0],
+      ['70', 'sudo --group wheel -u ci git commit', ['git commit'], 0],
       ['71', 'env -C /tmp git commit', ['git commit'], 0],
       ['72', 'time -o t.txt git commit', ['git commit'], 0],
       ['73', 'exec -a name git commit', ['git commit'], 0],
@@ -177,6 +177,11 @@ In `describe('command-at-position')`, after row `'65'` and before the closing `]
       ['76', 'envy git commit', ['git commit'], 1],
       ['77', 'sudo -g wheel echo git commit', ['git commit'], 1],
 ```
+
+**Corrected in review on 2026-12-02:** row 70 first read `sudo --group=wheel -u ci git commit`,
+which the old matcher already matched (`--group=wheel` is one token, and `-u` took its
+argument for every wrapper), so it could not fail before the change. The executor stopped
+at Task 1 on it, as the plan said to. It now reads `sudo --group wheel -u ci git commit`.
 
 ## Traps
 

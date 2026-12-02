@@ -1323,6 +1323,20 @@ describe('rule delivery', () => {
       ['63', ["cat <<'A' <<'B'", 'a', 'A', 'b', 'B', gc].join('\n'), ['git commit'], 0],
       ['64', ["cat > f <<'EOF'", gc, 'EOF', 'echo done'].join('\n'), ['git commit'], 1],
       ['65', ["cat <<'A' | bash <<'B'", 'a', 'A', gc, 'B'].join('\n'), ['git commit'], 0],
+      // A wrapper named by its path, or with options of its own that take an argument,
+      // is skipped as its bare name is. A path ending in any other name is not.
+      ['66', '/usr/bin/env git commit -m x', ['git commit'], 0],
+      ['67', '/usr/bin/sudo -u ci git commit', ['git commit'], 0],
+      ['68', 'sudo -g wheel git commit -m x', ['git commit'], 0],
+      ['69', 'sudo --user ci git commit', ['git commit'], 0],
+      ['70', 'sudo --group wheel -u ci git commit', ['git commit'], 0],
+      ['71', 'env -C /tmp git commit', ['git commit'], 0],
+      ['72', 'time -o t.txt git commit', ['git commit'], 0],
+      ['73', 'exec -a name git commit', ['git commit'], 0],
+      ['74', ["/usr/bin/sudo -g wheel bash <<'EOF'", gc, 'EOF'].join('\n'), ['git commit'], 0],
+      ['75', '/opt/notawrapper git commit', ['git commit'], 1],
+      ['76', 'envy git commit', ['git commit'], 1],
+      ['77', 'sudo -g wheel echo git commit', ['git commit'], 1],
     ];
 
     for (const [n, command, watched, expected] of rows) {
