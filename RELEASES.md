@@ -22,6 +22,7 @@ For the full development history, see the git log.
 - The backlog board is online for anyone who can read the repository: on every push to main, Tropis's new workflow `tropis-board.yml` publishes it to the branch `tropis/board`, whose landing page shows what is in flight and what is next, with the whole board one download away. From another host's CI, run `node .tropis/scripts/publish-board.mjs` (FW-081).
 - The isolation helper `/dispatch`'s prompt runs now reads a plan its checkout does not have from the remote's main branch, after fetching it, so a session whose only checkout stays on its own branch, as a cloud session's does, can isolate a plan that landed after it started.
 - The published board shows test coverage at every test level: for sanity, unit, integration, end-to-end and by hand, how much of the code each ran and how many acceptance criteria it covers, every criterion nothing covers listed as a gap in `coverage.md`, and how each figure moved since the last publish. A stage script that measures writes `coverage/<stage>/lcov.info`; a test names what it covers with a `covers <level>: <backlog id>#<criterion number>` comment, and the project's checks refuse one that names nothing (FW-082).
+- The tests rule now reaches whoever edits a pipeline stage script or a workflow, not only a test file. A project set up before this release keeps its own areas: to have it, add `"pipeline/**"` and `".github/workflows/**"` to `tests` in `.claude/rule-areas.json` and run `npm --prefix .tropis run rules`.
 
 ## [0.11.0] — 2026-11-15
 
