@@ -12,7 +12,8 @@
     "isolation-reads-the-plan-from-the-base-it-isolates-from",
     "integration-stage-keeps-its-evidence",
     "test-coverage-per-level-on-the-board",
-    "first-cloud-flush-is-tried"
+    "first-cloud-flush-is-tried",
+    "launch-grants-case-passes-on-rerun"
   ],
   "entries": [
     {
