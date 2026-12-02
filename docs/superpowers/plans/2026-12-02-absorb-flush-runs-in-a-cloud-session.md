@@ -565,3 +565,19 @@ Structure table; with this report the plan file is the seventh, also in it.
   text is checked only by a run on a full copy, as in check 1's second form above.
 - The fresh-agent probe of the command, the pull request, both backlog items to `shipped`
   and the merge are the specifying session's, as the plan says.
+
+### Second run
+
+On `006f68c`, the commit adding this report; same tools and platform as above.
+
+- Check 1 (`git archive HEAD`): `Tests: 6 skipped, 35 passed, 41 total`, exit 0. Full copy
+  of HEAD: `Tests: 41 passed, 41 total`, exit 0.
+- Check 2 (`bash scripts/check-blueprint.sh`): exit 0, `Self-check passed: every guard caught
+  its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- Check 3 (`npm --prefix .tropis test`): exit 0, `Test Suites: 13 passed, 13 total`,
+  `Tests: 220 passed, 220 total`.
+- Check 4: `7 files changed, 626 insertions(+), 31 deletions(-)` — the six above and this
+  plan file, all in the File Structure table.
+
+This section only adds prose to the plan file, which `git archive` does not export
+(`/docs/superpowers/` is export-ignored), so it changes nothing checks 1 and 2 read.
