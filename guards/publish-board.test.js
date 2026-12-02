@@ -27,7 +27,7 @@ const BOARD = 'refs/heads/tropis/board';
 const NOW = '2026-12-02T09:15:30Z';
 const SCRIPTS = [
   'publish-board.mjs', 'build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js',
-  'readme-freshness.js',
+  'readme-freshness.js', 'coverage.js', 'pipeline.mjs',
 ];
 
 const roots = [];
