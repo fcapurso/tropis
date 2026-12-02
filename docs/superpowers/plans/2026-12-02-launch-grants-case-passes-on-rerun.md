@@ -340,3 +340,58 @@ Then this handover commit.
   `npm --prefix .tropis test` printed `Test Suites: 13 passed, 13 total` and
   `Tests: 226 passed, 226 total`, exit 0. The review record is still the specifying
   session's to write.
+
+## Review record
+
+Reviewed by the specifying session, a Claude Code cloud session on Linux x86_64, 4 cores,
+Node v22, against the branch at `2efe4a4`. The executor ran on Claude Haiku 5.5, the
+Small–medium tier's pick, signed in to the developer's plan.
+
+### Checks re-run
+
+- The diff of `guards/team-member-cli.test.js` against `origin/main` matches the plan's five
+  changes word for word: `const T = 600000;`, `until`'s default `ms = 300000` with no
+  call site passing a limit, the fake's tail wrapped in `FAKE_DELAY`, seven
+  `FAKE_SLEEP: '600'`, and the new case after the grants case.
+- From a `git archive HEAD` export, staged as *Task 0* says: `Tests: 29 passed, 29 total`.
+- Re-broken: the same export with only `until`'s default put back to `20000`:
+  `● launch › † waits for a run that answers only after the 20 seconds its waits once
+  allowed`, `Tests: 1 failed, 28 passed, 29 total`. So the slowed case catches a
+  tightened wait on its own, without the case limit.
+- Under load, 24 busy loops on 4 cores: `Tests: 29 passed, 29 total`.
+- `npm --prefix .tropis test`: `Test Suites: 13 passed, 13 total`, `Tests: 226 passed, 226 total`.
+- Scope: `git diff --stat origin/main...HEAD` lists the three files in *File Structure*
+  and this plan. Nothing private in the added lines.
+- `bash scripts/check-blueprint.sh` was not run locally. The pull request's pipeline runs
+  it (`pipeline.mjs plan` prints `framework=run`, `unit=run`).
+
+### Found
+
+No defect. On the handover's points:
+
+- The `pkill` pattern in *Task 3* matching its own shell is a real slip in the plan. The
+  executor's `[;]` pattern is the right fix. The plan is history now; the review keeps
+  the note here.
+- The installed review-record check did not fail with the handover present. That check
+  looks only at plans already executed on `origin/main`, so the trap in the plan was
+  wrong. It costs nothing.
+- The pre-fix failure under load was not reproduced in execution. The shaping evidence
+  covers it: the same file at `92a11fe` failed one case at its 20-second wait under 24
+  busy loops. The re-broken run above shows the slowed case fails at that limit on any
+  machine.
+
+### Outstanding disposition
+
+Nothing outstanding. The change has no screen, so there is no check for the developer
+to run by hand.
+
+### Learnings routed
+
+None new. The change applies `rules/tests.md`, *A deadline in a test stops a hang*, as
+written. The `pkill` slip is particular to this plan's load step and does not generalise
+into a rule.
+
+### Merged because
+
+The waits now have limits no machine reaches, the slowed case goes red when the old limit
+returns, and the file passes under load. The diff is the plan's, and the checks pass.
