@@ -332,6 +332,62 @@ describe('releaseSteps', () => {
   });
 });
 
+const WHOLE = `# Releases
+
+## [0.9.0] — 2026-11-01
+
+### What to do by hand
+
+Read this before any step; it belongs to none.
+
+**1. Watch the runs.** Look for these:
+
+- one
+- two
+
+If a run does otherwise, say so.
+
+**2. Replace the paragraph.** With:
+
+\`\`\`
+first code line
+
+**3. Not a step, inside a fence.**
+\`\`\`
+
+### What you can now do
+
+- Not part of step 2.
+
+### Optional steps to do by hand
+
+**1. Optional: last.** Ends at the end of its subsection.
+`;
+
+describe('releaseSteps keeps each step whole', () => {
+  it('reads a step up to the next step or the end of its subsection', () => {
+    const { steps, unread } = releaseSteps(WHOLE, 'v0.8.0', 'v0.9.0');
+    expect(steps).toEqual([
+      {
+        version: 'v0.9.0',
+        optional: false,
+        text: '**1. Watch the runs.** Look for these:\n\n- one\n- two\n\nIf a run does otherwise, say so.',
+      },
+      {
+        version: 'v0.9.0',
+        optional: false,
+        text: '**2. Replace the paragraph.** With:\n\n```\nfirst code line\n\n**3. Not a step, inside a fence.**\n```',
+      },
+      {
+        version: 'v0.9.0',
+        optional: true,
+        text: '**1. Optional: last.** Ends at the end of its subsection.',
+      },
+    ]);
+    expect(unread).toEqual([]);
+  });
+});
+
 describe("Tropis's own release notes", () => {
   const notes = readFileSync(join(blueprint, 'RELEASES.md'), 'utf8');
   // Versions whose section has a paragraph that starts like a numbered step, found
@@ -351,5 +407,20 @@ describe("Tropis's own release notes", () => {
     const read = new Set(steps.map((s) => s.version));
     expect(numbered.filter((v) => !read.has(v))).toEqual([]);
     expect(unread).toEqual([]);
+  });
+
+  it('gives v0.11.0 step 2 its checks and v0.8.2 step 2 its block, whole', () => {
+    const step = (version, lead) => steps.find(
+      (s) => s.version === version && s.text.startsWith(lead),
+    );
+    const watch = step('v0.11.0', '**2. Watch the first runs');
+    expect(watch).toBeDefined();
+    expect(watch.text).toContain("- No run's summary warns");
+    expect(watch.text).toContain('- Where your main branch is not gated');
+    expect(watch.text.endsWith('write what you saw to the upstream queue and flush it.')).toBe(true);
+    const fallback = step('v0.8.2', '**2. Optional: update the fallback paragraph');
+    expect(fallback).toBeDefined();
+    expect(fallback.text).toContain('```\n**If the development workflow is not already in your context');
+    expect(fallback.text.endsWith('```')).toBe(true);
   });
 });
