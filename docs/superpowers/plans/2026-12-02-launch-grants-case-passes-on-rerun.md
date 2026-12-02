@@ -335,6 +335,8 @@ Then this handover commit.
 
 **Outstanding.**
 - Nothing merged, no pull request opened, no review record: parent review, as the plan says.
-- After this section is committed, the installed release's check *gives every executed plan
-  a review record* is expected to fail until the specifying session writes the review record.
-  Its output is recorded in the post-push run noted by the specifying session.
+- The plan expected the installed release's check *gives every executed plan a review
+  record* to fail once this section exists. It did not: after this section was added,
+  `npm --prefix .tropis test` printed `Test Suites: 13 passed, 13 total` and
+  `Tests: 226 passed, 226 total`, exit 0. The review record is still the specifying
+  session's to write.
