@@ -4,7 +4,9 @@
  * repository's own and is not shipped.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import {
+  mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, chmodSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +15,74 @@ import {
   touchedLines, rewrapTouched, absorbedMessage, landedFrom,
 } from '../.github/scripts/absorb-flush.mjs';
 
-const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '../.github/scripts/absorb-flush.mjs');
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SCRIPT = join(HERE, '../.github/scripts/absorb-flush.mjs');
+const OPEN_PULLS = join(HERE, '../.github/scripts/open-pulls.mjs');
+const COMMAND = join(HERE, '../.claude/commands/absorb-flush.md');
+
+// A fake `gh` put first on PATH in the environment a test spawns the script with. It
+// answers `gh api <path>` from responses.json in its own directory, by exact path, and
+// appends each path it is given to calls.log. A path listed in fail.json exits 1.
+const FAKE_GH = `#!/usr/bin/env node
+const fs = require('node:fs');
+const path = require('node:path');
+const dir = __dirname;
+const args = process.argv.slice(2);
+const target = args.find((arg, i) => i > 0 && !arg.startsWith('-')) || '';
+fs.appendFileSync(path.join(dir, 'calls.log'), args.join(' ') + '\\n');
+const failing = fs.existsSync(path.join(dir, 'fail.json'))
+  ? JSON.parse(fs.readFileSync(path.join(dir, 'fail.json'), 'utf8')) : [];
+if (failing.includes(target)) {
+  process.stderr.write('HTTP 502: fake failure (' + target + ')\\nsecond line\\n');
+  process.exit(1);
+}
+const responses = JSON.parse(fs.readFileSync(path.join(dir, 'responses.json'), 'utf8'));
+if (!(target in responses)) {
+  process.stderr.write('HTTP 404: no fake answer for ' + target + '\\n');
+  process.exit(1);
+}
+process.stdout.write(JSON.stringify(responses[target]));
+`;
+
+function fakeGh(responses, failing = []) {
+  const dir = mkdtempSync(join(tmpdir(), 'fake-gh-'));
+  writeFileSync(join(dir, 'gh'), FAKE_GH);
+  chmodSync(join(dir, 'gh'), 0o755);
+  writeFileSync(join(dir, 'package.json'), '{"type":"commonjs"}\n');
+  writeFileSync(join(dir, 'responses.json'), JSON.stringify(responses));
+  writeFileSync(join(dir, 'fail.json'), JSON.stringify(failing));
+  writeFileSync(join(dir, 'calls.log'), '');
+  return {
+    dir,
+    calls: () => readFileSync(join(dir, 'calls.log'), 'utf8').split('\n').filter(Boolean),
+  };
+}
+
+function runOpenPulls(gh, cwd = gh.dir) {
+  return spawnSync(process.execPath, [OPEN_PULLS], {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, PATH: `${gh.dir}:${process.env.PATH}` },
+  });
+}
+
+const PULLS = "repos/{owner}/{repo}/pulls?state=open&per_page=100&page=";
+const FILES = (number) => `repos/{owner}/{repo}/pulls/${number}/files?per_page=100&page=`;
+
+function apiPull(number, ref, repo = 'example/tropis') {
+  return {
+    number,
+    title: `change ${number}`,
+    html_url: `https://github.com/example/tropis/pull/${number}`,
+    head: { ref, repo: repo === null ? null : { full_name: repo } },
+    state: 'open',
+    body: 'ignored',
+  };
+}
+
+function apiFile(name, additions, deletions) {
+  return { filename: name, additions, deletions, changes: additions + deletions, status: 'modified' };
+}
 
 const planningDiff = [
   'diff --git a/rules/planning.md b/rules/planning.md',
@@ -603,5 +672,174 @@ describe('absorb-flush subcommands', () => {
     });
     expect(r.status).toBe(0);
     expect(git(globalDir, ['log', '-1', '--format=%cn|%an'])).toBe('Global Maintainer|Grace Hopper\n');
+  });
+
+  it('lists what open-pulls.mjs prints, unchanged', () => {
+    const pipeDir = join(root, 'pipe');
+    git(root, ['clone', '-q', join(root, 'origin'), 'pipe']);
+    configure(pipeDir);
+    const gh = fakeGh({
+      [`${PULLS}1`]: [
+        apiPull(2, 'upstream/demo/2'),
+        apiPull(3, 'upstream/demo/3'),
+        apiPull(9, 'elsewhere/9', 'someone/fork'),
+      ],
+      [`${FILES(2)}1`]: [apiFile('feature-catalog.yaml', 1, 0)],
+      [`${FILES(3)}1`]: [apiFile('rules/planning.md', 1, 0)],
+      [`${FILES(9)}1`]: [apiFile('rules/other.md', 1, 0)],
+    });
+    try {
+      const listing = runOpenPulls(gh, pipeDir);
+      expect(listing.status).toBe(0);
+      const r = runScript(pipeDir, ['list', 'upstream/demo/'], listing.stdout);
+      expect(r.stderr).toBe('');
+      expect(r.status).toBe(0);
+      expect(groupSection(r.stdout, 'feature-catalog.yaml')).toMatch(/#2 change 2/);
+      expect(groupSection(r.stdout, 'rules/planning.md')).toMatch(/#3 change 3/);
+      expect(r.stdout).not.toMatch(/#9 /);
+    } finally {
+      rmSync(gh.dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('open-pulls', () => {
+  const made = [];
+  afterAll(() => {
+    for (const dir of made) rmSync(dir, { recursive: true, force: true });
+  });
+
+  function twoPages() {
+    const first = [];
+    for (let n = 1; n <= 100; n++) first.push(apiPull(n, `upstream/demo/${n}`));
+    const responses = {
+      [`${PULLS}1`]: first,
+      [`${PULLS}2`]: [apiPull(101, 'upstream/demo/101', null)],
+    };
+    for (let n = 1; n <= 101; n++) {
+      responses[`${FILES(n)}1`] = [apiFile(`rules/r${n}.md`, n, 0)];
+    }
+    const many = [];
+    for (let i = 0; i < 100; i++) many.push(apiFile(`rules/many-${i}.md`, 1, 1));
+    responses[`${FILES(7)}1`] = many;
+    responses[`${FILES(7)}2`] = [apiFile('rules/last.md', 2, 3)];
+    return responses;
+  }
+
+  it('joins every page of pulls and of files into the listing shape', () => {
+    const gh = fakeGh(twoPages());
+    made.push(gh.dir);
+    const r = runOpenPulls(gh);
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    const listing = JSON.parse(r.stdout);
+    expect(listing).toHaveLength(101);
+    for (const element of listing) {
+      expect(Object.keys(element).sort()).toEqual(
+        ['files', 'headRefName', 'headRepository', 'number', 'title', 'url'],
+      );
+    }
+    const seven = listing.find((element) => element.number === 7);
+    expect(seven.files).toHaveLength(101);
+    expect(seven.files[100]).toEqual({ path: 'rules/last.md', additions: 2, deletions: 3 });
+    expect(seven.headRefName).toBe('upstream/demo/7');
+    expect(seven.headRepository).toBe('example/tropis');
+    expect(seven.url).toBe('https://github.com/example/tropis/pull/7');
+    expect(seven.title).toBe('change 7');
+    expect(listing.find((element) => element.number === 101).headRepository).toBeNull();
+    expect(listing.map((element) => element.number)).toEqual(
+      Array.from({ length: 101 }, (_, i) => i + 1),
+    );
+  });
+
+  it('pages by hand: every call names per_page=100 and a page, and none uses --paginate', () => {
+    const gh = fakeGh(twoPages());
+    made.push(gh.dir);
+    expect(runOpenPulls(gh).status).toBe(0);
+    const calls = gh.calls();
+    expect(calls.filter((call) => call.includes('--paginate'))).toEqual([]);
+    const pulls = calls.filter((call) => call.includes('/pulls?'));
+    expect(pulls).toEqual([`api ${PULLS}1`, `api ${PULLS}2`]);
+    const sevenFiles = calls.filter((call) => call.includes('/pulls/7/files'));
+    expect(sevenFiles).toEqual([`api ${FILES(7)}1`, `api ${FILES(7)}2`]);
+    const api = calls.filter((call) => call.startsWith('api '));
+    expect(api.length).toBeGreaterThan(0);
+    for (const call of api) {
+      expect(call).toContain('per_page=100');
+      expect(call).toMatch(/[?&]page=\d+/);
+    }
+  });
+
+  it('exits 1 with one line and prints nothing when a files call fails', () => {
+    const responses = { [`${PULLS}1`]: [apiPull(3, 'upstream/demo/3')] };
+    const gh = fakeGh(responses, [`${FILES(3)}1`]);
+    made.push(gh.dir);
+    const r = runOpenPulls(gh);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toBe('');
+    expect(r.stderr.startsWith('open-pulls: gh api ')).toBe(true);
+    expect(r.stderr).toContain('HTTP 502: fake failure');
+    expect(r.stderr.trimEnd().split('\n')).toHaveLength(1);
+  });
+
+  it('exits 1 when gh prints something that is not a JSON array', () => {
+    const gh = fakeGh({ [`${PULLS}1`]: { message: 'Not Found' } });
+    made.push(gh.dir);
+    const r = runOpenPulls(gh);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toBe('');
+    expect(r.stderr.startsWith(`open-pulls: gh api ${PULLS}1 failed: `)).toBe(true);
+  });
+});
+
+describe('the /absorb-flush command', () => {
+  const text = readFileSync(COMMAND, 'utf8');
+  const lines = text.split('\n');
+
+  function step(number) {
+    const start = text.indexOf(`\n## ${number}. `);
+    const next = text.indexOf('\n## ', start + 1);
+    return text.slice(start, next < 0 ? text.length : next);
+  }
+
+  it('names no gh pr or gh repo command', () => {
+    expect(lines.filter((line) => /gh pr /.test(line))).toEqual([]);
+    expect(lines.filter((line) => /gh repo /.test(line))).toEqual([]);
+  });
+
+  it('names gh auth status only to say not to test it', () => {
+    const naming = lines
+      .map((line, i) => ({ line, i }))
+      .filter(({ line }) => line.includes('gh auth status'));
+    for (const { line } of naming) expect(line).toContain('Do not');
+  });
+
+  it('never pages with --paginate', () => {
+    expect(text).not.toContain('--paginate');
+  });
+
+  it('takes the merge token before opening the pull request, and releases it after main has reported', () => {
+    const take = text.indexOf('merge-token.mjs take');
+    const open = text.indexOf("POST 'repos/{owner}/{repo}/pulls'");
+    expect(take).toBeGreaterThanOrEqual(0);
+    expect(open).toBeGreaterThan(take);
+    const wait = text.indexOf('main-status.mjs --wait');
+    const release = text.indexOf('merge-token.mjs release', wait);
+    expect(wait).toBeGreaterThanOrEqual(0);
+    expect(release).toBeGreaterThan(wait);
+  });
+
+  it('deletes branches with one push, and says in that step when the session cannot', () => {
+    const steps = [1, 2, 3, 4, 5, 6, 7, 8].map(step);
+    const deleting = steps.filter((body) => body.includes('git push origin --delete'));
+    expect(deleting.length).toBeGreaterThan(0);
+    // Prose wraps, so the words are looked for with each run of whitespace as one space.
+    expect(deleting.some((body) => body.replace(/\s+/g, ' ').includes('cannot delete branches')))
+      .toBe(true);
+  });
+
+  it('lists through open-pulls.mjs, which exists', () => {
+    expect(text).toContain('open-pulls.mjs');
+    expect(existsSync(OPEN_PULLS)).toBe(true);
   });
 });
