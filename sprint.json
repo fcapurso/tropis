@@ -304,7 +304,8 @@
       "Small-tier executor (Haiku 5.5) on a word-for-word plan; review and merge kept by the team member. When the second read also fails, the script stops with the update's error rather than 'could not tell'."
     ],
     "backlog-board-online-without-a-checkout": [
-      "Publisher in its own workflow (tropis-board.yml), not in the pipeline, so the required check is unchanged; FW-081 amends FW-017."
+      "Publisher in its own workflow (tropis-board.yml), not in the pipeline, so the required check is unchanged; FW-081 amends FW-017.",
+      "Review fixed on the branch a mechanical defect from the plan: the workflow's concurrency group is now keyed on the branch."
     ]
   }
 }
