@@ -273,6 +273,9 @@
     },
     "test-rules-reach-whoever-edits-a-stage-script": {
       "state": "planning"
+    },
+    "update-shows-each-step-whole": {
+      "state": "planning"
     }
   },
   "notes": {}
