@@ -302,6 +302,9 @@
   "notes": {
     "main-status-knows-a-merged-pull-request-from-a-failed-update": [
       "Small-tier executor (Haiku 5.5) on a word-for-word plan; review and merge kept by the team member. When the second read also fails, the script stops with the update's error rather than 'could not tell'."
+    ],
+    "backlog-board-online-without-a-checkout": [
+      "Publisher in its own workflow (tropis-board.yml), not in the pipeline, so the required check is unchanged; FW-081 amends FW-017."
     ]
   }
 }
