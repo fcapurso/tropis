@@ -283,7 +283,8 @@
     ],
     "tests-name-the-criteria-they-cover": [
       "The clause is its own section of rules/tests.md, with no new decision record (form already decided in FW-082)",
-      "Small tier with own review; executed on Haiku as dispatch named"
+      "Small tier with own review; executed on Haiku as dispatch named",
+      "Ran the overlap wait after taking the token, not before; harmless since the plan has no Merges after"
     ]
   }
 }
