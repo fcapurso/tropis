@@ -7862,7 +7862,7 @@
 # up to 30 minutes.
 - id: merge-token-goes-to-the-longest-waiter
   title: The merge token goes to the session that has waited longest
-  status: building
+  status: shipped
   value: Sessions that wait in 30-minute steps, as a cloud session must, get the token in their turn instead of losing every race to sessions asking every 30 seconds, so a finished plan no longer sits for hours before it can merge.
   acceptanceCriteria:
     - When the token is released, the session that started waiting first gets it, whether it asks every 30 seconds or once every 30 minutes.
@@ -7875,6 +7875,7 @@
   layer: framework
   modules:
     - scripts/merge-token.mjs
+    - guards/merge-token.test.js
   refs:
     - docs/superpowers/plans/2026-12-03-merge-token-goes-to-the-longest-waiter.md
 # 2026-12-03, design feedback on backlog-board-online-without-a-checkout and

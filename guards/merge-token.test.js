@@ -99,6 +99,20 @@ describe('markerMessage and parseMarker', () => {
       .toEqual({ holder: 'x', kind: 'branch', taken: null });
   });
 
+  it('round-trip two waiters in order, and skip a waiting line whose time is not one', () => {
+    const waiting = [
+      { name: 'plan/first one', asked: '2026-11-02T06:31:00Z' },
+      { name: 'plan/second', asked: '2026-11-02T06:32:00Z' },
+    ];
+    const text = token.markerMessage({ holder: 'plan/a', kind: 'branch', taken: '2026-11-02T06:30:00Z', waiting });
+    expect(token.parseMarker(text).waiting).toEqual(waiting);
+    expect(token.parseMarker(token.freeMessage(waiting))).toEqual({
+      holder: 'none', kind: 'branch', taken: null, waiting,
+    });
+    const bad = `${text}waiting: yesterday plan/late\n`;
+    expect(token.parseMarker(bad).waiting).toEqual(waiting);
+  });
+
   it('returns null without a holder line', () => {
     expect(token.parseMarker('merge token\n\nkind: branch\n')).toBeNull();
     expect(token.parseMarker('')).toBeNull();
@@ -177,16 +191,19 @@ describe('against a local origin', () => {
     expect(marker(origin.bare)).toContain('holder: b');
   }, 30000);
 
-  it('† take --once exits 5 naming the holder while another holds it, and leaves the token as it was', () => {
+  it('† take --once exits 5 naming the holder while another holds it, and joins the line without touching the holder', () => {
     const origin = makeOrigin();
     const a = makeClone(origin, 'a');
     const b = makeClone(origin, 'b');
     expect(run(a, ['take', '--holder', 'a']).status).toBe(0);
-    const before = git(origin.bare, ['rev-parse', REF]);
+    const takenLine = marker(origin.bare).split('\n').find((l) => l.startsWith('taken: '));
     const r = run(b, ['take', '--holder', 'b', '--once']);
     expect(r.status).toBe(5);
     expect(r.stdout).toBe('Still waiting: the merge token is held by a.\n');
-    expect(git(origin.bare, ['rev-parse', REF])).toBe(before);
+    const after = marker(origin.bare).split('\n');
+    expect(after).toContain('holder: a');
+    expect(after).toContain(takenLine);
+    expect(after.some((l) => l.startsWith('waiting: ') && l.endsWith(' b'))).toBe(true);
   });
 
   it('† take --once takes a free token and exits 0', () => {
@@ -409,6 +426,114 @@ describe('against a local origin', () => {
       expect(result.exit).toBe(0);
       expect(result.line).toContain('taken by plan/a');
     }, 60000);
+  });
+});
+
+describe('the waiting line', () => {
+  const IDENTITY = {
+    ...ENV,
+    GIT_AUTHOR_NAME: 'Seed', GIT_AUTHOR_EMAIL: 'seed@example.com',
+    GIT_COMMITTER_NAME: 'Seed', GIT_COMMITTER_EMAIL: 'seed@example.com',
+  };
+  const stamp = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  /** Writes a marker message straight into the bare origin, as plantMarker does. */
+  function plant({ bare }, text) {
+    const tree = git(bare, ['rev-parse', 'main^{tree}']);
+    git(bare, ['update-ref', REF, git(bare, ['commit-tree', tree, '-m', text], IDENTITY)]);
+  }
+  const waiters = (bare) => marker(bare).split('\n').filter((l) => l.startsWith('waiting: '));
+
+  it('gives a released token to the first to wait before a later one', () => {
+    const origin = makeOrigin();
+    const a = makeClone(origin, 'a');
+    const b = makeClone(origin, 'b');
+    const c = makeClone(origin, 'c');
+    expect(run(a, ['take', '--holder', 'a']).status).toBe(0);
+    expect(run(b, ['take', '--holder', 'b', '--once']).status).toBe(5);
+    expect(run(c, ['take', '--holder', 'c', '--once']).status).toBe(5);
+    expect(run(a, ['release', '--holder', 'a']).status).toBe(0);
+
+    const later = run(c, ['take', '--holder', 'c', '--once']);
+    expect(later.status).toBe(5);
+    expect(later.stdout).toBe('Still waiting: the merge token is free and goes first to b.\n');
+    const first = run(b, ['take', '--holder', 'b', '--once']);
+    expect(first.status).toBe(0);
+    expect(first.stdout).toBe('Merge token: taken by b.\n');
+    const line = waiters(origin.bare);
+    expect(line).toHaveLength(1);
+    expect(line[0]).toMatch(/ c$/);
+  });
+
+  it('does not let a session asking every few seconds overtake one that waits with --once', async () => {
+    const origin = makeOrigin();
+    const a = makeClone(origin, 'a');
+    const b = makeClone(origin, 'b');
+    const c = makeClone(origin, 'c');
+    expect(run(a, ['take', '--holder', 'a']).status).toBe(0);
+    expect(run(b, ['take', '--holder', 'b', '--once']).status).toBe(5);
+
+    const eager = runAsync(c, ['take', '--holder', 'c', '--interval', '0.1', '--timeout', '0.05']);
+    await sleep(1000);
+    expect(run(a, ['release', '--holder', 'a']).status).toBe(0);
+    const result = await eager;
+
+    expect(result.status).toBe(3);
+    expect(result.stdout).toBe('STOPPED: waiting for the token, which goes first to b\n');
+    expect(run(b, ['take', '--holder', 'b', '--once']).status).toBe(0);
+    expect(marker(origin.bare)).toContain('holder: b');
+  }, 30000);
+
+  it('passes over and drops a name that has not asked for 45 minutes', () => {
+    const origin = makeOrigin();
+    const c = makeClone(origin, 'c');
+    plant(origin, token.freeMessage([{ name: 'b', asked: stamp(Date.now() - 50 * 60000) }]));
+    const r = run(c, ['take', '--holder', 'c', '--once']);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe('Merge token: taken by c.\n');
+    expect(waiters(origin.bare).filter((l) => l.endsWith(' b'))).toEqual([]);
+  });
+
+  it('writes nothing when a waiter asks again within 10 minutes, and release keeps the line', () => {
+    const origin = makeOrigin();
+    const a = makeClone(origin, 'a');
+    const b = makeClone(origin, 'b');
+    expect(run(a, ['take', '--holder', 'a']).status).toBe(0);
+    expect(run(b, ['take', '--holder', 'b', '--once']).status).toBe(5);
+    const joined = git(origin.bare, ['rev-parse', REF]);
+    expect(run(b, ['take', '--holder', 'b', '--once']).status).toBe(5);
+    expect(git(origin.bare, ['rev-parse', REF])).toBe(joined);
+
+    expect(run(a, ['release', '--holder', 'a']).status).toBe(0);
+    expect(marker(origin.bare)).toContain('holder: none');
+    expect(waiters(origin.bare)).toHaveLength(1);
+    expect(waiters(origin.bare)[0]).toMatch(/ b$/);
+  });
+
+  it('names the line in the status line', () => {
+    const origin = makeOrigin();
+    const a = makeClone(origin, 'a');
+    const b = makeClone(origin, 'b');
+    expect(run(a, ['take', '--holder', 'a']).status).toBe(0);
+    expect(run(b, ['take', '--holder', 'b', '--once']).status).toBe(5);
+    expect(run(a, ['status']).stdout).toBe('Merge token: held by a for 0 min; waiting: b.\n');
+    expect(run(a, ['release', '--holder', 'a']).status).toBe(0);
+    expect(run(a, ['status']).stdout).toBe('Merge token: free; waiting: b.\n');
+  });
+
+  it('lets a hold skip the line, and keeps the line in its marker', () => {
+    const origin = makeOrigin();
+    const a = makeClone(origin, 'a');
+    const b = makeClone(origin, 'b');
+    const h = makeClone(origin, 'h');
+    expect(run(a, ['take', '--holder', 'a']).status).toBe(0);
+    expect(run(b, ['take', '--holder', 'b', '--once']).status).toBe(5);
+    expect(run(a, ['release', '--holder', 'a']).status).toBe(0);
+
+    const held = run(h, ['take', '--hold', '--once']);
+    expect(held.status).toBe(0);
+    expect(held.stdout).toBe('Merge token: taken by Session h.\n');
+    expect(marker(origin.bare)).toContain('kind: hold');
+    expect(waiters(origin.bare).some((l) => l.endsWith(' b'))).toBe(true);
   });
 });
 

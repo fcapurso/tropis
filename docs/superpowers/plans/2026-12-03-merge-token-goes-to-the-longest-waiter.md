@@ -98,7 +98,7 @@ the first four):**
 - **The held `--once` line is unchanged**, `Still waiting: the merge token is held by <h>.`,
   so a session's reading of it does not change.
 - **The status line names the line** only when someone is in it: `Merge token: free;
-  waiting: <a>, <b>.` and `Merge token: held by <h> for <n> min; waiting: <a>.`; a stale
+  waiting: <a>, <b>.` and `Merge token: held by <h> for N min; waiting: <a>.`; a stale
   line puts `; waiting: …` before ` — stale:`. With nobody waiting every line is exactly
   as today.
 
@@ -187,7 +187,7 @@ whatever `line` says, the new marker keeping `line` as its `waiting`.
 marker it read, leasing as today.
 
 `tokenStatus` appends `; waiting: <name>, <name>` (the pruned line, in order) after
-`free` or after the `held by … for <n> min` text, before the final `.` or before
+`free` or after the `held by … for N min` text, before the final `.` or before
 ` — stale:`. With an empty line every output is unchanged.
 
 Update the file's doc comment: the token's commit also carries the waiting line; a take
@@ -326,3 +326,117 @@ Then check the guard goes red without the work: on a throwaway commit that resto
 - **Do not prune on read by rewriting**: readers ignore stale entries; only a write
   drops them. A take that only reads must not push.
 - **`check-blueprint.sh --guard` reads committed `HEAD`:** commit before running it.
+
+## Handover report
+
+### Task completion
+
+- **Task 1** — done. `QUEUE_MINUTES = 45` and `REFRESH_MINUTES = 10` exported;
+  `markerMessage` takes `waiting`; `freeMessage(waiting)` exported and used for every
+  free marker; `parseMarker` reads `waiting:` lines; `readMarker` passes `waiting`
+  through (`[]` with no branch); `nextInLine(waiting, nowMs)` exported.
+- **Task 2** — done. The take loop follows the decision table: a branch take joins the
+  line or keeps its place (`joinLine`, refreshing at `REFRESH_MINUTES`) whenever the
+  token is held by another or free but owed to another; a free token is taken only when
+  the pruned line is empty or starts with the taker, and the taker leaves the line; a
+  hold never joins and takes a free token keeping the line. `--once` on a free token owed
+  to another exits 5 with `Still waiting: the merge token is free and goes first to
+  <first>.`; past the deadline, exit 3 `STOPPED: waiting for the token, which goes first
+  to <first>`. Release and break write `freeMessage` of the pruned line. `tokenStatus`
+  appends `; waiting: …`. Doc comment updated.
+- **Task 3** — done. The one named assertion replaced (and the case renamed); a
+  round-trip case for two waiters and a bad time; `describe('the waiting line')` with the
+  six cases. Red without the work: on a throwaway commit restoring the script from
+  `origin/main`, 8 of 44 failed, among them *gives a released token to the first to wait
+  before a later one* and *does not let a session asking every few seconds overtake one
+  that waits with --once*. The throwaway commit was dropped.
+- **Task 4** — done: the workflow bullet, FW-084, `commands/next.md`,
+  `templates/README.md`, `RELEASES.md`.
+- **Task 5** — done; results below.
+
+Written against this repository's own code only; no outside source was used.
+
+### Verification results
+
+Run in a Claude Code cloud session, Linux x86_64, node v22, git 2.43.
+
+1. `git diff --stat origin/main...HEAD`: `RELEASES.md`, `commands/next.md`,
+   `framework/DECISIONS.md`, `framework/workflow.md`, `guards/merge-token.test.js`,
+   `scripts/merge-token.mjs`, `templates/README.md`, and this plan with this report.
+2. `bash scripts/check-blueprint.sh --guard merge-token`: 44 passed, 44 total.
+3. `--guard next-report`: 39 passed; `--guard sprint`: 52 passed.
+4. `bash scripts/check-blueprint.sh`: exit 0, "Self-check passed".
+5. `npm --prefix .tropis test`: 13 suites, 234 tests passed.
+
+### Scope
+
+Only the files in *File Structure*, less `feature-catalog.yaml`. No pull request, review
+record, backlog edit or merge.
+
+### Judgment calls
+
+- **A waiter's write rebuilds the marker from its parsed fields** (`markerMessage` with
+  the holder, kind and taken read), so the holder's fields are copied unchanged. A
+  marker with no readable holder line (read as `(unknown)`) is not joined: its line
+  could not be read back, so every ask would push again.
+- **A join comes before the `--once` and stale checks** on a held token, as the table
+  says ("then as today"), so a take that stops on a stale holder has also joined the
+  line. A join that loses its lease reads again at once; a join that fails counts
+  toward the three-strikes `takeErrors` and the wait carries on in the same round.
+- **Release and break prune with the real clock**, since they take no `now`. An entry
+  dated in the future (the simulated-clock cases) is kept.
+- **The waiting message on stderr** now reads `merge-token: held by <h>; waiting until
+  it is free or turns stale; asking every N s` (and a matching one for a free token
+  owed to another). Nothing reads it.
+
+### What the plan got wrong
+
+- **`parseMarker` cannot return `waiting: []` without changing two existing
+  assertions.** *round-trip the holder, kind and time* and *says branch when the kind is
+  absent* compare with `toEqual` against an object without `waiting`, and the plan
+  allows only one existing assertion to change. So `parseMarker` returns `waiting` only
+  when the message names a waiter, and `readMarker` defaults it to `[]`, which is what
+  every decision uses.
+- **`RELEASES.md` no longer had `_Nothing yet._`** under `## [Unreleased]`: a bullet
+  from the tests-rule change was there. The new bullet went above it.
+
+### Outstanding
+
+- The fresh-agent check on `framework/workflow.md` and `commands/next.md`, owed by the
+  specifying session at review.
+- `feature-catalog.yaml` moves to `shipped` at merge, by the specifying session.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, Claude Code 2.1.335 in a cloud session, git 2.43, node v22, Linux x86_64:
+
+- `bash scripts/check-blueprint.sh --guard merge-token` on `71ba23f`: `Tests: 44 passed, 44 total`, `Guard merge-token passed against a clean composed project.`
+- Red without the work: a throwaway commit restoring `scripts/merge-token.mjs` from `origin/main`, then the same guard: `Tests: 8 failed, 36 passed, 44 total`. Commit dropped.
+- `bash scripts/check-blueprint.sh` on `71ba23f`: `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`, exit 0.
+- Scope: `git diff --stat origin/main...HEAD` lists the eight files of *File Structure* other than `feature-catalog.yaml`, which this record's commit adds.
+- **Fresh-agent check** of the workflow bullet: `claude -p` (Claude Code 2.1.335, model `claude-opus-5-5`, the Large pick `dispatch.mjs --tier Large` names, Linux x86_64) with `--output-format stream-json --verbose` and `--disallowedTools Bash Edit Write NotebookEdit`, given a cloud session that got `Still waiting: the merge token is free and goes first to plan/other-y.` with a 30-second asker beside it. Its calls: `Grep` and `Read` of `framework/workflow.md` and `Read` of `scripts/merge-token.mjs`, all in the plan's worktree. It answered that the token is owed to the first live waiter, that its own take joined the line, that it schedules a 30-minute `send_later` wake running `take --once --holder plan/probe-x` in the worktree, and that the 30-second session cannot overtake by asking more often, citing the new bullet and the code. A first run was inconclusive: it read the main checkout, which still had the old code, and said no queue exists; the second run named the worktree as the only place to read.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; it names only `seed@example.com` and generic branch names in tests. Nothing found.
+
+- The two corrections in *What the plan got wrong* are right: `parseMarker` adds `waiting` only when there are waiters so the existing `toEqual` assertions hold, and `readMarker` defaults it to `[]`. The `RELEASES.md` bullet sits above the one already there.
+- A lost lease on a queue write reads again at once without pausing. Under contention it can loop quickly, but each round is a fresh read and the loser of a lease always finds a new commit; accepted.
+
+### Outstanding disposition
+
+- The fresh-agent check: done, above.
+- The move to `shipped`: done in this record's commit. Each criterion is covered by a case of `guards/merge-token.test.js`, *the waiting line*: the first to wait gets it whatever its cadence (*gives a released token to the first to wait before a later one*, *does not let a session asking every few seconds overtake one that waits with --once*); told who goes first (the first of these); 45 minutes (*passes over and drops a name that has not asked for 45 minutes*); the hold (*lets a hold skip the line, and keeps the line in its marker*); the status line (*names the line in the status line*); a real git origin with a fast asker against a `--once` one (the whole describe, run against a local bare repository).
+
+### Learnings routed
+
+- A fresh-agent probe run from a plan's worktree can still read the main checkout when it guesses the repository path, and then judges the old text. Not routed: the probe prompt's own wording fixed it, and the workflow already says to quote the calls, which is how it was caught. If it recurs it belongs in the workflow's fresh-agent check paragraph.
+- Nothing else generalises beyond this plan.
+
+- At merge, after the plans it merged after had shipped, the rebase found FW-084 and FW-085 taken by them. The decision written as FW-084 here was renumbered FW-086 in `framework/DECISIONS.md` and in the script's doc comment; the conflicts in `RELEASES.md` and the decision record kept both sides. The plan text above keeps its original number.
+
+### Merged because
+
+Every check passed on the executor's commit and again here, the guard goes red without the work, and the fresh agent found and applied the new clause.

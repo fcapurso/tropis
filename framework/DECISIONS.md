@@ -2882,3 +2882,30 @@ A commit made without the hook leaves the file stale, and the project's checks s
 Line coverage leaves the board for the test tool's own report. An update removes the
 publisher and its workflow from a project that had not changed them; the branch
 `tropis/board` stays on `origin` until someone deletes it.
+
+## FW-086: The merge token goes to the session that has waited longest
+
+**Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
+`merge-token-goes-to-the-longest-waiter`. Amends FW-063.
+
+**Decision:** The token's commit also carries a line of waiters, one
+`waiting: <time> <name>` per session, in the order they first asked. A take that
+cannot have the token joins the line or keeps its place in it; a free token goes only
+to the first name; a name that has not asked for 45 minutes leaves it. The line is
+written with the same lease as the holder, so the token stays git alone. A hold skips
+the line, and release and break keep it.
+
+**Context:** In the sprint of 2026-12-02 the token went to whichever session asked
+first once it was free. Cloud sessions, which must wait with `--once` and a 30-minute
+wake, lost it every time to sessions asking every 30 seconds; two finished items
+waited 2.5 and 4 hours to merge.
+
+**Alternatives considered:** a shorter wake for cloud sessions: still a race, and
+about twelve turns an hour per waiter. Forbidding the 30-second take: a rule that
+differs by where a session runs. A handover message from the releasing session to the
+next: only cloud sessions can receive one, and it needs a line anyway.
+
+**Consequences:** When the first in line asks only every 30 minutes, a released token
+can sit free for up to that long. A waiter pushes to the token's branch when it joins
+and at most every 10 minutes after, so the branch gains commits while the token is
+held. `/next` shows the line after the holder.
