@@ -7089,9 +7089,15 @@
 # refuses POST forks, and the session has no GitHub tools of its own to fall back on, so
 # an account that cannot push to the framework cannot flush from there; and a push to the
 # framework needs it attached to the session, which that sitting could not measure.
+# Covered by guards/submit-upstream.test.js. Criterion 1 by preflight, refuses in a cloud session
+# whose account cannot push, and that is refused the repository. Criterion 2 by preflight,
+# passes in a cloud session whose account may push, and asks nothing about the framework
+# repository outside a cloud session. Criterion 3 by open, refuses in a cloud session that
+# cannot push, and asks for no fork. Criteria 4 and 5 by the fresh-agent probe of
+# commands/flush-upstream.md recorded in the plan's review record, and by CONTRIBUTING.md as merged.
 - id: cloud-flush-needs-push-access
   title: A flush from a cloud session says up front that it needs push access to the framework
-  status: building
+  status: shipped
   value: An adopter flushing from a Claude Code cloud session learns before anything is
     drafted that the framework's repository must be attached to the session with push
     access, instead of the flush failing at the fork mid-way, with a fallback that names
@@ -7114,7 +7120,9 @@
       attached with push access.
   type: bug
   layer: product
-  modules: []
+  modules:
+    - scripts/submit-upstream.sh
+    - commands/flush-upstream.md
   refs:
     - docs/superpowers/specs/2026-12-02-first-cloud-flush-finding.md
     - docs/superpowers/plans/2026-12-03-cloud-flush-needs-push-access.md
