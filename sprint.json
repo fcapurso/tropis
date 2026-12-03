@@ -309,7 +309,8 @@
     "board-is-a-markdown-file-on-main": [
       "BOARD.md holds no date, clock or folder name so the guard compares it exactly",
       "Kept the board-file guard strict and made update tooling build the file, via a second executor round",
-      "Decision recorded as FW-085, since the coverage item took FW-084; publisher files kept deleted on rebase"
+      "Decision recorded as FW-085, since the coverage item took FW-084; publisher files kept deleted on rebase",
+      "After the next release is installed, delete the tropis/board branch on GitHub (developer)"
     ]
   }
 }
