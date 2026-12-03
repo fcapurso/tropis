@@ -759,3 +759,40 @@ Tests:       232 passed, 232 total
 
 Check 5 is left to the specifying session. `commands/update.md` is unchanged: it says to
 follow the take's `Next:` list, which now carries the board step.
+
+## Review record
+
+Reviewed by the specifying session, which also merges (parent review).
+
+### Checks re-run
+
+All on Linux x86_64, node v22.23.5, git 2.43.0, Jest 30.5.2.
+
+- `bash scripts/check-blueprint.sh` on `aa47eb8`, before the rebase: `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.` Run again on the rebased branch before merging; its result is quoted in the merge commit's pull request.
+- The new guard re-broken: a throwaway commit changing the first heading of `fixtures/base/docs/backlog-board/BOARD.md`, then `bash scripts/check-blueprint.sh --guard board-file` printed `Tests: 1 failed, 1 total` and `Guard board-file FAILED against a clean composed project.`; with the commit dropped, `Guard board-file passed against a clean composed project.`
+- Check 5, which the executor could not run (the session refuses GitHub's `markdown` endpoint): the branch's `docs/backlog-board/BOARD.md` rendered through the repository-scoped contents API (`gh api -H "Accept: application/vnd.github.html+json" repos/<owner>/<repo>/contents/docs/backlog-board/BOARD.md?ref=<branch>`, gh 2.89.0) gave 207 `<details>` and 175 `<table>`, the counts the file holds; summaries render as `<summary><b>…</b>`, so the Markdown inside each item is rendered, not shown as text.
+- `npm --prefix .tropis test` on the rebased branch: `Tests: 235 passed, 235 total`.
+- Scope: `git diff --name-only origin/main...HEAD` lists 33 files, every one in the File Structure table except `docs/backlog-board/bands.yaml`, a bookkeeping file every plan touches, edited only to remove this item's band when it shipped.
+
+### Found
+
+Public exposure: the diff was read for people's names, other projects, home paths, hostnames and email addresses; nothing. `BOARD.md` repeats the backlog's own text, already public.
+
+- The plan missed that the new guard fails wherever a project's checks run before an install has built the file: `check-version.mjs` checks a release in a clone whose install runs no `prepare` (the executor's stop). Decided by the specifying session, not by the executor: the guard stays strict, and `check-version.mjs` and `take-version.mjs` build the file as the update's install would. Sent back to the executor as a second round with its own handover section, not fixed in review.
+- Rebase onto `coverage-report-comes-from-the-test-tool` (merged first, as `Merges after` required), resolved in review: `scripts/publish-board.mjs`, `templates/github/tropis-board.yml` and `guards/publish-board.test.js`, which that plan had edited, stay deleted; `guards/coverage.test.js` keeps that plan's version less its test of `tropis-board.yml`; `templates/README.md` keeps that plan's line-coverage sentences after this plan's board paragraph; `feature-catalog.yaml`'s `test-coverage-per-level-on-the-board` modules keep `scripts/coverage.js` alone. That plan took FW-084, so this decision is FW-085, renumbered in `framework/DECISIONS.md`, `scripts/board-markdown.js` and `guards/board-file.test.js`; the handover above still says FW-084, as written before the rebase. FW-082 now records both amendments. These resolutions are mechanical: each keeps both plans' intent, and the self-check re-ran on the result.
+- `coverage-report-comes-from-the-test-tool`'s criterion 4 comment named the deleted board-workflow test; it now names `guards/installed-files.test.js`, which still holds the criterion (no board workflow ships).
+
+### Outstanding disposition
+
+- The branch `tropis/board` and this repository's installed `.github/workflows/tropis-board.yml` stay until the next release is installed here; the workflow keeps publishing until then. Developer: after installing the release, delete the branch `tropis/board` on GitHub. Not a backlog item: it is the release's own clean-up, said in FW-085's Consequences.
+- This repository's `docs/backlog-board/BOARD.md` is not checked here until a release with `board-file` is installed (the installed release has no such guard), so backlog edits before then leave it stale. Dropped as a backlog item: the release install brings the hook and the guard, and the first commit after it rebuilds the file.
+- The band of the shipped `coverage-report-comes-from-the-test-tool` is still in `bands.yaml`; left to that item's session or the next `/refresh-board`, which reports it.
+
+### Learnings routed
+
+- A plan that adds a project guard over a generated file must say what runs the project's checks before an install has built it (`check-version.mjs`, setup). Not routed to a rule: the planning rule's *something else writes or reads a shape you are changing* already covers it, and this plan missed the reader; recorded here.
+- No durable change otherwise: the design is in FW-085.
+
+### Merged because
+
+Every criterion has a tagged test, the self-check and the installed checks pass on the rebased branch, the new guard goes red on a stale file, and GitHub renders the file as an expandable list.
