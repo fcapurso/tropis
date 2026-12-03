@@ -27,8 +27,9 @@ things are the way they are.
   takes each backlog item from idea to merged change: planned by one session, built by
   another on the cheapest included model that can do it, reviewed and merged, stopping
   only when it needs you.
-- **You always know what to do next.** `/next` and a backlog page in your browser show
-  what is in flight, ready and blocked, ranked by value over effort.
+- **You always know what to do next.** `/next`, and a backlog board published on every
+  push to the main branch, show what is in flight, ready and blocked, ranked by value
+  over effort, and how much of your code and criteria each test level covers.
 - **Rules and lessons reach the agent when they apply.** A rule arrives when the agent
   touches its area, and what a change taught is written where the next agent will meet
   it.
@@ -55,7 +56,7 @@ code.
 ## What it needs
 
 - **Required on your machine:** `git`, `bash`, `python3` and `node` 20, 22, or 24 or
-  later (the test tools that run the checks refuse 18, 21 and 23). They enter none of
+  later (the checks refuse 18, 21 and 23). They enter none of
   your project's dependencies; why these four is in [`framework/DECISIONS.md`](framework/DECISIONS.md), FW-005.
 - **Required: an agent tool** that runs hooks before a command and reads a project
   instruction file. Claude Code and Cursor are supported today.
@@ -101,7 +102,7 @@ real alternatives is recorded in [`framework/DECISIONS.md`](framework/DECISIONS.
   a person can do, or work outside what you agreed. **`/manual-check`** sets out such a
   check and records what you found.
 - **Capture ideas as they come.** **`/idea`** adds one to the backlog without refining
-  it, and **`/next`** and the backlog page show what is in flight, ready and blocked.
+  it, and **`/next`** and the backlog board show what is in flight, ready and blocked.
 - **One backlog item at a time** is the same path, in a session you start on it.
 - **Release and update.** **`/release`** drafts the notes and walks you through staging
   and production, and **`/update`** takes a new Tropis release. Now and then:
