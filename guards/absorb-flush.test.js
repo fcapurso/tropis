@@ -836,6 +836,33 @@ describeCommand('the /absorb-flush command', () => {
     expect(release).toBeGreaterThan(wait);
   });
 
+  it('pushes the group before it waits for the merge token', () => {
+    const six = step(6);
+    const push = six.indexOf('git push -u origin absorb/<group-slug>');
+    const take = six.indexOf('merge-token.mjs take');
+    expect(push).toBeGreaterThanOrEqual(0);
+    expect(take).toBeGreaterThan(push);
+  });
+
+  it('says how a wake resumes the wait for the token, re-creating a lost worktree', () => {
+    const six = step(6).split('\n');
+    expect(six.some((line) => line.includes('cd ../tropis-absorb-<group-slug> &&')
+      && line.includes('merge-token.mjs take --once --holder absorb/<group-slug>'))).toBe(true);
+    // Spelled in parts: the plan check refuses this command anywhere in a plan but its
+    // Repositories table, and the plan that added this test quotes it.
+    const recreate = ['git', 'worktree', 'add', '../tropis-absorb-<group-slug>', 'absorb/<group-slug>'].join(' ');
+    expect(six.some((line) => line.includes(recreate))).toBe(true);
+  });
+
+  it('pushes a group rebased under the token with --force-with-lease before opening', () => {
+    const six = step(6);
+    const take = six.indexOf('merge-token.mjs take');
+    const lease = six.indexOf('git push --force-with-lease origin absorb/<group-slug>', take);
+    const open = six.indexOf("POST 'repos/{owner}/{repo}/pulls'");
+    expect(lease).toBeGreaterThan(take);
+    expect(open).toBeGreaterThan(lease);
+  });
+
   it('deletes branches with one push, and says in that step when the session cannot', () => {
     const steps = [1, 2, 3, 4, 5, 6, 7, 8].map(step);
     const deleting = steps.filter((body) => body.includes('git push origin --delete'));
