@@ -615,7 +615,8 @@ describe('the build writes the page and BOARD.md', () => {
   it('writes BOARD.md as boardMarkdown renders what boardInputs reads', () => withStage((dir) => {
     writeFileSync(join(dir, '.tropis/project.json'), '{ "name": "Acme" }\n');
     mkdirSync(join(dir, 'src'));
-    writeFileSync(join(dir, 'src/x.test.js'), '// covers unit: open-a#1\n');
+    // Assembled, so this file's own source holds no tag for the project's guard to read.
+    writeFileSync(join(dir, 'src/x.test.js'), `// covers ${'unit'}: open-a#1\n`);
     expect(build(dir, ['--file-only']).status).toBe(0);
     const inputs = boardInputs(dir);
     expect(inputs.name).toBe('Acme');
