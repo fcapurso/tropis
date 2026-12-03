@@ -274,7 +274,8 @@
   },
   "notes": {
     "cloud-flush-needs-push-access": [
-      "A cloud session is recognised by CLAUDE_CODE_REMOTE=true"
+      "A cloud session is recognised by CLAUDE_CODE_REMOTE=true",
+      "Preflight refuses any answer other than can-push, a refused call included"
     ]
   }
 }
