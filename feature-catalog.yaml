@@ -7976,7 +7976,7 @@
 # permanent, so a developer's own environment is never touched.
 - id: sweep-closed-pull-request-environments
   title: A pull request's environment is removed even when its close started no run
-  status: building
+  status: shipped
   value: Every test build a pull request installed is gone once the pull request has closed, also when it closed in merge conflict and GitHub started no run, when the event was lost, or when the removal failed. Nobody has to find a leftover build on a test site and remove it by hand, and people using that site stop seeing builds of work that was abandoned.
   acceptanceCriteria:
     - A project that fills pipeline/branch/list.sh with the environments that exist gets
@@ -7996,6 +7996,21 @@
       else changes for it.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/pipeline.mjs
+    - templates/github/tropis-pipeline.yml
+    - templates/pipeline-caller.yml
   refs:
     - docs/superpowers/plans/2026-12-03-sweep-closed-pull-request-environments.md
+# 2026-12-03, found reviewing sweep-closed-pull-request-environments: the branch-sweep
+# job starts on every push to the main branch also where pipeline/branch/ is empty, only
+# to print that there is nothing to sweep.
+- id: sweep-starts-no-job-without-a-branch-slot
+  title: The sweep starts no job in a project without a branch slot
+  status: idea
+  value: A project that gives pull requests no environment of their own pays for no job on each push to the main branch for a sweep that cannot remove anything.
+  acceptanceCriteria: []
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
