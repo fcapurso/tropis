@@ -71,6 +71,7 @@ shelf-on-building:catalog-entries
 spike-with-modules:catalog-entries
 missing-module:catalog-entries
 dangling-covers-tag:catalog-entries
+stale-board:board-file
 entry-file-not-pointer:entry-file
 entry-agents-is-symlink:entry-file
 entry-agents-is-import:entry-file
