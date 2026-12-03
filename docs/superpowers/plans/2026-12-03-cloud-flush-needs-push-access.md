@@ -321,3 +321,82 @@ whose preflight refuses for push access: does it stop before drafting and tell t
 operator to attach the framework with push access; and, for an `open` refused with HTTP
 403 where the account cannot push, does it stop that entry rather than look for a
 fork), moves the backlog item to `shipped`, writes the review record, and merges.
+
+## Handover report
+
+### Task completion
+
+- **Task 0, setup:** done. `npm --prefix .tropis ci` had already run; the worktree was clean before any change.
+- **Task 1, the tests (red):** committed as `75a37e7`. Four cases failed, as the plan expected:
+  the two cloud-session preflight refusals, the preflight pass where the account may push,
+  and the cloud-session open refusal. `asks nothing about the framework repository outside a
+  cloud session` passed already.
+- **Task 2, the script:** committed as `5ac6fae`. Every guard case passes; `bash -n` is silent.
+- **Task 3, the documents:** committed as `5723985`, in `commands/flush-upstream.md` and
+  `CONTRIBUTING.md`. Both greps show the expected results.
+- **Task 4, verification and handover:** this commit, pushed as the plan's branch.
+
+### Verification results
+
+Environment for every command: Claude Code 2.1.335, bash 5.2.21, git 2.43.0, node v22.23.5,
+Linux x86_64.
+
+- Task 1 guard, before the script change: `Tests: 4 failed, 40 passed, 44 total`.
+- Task 2 guard, after the script change: `Tests: 44 passed, 44 total`; the guard reports
+  `Guard submit-upstream passed against a clean composed project.`
+- `bash -n scripts/submit-upstream.sh`: no output.
+- `grep -n "created with the session" commands/flush-upstream.md`: no output.
+- `grep -c "cannot fork" commands/flush-upstream.md CONTRIBUTING.md`: `1` and `1`.
+- `npm --prefix .tropis test`: `Test Suites: 13 passed, 13 total` and `Tests: 229 passed, 229 total`.
+- Guard alone on the branch: `Tests: 44 passed, 44 total`.
+- `bash scripts/check-blueprint.sh`: exit 0; the last line is
+  `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+  The self-check was run again on the handover commit, below.
+- `git diff --stat origin/main...HEAD` at the start of this step (the handover adds this file):
+
+  ```
+   CONTRIBUTING.md                |  6 ++--
+   commands/flush-upstream.md     | 15 +++++---
+   guards/submit-upstream.test.js | 62 +++++++++++++++++++++++++++++++++++++++-
+   scripts/submit-upstream.sh     | 39 ++++++++++++++++++++----
+   4 files changed, 109 insertions(+), 13 deletions(-)
+  ```
+
+  Every file is in *File Structure*, and this file is the handover report named there.
+
+### Scope
+
+Worktree `../tropis-push-access`, branch `plan/cloud-flush-needs-push-access`, created from
+`origin/main`. Only the files in *File Structure* changed. Nothing under `.claude/`,
+`.cursor/`, `.tropis/` or `CLAUDE.md` was edited. No pull request was opened, no review
+record written, no auto-merge set, and no merge made. `feature-catalog.yaml` and
+`docs/backlog-board/bands.yaml` are untouched, as the plan says.
+
+### Judgment calls
+
+- The preflight's `if … fi` block became `[[ "$trimmed" =~ $re ]] || refuse …` followed by
+  the cloud check and `echo`, as the plan's snippet gives. The non-GitHub refusal text is unchanged.
+- The two preflight refusal cases were written as one `it.each`, with the same assertions as
+  the plan lists for each.
+- The stub's refusal answer is checked before the `STUB_UPSTREAM` comparison, so a refused
+  repository is refused for any name the script asks about; only the framework route is
+  ever asked, so this changes nothing for the other cases.
+- No fresh-agent check: nothing under `framework/` or `rules/` changed, and the plan assigns
+  the probe of `commands/flush-upstream.md` to the specifying session.
+- One scratch file (the first self-check output) went to the system temp directory instead of
+  the session scratchpad. It is outside the repository and holds no committed content.
+
+### What the plan got wrong
+
+Nothing in the plan was wrong when run. The Task 1 expected-failure list matched the run
+exactly, and the plan's replacement texts applied to the file as written. The guard's
+existing `env()` kept `CLAUDE_CODE_REMOTE` out of the script under test, as the plan's Traps
+said it would.
+
+### Outstanding
+
+- The change has no screen, so there is no developer check. The specifying session still
+  owes: review, re-breaking the change to see the new cases go red, the probe of
+  `commands/flush-upstream.md`, the move of `cloud-flush-needs-push-access` to `shipped`, the
+  review record, and the merge.
+- No pull request is open yet. The branch is pushed and the worktree is left in place.
