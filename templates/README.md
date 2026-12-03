@@ -127,7 +127,8 @@ decision record do not count as shared.
 Pull requests open one at a time, under a merge token on `origin`, the branch
 `tropis/merge-token`:
 `node .tropis/scripts/merge-token.mjs take` before a session opens one, waiting while
-another holds it, and `release` once `main-status.mjs` has reported. To make every
+another holds it, and `release` once `main-status.mjs` has reported. Sessions waiting
+for it form a line, and a free token goes to the one that has waited longest. To make every
 session wait — while you run something by hand, say — run
 `node .tropis/scripts/merge-token.mjs take --hold`, and `release --hold` after; `/release`
 does this itself. `node .tropis/scripts/merge-token.mjs` alone says who holds the token
