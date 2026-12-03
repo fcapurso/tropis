@@ -23,7 +23,8 @@ what the project learned or built. Or you change the framework here, in this rep
 - **What you need.** `gh` installed and answering GitHub as you, which it does from a
   Claude Code cloud session too, and `.tropis/README.md` naming the framework's GitHub
   repository. `.tropis/scripts/submit-upstream.sh` run with `preflight`
-  says which of the two is missing, and, in a cloud session, whether you can push to the framework.
+  says which of the two is missing, and, in a cloud session, whether you can push to the
+  framework.
 - **What happens next.** The maintainer takes a flush in with `/absorb-flush`, a group of
   related pull requests at a time. Each one is taken, taken with a stated change, or
   declined with a reason. Taken ones land as one commit each, with you as the author. Your

@@ -154,8 +154,8 @@ Nothing in this command, and nothing in the plan it drafts, automates that decis
        goes on only once it exits 0; pushes the branch with
        `git push https://github.com/OWNER/NAME.git HEAD:refs/heads/<branch>` (where `open`
        had already pushed it before GitHub refused the pull request, this pushes the same
-       commit again and changes nothing); where the account cannot push there, that entry
-       stops, since only `open` makes a fork, and never from a cloud session;
+       commit again and changes nothing); where that push is refused, the entry stops: only
+       `open` makes a fork, and never from a cloud session;
        opens one pull request against `main` with the session's tools, with the same title
        and the body file's text as its description, never merging it or setting it to
        merge; and records its URL as it would `open`'s. A push or a pull request the
