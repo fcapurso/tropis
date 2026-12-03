@@ -12,7 +12,7 @@
  * alone (ls-remote, fetch, and a push with a lease), so it works where `gh` cannot write.
  * Only judging whether a holder went stale asks GitHub through `gh`, which reads.
  *
- * The same commit carries the line of sessions waiting for the token (decision FW-084),
+ * The same commit carries the line of sessions waiting for the token (decision FW-086),
  * one `waiting: <asked> <name>` line each after the holder's fields, first in line first,
  * `<asked>` being when that session last asked. A branch take that cannot have the token,
  * because it is held or because it is free but goes first to another, joins the end of

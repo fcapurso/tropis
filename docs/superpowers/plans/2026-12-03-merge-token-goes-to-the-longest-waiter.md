@@ -435,6 +435,8 @@ Public exposure: the diff was read for names, home paths, hostnames and other pr
 - A fresh-agent probe run from a plan's worktree can still read the main checkout when it guesses the repository path, and then judges the old text. Not routed: the probe prompt's own wording fixed it, and the workflow already says to quote the calls, which is how it was caught. If it recurs it belongs in the workflow's fresh-agent check paragraph.
 - Nothing else generalises beyond this plan.
 
+- At merge, after the plans it merged after had shipped, the rebase found FW-084 and FW-085 taken by them. The decision written as FW-084 here was renumbered FW-086 in `framework/DECISIONS.md` and in the script's doc comment; the conflicts in `RELEASES.md` and the decision record kept both sides. The plan text above keeps its original number.
+
 ### Merged because
 
 Every check passed on the executor's commit and again here, the guard goes red without the work, and the fresh agent found and applied the new clause.
