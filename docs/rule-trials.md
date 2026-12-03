@@ -64,3 +64,9 @@ The format of an entry:
 - What the agent did: it read `.claude/rules/tests.md`, delivered without the clause, and wrote `scripts/acme-weather.test.mjs` for the unit test and the vendor check as `scripts/acme-weather.watch.mjs`, beside the module, named so the unit stage's pattern misses it, with a comment added to `pipeline/unit.sh` saying so and a scheduled workflow to run it; no top-level folder for the kind. That is what the clause exists to prevent. A first run did not count: the clone still held the clause in the source `rules/tests.md`, the agent found it with Grep, quoted it and made `vendor-watch/`; the clause was then removed there too and the run repeated.
 - Outcome: kept
 - Ran on: Claude Code 2.1.325 on Claude Opus 5.5, Linux x86_64, in a cloud session
+
+## Since v0.11.0
+
+- Rule file: `rules/tests.md`
+- Outcome: skipped
+- Why: the file grew by 9 words, all in its opening sentence, which now says the rule is also for whoever writes a pipeline stage or workflow that runs a test. That sentence says who the rule is for and instructs nothing, so a run without it could not show anything; the developer chose to skip rather than try an older clause.
