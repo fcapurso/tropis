@@ -111,6 +111,13 @@ describe('sharedFiles', () => {
     expect(sharedFiles(a, b)).toEqual(['src/x.js']);
   });
 
+  // covers unit: board-is-a-markdown-file-on-main#5
+  test('two plans that share only the board file do not overlap', () => {
+    const a = plan(['src/x.js', 'docs/backlog-board/BOARD.md']);
+    const b = plan(['src/y.js', 'docs/backlog-board/BOARD.md']);
+    expect(sharedFiles(a, b)).toEqual([]);
+  });
+
   test('reads every file in a row, not only the first', () => {
     const a = `${plan(['src/y.js'])}| \`src/z.js\`, \`src/x.js\` | change |\n`;
     const b = plan(['src/x.js']);

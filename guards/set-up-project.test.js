@@ -163,6 +163,7 @@ describe('set-up-project.sh', () => {
         '.tropis/guards/catalog-drift.test.js',
         '.tropis/guards/rule-claims.test.js',
         '.tropis/guards/flush-drained.test.js',
+        '.tropis/guards/board-file.test.js',
         '.tropis/guards/project-layout.test.js',
         '.tropis/installed.json',
         '.tropis/package.json',
@@ -176,7 +177,6 @@ describe('set-up-project.sh', () => {
         '.tropis/templates/staging-caller.yml',
         '.tropis/templates/main-branch-ruleset.json',
         '.github/workflows/tropis-staging.yml',
-        '.github/workflows/tropis-board.yml',
         '.github/workflows/tropis-framework-checks.yml',
         '.github/workflows/tropis-pipeline.yml',
         'docs/backlog-board/bands.yaml',
@@ -621,6 +621,12 @@ describe('set-up-project.sh', () => {
       const env = { ...process.env };
       delete env.FRAMEWORK_ROOT;
       delete env.TROPIS_EXPECT_FRAMEWORK;
+      // The package's prepare script, which npm --prefix .tropis ci runs after installing:
+      // it writes the board hooks and builds docs/backlog-board/BOARD.md once.
+      const prepare = JSON.parse(readFileSync(join(dir, '.tropis/package.json'), 'utf8')).scripts.prepare;
+      expect(prepare).toBe('node ./scripts/install-board-hooks.mjs');
+      expect(spawnSync(process.execPath, ['./scripts/install-board-hooks.mjs'], { cwd: join(dir, '.tropis'), env }).status).toBe(0);
+      expect(existsSync(join(dir, 'docs/backlog-board/BOARD.md'))).toBe(true);
       const r = spawnSync(
         process.execPath,
         // In band: the self-check already runs every worker, and a second pool beside it

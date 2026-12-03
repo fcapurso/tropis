@@ -31,9 +31,9 @@ describe('the framework checks workflow', () => {
   });
 });
 
-const workflows = ['tropis-pipeline.yml', 'tropis-staging.yml', 'tropis-framework-checks.yml', 'tropis-board.yml'];
+const workflows = ['tropis-pipeline.yml', 'tropis-staging.yml', 'tropis-framework-checks.yml'];
 // The workflows whose jobs install the framework's packages only.
-const FRAMEWORK_ONLY = ['tropis-framework-checks.yml', 'tropis-board.yml'];
+const FRAMEWORK_ONLY = ['tropis-framework-checks.yml'];
 const parse = (name) => YAML.parse(readFileSync(resolve(here, '../templates/github', name), 'utf8'));
 const NO_INSTALL = ['plan', 'gate'];
 const PROJECT_LOCKS = ['**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**'];
