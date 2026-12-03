@@ -7909,9 +7909,10 @@
   type: improvement
   layer: product
   modules:
+    - scripts/board-markdown.js
     - scripts/build-backlog-board.mjs
-    - scripts/publish-board.mjs
-    - scripts/coverage.js
+    - scripts/install-board-hooks.mjs
+    - guards/board-file.test.js
   refs:
     - docs/superpowers/plans/2026-12-03-board-is-a-markdown-file-on-main.md
 # 2026-12-03, design feedback on test-coverage-per-level-on-the-board (FW-080): a list
