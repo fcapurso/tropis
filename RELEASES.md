@@ -17,12 +17,40 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-- Design feedback on a backlog item that has passed its acceptance criteria now becomes a new backlog item: the item ships on the criteria it passed, and a developer's answer to a design question no longer reads as permission to extend it (FW-080).
-- Waiting on a pull request no longer reports one as not merged when the host merged it while the wait was bringing its branch up to date: a failed update is followed by a second look, and a merged pull request is waited on as any merge.
-- The backlog board is online for anyone who can read the repository: on every push to main, Tropis's new workflow `tropis-board.yml` publishes it to the branch `tropis/board`, whose landing page shows what is in flight and what is next, with the whole board one download away. From another host's CI, run `node .tropis/scripts/publish-board.mjs` (FW-081).
-- The isolation helper `/dispatch`'s prompt runs now reads a plan its checkout does not have from the remote's main branch, after fetching it, so a session whose only checkout stays on its own branch, as a cloud session's does, can isolate a plan that landed after it started.
-- The published board shows test coverage at every test level: for sanity, unit, integration, end-to-end and by hand, how much of the code each ran and how many acceptance criteria it covers, every criterion nothing covers listed as a gap in `coverage.md`, and how each figure moved since the last publish. A stage script that measures writes `coverage/<stage>/lcov.info`; a test names what it covers with a `covers <level>: <backlog id>#<criterion number>` comment, and the project's checks refuse one that names nothing (FW-082).
-- The tests rule now reaches whoever edits a pipeline stage script or a workflow, not only a test file. A project set up before this release keeps its own areas: to have it, add `"pipeline/**"` and `".github/workflows/**"` to `tests` in `.claude/rule-areas.json` and run `npm --prefix .tropis run rules`.
+_Nothing yet._
+
+## [0.11.1] — 2026-12-03
+
+Your backlog board is now online for anyone who can read the repository, and it
+shows how much of your code and acceptance criteria each test level covers.
+Sessions running in the cloud also get through the workflow with fewer false
+stops. Nothing has to be done by hand; one optional step brings the tests rule to
+whoever edits your pipeline.
+
+### What to do by hand
+
+**1. Optional: give the tests rule to whoever edits your pipeline.** A project
+set up before this release keeps its own rule areas, so the tests rule still
+reaches only someone editing a test file. Open `.claude/rule-areas.json`, add
+`"pipeline/**"` and `".github/workflows/**"` to the `tests` list, then run
+`npm --prefix .tropis run rules`.
+
+### What you can now do
+
+- **Your backlog board is online.** On every push to the main branch, the new workflow `tropis-board.yml` publishes it to the branch `tropis/board`, whose landing page shows what is in flight and what is next, with the whole interactive board one download away; on another host, run `node .tropis/scripts/publish-board.mjs` from its CI (FW-081).
+- **The board shows test coverage at every level.** For sanity, unit, integration, end-to-end and by hand, it shows how much code each ran, how many acceptance criteria it covers and how that moved since the last publish, with every uncovered criterion listed in `coverage.md`: a stage script measures by writing `coverage/<stage>/lcov.info`, and a test names what it covers with a `covers <level>: <backlog id>#<criterion number>` comment (FW-082).
+- **A failed integration run keeps its evidence.** Whatever your integration stage writes to `integration-evidence/` is uploaded with the failed run on GitHub and kept for 7 days.
+- **Design feedback becomes a new backlog item.** Feedback on a backlog item that has passed its acceptance criteria now goes into a new one, so the item ships on the criteria it passed (FW-080).
+
+### Smaller corrections
+
+- From your next update after this one, `/update` shows each step to do by hand in full, with its lists and code blocks.
+- Waiting on a pull request no longer reports it as not merged when the host merged it while the wait was updating its branch.
+- A session whose checkout stays on its own branch, as a cloud session's does, can now isolate a plan that reached the main branch after it started.
+- Hooks now notice a command run behind a wrapper given by its path, such as `/usr/bin/env`, or behind a wrapper's own options, such as `sudo -g wheel`.
+- A `/refresh-readme` that finds nothing to change now records its check, so the board and `/next` stop asking for one.
+
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.11.0] — 2026-11-15
 
