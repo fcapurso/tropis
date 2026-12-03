@@ -10,21 +10,18 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
-absorb-flush-runs-in-a-cloud-session:
+absorb-group-survives-a-replaced-container:
   band: B
   value: 3
-  valueWhy: Only the maintainer runs it, but flushes now arrive about weekly, and each
-    cloud sitting finishes only by swapping in REST calls by hand.
+  valueWhy: The maintainer loses a built group and redoes every apply, and a cloud
+    session's long token waits are when its container is most likely replaced.
   effort: 2
-  effortWhy: The command's GitHub steps rewritten for a session where gh cannot write;
-    the listing script already takes its listing as JSON and needs no change.
-  bundle: cloud-flush
-  verdict: "Worth doing, with no deadline: the hand workaround works but depends on the
-    agent improvising each GitHub step."
-  evidence: "2026-11-05 — the first cloud sitting stopped at gh auth status and finished
-    through the session's GitHub tools, as the entry describes. 2026-11-14 — a second
-    cloud sitting replaced every gh pr step with a REST call, opened its first pull
-    request without the merge token, and could not delete a branch."
+  effortWhy: Push the group's branch before taking the token, so a re-created worktree
+    has something to start from, with the command's guard checking the order.
+  verdict: "Worth doing next: cheap, and the waits that expose it are longest exactly
+    when several groups land in one sitting."
+  evidence: "2026-12-03 — .claude/commands/absorb-flush.md takes the merge token (line
+    116) before git push -u origin absorb/<group-slug> (line 123)."
   seen:
     status: idea
     blockers: []
@@ -37,6 +34,21 @@ adopt-into-a-project-with-its-own-framework:
   verdict: "Large, designed from one adoption, and two of its draft criteria
     cannot be tested yet. Decide its shape, likely as several entries, before
     anyone builds."
+  seen:
+    status: idea
+    blockers: []
+cloud-flush-needs-push-access:
+  band: B
+  value: 2
+  valueWhy: Only an adopter flushing from a cloud session without push access to the
+    framework meets it, but they meet it mid-way, after drafting.
+  effort: 1
+  effortWhy: A check before drafting in /flush-upstream that the framework is attached
+    with push access, and a fallback that names only tools the session has.
+  verdict: "Worth doing, no deadline: small, and it turns a failure half-way through a
+    flush into a sentence at its start."
+  evidence: "2026-12-03 — commands/flush-upstream.md line 149 still sends an account
+    that cannot push to its own fork, created with the session's tools."
   seen:
     status: idea
     blockers: []
@@ -92,19 +104,6 @@ document-rule-reaches-a-new-document:
   seen:
     status: idea
     blockers: []
-first-cloud-flush-is-tried:
-  band: B
-  value: 2
-  valueWhy: Spares the first adopter flushing from a cloud session a half-sent flush, but
-    adopters flush from their own computers today and the fallback already exists.
-  effort: 1
-  effortWhy: A spike, a real or invented flush from a cloud session, written up.
-  bundle: cloud-flush
-  verdict: "Worth doing before cloud flushes are common, with no deadline; cheapest done
-    alongside absorbing a flush from a cloud session."
-  seen:
-    status: idea
-    blockers: []
 framework-calls-itself-one-thing:
   band: C
   value: 2
@@ -129,37 +128,6 @@ framework-installs-as-a-package:
   seen:
     status: idea
     blockers: []
-isolation-reads-the-plan-from-the-base-it-isolates-from:
-  band: B
-  value: 3
-  valueWhy: A cloud session that outlives a claim cannot isolate for the plan it is
-    meant to run, and the workflow tells it to leave its checkout where it is.
-  effort: 2
-  effortWhy: The helper falls back to reading the plan from the fetched base, with three
-    cases tested against real git.
-  verdict: "Worth doing, with no deadline: it stops a cloud session at the first step
-    of a plan, and reading the plan by hand from the base gets past it."
-  evidence: "2026-11-14 — scripts/isolate-for-plan.mjs on main reads the plan from the
-    working tree only (line 36) and exits saying it cannot read it."
-  seen:
-    status: idea
-    blockers: []
-launch-grants-case-passes-on-rerun:
-  band: B
-  value: 3
-  valueWhy: A self-check that goes red under load and green on a rerun teaches every
-    executor to rerun a red result instead of believing it.
-  effort: 2
-  effortWhy: One test case, fixed the way the main-status and capture-at-write cases
-    were made to pass under load.
-  verdict: "A defect by the workflow's own rule, with two shipped precedents for the
-    fix. Do it next; it is small."
-  evidence: "2026-11-04 — the case is '† for cursor, writes the grants into a worktree
-    that has none and leaves an existing file alone' in guards/team-member-cli.test.js;
-    it failed once under load in the review of #227 and passed on reruns."
-  seen:
-    status: shipped
-    blockers: []
 living-documents-stay-current:
   band: C
   value: 4
@@ -173,19 +141,19 @@ living-documents-stay-current:
   seen:
     status: idea
     blockers: []
-main-status-knows-a-merged-pull-request-from-a-failed-update:
+merge-token-goes-to-the-longest-waiter:
   band: B
-  value: 3
-  valueWhy: An agent told its pull request did not merge parks work that shipped; the
-    window is narrow and first-adopter met it once.
-  effort: 2
-  effortWhy: One more read of the pull request on an update error, and a test for a
-    merge between the read and the update.
-  verdict: "Worth doing, with no deadline: a wrong answer from the command every merge
-    waits on, though rarely."
-  evidence: "2026-11-14 — scripts/main-status.mjs on main stops on any error from the
-    update-branch call without reading the pull request again (lines 189 to 193). Not
-    reproduced."
+  value: 4
+  valueWhy: In a sprint of cloud sessions the wait for the token was the largest cost;
+    two finished items sat 2.5 and 4 hours before they could merge.
+  effort: 3
+  effortWhy: A waiting list on the token branch, take granting only its first name, and
+    a rule that drops a name that stopped asking, with guards for each.
+  verdict: "Worth doing before the next sprint of cloud sessions; outside a sprint few
+    sessions wait on the token at once."
+  evidence: "2026-12-03 — sprint of 2026-12-02: update-shows-each-step-whole was built by
+    about 20:50 UTC and merged at 23:28; test-rules-reach-whoever-edits-a-stage-script
+    waited for the token from 19:29 to 23:11, each 30-minute wake finding it held."
   seen:
     status: idea
     blockers: []
@@ -199,21 +167,6 @@ one-end-to-end-spec-runs-on-a-deployed-environment:
     concurrency group with the pipeline, and a way to tell the stage which spec.
   verdict: "Worth doing, with no deadline: a convenience for one kind of debugging,
     with a whole pipeline run as the route meanwhile."
-  seen:
-    status: idea
-    blockers: []
-one-guard-recipe-names-framework-root:
-  band: B
-  value: 2
-  valueWhy: Saves an executor the detour through the self-check to learn why one guard
-    run alone fails, for the guards that run a shipped hook.
-  effort: 1
-  effortWhy: One sentence added to the recipe in AGENTS.md naming FRAMEWORK_ROOT and the
-    composed fixture.
-  verdict: "Worth doing, with no deadline: a cheap fix to a recipe that misleads the
-    executors who follow it for a hook-running guard."
-  evidence: "2026-11-07 — the AGENTS.md recipe for running one source guard alone does
-    not mention FRAMEWORK_ROOT; scripts/check-blueprint.sh:109 sets it for the guards."
   seen:
     status: idea
     blockers: []
@@ -272,18 +225,6 @@ project-settings-are-listed-and-held-once:
   seen:
     status: shaped
     blockers: []
-readme-check-that-finds-nothing-is-recorded:
-  band: B
-  value: 2
-  valueWhy: A notice that keeps asking about work already read teaches readers to ignore
-    it, but it costs only attention, once per release.
-  effort: 1
-  effortWhy: Recording refreshedAt when a check finds nothing to change, in
-    commands/refresh-readme.md and its guard.
-  verdict: "A small fix with no deadline; do it when next near the README refresh."
-  seen:
-    status: idea
-    blockers: []
 release-notes-stay-a-readable-size:
   band: D
   value: 1
@@ -334,6 +275,50 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
+sprint-watch-test-passes-on-a-rerun:
+  band: B
+  value: 3
+  valueWhy: A self-check that goes red for nothing costs every executor a rerun and
+    teaches people to dismiss a red watch case.
+  effort: 2
+  effortWhy: Find what races on refs/remotes/origin/tropis/sprint between the detached
+    run and the watch in one clone, and wait for it instead of hoping.
+  verdict: "Worth doing next, with team-member-watch-test-passes-on-a-rerun: both are
+    cases of the same describe('watch') block."
+  evidence: "2026-12-03 — guards/team-member-cli.test.js line 693, the case that failed
+    with cannot lock ref, runs watch while the launched run may still be fetching."
+  seen:
+    status: idea
+    blockers: []
+team-member-watch-test-passes-on-a-rerun:
+  band: B
+  value: 3
+  valueWhy: Same as its sibling watch case - a red self-check that means nothing, and
+    a real failure that can be waved off as this one.
+  effort: 2
+  effortWhy: The case kills the run and then waits a fixed 500 ms before watching;
+    waiting for the death to be visible makes it deterministic.
+  verdict: "Worth doing next, with sprint-watch-test-passes-on-a-rerun. A fixed sleep is
+    the same kind of guess launch-grants-case-passes-on-rerun removed from this file."
+  evidence: "2026-12-03 — guards/team-member-cli.test.js line 722 kills the run with
+    SIGKILL and line 723 sleeps 500 ms before running watch."
+  seen:
+    status: idea
+    blockers: []
+tests-name-the-criteria-they-cover:
+  band: B
+  value: 4
+  valueWhy: Without it the coverage board's criterion counts stay gaps for criteria
+    tests do cover, so the board shipped in the last sprint reads worse than the truth.
+  effort: 2
+  effortWhy: A clause in rules/tests.md on when and how to tag, and the fresh-agent
+    check any rule change owes.
+  verdict: "Worth doing next, before the coverage board is first published by an
+    installed release; it needs nothing else to ship first."
+  evidence: "2026-12-03 — rules/tests.md does not mention the covers tag."
+  seen:
+    status: idea
+    blockers: []
 update-check-runs-the-projects-own-checks:
   band: B
   value: 4
@@ -360,22 +345,6 @@ update-names-a-changed-closed-skeleton:
     a line in /update's report.
   verdict: "Leave it until the closed-source skeleton changes in a release; until then
     there is nothing for an update to say."
-  seen:
-    status: idea
-    blockers: []
-merge-token-goes-to-the-longest-waiter:
-  band: B
-  value: 4
-  valueWhy: In a sprint of cloud sessions the wait for the token was the largest cost;
-    two finished items sat 2.5 and 4 hours before they could merge.
-  effort: 3
-  effortWhy: A waiting list on the token branch, take granting only its first name, and
-    a rule that drops a name that stopped asking, with guards for each.
-  verdict: "Worth doing before the next sprint of cloud sessions; outside a sprint few
-    sessions wait on the token at once."
-  evidence: "2026-12-03 — sprint of 2026-12-02: update-shows-each-step-whole was built by
-    about 20:50 UTC and merged at 23:28; test-rules-reach-whoever-edits-a-stage-script
-    waited for the token from 19:29 to 23:11, each 30-minute wake finding it held."
   seen:
     status: idea
     blockers: []
