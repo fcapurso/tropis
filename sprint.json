@@ -4,7 +4,8 @@
   "way": "session",
   "archive": true,
   "archived": [
-    "cloud-flush-needs-push-access"
+    "cloud-flush-needs-push-access",
+    "tests-name-the-criteria-they-cover"
   ],
   "entries": [
     {
