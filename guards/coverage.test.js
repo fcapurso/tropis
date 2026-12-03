@@ -267,8 +267,8 @@ describe('the shipped workflows', () => {
     expect(workflow.permissions).toEqual({ contents: 'write' });
     expect(board.permissions).toEqual({ contents: 'write' });
     const runs = board.steps.map((s) => s.run).filter((r) => typeof r === 'string');
-    expect(runs.some((r) => r.includes('coverage-reports.mjs'))).toBe(false);
-    expect(runs).toContain('node .tropis/scripts/publish-board.mjs');
+    // Every command the job runs, so a step that fetches reports cannot slip in.
+    expect(runs).toEqual(['npm --prefix .tropis ci', 'node .tropis/scripts/publish-board.mjs']);
   });
 });
 

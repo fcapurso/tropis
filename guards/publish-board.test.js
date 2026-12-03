@@ -417,7 +417,6 @@ describe('the shipped board workflow', () => {
     expect(workflow.concurrency['cancel-in-progress']).toBe(false);
     expect(workflow.concurrency.group).toContain('${{ github.ref }}');
     const runs = job.steps.map((s) => s.run);
-    expect(runs).toContain('node .tropis/scripts/publish-board.mjs');
-    expect(runs.some((r) => typeof r === 'string' && r.includes('coverage-reports'))).toBe(false);
+    expect(runs.filter((r) => typeof r === 'string')).toEqual(['npm --prefix .tropis ci', 'node .tropis/scripts/publish-board.mjs']);
   });
 });
