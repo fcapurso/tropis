@@ -290,7 +290,8 @@
     "sprint-watch-test-passes-on-a-rerun": [
       "Cause: a fetch refused with 'cannot lock ref' while the launcher pushes the sprint record; sprint.mjs now retries that refusal only, 40 x 250 ms",
       "Both watch items in one plan, Small tier executed on Haiku, reviewed and merged by the team member",
-      "Left the second case's 500 ms pause alone: watch polls until the killed run is gone"
+      "Left the second case's 500 ms pause alone: watch polls until the killed run is gone",
+      "bands.yaml rebase conflict resolved mechanically, keeping main's side"
     ]
   }
 }
