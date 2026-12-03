@@ -117,6 +117,27 @@ class Refusal extends Error {
 
 const git = (root, env, args) => spawnSync('git', args, { cwd: root, env, encoding: 'utf8' });
 
+// Two sprint commands in one checkout — a launch and the run it starts, a watch and a
+// run's wait — fetch the same remote-tracking refs, and git refuses the fetch that finds
+// the other's lock on a ref, or the ref moved under it, with "cannot lock ref". The
+// other holds it for milliseconds, so that fetch is tried again; a lock still there
+// after FETCH_ATTEMPTS tries is reported as any other failure.
+const LOCKED_REF = /cannot lock ref/;
+const FETCH_ATTEMPTS = 40;
+const FETCH_PAUSE_MS = 250;
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** `git fetch --quiet origin ...refspecs`, tried again while a ref is locked. */
+function fetchOrigin(root, env, refspecs = []) {
+  for (let attempt = 1; ; attempt += 1) {
+    const fetched = git(root, env, ['fetch', '--quiet', 'origin', ...refspecs]);
+    if (fetched.status === 0 || attempt === FETCH_ATTEMPTS || !LOCKED_REF.test(fetched.stderr)) {
+      return fetched;
+    }
+    pause(FETCH_PAUSE_MS);
+  }
+}
+
 /**
  * The backlog as origin's main branch has it after a fetch. `notes` holds the lines to
  * print first: a failed fetch, or no origin/main at all. `read(path)` returns a file at
@@ -124,7 +145,7 @@ const git = (root, env, args) => spawnSync('git', args, { cwd: root, env, encodi
  */
 export function readBacklog(root, env = process.env) {
   const notes = [];
-  const fetched = git(root, env, ['fetch', '--quiet', 'origin']);
+  const fetched = fetchOrigin(root, env);
   if (fetched.status !== 0) {
     notes.push(`Sprint: could not fetch origin — ${firstLine(fetched.stderr) ?? `git exited ${fetched.status}`}; reading origin/main as last fetched.`);
   }
@@ -242,7 +263,7 @@ export function readSprint(root, env) {
     const last = git(root, env, ['rev-parse', '--verify', '--quiet', `${tracking}^{commit}`]);
     sha = last.status === 0 ? last.stdout.trim() : null;
   } else if (listed.stdout.trim() !== '') {
-    const fetched = git(root, env, ['fetch', '--quiet', 'origin', `+${SPRINT_REF}:${tracking}`]);
+    const fetched = fetchOrigin(root, env, [`+${SPRINT_REF}:${tracking}`]);
     if (fetched.status !== 0) throw new Refusal(`Sprint: could not fetch the sprint record — ${firstLine(fetched.stderr) ?? `git exited ${fetched.status}`}`);
     sha = git(root, env, ['rev-parse', `${tracking}^{commit}`]).stdout.trim();
   }
