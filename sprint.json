@@ -302,7 +302,8 @@
     ],
     "coverage-report-comes-from-the-test-tool": [
       "Per-file table goes in the run's summary page, not a PR comment: a comment needs write access every pipeline job lacks",
-      "Large tier with own review; accepted three executor fixes beyond the plan, guards/pipeline.test.js among them"
+      "Large tier with own review; accepted three executor fixes beyond the plan, guards/pipeline.test.js among them",
+      "New summary and upload steps are unproven on GitHub until a release carrying them is installed (FW-084)"
     ]
   }
 }
