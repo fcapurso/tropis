@@ -280,3 +280,62 @@ Task 1, paste the `Tests:` line, and drop the commit with `git reset --hard HEAD
 3. `git push -u origin plan/sprint-fetch-retries-a-locked-ref`. **Do not open a pull
    request**, write a review record, set auto-merge or merge. Leave the worktree in
    place.
+
+## Handover report
+
+### Task completion
+
+- Task 0: done. Isolation helper created `../tropis-sprint-fetch` on `plan/sprint-fetch-retries-a-locked-ref` from `origin/main` at `04b8d8c`; `npm --prefix .tropis ci` ran; the tree was clean.
+- Task 1: done. Test case `two sprint commands at once` committed as `04ea5ac`; red as planned.
+- Task 2: done. `fetchOrigin` and its constants committed as `ac78cf8`; green; red check done and its throwaway commit dropped.
+- Task 3: done. Both items set to `shipped` with the comment lines, their two `bands.yaml` blocks removed; committed as `67d62af`. Both items read `building`, so no note was needed.
+- Task 4: done (this commit, then the self-check run on it).
+
+### Verification results
+
+Tool versions: git 2.43.0, node v22.23.5, Linux x86_64.
+
+- Task 1, guard alone on `04ea5ac` (`bash scripts/check-blueprint.sh --guard team-member-cli`):
+  `Tests:       1 failed, 29 passed, 30 total`. The failing case was the new one; it stopped at `expect(r.stdout).not.toContain('could not fetch')` with received output `Sprint: could not fetch the sprint record — error: cannot lock ref 'refs/remotes/origin/tropis/sprint': Unable to create '…/clone/.git/refs/remotes/origin/tropis/sprint.lock': File exists.`
+- Task 2, guard alone on `ac78cf8`:
+  `Tests:       30 passed, 30 total`.
+- Task 2 red check (`FETCH_ATTEMPTS = 1`, throwaway commit, guard alone):
+  `Tests:       1 failed, 29 passed, 30 total`. The failing case was `two sprint commands at once › † a fetch that finds the sprint ref locked is tried again`. The throwaway commit was dropped with `git reset --hard HEAD~1`; `FETCH_ATTEMPTS` reads 40 again.
+- Task 3, `npm --prefix .tropis test` on `67d62af`:
+  `Tests:       231 passed, 231 total`.
+- Task 4, `grep -n "'fetch'" scripts/sprint.mjs`: one line, inside `fetchOrigin`.
+- Task 4, `bash scripts/check-blueprint.sh` on the committed branch: exit 0, last line `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- Task 4, `npm --prefix .tropis test` on the committed branch (this commit, before the report's own commit): `Tests:       231 passed, 231 total`.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` before this handover commit:
+
+```
+ docs/backlog-board/bands.yaml  | 32 --------------------------------
+ feature-catalog.yaml           | 10 ++++++++--
+ guards/team-member-cli.test.js | 28 +++++++++++++++++++++++++++-
+ scripts/sprint.mjs             | 25 +++++++++++++++++++++++--
+ 4 files changed, 58 insertions(+), 37 deletions(-)
+```
+
+Every file is in *File Structure*, apart from this report, which is that table's last row.
+
+### Judgment calls
+
+- The fetch retry follows Decided 1 to 4 exactly. `fetchOrigin` tests `LOCKED_REF` on stderr, so a refusal from any other cause, such as a missing remote, returns at once.
+- The red check's throwaway commit was made with `git commit -qam`, not `git stash`, and was dropped with `git reset --hard HEAD~1`.
+- Commit trailers: the task named `Co-Authored-By: Claude Opus 5.5`, and that is what the commits carry. The session's attribution note names a different model; the task's line was followed as the more specific instruction.
+- The main checkout's local `main` (`92a11fe`) is behind `origin/main` (`04b8d8c`), and the main checkout itself is detached at `04b8d8c`. Nothing here touched either; the worktree was based on `origin/main` as the plan requires.
+
+### What the plan got wrong
+
+- The plan's header says `origin/main` was `2b1181b` when verified. At isolation it was `04b8d8c`, which adds the backlog claim commits for these two items. The plan's facts still held when checked: the two fetch sites were as described, and the test helpers (`simple`, `makeClone`, `run`, `lines`) and `status` exist as the plan names them.
+- Nothing else in the plan was wrong.
+
+### Outstanding
+
+- The change has no screen, so there is no developer check (*Delivers*, workflow.md step 3 applies only to changes with a surface).
+- No pull request is open, no review record is written and nothing is merged, as the plan says.
+- The release note line for the fetch retry is the developer's at `/release`.
+- The `npm ci` in the worktree printed npm's standard audit advisory (`npm audit fix` suggested). It did not fail the install and no dependency was changed.
