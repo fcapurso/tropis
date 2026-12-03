@@ -2807,3 +2807,44 @@ in both places.
 holds; the group still lands by rebase and still never passes through `auto-merge.mjs`.
 A merge refused because the branch fell behind is rebased and pushed by the session, as
 a prose batch is.
+
+## FW-084: Line and branch coverage is the test tool's own report, kept on the run
+
+**Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
+`coverage-report-comes-from-the-test-tool`. Amends FW-082.
+
+**Decision:** A stage script that measures writes its test tool's report into
+`coverage/<stage>/`: `lcov.info`, and whatever else the tool writes there, its HTML
+report included. Each stage job of the pipeline keeps the whole folder as the run's
+artifact `tropis-coverage-<stage>`, uploading nothing when there is none, and
+`coverage-summary.mjs <stage>` writes a per-file table on the run's summary page: one row
+per `SF` record, lines and branches as the record's own `LF`/`LH` and `BRF`/`BRH` give
+them, least covered first, and no totals. After a local run the same command prints the
+same table, and `coverage/` is ignored by git. Tropis reads only `lcov.info`, and only to
+transcribe it. The board keeps the acceptance criteria each level covers and drops the
+share of lines: each history line's `coverage.levels` holds `{ criteria }` per level, and
+the coverage section says each stage's line and branch report is its run's artifact.
+`publish-board.mjs --coverage`, the LCOV reading in `coverage.js`,
+`coverage-reports.mjs`, and the board workflow's fetch step and `actions: read` go. This
+repository's unit stage measures, from Jest's own coverage of the conformance clean
+baseline, the one run that loads every guard against a clean project:
+`check-conformance.sh` adds Jest's coverage options to that run when `COVERAGE` names a
+folder. Guards that run scripts as child processes do not show in it; that is what Jest
+reports, and it stays as reported.
+
+**Context:** The developer raised it on 2026-12-03 as design feedback on the shipped
+`test-coverage-per-level-on-the-board` (FW-080): a share of lines summed by Tropis says
+less than every test tool's own report already does, per file and with branches, and
+the board then needed read access to the pipeline's artifacts to show it.
+
+**Rejected:** Tropis summing a share of lines: it counts nothing (FW-005), and a sum
+hides the files it is made of. A pull request comment with the table: every pipeline job
+reads only, and writing to pull requests would widen that. GitHub Pages and a hosted
+coverage service: another place to publish to and another account, for what the run
+already keeps.
+
+**Consequences:** The board's history lines written before keep `lines`, which nothing
+reads. A project's stage script that wrote only `lcov.info` keeps working and gains the
+summary. The HTML report appears only when the tool writes one into the folder.
+`coverage-reports.mjs` is removed from a project on update when the project left it
+unchanged.

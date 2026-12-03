@@ -61,17 +61,19 @@ hook of your own, or `core.hooksPath` set, it wrote nothing there and printed th
 add.
 
 The published board also shows test coverage at each level: for sanity, unit,
-integration and end-to-end, how much of the code the stage ran, and for those and by hand,
-how many acceptance criteria of building and shipped backlog items the level covers, with
-every criterion nothing covers listed as a gap in `coverage.md` on the branch. Tropis
-measures nothing itself. A stage script that measures writes `coverage/<stage>/lcov.info`
-in LCOV, which most coverage tools write; the pipeline keeps it, and the board workflow
-fetches the report of the same code. A test names the criterion it covers in a comment of
-the form `covers <level>: <backlog id>#<criterion number>`, several separated by commas,
+integration, end-to-end and by hand, how many acceptance criteria of building and shipped
+backlog items the level covers, with every criterion nothing covers listed as a gap in
+`coverage.md` on the branch. A test names the criterion it covers in a comment of the
+form `covers <level>: <backlog id>#<criterion number>`, several separated by commas,
 numbers counting from 1, and the project's checks refuse one that names nothing. The
-by-hand level is the passed entries of `docs/verification-log.md`. From another host's CI,
-fill a folder with `<level>/lcov.info` for each level measured and run
-`node .tropis/scripts/publish-board.mjs --coverage <folder>`.
+by-hand level is the passed entries of `docs/verification-log.md`. Line and branch
+coverage is your test tool's own report; Tropis measures nothing itself. A stage script
+that measures writes it into `coverage/<stage>/`: `lcov.info`, in LCOV, which most
+coverage tools write, plus whatever the tool writes beside it, such as its HTML report.
+The pipeline keeps the folder as the run's artifact `tropis-coverage-<stage>` and shows
+each file's lines and branches on the run's summary page. After a local run,
+`node .tropis/scripts/coverage-summary.mjs <stage>` prints the same table, and the
+folder holds the report to open. `coverage/` is ignored by git.
 
 `/refresh-board` walks through banding and refreshing it; `/next` shows product work
 and framework work as two streams, each with its next step: dispatching the plan that is

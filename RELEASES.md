@@ -17,6 +17,9 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+### What you can now do
+
+- **Coverage per file now comes from your test tool's own report.** Each pipeline run keeps a stage's report, with the tool's HTML pages, as a download on the run, and shows each file's lines and branches on the run's summary page; after a local run, `node .tropis/scripts/coverage-summary.mjs <stage>` prints the same table. Write your stage's whole report into `coverage/<stage>/` to get it. The board no longer shows a share of lines, only the acceptance criteria each level covers, and its workflow no longer reads the pipeline's artifacts (FW-084).
 - The tests rule now tells whoever writes a test to tag the acceptance criterion it covers, in the form the published board counts, so criteria your tests cover stop showing as gaps.
 
 ## [0.11.1] — 2026-12-03
