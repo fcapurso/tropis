@@ -12,12 +12,28 @@
 # line, counts as a match: the caller cannot tell what would run. A shell
 # keyword (then, do, {, !) opens a command position, and a backslash-newline
 # joins two lines.
+# A wrapper (env, sudo, time, exec, nohup, command, npx), given by its name or
+# its path, is skipped with its own options and their arguments, so the command
+# behind it is at command position.
 
 import re
 import shlex
 import sys
 
-WRAPPERS = {'env', 'npx', 'command', 'exec', 'nohup', 'time', 'sudo'}
+# A wrapper runs the command after it. Each names the options that take the next
+# token as their argument (sudo -g wheel); every other option stands alone. A wrapper
+# given by its path (/usr/bin/env) is known by its last part.
+WRAPPERS = {
+    'command': set(),
+    'env': {'-u', '--unset', '-C', '--chdir', '-S', '--split-string'},
+    'exec': {'-a'},
+    'nohup': set(),
+    'npx': {'-p', '--package'},
+    'sudo': {'-u', '--user', '-g', '--group', '-h', '--host', '-p', '--prompt',
+             '-C', '--close-from', '-D', '--chdir', '-r', '--role', '-t', '--type',
+             '-T', '--command-timeout', '-U', '--other-user', '-R', '--chroot'},
+    'time': {'-f', '--format', '-o', '--output'},
+}
 SHELLS = {'bash', 'sh', 'zsh', 'dash', 'ksh', 'ssh'}
 # Shell keywords after which a command begins: if git commit; then git commit; { git commit; }.
 KEYWORDS = {'if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', '{'}
@@ -46,6 +62,10 @@ def tokenize(text):
     return list(lexer)
 
 
+def wrapper_name(token):
+    return token.rsplit('/', 1)[-1]
+
+
 def skip_prefix(tokens, index):
     """Keywords, assignments, then wrappers and their options, then assignments again."""
     count = len(tokens)
@@ -53,11 +73,11 @@ def skip_prefix(tokens, index):
         index += 1
     while index < count and is_assignment(tokens[index]):
         index += 1
-    while index < count and tokens[index] in WRAPPERS:
+    while index < count and wrapper_name(tokens[index]) in WRAPPERS:
+        takes_argument = WRAPPERS[wrapper_name(tokens[index])]
         index += 1
         while index < count and tokens[index].startswith('-'):
-            # After a wrapper, only -u takes the following token (env -u HOME).
-            index += 2 if tokens[index] == '-u' else 1
+            index += 2 if tokens[index] in takes_argument else 1
         while index < count and is_assignment(tokens[index]):
             index += 1
     return index

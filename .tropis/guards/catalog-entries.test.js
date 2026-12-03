@@ -5,7 +5,8 @@
  * rule states: ids are unique; blockedBy, after and supersededBy name entries in this
  * catalog and form no cycle; a shipped entry records no blocker and is not superseded;
  * shelved is true or absent, and only on an idea or shaped entry; a spike has no
- * modules; and a shipped entry's modules exist.
+ * modules; and a shipped entry's modules exist. And every covers tag in the project's
+ * files names a backlog item and one of its acceptance criteria (FW-082).
  *
  * Unlike most guards, this one is copied into every set-up project: it checks the
  * project's catalog and command, not the blueprint's tree. Without it an incomplete entry
@@ -16,6 +17,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import YAML from 'yaml';
+import { scanTags, tagProblems } from '../scripts/coverage.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // In a set-up project this file is .tropis/guards/, two levels below the root.
@@ -138,6 +140,10 @@ describe('catalog invariants', () => {
       .filter((e) => e.type === 'spike' && ids(e.modules).length > 0)
       .map((e) => `${e.id}: a spike has no modules`);
     expect(bad).toEqual([]);
+  });
+
+  it('names only backlog items and their criteria in covers tags', () => {
+    expect(tagProblems(scanTags(root), catalog)).toEqual([]);
   });
 
   it("finds every shipped entry's modules", () => {

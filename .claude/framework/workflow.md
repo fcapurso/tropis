@@ -88,6 +88,20 @@ choice, a wrong UI technology, a feature that means something other than intende
 stopped being a review, however willing the reviewer is and however clear the fix looks.
 Stop and dispatch a plan.
 
+**Design feedback on a backlog item that has passed its criteria is a new backlog item.**
+The plan dispatched above is the plan of a new backlog item, never a revision of the
+running item's plan. Once every acceptance criterion of the item under review is met —
+its checks green and each manual check recorded as `pass` — the item ships on those
+criteria. A change of design raised after that, by the review or by the developer using
+it (another title, another layout, a field that should behave otherwise), is captured
+with `/idea`, shaped and planned on its own, and the running item merges unchanged. An
+item that grows after its criteria passed has no criteria for what it grew, and its plan,
+its review record and its squash commit then describe something other than what landed.
+**A developer's answer to a design question is not permission to extend the running
+item.** It decides what the new backlog item will do. Only feedback showing that a
+criterion was not in fact met belongs to the running item: that is a defect, handled as
+above, and the item does not ship until it is fixed.
+
 > This is written from a review that did the opposite: it converted a panel from one UI
 > technology to another, removed a storage layer, and changed what the feature meant —
 > each put to the developer and approved, each then implemented and reviewed by the same

@@ -154,7 +154,8 @@ Only after pre-flight has passed, so `main` is clean and equal to `origin/main`.
 `docs/readme/readme.yaml`. At `manual`, skip this stage. Otherwise — `writes`, `suggests`,
 no file, or a level that is none of these — run `/refresh-readme` as its command says.
 
-If it committed a refreshed README, push it (`git push origin main`). Where the main
+If it committed — a refreshed README, or the settings file recording a check that found
+nothing to change — push it (`git push origin main`). Where the main
 branch is gated (workflow.md, *Branching*), move that commit to a branch instead, open a
 pull request, set it so it merges itself (*Pull requests*), then
 `node .tropis/scripts/main-status.mjs --pull-request <N>`, and go on only once it

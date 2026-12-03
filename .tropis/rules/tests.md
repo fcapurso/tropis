@@ -3,7 +3,7 @@
 
 These are not a standard test-rule set. They are the lessons that survived
 extraction: they name no language, platform, or domain, and they fire when
-someone is writing a test.
+someone is writing a test, or the pipeline stage or workflow that runs one.
 
 - **Mocking the data a unit receives stops you testing whoever produces it.** Where
   two units agree on a shape and nothing forces them to — a value written by one
