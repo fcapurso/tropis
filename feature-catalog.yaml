@@ -7840,15 +7840,33 @@
 # per-file table (lines and branches, least covered first) into the run's summary page
 # and the pull request, as many GitHub projects do. This repository's own stages do not
 # measure yet; the plan makes at least its unit stage do so.
+# Shaped 2026-12-03 in the sprint. The open question is settled: the per-file table goes
+# on the run's summary page, not into a pull request comment, which would need the
+# pipeline to write to pull requests where every job reads only.
 - id: coverage-report-comes-from-the-test-tool
   title: Line and branch coverage per file comes from the test tool's own report
-  status: idea
+  status: building
   value: Someone asking how well the code is tested opens the test tool's own report, per file with lines and branches, from the pipeline run or from a local run, instead of a figure Tropis computes. Tropis collects the report and points to it; it no longer counts lines itself.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - A pipeline run on GitHub keeps, for each of the sanity, unit, integration and
+      end-to-end stages that left a folder coverage/<stage>/, the whole folder - the
+      lcov.info and any HTML report the test tool wrote beside it - as a downloadable
+      artifact named tropis-coverage-<stage>; a stage that leaves none uploads nothing
+      and fails nothing.
+    - The run's summary page shows, for each stage that left coverage/<stage>/lcov.info,
+      one row per file with the lines and the branches covered as the test tool reported
+      them, least covered first, and names the artifact holding the full report.
+    - After a local run of a stage, node .tropis/scripts/coverage-summary.mjs <stage>
+      prints the same table from the report the run left in coverage/<stage>/, and a
+      project set up or updated by Tropis ignores coverage/ in git.
+    - The board shows no share of lines at any level, its coverage section says where
+      each stage's line and branch report is, and the board workflow no longer fetches
+      reports or reads the pipeline's artifacts.
   type: improvement
   layer: product
   modules:
     - scripts/coverage.js
-    - scripts/coverage-reports.mjs
+    - scripts/coverage-summary.mjs
     - templates/github/tropis-pipeline.yml
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-03-coverage-report-comes-from-the-test-tool.md
