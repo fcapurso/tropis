@@ -326,3 +326,82 @@ Then check the guard goes red without the work: on a throwaway commit that resto
 - **Do not prune on read by rewriting**: readers ignore stale entries; only a write
   drops them. A take that only reads must not push.
 - **`check-blueprint.sh --guard` reads committed `HEAD`:** commit before running it.
+
+## Handover report
+
+### Task completion
+
+- **Task 1** — done. `QUEUE_MINUTES = 45` and `REFRESH_MINUTES = 10` exported;
+  `markerMessage` takes `waiting`; `freeMessage(waiting)` exported and used for every
+  free marker; `parseMarker` reads `waiting:` lines; `readMarker` passes `waiting`
+  through (`[]` with no branch); `nextInLine(waiting, nowMs)` exported.
+- **Task 2** — done. The take loop follows the decision table: a branch take joins the
+  line or keeps its place (`joinLine`, refreshing at `REFRESH_MINUTES`) whenever the
+  token is held by another or free but owed to another; a free token is taken only when
+  the pruned line is empty or starts with the taker, and the taker leaves the line; a
+  hold never joins and takes a free token keeping the line. `--once` on a free token owed
+  to another exits 5 with `Still waiting: the merge token is free and goes first to
+  <first>.`; past the deadline, exit 3 `STOPPED: waiting for the token, which goes first
+  to <first>`. Release and break write `freeMessage` of the pruned line. `tokenStatus`
+  appends `; waiting: …`. Doc comment updated.
+- **Task 3** — done. The one named assertion replaced (and the case renamed); a
+  round-trip case for two waiters and a bad time; `describe('the waiting line')` with the
+  six cases. Red without the work: on a throwaway commit restoring the script from
+  `origin/main`, 8 of 44 failed, among them *gives a released token to the first to wait
+  before a later one* and *does not let a session asking every few seconds overtake one
+  that waits with --once*. The throwaway commit was dropped.
+- **Task 4** — done: the workflow bullet, FW-084, `commands/next.md`,
+  `templates/README.md`, `RELEASES.md`.
+- **Task 5** — done; results below.
+
+Written against this repository's own code only; no outside source was used.
+
+### Verification results
+
+Run in a Claude Code cloud session, Linux x86_64, node v22, git 2.43.
+
+1. `git diff --stat origin/main...HEAD`: `RELEASES.md`, `commands/next.md`,
+   `framework/DECISIONS.md`, `framework/workflow.md`, `guards/merge-token.test.js`,
+   `scripts/merge-token.mjs`, `templates/README.md`, and this plan with this report.
+2. `bash scripts/check-blueprint.sh --guard merge-token`: 44 passed, 44 total.
+3. `--guard next-report`: 39 passed; `--guard sprint`: 52 passed.
+4. `bash scripts/check-blueprint.sh`: exit 0, "Self-check passed".
+5. `npm --prefix .tropis test`: 13 suites, 234 tests passed.
+
+### Scope
+
+Only the files in *File Structure*, less `feature-catalog.yaml`. No pull request, review
+record, backlog edit or merge.
+
+### Judgment calls
+
+- **A waiter's write rebuilds the marker from its parsed fields** (`markerMessage` with
+  the holder, kind and taken read), so the holder's fields are copied unchanged. A
+  marker with no readable holder line (read as `(unknown)`) is not joined: its line
+  could not be read back, so every ask would push again.
+- **A join comes before the `--once` and stale checks** on a held token, as the table
+  says ("then as today"), so a take that stops on a stale holder has also joined the
+  line. A join that loses its lease reads again at once; a join that fails counts
+  toward the three-strikes `takeErrors` and the wait carries on in the same round.
+- **Release and break prune with the real clock**, since they take no `now`. An entry
+  dated in the future (the simulated-clock cases) is kept.
+- **The waiting message on stderr** now reads `merge-token: held by <h>; waiting until
+  it is free or turns stale; asking every <n> s` (and a matching one for a free token
+  owed to another). Nothing reads it.
+
+### What the plan got wrong
+
+- **`parseMarker` cannot return `waiting: []` without changing two existing
+  assertions.** *round-trip the holder, kind and time* and *says branch when the kind is
+  absent* compare with `toEqual` against an object without `waiting`, and the plan
+  allows only one existing assertion to change. So `parseMarker` returns `waiting` only
+  when the message names a waiter, and `readMarker` defaults it to `[]`, which is what
+  every decision uses.
+- **`RELEASES.md` no longer had `_Nothing yet._`** under `## [Unreleased]`: a bullet
+  from the tests-rule change was there. The new bullet went above it.
+
+### Outstanding
+
+- The fresh-agent check on `framework/workflow.md` and `commands/next.md`, owed by the
+  specifying session at review.
+- `feature-catalog.yaml` moves to `shipped` at merge, by the specifying session.
