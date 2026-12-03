@@ -66,13 +66,14 @@ commands-reach-cursor:
     status: idea
     blockers: []
 cursor-rules-return-after-summarize:
-  band: C
+  band: D
   value: 3
   valueWhy: Long Cursor chats may lose their area rules once summarized, with nothing
     saying so.
   effort: 1
   effortWhy: One measurement, with the developer at Cursor.
-  verdict: "Batch it with the next check run at Cursor. The Claude Code half is in
+  verdict: "Leave it until someone with Cursor can run the measurement: the developer
+    dropped their subscription on 2026-12-02. The Claude Code half is in
     rules-return-after-compaction's finding."
   seen:
     status: idea
@@ -283,6 +284,7 @@ sprint-watch-test-passes-on-a-rerun:
   effort: 2
   effortWhy: Find what races on refs/remotes/origin/tropis/sprint between the detached
     run and the watch in one clone, and wait for it instead of hoping.
+  bundle: watch-flakes
   verdict: "Worth doing next, with team-member-watch-test-passes-on-a-rerun: both are
     cases of the same describe('watch') block."
   evidence: "2026-12-03 — guards/team-member-cli.test.js line 693, the case that failed
@@ -298,6 +300,7 @@ team-member-watch-test-passes-on-a-rerun:
   effort: 2
   effortWhy: The case kills the run and then waits a fixed 500 ms before watching;
     waiting for the death to be visible makes it deterministic.
+  bundle: watch-flakes
   verdict: "Worth doing next, with sprint-watch-test-passes-on-a-rerun. A fixed sleep is
     the same kind of guess launch-grants-case-passes-on-rerun removed from this file."
   evidence: "2026-12-03 — guards/team-member-cli.test.js line 722 kills the run with
