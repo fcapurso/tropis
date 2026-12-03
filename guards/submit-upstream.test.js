@@ -58,7 +58,9 @@ case "$method $route" in
   "GET repos/"*)
     full="\${route#repos/}"
     case "$jq" in
-      .permissions.push) [ "$full" != "$STUB_UPSTREAM" ] || { echo "$STUB_CAN_PUSH"; exit 0; } ;;
+      .permissions.push)
+        [ "\${STUB_REPO_REFUSED:-}" != 1 ] || { echo "HTTP 403: Write access to this GitHub API path is not permitted through this proxy" >&2; exit 1; }
+        [ "$full" != "$STUB_UPSTREAM" ] || { echo "$STUB_CAN_PUSH"; exit 0; } ;;
       .clone_url) var="STUB_URL_$(echo "$full" | tr -c 'A-Za-z0-9\\n' '_')"; echo "\${!var}"; exit 0 ;;
     esac ;;
 esac
@@ -196,6 +198,38 @@ describe('submitting a flush upstream', () => {
       const r = run(['preflight', project(readmeFor('https://github.com/acme/framework'))]);
       expect(r.status).toBe(0);
       expect(calls().some((c) => c.startsWith('auth'))).toBe(false);
+    });
+
+    it('asks nothing about the framework repository outside a cloud session', () => {
+      const r = run(['preflight', project(readmeFor('https://github.com/acme/framework'))]);
+      expect(r.status).toBe(0);
+      expect(r.stdout.trim()).toBe('acme/framework');
+      expect(calls().some((c) => c.includes('.permissions.push'))).toBe(false);
+    });
+
+    it('passes in a cloud session whose account may push', () => {
+      const r = run(['preflight', project(readmeFor('https://github.com/acme/framework'))], {
+        env: env({ CLAUDE_CODE_REMOTE: 'true', STUB_CAN_PUSH: 'true' }),
+      });
+      expect(r.status).toBe(0);
+      expect(r.stdout.trim()).toBe('acme/framework');
+      const asked = calls().filter((c) => c.includes('repos/acme/framework') && c.includes('.permissions.push'));
+      expect(asked).toHaveLength(1);
+    });
+
+    it.each([
+      ['whose account cannot push', { STUB_CAN_PUSH: 'false' }],
+      ['that is refused the repository', { STUB_REPO_REFUSED: '1' }],
+    ])('refuses in a cloud session %s', (_label, extra) => {
+      const r = run(['preflight', project(readmeFor('https://github.com/acme/framework'))], {
+        env: env({ CLAUDE_CODE_REMOTE: 'true', ...extra }),
+      });
+      expect(r.status).toBe(1);
+      expect(r.stdout).toBe('');
+      expect(r.stderr.trim().split('\n')).toHaveLength(1);
+      expect(r.stderr).toContain('acme/framework');
+      expect(r.stderr).toContain('push access');
+      expect(r.stderr).toContain('cannot fork');
     });
 
     it('refuses when gh is not installed', () => {
@@ -340,6 +374,26 @@ describe('submitting a flush upstream', () => {
       expect(calls().some((c) => c.startsWith('pr ') || c.startsWith('repo '))).toBe(false);
     });
 
+    it('pushes to the framework from a cloud session that can push', () => {
+      const r = open(env({ CLAUDE_CODE_REMOTE: 'true', STUB_CAN_PUSH: 'true' }));
+      expect(r.stderr).not.toContain('stub gh: unexpected call');
+      expect(r.status).toBe(0);
+      expect(branches(upstream)).toBe(`refs/heads/${BRANCH}`);
+      expect(branches(fork)).toBe('');
+      expect(calls().some((c) => c.includes('/forks'))).toBe(false);
+    });
+
+    it('refuses in a cloud session that cannot push, and asks for no fork', () => {
+      const r = open(env({ CLAUDE_CODE_REMOTE: 'true', STUB_CAN_PUSH: 'false' }));
+      expect(r.status).toBe(1);
+      expect(r.stdout).toBe('');
+      expect(r.stderr.trim().split('\n').pop()).toContain('push access');
+      expect(branches(upstream)).toBe('');
+      expect(branches(fork)).toBe('');
+      expect(calls().some((c) => c.includes('/forks'))).toBe(false);
+      expect(calls().some(isPullRequest)).toBe(false);
+    });
+
     it('pushes to the account\u2019s own fork when it can only read', () => {
       const r = open(env({ STUB_CAN_PUSH: 'false' }));
       expect(r.stderr).not.toContain('stub gh: unexpected call');
@@ -460,6 +514,12 @@ describe('submitting a flush upstream', () => {
       expect(r.stderr).toBe('');
       expect(r.status).toBe(0);
       expect(r.stdout).toBe('');
+      nothingSent();
+    });
+
+    it('asks nothing about push access in a cloud session', () => {
+      const r = checkOpen(named('example'), BRANCH, env({ CLAUDE_CODE_REMOTE: 'true' }));
+      expect(r.status).toBe(0);
       nothingSent();
     });
 
