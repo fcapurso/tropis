@@ -720,3 +720,42 @@ committed. Worktree: `../tropis-board-markdown`, created by
   is red on this branch: 4 tests, each `failed` 2 → 1 after `1f65181`.
 - Check 5 (rendering through GitHub's API) is for the reviewer.
 - The status of `board-is-a-markdown-file-on-main` is left to the reviewer, as the plan says.
+
+### Follow-up after hand-back
+
+The specifying session decided to keep `board-file` strict: a missing file fails. The
+tools that stand in for an update's `npm --prefix .tropis ci` must build `BOARD.md` as its
+`prepare` does. Done in `b9af663`, with four rows added to the File Structure table:
+
+- `scripts/check-version.mjs`, `runSuite`: after the dependencies are linked or installed,
+  it runs `node .tropis/scripts/build-backlog-board.mjs --file-only` in the clone, under
+  the framework's step limit, and does not treat a failure as fatal.
+  **Beyond the instruction:** once the suite has run, it restores `BOARD.md` from the
+  project's commit, or removes it when the project had none. `runSuite` also runs for the
+  baseline on the version the project holds, and the untracked file then made
+  `check-version` refuse with `running the project's checks on the version it holds left
+  changes in the scratch copy: ?? docs/backlog-board/BOARD.md`. That broke 16 of its 17
+  tests until the clone was put back.
+- `scripts/take-version.mjs`: `Next:` always lists `npm --prefix .tropis run board` before
+  `npm --prefix .tropis test`. `guards/take-version.test.js`, *takes a version* (an
+  update with no install), asserts the two lines in that order.
+- `guards/check-version.test.js`: a new test, tagged
+  `covers integration: board-is-a-markdown-file-on-main#3`. Its earlier release's
+  `set-up-project.sh` does not install `board-file`, and the release under check
+  restores it. The project has no `BOARD.md`. The test expects `is safe`, `0 failed`, and
+  the project left unchanged. With the build line removed, the test fails with
+  `Received string: "check-version: … holds v0.2.0; taking v0.2.1 is not now."`. With the
+  build line, all 17 tests pass. The four cases that were failing pass without any change.
+
+Run after `b9af663` (node v22.23.5, npm 10.9.9, Jest 30.5.2, on Linux x86_64):
+
+```
+$ bash scripts/check-blueprint.sh
+  ok          clean baseline
+Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.
+$ npm --prefix .tropis test
+Tests:       232 passed, 232 total
+```
+
+Check 5 is left to the specifying session. `commands/update.md` is unchanged: it says to
+follow the take's `Next:` list, which now carries the board step.
