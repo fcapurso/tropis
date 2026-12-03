@@ -126,8 +126,3 @@ them — on the line above the test case, not at the top of the file. Tag only a
 runs the sequence the criterion describes: an untagged criterion shows on the board as a
 gap, which is true, and a tag on a test of one side of it hides that gap. A criterion
 checked by hand is counted from its entry in the verification log, never from a tag.
-
-The project's checks refuse a tag that names no backlog item, or a criterion its backlog
-item does not have, but not one that names the wrong criterion. So a change that inserts
-or removes a criterion renumbers, in the same commit, the tags that name the criteria
-after it.
