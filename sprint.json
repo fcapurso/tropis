@@ -296,7 +296,8 @@
     ],
     "absorb-group-survives-a-replaced-container": [
       "Step 6 pushes the group before the token wait; Small tier executed on Haiku and reviewed",
-      "Left the wait for the maintainer's yes unprotected: pushing before the yes breaks the command's own rule"
+      "Left the wait for the maintainer's yes unprotected: pushing before the yes breaks the command's own rule",
+      "No backlog item for the overlap check matching an item against itself (seen twice); open one if it recurs"
     ]
   }
 }
