@@ -255,6 +255,9 @@
     },
     "tests-name-the-criteria-they-cover": {
       "state": "planning"
+    },
+    "sprint-watch-test-passes-on-a-rerun": {
+      "state": "planning"
     }
   },
   "notes": {}
