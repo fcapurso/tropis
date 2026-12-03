@@ -258,6 +258,9 @@
     },
     "sprint-watch-test-passes-on-a-rerun": {
       "state": "planning"
+    },
+    "absorb-group-survives-a-replaced-container": {
+      "state": "planning"
     }
   },
   "notes": {}
