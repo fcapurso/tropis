@@ -111,16 +111,34 @@ request. Push nothing in this step.
 
 In this order, from the group's worktree:
 
-1. Take the merge token, as every pull request does
+1. `git push -u origin absorb/<group-slug>`. The group goes to `origin` before
+   anything waits, so a cloud session whose container is replaced while it waits
+   for the merge token loses nothing it built. A branch with no pull request
+   starts no checks.
+2. Take the merge token, as every pull request does
    (`.claude/framework/workflow.md`, *The merge token*):
    `node .tropis/scripts/merge-token.mjs take`, run in the background. In a
-   session that may not last, such as a cloud session, run it with `--once` and
-   `--holder absorb/<group-slug>`, as that workflow's *Waiting where a session
-   may not last* says. On `STOPPED`, report the line and stop.
-2. `git fetch origin && git rebase origin/main`. If `origin/main` moved since
-   step 5, run step 5's checks again and show them. A rebase that conflicts
-   goes back to the maintainer, after releasing the token.
-3. `git push -u origin absorb/<group-slug>`
+   session that may not last, such as a cloud session, check once instead, and
+   on exit 5 schedule a wake as that workflow's *Waiting where a session may not
+   last* says, naming this whole command:
+
+   ```bash
+   cd ../tropis-absorb-<group-slug> && node .tropis/scripts/merge-token.mjs take --once --holder absorb/<group-slug>
+   ```
+
+   A wake that finds the worktree gone re-creates it from the pushed branch, then
+   runs that command:
+
+   ```bash
+   git fetch origin && git worktree add ../tropis-absorb-<group-slug> absorb/<group-slug>
+   npm --prefix ../tropis-absorb-<group-slug>/.tropis ci
+   ```
+
+   On `STOPPED`, report the line and stop.
+3. `git fetch origin && git rebase origin/main`. If `origin/main` moved since
+   step 5, run step 5's checks again, show them, and push the rebased group with
+   `git push --force-with-lease origin absorb/<group-slug>`. A rebase that
+   conflicts goes back to the maintainer, after releasing the token.
 4. Open the pull request:
 
    ```bash
@@ -217,4 +235,5 @@ their own computer. Delete the local `refs/absorb/*` refs with
 - Absorb a pull request with more than one commit without asking.
 - Use a union merge.
 - Open a group's pull request without holding the merge token.
+- Wait for the merge token with a group that is not pushed.
 - Delete a branch without the maintainer's yes.
