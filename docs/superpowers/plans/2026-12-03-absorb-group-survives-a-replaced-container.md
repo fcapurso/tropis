@@ -327,4 +327,12 @@ baseline above), 41 passed. The branch was back on `1f9d30f` afterwards.
 
 ### Second run
 
-(To be filled in after the re-run on the report commit.)
+Run on `827642d`, the commit that carries the report above, with the same tools:
+
+- Check 1: `Tests: 44 passed, 44 total`, `Test Suites: 1 passed, 1 total`, exit 0.
+- Check 2: `passed      absorb-flush on the full copy of HEAD`, `Self-check passed: every
+  guard caught its defect, the clean baseline passed, and the framework repository's own
+  guards passed.`, exit 0. It took about an hour here.
+- Check 3: `Tests: 235 passed, 235 total`, `Test Suites: 13 passed, 13 total`, exit 0.
+- Check 4: the same two-file diff as in *Scope*, plus this report's file, which is in the
+  File Structure table.
