@@ -405,3 +405,36 @@ record, backlog edit or merge.
 - The fresh-agent check on `framework/workflow.md` and `commands/next.md`, owed by the
   specifying session at review.
 - `feature-catalog.yaml` moves to `shipped` at merge, by the specifying session.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, Claude Code 2.1.335 in a cloud session, git 2.43, node v22, Linux x86_64:
+
+- `bash scripts/check-blueprint.sh --guard merge-token` on `71ba23f`: `Tests: 44 passed, 44 total`, `Guard merge-token passed against a clean composed project.`
+- Red without the work: a throwaway commit restoring `scripts/merge-token.mjs` from `origin/main`, then the same guard: `Tests: 8 failed, 36 passed, 44 total`. Commit dropped.
+- `bash scripts/check-blueprint.sh` on `71ba23f`: `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`, exit 0.
+- Scope: `git diff --stat origin/main...HEAD` lists the eight files of *File Structure* other than `feature-catalog.yaml`, which this record's commit adds.
+- **Fresh-agent check** of the workflow bullet: `claude -p` (Claude Code 2.1.335, model `claude-opus-5-5`, the Large pick `dispatch.mjs --tier Large` names, Linux x86_64) with `--output-format stream-json --verbose` and `--disallowedTools Bash Edit Write NotebookEdit`, given a cloud session that got `Still waiting: the merge token is free and goes first to plan/other-y.` with a 30-second asker beside it. Its calls: `Grep` and `Read` of `framework/workflow.md` and `Read` of `scripts/merge-token.mjs`, all in the plan's worktree. It answered that the token is owed to the first live waiter, that its own take joined the line, that it schedules a 30-minute `send_later` wake running `take --once --holder plan/probe-x` in the worktree, and that the 30-second session cannot overtake by asking more often, citing the new bullet and the code. A first run was inconclusive: it read the main checkout, which still had the old code, and said no queue exists; the second run named the worktree as the only place to read.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; it names only `seed@example.com` and generic branch names in tests. Nothing found.
+
+- The two corrections in *What the plan got wrong* are right: `parseMarker` adds `waiting` only when there are waiters so the existing `toEqual` assertions hold, and `readMarker` defaults it to `[]`. The `RELEASES.md` bullet sits above the one already there.
+- A lost lease on a queue write reads again at once without pausing. Under contention it can loop quickly, but each round is a fresh read and the loser of a lease always finds a new commit; accepted.
+
+### Outstanding disposition
+
+- The fresh-agent check: done, above.
+- The move to `shipped`: done in this record's commit. Each criterion is covered by a case of `guards/merge-token.test.js`, *the waiting line*: the first to wait gets it whatever its cadence (*gives a released token to the first to wait before a later one*, *does not let a session asking every few seconds overtake one that waits with --once*); told who goes first (the first of these); 45 minutes (*passes over and drops a name that has not asked for 45 minutes*); the hold (*lets a hold skip the line, and keeps the line in its marker*); the status line (*names the line in the status line*); a real git origin with a fast asker against a `--once` one (the whole describe, run against a local bare repository).
+
+### Learnings routed
+
+- A fresh-agent probe run from a plan's worktree can still read the main checkout when it guesses the repository path, and then judges the old text. Not routed: the probe prompt's own wording fixed it, and the workflow already says to quote the calls, which is how it was caught. If it recurs it belongs in the workflow's fresh-agent check paragraph.
+- Nothing else generalises beyond this plan.
+
+### Merged because
+
+Every check passed on the executor's commit and again here, the guard goes red without the work, and the fresh agent found and applied the new clause.
