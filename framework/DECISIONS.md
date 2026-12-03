@@ -2864,7 +2864,7 @@ folder name, so it is a function of committed content: built twice from one comm
 any folder on any day, it is the same byte for byte. A `pre-commit` hook, written by the
 framework package's install, rebuilds it from the working tree and stages it, so the
 commit that changes the backlog carries it; the hooks after a commit, merge, checkout or
-rebase rebuild only the local page, `docs/backlog-board/index.html`, which stays
+rebase rebuild only the local page, docs/backlog-board/index.html, which stays
 uncommitted. A project guard, `board-file`, fails while the file does not match a fresh
 build and names `npm --prefix .tropis run board`. The branch `tropis/board`, its
 publisher `publish-board.mjs`, the workflow `tropis-board.yml` and the branch's
