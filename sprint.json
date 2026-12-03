@@ -267,6 +267,9 @@
     },
     "board-is-a-markdown-file-on-main": {
       "state": "planning"
+    },
+    "coverage-report-comes-from-the-test-tool": {
+      "state": "planning"
     }
   },
   "notes": {}
