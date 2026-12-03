@@ -280,6 +280,9 @@
       "Preflight refuses any answer other than can-push, a refused call included",
       "Executed on Haiku, the cheapest pick for the plan's tier",
       "Fixed the fallback wording found by the fresh-agent check itself, declared in the review record"
+    ],
+    "tests-name-the-criteria-they-cover": [
+      "The clause is its own section of rules/tests.md, with no new decision record (form already decided in FW-082)"
     ]
   }
 }
