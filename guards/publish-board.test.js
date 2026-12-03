@@ -206,10 +206,10 @@ describe('the board publisher, against a local origin', () => {
       statuses: { building: 1, shaped: 1, shipped: 1 },
       coverage: {
         levels: {
-          sanity: { lines: null, criteria: 0 },
-          unit: { lines: null, criteria: 0 },
-          integration: { lines: null, criteria: 0 },
-          'end-to-end': { lines: null, criteria: 0 },
+          sanity: { criteria: 0 },
+          unit: { criteria: 0 },
+          integration: { criteria: 0 },
+          'end-to-end': { criteria: 0 },
           'by-hand': { criteria: 0 },
         },
         criteria: 2,
