@@ -7933,7 +7933,7 @@
 # Criterion 4 by guards/coverage.test.js, the board publishes with contents write alone and fetches no report; and guards/publish-board.test.js, the landing page shows each level's criteria and where line coverage is, and coverage.md lists every criterion.
 - id: coverage-report-comes-from-the-test-tool
   title: Line and branch coverage per file comes from the test tool's own report
-  status: building
+  status: shipped
   value: Someone asking how well the code is tested opens the test tool's own report, per file with lines and branches, from the pipeline run or from a local run, instead of a figure Tropis computes. Tropis collects the report and points to it; it no longer counts lines itself.
   acceptanceCriteria:
     - A pipeline run on GitHub keeps, for each of the sanity, unit, integration and

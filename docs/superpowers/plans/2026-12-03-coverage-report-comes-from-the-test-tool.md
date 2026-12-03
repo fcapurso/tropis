@@ -631,3 +631,57 @@ see *What the plan got wrong*). Worktree: `/home/user/tropis-coverage-report`.
   `$GITHUB_STEP_SUMMARY`, the folder upload). The pipeline running on the pull request
   exercises them in this repository only if its installed release carries them, which
   it does not until a release is installed.
+
+## Review record
+
+**Checks re-run** (by the specifying session, node v22.23.5, Jest 30.5.2, git 2.43.0, bash
+5.2.21, Linux x86_64, cloud session):
+
+- Before the rebase, at `2961d27`: `bash scripts/check-blueprint.sh --guard coverage`,
+  `Tests: 12 passed, 12 total`, `Guard coverage passed against a clean composed
+  project.`; `--guard publish-board`, `Tests: 9 passed, 9 total`, passed.
+- Re-break: a throwaway commit reversing the summary's sort in
+  `scripts/coverage-summary.mjs` made `--guard coverage` print `Tests: 2 failed, 10
+  passed, 12 total` and `Guard coverage FAILED`; the commit was dropped.
+- After rebasing on `origin/main` (with this record and the move to `shipped`
+  committed): `bash pipeline/unit.sh` and `npm --prefix .tropis test`, results in the
+  merge commit's pull request; the required check `pipeline / gate` runs the same unit
+  stage on the same commit before anything merges.
+- The executor's diagnoses checked: `guards/pipeline.test.js` near line 2867 does list
+  the `end-to-end-deployed` job's commands exactly, so the new summary step needed one
+  line there; `check-conformance.sh` is itself run by guards
+  (`guards/conformance-output.test.js`), so an exported `COVERAGE` would have reached
+  them, and `export -n` keeps it to the clean baseline.
+
+**Found:**
+
+- Public exposure: the diff was read for private material (names, other projects, home
+  paths, hostnames, email addresses); nothing found beyond the `example.com` identities
+  tests already used.
+- The plan's file table missed `guards/pipeline.test.js` and a third `lines`
+  expectation in `guards/publish-board.test.js`; both changes are the minimum the plan's
+  own work demanded. The plan's Task 3 search for `coverage-reports` could not print
+  nothing while its own test named that file; the executor compared the board job's
+  whole command list instead, which is stricter.
+- Two rebases: the first conflicted only in `RELEASES.md` `[Unreleased]` (a file every
+  plan touches), resolved by keeping both entries; the second was clean. FW-084 was still
+  free.
+
+**Outstanding disposition:**
+
+- The new summary and upload steps have not run on GitHub: this repository's own
+  workflow is the installed release, which uploads only `lcov.info` until a release
+  carrying this change is installed. Dropped as a backlog item: the next release's
+  install runs them on the first pipeline run, and a failure there is a red main branch
+  that `main-status.mjs` reports.
+- Renumbering FW-084: not needed, it was free at merge.
+
+**Learnings routed:** one finding generalises: a plan that adds a step to a workflow job
+must list every guard that pins that job's steps, and here two did
+(`guards/coverage.test.js`, `guards/pipeline.test.js`). The planning rule's *Something
+else writes or reads a shape you are changing* already covers it; no new rule. Nothing
+else generalises.
+
+**Merged because:** every acceptance criterion has a test that runs it, the guards this
+change touches pass and one goes red when the summary's order is broken, and the only
+deviations from the file table are edits the plan's own work required.
