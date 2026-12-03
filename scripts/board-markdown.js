@@ -2,7 +2,7 @@
 /**
  * The backlog board as Markdown: docs/backlog-board/BOARD.md, committed on the main
  * branch so it reads the same in a clone and on the host's web page
- * (framework/DECISIONS.md, FW-084). Every open item sits under its band, A to D, and
+ * (framework/DECISIONS.md, FW-085). Every open item sits under its band, A to D, and
  * expands in place (`<details>`) to its verdict, scores, value and acceptance criteria
  * with the test levels that cover each; closed items follow, each expanding to its
  * criteria alone.

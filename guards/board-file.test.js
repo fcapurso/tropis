@@ -1,7 +1,7 @@
 // Level: unit
 /**
  * docs/backlog-board/BOARD.md is the backlog board committed on the main branch
- * (framework/DECISIONS.md, FW-084). The pre-commit hook keeps it current, but a commit
+ * (framework/DECISIONS.md, FW-085). The pre-commit hook keeps it current, but a commit
  * made without the hook — another tool, --no-verify, core.hooksPath, a merge that took
  * one side of it — leaves it describing a backlog that is no longer there. This fails
  * while the file does not match a fresh build from what it is built from, and names
