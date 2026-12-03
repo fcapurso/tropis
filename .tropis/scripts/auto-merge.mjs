@@ -16,7 +16,7 @@
  * no second definition of prose. A rebase sets no title or message because it writes no
  * commit of its own, so `--rebase` with `--subject` or `--body` is a command line it does
  * not understand. It runs no fetch: a commit missing locally is refused with a line that
- * says to fetch origin. The maintainer's flushed groups run `gh pr merge --rebase` themselves
+ * says to fetch origin. The maintainer's flushed groups merge outright by REST (FW-083)
  * and never come here.
  *
  * GitHub's REST API has no auto-merge endpoint, so gh uses GraphQL, which a cloud

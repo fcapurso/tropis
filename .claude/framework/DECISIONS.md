@@ -639,7 +639,8 @@ reads those bands when the file has rows and suggests by them — highest band f
 an arc already under way first within a band, D and E listed and never suggested. With
 no bands file, or a header and no rows, `/next` prints what it printed before bands
 existed. Amended by FW-034: four bands, C and D listed and never suggested. Amended by
-FW-042: without bands it prints a product and a framework stream.
+FW-042: without bands it prints a product and a framework stream. Amended by FW-081: CI
+also publishes the page to a branch.
 
 **Rejected:** Publishing to a hosted page, which works in one agent tool, and whose
 address belongs to one project. Bands inside the catalog, a judgment beside facts,
@@ -2500,6 +2501,7 @@ judging its own directory.
 
 **Date:** 2026-11-15 · **Status:** Accepted; built by the backlog item
 `a-sessions-prose-lands-as-one-pull-request`.
+**Amended 2026-12-02** — a flushed group is merged outright by REST, not by `gh pr merge --rebase`; FW-083.
 
 **Decision:** On a gated main branch, a session collects its prose steps on one branch
 of its own, one commit and one push per step, and lands them through one pull request,
@@ -2670,3 +2672,138 @@ A pull request force-pushed from code to prose alone keeps its environment when 
 `branch-create` asks GitHub but declares no permissions, because it runs `create.sh`;
 it reads the pull request with the `pull-requests: read` the caller grants for `plan`
 (FW-077), and a caller that withholds it fails the job, saying why.
+
+## FW-080: Design feedback on a backlog item that passed its criteria is a new backlog item
+
+**Date:** 2026-12-02 · **Status:** Accepted. Amends the workflow's *When review finds a
+defect*.
+
+**Decision:** Once every acceptance criterion of a backlog item under review is met, the
+item ships on those criteria. A change of design raised after that, by the review or by
+the developer using the item, is captured as a new backlog item, shaped and planned on its
+own; the plan the workflow says to dispatch for a design defect is that new item's plan,
+not a revision of the running item's. A developer's answer to a design question decides
+what the new item does and does not extend the running one. Feedback showing that a
+criterion was not in fact met stays a defect of the running item, which does not ship
+until it is fixed.
+
+**Evidence:** In an adopting project, feedback on an item that had passed its acceptance
+checks was folded into the running item. The workflow said a review turning up design
+defects should stop and "dispatch a plan", without saying the plan belonged to a new
+backlog item, and was read as "revise this item's plan". Source: none in particular.
+
+**Rejected:** Letting the developer's answer decide whether the running item grows: that
+is the reading the old text allowed, and it leaves the grown part with no criteria, and
+the plan, review record and squash commit describing something other than what landed.
+Holding the item until the feedback is built: an item that met its criteria would wait on
+work nobody had shaped.
+
+**Consequences:** Not breaking: a project changes nothing by hand. Design feedback after a
+passed check now costs a backlog item and its own plan, and the passed item merges sooner.
+
+## FW-081: CI publishes the board to a branch anyone with repository access can open
+
+**Date:** 2026-12-02 · **Status:** Accepted. Amends FW-017.
+
+**Decision:** On every push to the default branch, `publish-board.mjs` builds the
+board from that commit and pushes it to the branch `tropis/board` on `origin` with
+git alone: the page as `index.html`, a short Markdown landing page as `README.md`
+(the commit and time it was built from, the totals, what is in flight and what is
+next, and how to download the page), and one line of totals appended to
+`history.jsonl`. On GitHub, the shipped workflow `tropis-board.yml` runs it with
+write access to the repository's contents only; any other host's CI can call the
+same script. The host shows the landing page on opening the branch. The main branch
+and its gate are untouched, and the page stays local and uncommitted on every other
+branch. Amended by FW-082.
+
+**Rejected:** GitHub Pages: on a private repository the site is public outside
+Enterprise Cloud, and it is GitHub's alone. HTML committed to a branch without a
+landing page: hosts show it as source. Hosting behind a login of its own: a second
+set of permissions to keep. A viewer Tropis hosts that reads the branch through the
+host's API with the viewer's login: a service Tropis would run, kept for later if
+the download proves a nuisance. Markdown pages per band and per backlog item: the
+downloaded page does all of it.
+
+**Consequences:** FW-017 rejected a hosted page for being tied to one agent tool and
+one project's address; a branch the host renders is neither. The landing page is
+readable on a phone; the full board needs the download. A project whose CI is not
+GitHub Actions calls the script from its own CI with write access to push a branch.
+The history file gives later work, such as coverage over time, a place to append
+to.
+
+## FW-082: The board shows coverage at each test level, read from what the project measures
+
+**Date:** 2026-12-02 · **Status:** Accepted. Amends FW-081.
+
+**Decision:** The published board shows test coverage at five levels: the four stages
+that run tests, `sanity`, `unit`, `integration` and `end-to-end`, and `by hand`, the
+verification log. The scheduled watch of outside services runs outside the pipeline and
+has no level. For each stage level it shows the share of lines run, from an LCOV report
+the stage script writes at `coverage/<stage>/lcov.info`; a level with no report, or a
+report with no lines, reads not measured, never 0%. Each stage job keeps the report as
+the artifact `tropis-coverage-<stage>`, and on a push to the default branch
+`coverage-reports.mjs` takes, per level, the newest one from a commit whose code is the
+published commit's: the same commit, or one that differs from it only in prose and
+framework files, which is the pull request's head for a squash-merged branch whose stages
+the main branch's run skipped as passed. The publisher reads a folder and knows nothing of
+GitHub, so another host's CI fills the folder its own way. For every level it shows how
+many acceptance criteria of `building` and `shipped` backlog items the level covers: a
+test names a criterion with a comment of the form
+`covers <level>: <backlog id>#<criterion number>`, several separated by commas, numbers
+counting from 1; the by-hand level is the criteria the verification log's passed entries
+close. A criterion nothing covers is a gap. Each history line gains a `coverage` key with
+the figures, and the landing page shows each beside the one the history last recorded.
+A fourth file on the branch, `coverage.md`, lists every counted criterion with its levels
+or as a gap. The project's catalog guard refuses a tag naming an id the catalog lacks or
+a criterion number past the item's criteria.
+
+**Rejected:** Tropis running a coverage tool: it measures nothing itself (FW-005), and
+every stack has its own tool that writes LCOV. A tag without a level, or levels told by
+path: nothing in a project says which level a file belongs to without a configuration
+file of its own, and the tag beside the test is where a reader looks. Stage jobs writing
+to the board branch: a pull request's code is not the main branch's. Fresh-agent checks as
+a level: they are recorded in commit bodies and check framework text, not a backlog
+item's criteria. A merge gate on any figure. The figures inside `index.html`: the landing
+page and `coverage.md` are what the host renders.
+
+**Consequences:** A level reads not measured until its stage script writes a report. A
+push to the main branch whose own run measures, rather than one skipped as passed, is
+published before that run ends, and shows the newest earlier report of the same code, or
+none. Tags name criteria by number, so reordering an item's criteria moves what its tags
+name, and the guard catches only a number past the end. Ideas and shaped items count no
+criteria: an idea has none, and a shaped item is not built.
+
+## FW-083: The maintainer absorbs a flush through gh api, and merges a group outright
+
+**Date:** 2026-12-02 · **Status:** Accepted; built by the backlog item
+`absorb-flush-runs-in-a-cloud-session`. Amends FW-076.
+
+**Decision:** `/absorb-flush` talks to GitHub only through `gh api` and `gh run`, so it
+runs the same from the maintainer's computer and from a Claude Code cloud session. Its
+preflight asks GitHub who is signed in and whether that account may push, instead of
+`gh auth status`. A small script lists the open pull requests and their files through
+REST, page by page, in the shape the listing script reads. A group's pull request opens
+under the merge token and is merged outright, after the maintainer's yes, by
+`PUT pulls/<number>/merge` with `merge_method=rebase`; the token is released once the
+run on the main branch has reported. The flush's branches on this repository are deleted
+after the maintainer's yes, and where the session cannot delete them it prints one
+`git push origin --delete` naming them all.
+
+**Context:** Two sittings absorbed a flush from a cloud session, on 2026-11-05 and
+2026-11-14, and each replaced every `gh pr` call by hand: a cloud session's proxy refuses
+GitHub's GraphQL interface, which every `gh pr` command uses, while `gh auth status`
+reports the token invalid although REST calls succeed. The second opened its pull
+request without the merge token, which the command never named, and could not delete a
+branch by either route. The finding of `first-cloud-flush-is-tried` measured the outright
+merge and the close passing the proxy.
+
+**Alternatives considered:** `auto-merge.mjs --rebase`: it refuses a pull request that
+is not prose, and a flushed group is not; widening it would put a second definition of
+what may land by rebase into a shared script, for a command that never ships. Describing
+the session's own GitHub tools in the command: two texts to keep true, where one works
+in both places.
+
+**Consequences:** FW-076's sentence that absorb runs `gh pr merge --rebase` no longer
+holds; the group still lands by rebase and still never passes through `auto-merge.mjs`.
+A merge refused because the branch fell behind is rebased and pushed by the session, as
+a prose batch is.

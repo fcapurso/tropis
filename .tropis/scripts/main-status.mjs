@@ -151,7 +151,9 @@ export async function waitForRun(root, sha, {
  * GitHub's update-branch endpoint, once per head commit, but only when the pull request
  * is set to merge other than by rebase: update-branch merges the base in, and a rebase
  * merge would then carry that merge commit onto the base, so a rebase-merge pull request
- * that is behind stops with exit 4. A blocked pull request whose
+ * that is behind stops with exit 4. An update that fails stops with exit 4 too, unless a
+ * second read finds the pull request merged, which is then waited on as any merge. A
+ * blocked pull request whose
  * pipeline runs on the head have all finished, while a check the base branch's rules
  * require has no check run, stops with exit 4: nothing will start that check. The rules
  * are asked once, and an answer that cannot be read means no required check. Reads only,
@@ -197,6 +199,10 @@ export async function seeThrough(root, number, {
       const update = askGh(root, ['api', '-X', 'PUT', `repos/{owner}/{repo}/pulls/${number}/update-branch`,
         '-f', `expected_head_sha=${head}`], options);
       if (update.error) {
+        // The host may have merged it between the read and the update, and deleted its
+        // branch, which fails the update: read it again before saying it did not merge.
+        const again = askGh(root, ['api', `repos/{owner}/{repo}/pulls/${number}`], options);
+        if (again.value?.merged === true) continue;
         const reason = update.error.replace(/^gh failed: /, '').replace(/^gh: /, '');
         return stopped(`it is behind ${base} and could not be brought up to date: ${reason}.`);
       }
