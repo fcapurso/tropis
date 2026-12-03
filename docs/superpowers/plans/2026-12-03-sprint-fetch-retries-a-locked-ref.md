@@ -339,3 +339,49 @@ Every file is in *File Structure*, apart from this report, which is that table's
 - No pull request is open, no review record is written and nothing is merged, as the plan says.
 - The release note line for the fetch retry is the developer's at `/release`.
 - The `npm ci` in the worktree printed npm's standard audit advisory (`npm audit fix` suggested). It did not fail the install and no dependency was changed.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude
+Code cloud session, on the branch at `c3c04bb`:
+
+- `bash scripts/check-blueprint.sh --guard team-member-cli`: `Tests:       30 passed, 30 total`.
+- Red check of my own: `scripts/sprint.mjs` replaced whole with the one on `origin/main`
+  as a throwaway commit, the guard alone: `Tests:       1 failed, 29 passed, 30 total`;
+  the commit dropped. The failing case's name was not printed by my filter; the
+  executor's own red check named it as the new case, and no other case touches a lock.
+- The diff read line by line against *The change*: `fetchOrigin`, its constants and both
+  call sites carry exactly the given text; `grep -n "'fetch'" scripts/sprint.mjs` prints
+  one line, inside `fetchOrigin`.
+- `git diff --stat origin/main...HEAD`: five files, every one in *File Structure*.
+- The full self-check is left to the required check on the rebased commit; the
+  executor's run on `c3c04bb` passed.
+
+### Found
+
+Public exposure: the diff was read for private material, and nothing was found; the
+handover names the worktree as `../tropis-sprint-fetch` and elides the lock's path.
+Nothing else the handover did not report.
+
+### Outstanding disposition
+
+- No screen, so no developer check.
+- A release-note line: the developer's at `/release`.
+- npm's audit advisory at install: not this plan's; no dependency changed.
+- The cause of the second case's one failure stays unproved, since its output was not
+  kept; the backlog comment on `team-member-watch-test-passes-on-a-rerun` says so and
+  names both known causes, each now removed. A further rerun-only failure there is a new
+  backlog item with its output.
+
+### Learnings routed
+
+None generalises beyond this plan: two processes of one script sharing a checkout's
+refs is particular to the launcher and its detached run. The test rule already says a
+case that passes on a rerun is a bug to record, which is how this was found.
+
+### Merged because
+
+Two sprint commands in one checkout no longer fail on a locked tracking ref; the new
+case pins it and goes red on the old script, and nothing else changed.
