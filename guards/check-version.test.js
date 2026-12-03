@@ -179,6 +179,27 @@ describe('check-version.mjs', () => {
     expect(tests.failed).toBe(0);
   }), SLOW);
 
+  // covers integration: board-is-a-markdown-file-on-main#3
+  it('builds BOARD.md for the checks, as the update\'s install would, so a release that adds the board check is safe', () => {
+    // The earlier release sets up projects without the board-file check, so they have no BOARD.md.
+    const setup = read(blueprint, 'scripts/set-up-project.sh');
+    const without = setup.replace('   "$BP"/guards/board-file.test.js \\\n', '');
+    expect(without).not.toBe(setup);
+    return inWorld({ v020: { 'scripts/set-up-project.sh': without } }, (w) => {
+      expect(existsSync(join(w.project, '.tropis/guards/board-file.test.js'))).toBe(false);
+      expect(existsSync(join(w.project, 'docs/backlog-board/BOARD.md'))).toBe(false);
+      w.release('v0.2.1', (root) => write(root, 'scripts/set-up-project.sh', setup));
+      const r = kept(w, () => w.check('v0.2.1'));
+      expect(r.status).toBe(0);
+      expect(r.stdout.split('\n')[0]).toMatch(/is safe( with these steps)?\.$/);
+      expect(r.stdout).toContain('.tropis/guards/board-file.test.js');
+      const tests = passedLine(r.stdout);
+      expect(tests.passed).toBeGreaterThan(0);
+      expect(tests.failed).toBe(0);
+      expect(existsSync(join(w.project, 'docs/backlog-board/BOARD.md'))).toBe(false);
+    });
+  }, SLOW);
+
   it('treats a file the project also changed as a step, and the checks still pass', () => inWorld({}, (w) => {
     edit(w.project, '.claude/commands/next.md', (t) => `${t}\nThe project's own line.\n`);
     w.commit();

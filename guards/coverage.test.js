@@ -259,17 +259,6 @@ describe('the shipped workflows', () => {
       ]]);
     }
   });
-
-  // covers unit: coverage-report-comes-from-the-test-tool#4
-  it('the board publishes with contents write alone and fetches no report', () => {
-    const workflow = read('tropis-board.yml');
-    const { board } = workflow.jobs;
-    expect(workflow.permissions).toEqual({ contents: 'write' });
-    expect(board.permissions).toEqual({ contents: 'write' });
-    const runs = board.steps.map((s) => s.run).filter((r) => typeof r === 'string');
-    // Every command the job runs, so a step that fetches reports cannot slip in.
-    expect(runs).toEqual(['npm --prefix .tropis ci', 'node .tropis/scripts/publish-board.mjs']);
-  });
 });
 
 describe('the per-file summary, as installed', () => {

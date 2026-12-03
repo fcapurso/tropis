@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  blocks, carryBlocks, carryFillIns, fillIns, fingerprint, recordOf, recordProblems,
+  SHIPPED_PATHS, blocks, carryBlocks, carryFillIns, fillIns, fingerprint, recordOf, recordProblems,
   shippedFiles,
 } from '../scripts/installed-files.js';
 
@@ -370,7 +370,6 @@ describe('shipped pipeline workflows', () => {
       writeFileSync(join(dir, '.github/workflows/tropis-staging.yml'), 'name: staging\n');
       writeFileSync(join(dir, '.github/workflows/tropis-board.yml'), 'name: board\n');
       expect(shippedFiles(dir)).toEqual([
-        '.github/workflows/tropis-board.yml',
         '.github/workflows/tropis-framework-checks.yml',
         '.github/workflows/tropis-pipeline.yml',
         '.github/workflows/tropis-staging.yml',
@@ -378,6 +377,20 @@ describe('shipped pipeline workflows', () => {
       ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('the board publisher is no longer shipped', () => {
+  // covers unit: board-is-a-markdown-file-on-main#6
+  it('names neither its workflow nor its script, so an update removes both where unchanged', () => {
+    expect(SHIPPED_PATHS.filter((p) => p.endsWith('tropis-board.yml'))).toEqual([]);
+    // The list ships with the framework's source, not into a project's .tropis/.
+    const list = join(scripts, 'installed-scripts.txt');
+    if (existsSync(list)) {
+      const names = readFileSync(list, 'utf8').split('\n');
+      expect(names).not.toContain('publish-board.mjs');
+      expect(names).toContain('board-markdown.js');
     }
   });
 });

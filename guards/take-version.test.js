@@ -235,6 +235,10 @@ describe('take-version.mjs', () => {
     for (const rel of PROJECT_FILES) expect(read(w.project, rel)).toBe(before[rel].toString());
     expect(git(w.project, 'log', '--oneline').trim().split('\n')).toHaveLength(1);
     expect(r.stdout).toContain('npm --prefix .tropis test');
+    // An update that needed no install still builds BOARD.md before the checks.
+    const next = r.stdout.slice(r.stdout.indexOf('Next:'));
+    expect(next).not.toContain('npm --prefix .tropis ci');
+    expect(next).toContain('  npm --prefix .tropis run board\n  npm --prefix .tropis test\n');
   }), SLOW);
 
   it('records the Tropis checkout origin when the checkout has one', () => inWorld({}, (w) => {

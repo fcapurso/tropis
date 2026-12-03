@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { bandLetters, bandScores, movedBands } from '../scripts/board-bands.js';
 import { arcs, bandOf, nextStep } from '../scripts/next-work.js';
+import { boardInputs, boardMarkdown } from '../scripts/board-markdown.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const shipped = resolve(here, '../scripts');
@@ -69,7 +70,7 @@ function stage(catalog, bands) {
   const fw = join(dir, '.tropis');
   mkdirSync(join(fw, 'scripts'), { recursive: true });
   mkdirSync(join(fw, 'templates'), { recursive: true });
-  for (const file of ['build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js']) {
+  for (const file of ['build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'board-markdown.js', 'coverage.js', 'pipeline.mjs']) {
     copyFileSync(join(shipped, file), join(fw, 'scripts', file));
   }
   copyFileSync(join(shipped, '../templates/backlog-board.html'), join(fw, 'templates', 'backlog-board.html'));
@@ -504,8 +505,9 @@ describe('backlog board without a bands file', () => {
       expect(html).toContain('1 shipped since: kept&amp;page');
       // The id is also in the page data, now that closed entries are listed; the line is not.
       expect(html.match(/<div id="readme">(.*?)<\/div>/s)[1]).not.toContain('kept&page');
-      const [pathLine, line] = built.stdout.split('\n');
+      const [pathLine, fileLine, line] = built.stdout.split('\n');
       expect(pathLine).toContain('index.html');
+      expect(fileLine).toContain('BOARD.md');
       expect(line).toContain('1 shipped since: kept&page');
       expect(line).toContain('Run /refresh-readme.');
     } finally {
@@ -566,5 +568,81 @@ waiting:
   it('reports a bundle with one row left', () => {
     expect(run.stdout).toContain('bundle alone has one backlog item — remove the field:\n  - waiting\n');
     expect(run.stdout).not.toContain('bundle pair has one backlog item');
+  });
+});
+
+describe('the build writes the page and BOARD.md', () => {
+  const pagePath = (dir) => join(dir, 'docs/backlog-board/index.html');
+  const filePath = (dir) => join(dir, 'docs/backlog-board/BOARD.md');
+  const withStage = (fn) => {
+    const dir = stage(CATALOG, BANDS);
+    try {
+      return fn(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it('writes both with no flag, printing the page, then BOARD.md', () => withStage((dir) => {
+    const run = build(dir);
+    expect(run.status).toBe(0);
+    expect(existsSync(pagePath(dir))).toBe(true);
+    expect(existsSync(filePath(dir))).toBe(true);
+    const lines = run.stdout.split('\n');
+    expect(lines[0]).toBe(pagePath(dir));
+    expect(lines[1]).toBe(filePath(dir));
+  }));
+
+  it('--page-only writes only the page, and still reports the bands', () => withStage((dir) => {
+    const run = build(dir, ['--page-only']);
+    expect(run.status).toBe(0);
+    expect(existsSync(pagePath(dir))).toBe(true);
+    expect(existsSync(filePath(dir))).toBe(false);
+    expect(run.stdout).not.toContain('BOARD.md');
+    expect(run.stdout).toContain('- open-b');
+  }));
+
+  it('--file-only writes only BOARD.md, and still reports the bands', () => withStage((dir) => {
+    const run = build(dir, ['--file-only']);
+    expect(run.status).toBe(0);
+    expect(existsSync(pagePath(dir))).toBe(false);
+    expect(existsSync(filePath(dir))).toBe(true);
+    expect(run.stdout.split('\n')[0]).toBe(filePath(dir));
+    expect(run.stdout).not.toContain('Open it in a browser.');
+    expect(run.stdout).toContain('- open-b');
+  }));
+
+  it('writes BOARD.md as boardMarkdown renders what boardInputs reads', () => withStage((dir) => {
+    writeFileSync(join(dir, '.tropis/project.json'), '{ "name": "Acme" }\n');
+    mkdirSync(join(dir, 'src'));
+    // Assembled, so this file's own source holds no tag for the project's guard to read.
+    writeFileSync(join(dir, 'src/x.test.js'), `// covers ${'unit'}: open-a#1\n`);
+    expect(build(dir, ['--file-only']).status).toBe(0);
+    const inputs = boardInputs(dir);
+    expect(inputs.name).toBe('Acme');
+    expect(inputs.tags).toEqual([{ file: 'src/x.test.js', line: 1, level: 'unit', id: 'open-a', n: 1 }]);
+    const md = readFileSync(filePath(dir), 'utf8');
+    expect(md).toBe(boardMarkdown(inputs));
+    expect(md.startsWith('# Acme backlog\n')).toBe(true);
+    expect(md).toContain('| 1 | It can be done. | unit |');
+  }));
+
+  // covers unit: board-is-a-markdown-file-on-main#4
+  it('builds the same BOARD.md byte for byte in two different folders', () => {
+    const one = stage(CATALOG, BANDS);
+    const two = stage(CATALOG, BANDS);
+    try {
+      expect(basename(one)).not.toBe(basename(two));
+      expect(build(one).status).toBe(0);
+      expect(build(two).status).toBe(0);
+      const a = readFileSync(filePath(one));
+      const b = readFileSync(filePath(two));
+      expect(a.equals(b)).toBe(true);
+      expect(a.toString()).not.toContain(basename(one));
+      expect(a.toString()).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    } finally {
+      rmSync(one, { recursive: true, force: true });
+      rmSync(two, { recursive: true, force: true });
+    }
   });
 });

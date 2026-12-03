@@ -266,7 +266,12 @@ function reprefix(message, clone, project) {
 /**
  * Makes the clone's dependencies available and runs the project's suite there into
  * `resultsPath`, installing with `command` (`ci` or `install`) when it cannot link the
- * project's. A nested run inherits FRAMEWORK_ROOT and the Jest worker variables, which
+ * project's. Before the suite it builds docs/backlog-board/BOARD.md, as the update's own
+ * install does: `npm --prefix .tropis ci` runs the package's `prepare`, which builds it,
+ * and a linked install runs no `prepare`, so without this the board-file check would fail
+ * on a file the real update writes. A build that fails is not fatal: the suite reports
+ * what it finds. Afterwards the file is put back as the project committed it, or removed,
+ * so the clone is left as the suite found it. A nested run inherits FRAMEWORK_ROOT and the Jest worker variables, which
  * would check another tree or skip the suite, so they are removed.
  * @returns {{ results: object|null, output: string[] }}
  */
@@ -277,12 +282,18 @@ function runSuite({ project, clone, resultsPath, command }) {
     const installed = run('npm', ['--prefix', '.tropis', command, '--no-audit', '--no-fund'], { cwd: clone, timeout: undefined });
     if (installed.status !== 0) return { results: null, output: tail(`${installed.stdout}\n${installed.stderr}`) };
   }
+  const board = 'docs/backlog-board/BOARD.md';
+  const tracked = git(clone, 'ls-files', '--', board).stdout.trim() !== '';
+  run('node', ['.tropis/scripts/build-backlog-board.mjs', '--file-only'], { cwd: clone });
   const env = { ...process.env };
   delete env.FRAMEWORK_ROOT;
   for (const key of Object.keys(env)) if (key.startsWith('JEST_')) delete env[key];
   const tested = run('npm', [
     '--prefix', '.tropis', 'test', '--', '--json', `--outputFile=${resultsPath}`,
   ], { cwd: clone, env, timeout: undefined });
+  // The build is for the suite alone: the clone goes back to what the project committed.
+  if (tracked) git(clone, 'checkout', '--', board);
+  else rmSync(join(clone, board), { force: true });
   let results = null;
   if (existsSync(resultsPath)) {
     try {

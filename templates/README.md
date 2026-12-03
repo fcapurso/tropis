@@ -49,31 +49,32 @@ with anything but `true`, none of this happens.
 
     npm --prefix .tropis run next
 
-`/next` is a report. It does not start the next command. The board,
-`docs/backlog-board/index.html`, is the backlog as one page to open in a browser. It
-rebuilds itself at each commit, merge, checkout and rebase, through git hooks that `npm
---prefix .tropis install` writes, and is never committed; `npm --prefix .tropis run board`
-rebuilds it at once, such as after an edit not yet committed. On GitHub, the workflow
-`tropis-board.yml` also publishes it on every push to main to the branch `tropis/board`,
-whose landing page anyone who can read the repository can open; from any other host's CI,
-run `node .tropis/scripts/publish-board.mjs` after each push to main. Where the install found a
-hook of your own, or `core.hooksPath` set, it wrote nothing there and printed the line to
-add.
+`/next` is a report. It does not start the next command. The board is two files built
+from the same data. `docs/backlog-board/BOARD.md` is committed: anyone opens it in a clone
+or on the host's web page, every open backlog item under its band and the closed ones
+after them. `docs/backlog-board/index.html` is the same board as a page to open in a
+browser, and is never committed. A commit rebuilds `BOARD.md` and stages it, through the
+git hooks that `npm --prefix .tropis install` writes, so the commit that changes the
+backlog carries it; the hooks rebuild the page at each commit, merge, checkout and rebase.
+The project's checks fail while `BOARD.md` does not match what it is built from.
+`npm --prefix .tropis run board` rebuilds both at once, such as after an edit not yet
+committed, and is also how a merge or rebase conflict in `BOARD.md` is resolved: rebuild
+it and commit it. Where the install found a hook of your own, or `core.hooksPath` set, it
+wrote nothing there and printed the line to add.
 
-The published board also shows test coverage at each level: for sanity, unit,
-integration, end-to-end and by hand, how many acceptance criteria of building and shipped
-backlog items the level covers, with every criterion nothing covers listed as a gap in
-`coverage.md` on the branch. A test names the criterion it covers in a comment of the
-form `covers <level>: <backlog id>#<criterion number>`, several separated by commas,
-numbers counting from 1, and the project's checks refuse one that names nothing. The
-by-hand level is the passed entries of `docs/verification-log.md`. Line and branch
-coverage is your test tool's own report; Tropis measures nothing itself. A stage script
-that measures writes it into `coverage/<stage>/`: `lcov.info`, in LCOV, which most
-coverage tools write, plus whatever the tool writes beside it, such as its HTML report.
-The pipeline keeps the folder as the run's artifact `tropis-coverage-<stage>` and shows
-each file's lines and branches on the run's summary page. After a local run,
-`node .tropis/scripts/coverage-summary.mjs <stage>` prints the same table, and the
-folder holds the report to open. `coverage/` is ignored by git.
+Each backlog item on the board expands to its acceptance criteria and the test levels
+that cover each: sanity, unit, integration, end-to-end and by hand. A criterion of a
+building or shipped item that nothing covers is a gap. A test names the criterion it
+covers in a comment of the form `covers <level>: <backlog id>#<criterion number>`,
+several separated by commas, numbers counting from 1, and the project's checks refuse one
+that names nothing. The by-hand level is the passed entries of `docs/verification-log.md`.
+Line and branch coverage is your test tool's own report; Tropis measures nothing itself. A
+stage script that measures writes it into `coverage/<stage>/`: `lcov.info`, in LCOV, which
+most coverage tools write, plus whatever the tool writes beside it, such as its HTML
+report. The pipeline keeps the folder as the run's artifact `tropis-coverage-<stage>` and
+shows each file's lines and branches on the run's summary page. After a local run,
+`node .tropis/scripts/coverage-summary.mjs <stage>` prints the same table, and the folder
+holds the report to open. `coverage/` is ignored by git.
 
 `/refresh-board` walks through banding and refreshing it; `/next` shows product work
 and framework work as two streams, each with its next step: dispatching the plan that is

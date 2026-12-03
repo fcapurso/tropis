@@ -640,7 +640,7 @@ an arc already under way first within a band, D and E listed and never suggested
 no bands file, or a header and no rows, `/next` prints what it printed before bands
 existed. Amended by FW-034: four bands, C and D listed and never suggested. Amended by
 FW-042: without bands it prints a product and a framework stream. Amended by FW-081: CI
-also publishes the page to a branch.
+also publishes the page to a branch. Amended by FW-085.
 
 **Rejected:** Publishing to a hosted page, which works in one agent tool, and whose
 address belongs to one project. Bands inside the catalog, a judgment beside facts,
@@ -2714,7 +2714,7 @@ next, and how to download the page), and one line of totals appended to
 write access to the repository's contents only; any other host's CI can call the
 same script. The host shows the landing page on opening the branch. The main branch
 and its gate are untouched, and the page stays local and uncommitted on every other
-branch. Amended by FW-082.
+branch. Amended by FW-082. Amended by FW-085.
 
 **Rejected:** GitHub Pages: on a private repository the site is public outside
 Enterprise Cloud, and it is GitHub's alone. HTML committed to a branch without a
@@ -2755,7 +2755,7 @@ close. A criterion nothing covers is a gap. Each history line gains a `coverage`
 the figures, and the landing page shows each beside the one the history last recorded.
 A fourth file on the branch, `coverage.md`, lists every counted criterion with its levels
 or as a gap. The project's catalog guard refuses a tag naming an id the catalog lacks or
-a criterion number past the item's criteria.
+a criterion number past the item's criteria. Amended by FW-084. Amended by FW-085.
 
 **Rejected:** Tropis running a coverage tool: it measures nothing itself (FW-005), and
 every stack has its own tool that writes LCOV. A tag without a level, or levels told by
@@ -2848,3 +2848,37 @@ reads. A project's stage script that wrote only `lcov.info` keeps working and ga
 summary. The HTML report appears only when the tool writes one into the folder.
 `coverage-reports.mjs` is removed from a project on update when the project left it
 unchanged.
+
+## FW-085: The backlog board is a Markdown file on the main branch
+
+**Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
+`board-is-a-markdown-file-on-main`. Amends FW-017, FW-081 and FW-082.
+
+**Decision:** The board build also writes `docs/backlog-board/BOARD.md`, a generated
+GitHub-flavoured Markdown file committed on the main branch: every open backlog item
+under its band, A to D, each expanding in place (`<details>`) to its verdict, its value
+and effort points with their reasons, what it is worth, and its acceptance criteria with
+the test levels whose covers tags or passed verification-log entries cover each; then
+the closed items, each expanding to its criteria alone. The file holds no date, clock or
+folder name, so it is a function of committed content: built twice from one commit, in
+any folder on any day, it is the same byte for byte. A `pre-commit` hook, written by the
+framework package's install, rebuilds it from the working tree and stages it, so the
+commit that changes the backlog carries it; the hooks after a commit, merge, checkout or
+rebase rebuild only the local page, docs/backlog-board/index.html, which stays
+uncommitted. A project guard, `board-file`, fails while the file does not match a fresh
+build and names `npm --prefix .tropis run board`. The branch `tropis/board`, its
+publisher `publish-board.mjs`, the workflow `tropis-board.yml` and the branch's
+`history.jsonl` go. The board shows no share of lines run.
+
+**Rejected:** The branch and its CI publisher (FW-081): a second place to look, and a
+page a reader had to download. GitHub Pages: on a private repository the site is public
+outside Enterprise Cloud, and it is GitHub's alone. A commit by CI to the main branch: a
+gated main branch refuses it. Rebuilding the file after the commit: it leaves the tree
+dirty until the next commit.
+
+**Consequences:** Git history is the board's history. A merge or rebase conflict in the
+file is resolved by rebuilding it, and plans that touch it are not counted as overlapping.
+A commit made without the hook leaves the file stale, and the project's checks say so.
+Line coverage leaves the board for the test tool's own report. An update removes the
+publisher and its workflow from a project that had not changed them; the branch
+`tropis/board` stays on `origin` until someone deletes it.
