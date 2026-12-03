@@ -634,8 +634,10 @@ see *What the plan got wrong*). Worktree: `/home/user/tropis-coverage-report`.
 
 ## Review record
 
-**Checks re-run** (by the specifying session, node v22.23.5, Jest 30.5.2, git 2.43.0, bash
-5.2.21, Linux x86_64, cloud session):
+### Checks re-run
+
+By the specifying session, on node v22.23.5, Jest 30.5.2, git 2.43.0 and bash 5.2.21,
+Linux x86_64, in a cloud session:
 
 - Before the rebase, at `2961d27`: `bash scripts/check-blueprint.sh --guard coverage`,
   `Tests: 12 passed, 12 total`, `Guard coverage passed against a clean composed
@@ -643,17 +645,24 @@ see *What the plan got wrong*). Worktree: `/home/user/tropis-coverage-report`.
 - Re-break: a throwaway commit reversing the summary's sort in
   `scripts/coverage-summary.mjs` made `--guard coverage` print `Tests: 2 failed, 10
   passed, 12 total` and `Guard coverage FAILED`; the commit was dropped.
-- After rebasing on `origin/main` (with this record and the move to `shipped`
-  committed): `bash pipeline/unit.sh` and `npm --prefix .tropis test`, results in the
-  merge commit's pull request; the required check `pipeline / gate` runs the same unit
-  stage on the same commit before anything merges.
+- After rebasing on `origin/main` at `45278b2`, on the commit carrying this record:
+  `bash pipeline/unit.sh` exited 0, last line `Self-check passed: every guard caught its
+  defect, the clean baseline passed, and the framework repository's own guards passed.`,
+  and left `coverage/unit/lcov.info` with 20 `SF:` records and `coverage/unit/lcov-report/`,
+  with `git status --porcelain` showing nothing of it. `npm --prefix .tropis test` first
+  failed one test, `gives every review record a Learnings routed section`, because this
+  record's sections were bold labels rather than `###` headings. Fixed; re-run, it printed
+  `Test Suites: 13 passed, 13 total` and `Tests: 235 passed, 235 total`, and
+  `--guard catalog-entries` passed.
 - The executor's diagnoses checked: `guards/pipeline.test.js` near line 2867 does list
   the `end-to-end-deployed` job's commands exactly, so the new summary step needed one
   line there; `check-conformance.sh` is itself run by guards
   (`guards/conformance-output.test.js`), so an exported `COVERAGE` would have reached
   them, and `export -n` keeps it to the clean baseline.
 
-**Found:**
+### Found
+
+
 
 - Public exposure: the diff was read for private material (names, other projects, home
   paths, hostnames, email addresses); nothing found beyond the `example.com` identities
@@ -667,7 +676,9 @@ see *What the plan got wrong*). Worktree: `/home/user/tropis-coverage-report`.
   plan touches), resolved by keeping both entries; the second was clean. FW-084 was still
   free.
 
-**Outstanding disposition:**
+### Outstanding disposition
+
+
 
 - The new summary and upload steps have not run on GitHub: this repository's own
   workflow is the installed release, which uploads only `lcov.info` until a release
@@ -676,12 +687,16 @@ see *What the plan got wrong*). Worktree: `/home/user/tropis-coverage-report`.
   that `main-status.mjs` reports.
 - Renumbering FW-084: not needed, it was free at merge.
 
-**Learnings routed:** one finding generalises: a plan that adds a step to a workflow job
+### Learnings routed
+
+one finding generalises: a plan that adds a step to a workflow job
 must list every guard that pins that job's steps, and here two did
 (`guards/coverage.test.js`, `guards/pipeline.test.js`). The planning rule's *Something
 else writes or reads a shape you are changing* already covers it; no new rule. Nothing
 else generalises.
 
-**Merged because:** every acceptance criterion has a test that runs it, the guards this
+### Merged because
+
+every acceptance criterion has a test that runs it, the guards this
 change touches pass and one goes red when the summary's order is broken, and the only
 deviations from the file table are edits the plan's own work required.
