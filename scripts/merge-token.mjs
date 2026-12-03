@@ -12,6 +12,18 @@
  * alone (ls-remote, fetch, and a push with a lease), so it works where `gh` cannot write.
  * Only judging whether a holder went stale asks GitHub through `gh`, which reads.
  *
+ * The same commit carries the line of sessions waiting for the token (decision FW-084),
+ * one `waiting: <asked> <name>` line each after the holder's fields, first in line first,
+ * `<asked>` being when that session last asked. A branch take that cannot have the token,
+ * because it is held or because it is free but goes first to another, joins the end of
+ * the line, or keeps its place there, refreshing its time once it is REFRESH_MINUTES
+ * old. A free token goes only to the first name in the line, and taking removes the
+ * taker from it. A name that has not asked for QUEUE_MINUTES leaves the line: readers
+ * ignore it, and the next write drops it. A hold takes no place in the line and takes a
+ * free token whatever it says. Release and break keep the line. A write to the line
+ * copies the holder's fields unchanged, and staleness reads `taken`, never the commit's
+ * date, so a waiter's push is never read as a new holder.
+ *
  *   merge-token.mjs [status]                         who holds it, for how long; exit 0
  *   merge-token.mjs take [--holder <name>] [--hold]  exit 0 taken or already held by this
  *       [--interval <seconds>] [--timeout <minutes>] holder, 3 the holder turned stale, or
@@ -21,7 +33,9 @@
  *                                                    one check, for a session that wakes
  *                                                    itself on a schedule: as take, but
  *                                                    where take would wait it exits 5 with
- *                                                    `Still waiting: ...`; not with --timeout
+ *                                                    `Still waiting: ...`, also when the
+ *                                                    token is free but goes first to
+ *                                                    another; not with --timeout
  *   merge-token.mjs release [--holder <name>] [--hold]  exit 0 released or free, 1 held by
  *                                                    another, 2 it could not be released
  *   merge-token.mjs break --holder <name>            as release, for whoever is named
@@ -43,27 +57,56 @@ import { originOnGitHub } from './main-status.mjs';
 
 export const TOKEN_REF = 'refs/heads/tropis/merge-token';
 export const STALE_MINUTES = 30;
+/** A waiter that has not asked for this long leaves the line. */
+export const QUEUE_MINUTES = 45;
+/** A waiter already in the line writes its time again only once it is this old. */
+export const REFRESH_MINUTES = 10;
 const LINE = 'Merge token:';
 const FREE = 'none';
 const REF_PATTERN = /^refs\/heads\/[A-Za-z0-9._/-]+$/;
 const TAKEN_PATTERN = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
 
-/** The commit message that names a holder. `taken` is an ISO 8601 UTC string. */
-export function markerMessage({ holder, kind, taken }) {
-  return `merge token\n\nholder: ${holder}\nkind: ${kind}\ntaken: ${taken}\n`;
+const isTime = (text) => Boolean(text) && TAKEN_PATTERN.test(text) && !Number.isNaN(Date.parse(text));
+const waitingLines = (waiting) => waiting.map(({ name, asked }) => `waiting: ${asked} ${name}\n`).join('');
+
+/**
+ * The commit message that names a holder. `taken` and each waiter's `asked` are ISO 8601
+ * UTC strings; `waiting` is the line, first in line first.
+ */
+export function markerMessage({ holder, kind, taken, waiting = [] }) {
+  return `merge token\n\nholder: ${holder}\nkind: ${kind}\ntaken: ${taken}\n${waitingLines(waiting)}`;
 }
 
-/** { holder, kind, taken } from a marker message; null without a `holder:` line. */
+/** The commit message of a free token, keeping the line. */
+export function freeMessage(waiting = []) {
+  return `merge token\n\nholder: ${FREE}\n${waitingLines(waiting)}`;
+}
+
+/**
+ * { holder, kind, taken, waiting? } from a marker message; null without a `holder:` line.
+ * `waiting` is present only when the message names a waiter: `[{ name, asked }]` in
+ * order, skipping a line whose time is not one or whose name is empty.
+ */
 export function parseMarker(message) {
-  const field = (name) => String(message).match(new RegExp(`^${name}: *(.*?) *$`, 'm'))?.[1];
+  const text = String(message);
+  const field = (name) => text.match(new RegExp(`^${name}: *(.*?) *$`, 'm'))?.[1];
   const holder = field('holder');
   if (!holder) return null;
   const taken = field('taken');
+  const waiting = [...text.matchAll(/^waiting: *(\S+) +(.*?) *$/gm)]
+    .filter(([, asked, name]) => isTime(asked) && name !== '')
+    .map(([, asked, name]) => ({ name, asked }));
   return {
     holder,
     kind: field('kind') === 'hold' ? 'hold' : 'branch',
-    taken: taken && TAKEN_PATTERN.test(taken) && !Number.isNaN(Date.parse(taken)) ? taken : null,
+    taken: isTime(taken) ? taken : null,
+    ...(waiting.length > 0 ? { waiting } : {}),
   };
+}
+
+/** The waiters that asked less than QUEUE_MINUTES before `nowMs`, in order. */
+export function nextInLine(waiting, nowMs) {
+  return (waiting ?? []).filter(({ asked }) => nowMs - Date.parse(asked) < QUEUE_MINUTES * 60000);
 }
 
 /**
@@ -126,19 +169,24 @@ function open(root, env, ref = TOKEN_REF) {
   return { root, env, ref, github: origin.error === undefined };
 }
 
-/** { state: 'free', sha? } | { state: 'held', sha, holder, kind, taken } | { error }. */
+/**
+ * { state: 'free', sha?, waiting } | { state: 'held', sha, holder, kind, taken, waiting,
+ * known } | { error }. `waiting` is the line as written, stale entries included; `known`
+ * is false when the message named no holder.
+ */
 function readMarker(ctx) {
   const listed = git(ctx, ['ls-remote', '--exit-code', 'origin', ctx.ref]);
-  if (listed.status === 2) return { state: 'free' };
+  if (listed.status === 2) return { state: 'free', waiting: [] };
   if (listed.status !== 0) return { error: noStop(firstLine(listed.stderr) ?? 'git ls-remote failed') };
   const sha = listed.stdout.split(/\s+/)[0];
   const fetched = git(ctx, ['fetch', '--quiet', '--no-write-fetch-head', 'origin', ctx.ref]);
   if (fetched.status !== 0) return { error: noStop(firstLine(fetched.stderr) ?? 'git fetch failed') };
   const logged = git(ctx, ['log', '-1', '--format=%B', sha]);
   if (logged.status !== 0) return { error: noStop(firstLine(logged.stderr) ?? 'git log failed') };
-  const marker = parseMarker(logged.stdout) ?? { holder: '(unknown)', kind: 'branch', taken: null };
-  if (marker.holder === FREE) return { state: 'free', sha };
-  return { state: 'held', sha, ...marker };
+  const parsed = parseMarker(logged.stdout);
+  const marker = { waiting: [], ...(parsed ?? { holder: '(unknown)', kind: 'branch', taken: null }) };
+  if (marker.holder === FREE) return { state: 'free', sha, waiting: marker.waiting };
+  return { state: 'held', sha, known: parsed !== null, ...marker };
 }
 
 /** Writes the empty tree into the local object store; { tree } or { error }. */
@@ -166,16 +214,38 @@ function pushMarker(ctx, message, expected) {
   return { error: noStop(firstLine(pushed.stderr) ?? 'git push failed') };
 }
 
-/** 'taken' | 'held' | { error } for one attempt, leasing on the free marker `read` found. */
-function tryTake(ctx, read, holder, kind, now) {
-  const result = pushMarker(ctx, markerMessage({ holder, kind, taken: isoSeconds(now()) }), read.sha ?? '');
+/**
+ * 'taken' | 'held' | { error } for one attempt, leasing on the free marker `read` found.
+ * `waiting` is the line the new marker carries.
+ */
+function tryTake(ctx, read, holder, kind, waiting, now) {
+  const result = pushMarker(ctx, markerMessage({ holder, kind, taken: isoSeconds(now()), waiting }), read.sha ?? '');
   if (result === 'pushed') return 'taken';
   return result === 'lost' ? 'held' : result;
 }
 
-/** 'released' | 'stale' | { error } for one release of the marker at `sha`. */
-function tryRelease(ctx, sha) {
-  const result = pushMarker(ctx, `merge token\n\nholder: ${FREE}\n`, sha);
+/**
+ * Puts `holder` at the end of the pruned `line`, or refreshes its time in place once it
+ * is REFRESH_MINUTES old, rewriting the marker `read` found with its holder's fields
+ * unchanged. 'kept' when nothing needed writing | 'pushed' | 'lost' | { error }.
+ */
+function joinLine(ctx, read, line, holder, now) {
+  const at = now();
+  const mine = line.findIndex((entry) => entry.name === holder);
+  if (mine >= 0 && at - Date.parse(line[mine].asked) < REFRESH_MINUTES * 60000) return 'kept';
+  const asked = isoSeconds(at);
+  const waiting = mine >= 0
+    ? line.map((entry, i) => (i === mine ? { name: holder, asked } : entry))
+    : [...line, { name: holder, asked }];
+  const message = read.state === 'free'
+    ? freeMessage(waiting)
+    : markerMessage({ holder: read.holder, kind: read.kind, taken: read.taken, waiting });
+  return pushMarker(ctx, message, read.sha ?? '');
+}
+
+/** 'released' | 'stale' | { error } for one release of the marker at `sha`, keeping `line`. */
+function tryRelease(ctx, sha, line) {
+  const result = pushMarker(ctx, freeMessage(line), sha);
   if (result === 'pushed') return 'released';
   return result === 'lost' ? 'stale' : result;
 }
@@ -206,10 +276,12 @@ export function tokenStatus(root, { env = process.env, now = Date.now, ref } = {
   if (ctx.error) return unknown(ctx.error);
   const marker = readMarker(ctx);
   if (marker.error) return unknown(marker.error);
-  if (marker.state === 'free') return { state: 'free', line: `${LINE} free.` };
+  const line = nextInLine(marker.waiting, now());
+  const waiting = line.length > 0 ? `; waiting: ${line.map((entry) => entry.name).join(', ')}` : '';
+  if (marker.state === 'free') return { state: 'free', line: `${LINE} free${waiting}.` };
   const minutes = marker.taken === null ? null : minutesSince(Date.parse(marker.taken), now);
   const who = marker.kind === 'hold' ? `${marker.holder} (a hold)` : marker.holder;
-  const held = `${LINE} held by ${who}${minutes === null ? '' : ` for ${minutes} min`}`;
+  const held = `${LINE} held by ${who}${minutes === null ? '' : ` for ${minutes} min`}${waiting}`;
   if (judgeHolder(ctx, marker, now)) {
     return {
       state: 'stale',
@@ -284,7 +356,8 @@ function judgeStale(ctx, marker, minutes, now) {
 }
 
 /**
- * Takes the token, waiting while another holds it.
+ * Takes the token, waiting while another holds it or while it goes first to another
+ * waiter. A branch take joins the line while it waits; a hold never does.
  * @returns {Promise<{ exit: number, line: string }>}
  */
 export async function take(root, {
@@ -301,6 +374,25 @@ export async function take(root, {
   let readErrors = 0;
   let takeErrors = 0;
   let said = false;
+  const say = (why) => {
+    if (said) return;
+    const limit = Number.isFinite(timeoutMs) ? ` (at most ${timeoutMs / 60000} min)` : '';
+    process.stderr.write(`merge-token: ${why}; asking every ${intervalMs / 1000} s${limit}\n`);
+    said = true;
+  };
+  /** Joins the line or keeps its place: 'again' to read again at once, or a { exit, line } to return. */
+  const queue = (marker, line) => {
+    if (hold || (marker.state === 'held' && !marker.known)) return undefined;
+    const joined = joinLine(ctx, marker, line, who.holder, now);
+    if (joined === 'lost') return 'again';
+    if (joined.error) {
+      takeErrors += 1;
+      if (takeErrors >= 3) return failed(joined.error);
+      return undefined;
+    }
+    if (joined === 'pushed') takeErrors = 0;
+    return undefined;
+  };
   for (;;) {
     const marker = readMarker(ctx);
     if (marker.error) {
@@ -313,7 +405,11 @@ export async function take(root, {
     if (marker.state === 'held' && marker.holder === who.holder) {
       return { exit: 0, line: `${LINE} already held by ${who.holder}; keeping it.` };
     }
+    const line = nextInLine(marker.waiting, now());
     if (marker.state === 'held') {
+      const queued = queue(marker, line);
+      if (queued === 'again') continue;
+      if (queued) return queued;
       if (once && !judgeHolder(ctx, marker, now)) {
         return { exit: 5, line: `Still waiting: the merge token is held by ${marker.holder}.` };
       }
@@ -324,15 +420,23 @@ export async function take(root, {
           line: `STOPPED: waiting for the token, held by ${marker.holder}, which is stale — ${staleReason(ctx)}. ${breakAdvice(marker)}`,
         };
       }
-      if (!said) {
-        const limit = Number.isFinite(timeoutMs) ? ` (at most ${timeoutMs / 60000} min)` : '';
-        process.stderr.write(`merge-token: held by ${marker.holder}; asking every ${intervalMs / 1000} s until it is free or turns stale${limit}\n`);
-        said = true;
-      }
+      say(`held by ${marker.holder}; waiting until it is free or turns stale`);
       await pause(intervalMs);
       continue;
     }
-    const attempt = tryTake(ctx, marker, who.holder, kind, now);
+    const first = line[0]?.name;
+    if (!hold && first !== undefined && first !== who.holder) {
+      const queued = queue(marker, line);
+      if (queued === 'again') continue;
+      if (queued) return queued;
+      if (once) return { exit: 5, line: `Still waiting: the merge token is free and goes first to ${first}.` };
+      if (now() >= deadline) return { exit: 3, line: `STOPPED: waiting for the token, which goes first to ${first}` };
+      say(`free, but it goes first to ${first}; waiting for its turn`);
+      await pause(intervalMs);
+      continue;
+    }
+    const rest = line.filter((entry) => entry.name !== who.holder);
+    const attempt = tryTake(ctx, marker, who.holder, kind, rest, now);
     if (attempt === 'taken') return { exit: 0, line: `${LINE} taken by ${who.holder}.` };
     if (attempt === 'held') {
       takeErrors = 0;
@@ -358,7 +462,7 @@ function relinquish(root, { env, ref, holder, hold }, words) {
   const marker = readMarker(ctx);
   if (marker.error) return failed(marker.error);
   if (marker.state === 'free' || marker.holder !== who.holder) return report(marker);
-  const result = tryRelease(ctx, marker.sha);
+  const result = tryRelease(ctx, marker.sha, nextInLine(marker.waiting, Date.now()));
   if (result === 'stale') {
     const again = readMarker(ctx);
     if (again.error) return failed(again.error);
