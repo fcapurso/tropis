@@ -141,6 +141,7 @@ export_ignore_once() {
 append_once .gitignore '.tropis/node_modules/'
 append_once .gitignore '.claude/settings.local.json'
 append_once .gitignore 'docs/backlog-board/index.html'
+append_once .gitignore 'coverage/'
 append_once .gitattributes '# The framework and its planning material: kept out of any exported copy (git archive).'
 for p in .claude/ .cursor/ .tropis/ CLAUDE.md AGENTS.md feature-catalog.yaml \
          docs/superpowers/ docs/backlog-board/ docs/verification-log.md docs/project-brief.md docs/readme/ \

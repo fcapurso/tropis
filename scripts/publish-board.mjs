@@ -10,18 +10,18 @@
  * commit's parent is the branch's previous tip, so every publish adds a line, also for a
  * commit already published.
  *
- *   node .tropis/scripts/publish-board.mjs [--branch <name>] [--coverage <folder>]
+ *   node .tropis/scripts/publish-board.mjs [--branch <name>]
  *
  * Run from a checkout of the commit to publish; CI runs it on every push to the default
  * branch (templates/github/tropis-board.yml). `--branch` defaults to tropis/board and may
  * not be the default branch. TROPIS_NOW, an ISO timestamp, replaces the clock (tests).
  *
- * Test coverage (FW-082, scripts/coverage.js): `--coverage` names a folder holding
- * `<level>/lcov.info` for each code level that has a report, which on GitHub
- * coverage-reports.mjs fills from the pipeline's artifacts; a level without one is not
- * measured. Criteria are read from the covers tags in the tree and from the passed
- * entries of docs/verification-log.md. The landing page shows each figure beside the one
- * the branch's history last recorded, when they differ.
+ * Test coverage (FW-082, amended by FW-084, scripts/coverage.js): the criteria each level
+ * covers, read from the covers tags in the tree and from the passed entries of
+ * docs/verification-log.md. The landing page shows each figure beside the one the
+ * branch's history last recorded, when they differ. Line and branch coverage is not
+ * here: it is each stage's own test tool report, which the pipeline run keeps as an
+ * artifact and summarises per file on its summary page (coverage-summary.mjs).
  *
  * Git alone: ls-remote, fetch, hash-object, mktree, commit-tree and a push with a lease
  * on the tip it read, as merge-token.mjs does; never gh. The working tree is left as the
@@ -40,7 +40,7 @@ import YAML from './load-yaml.mjs';
 import { bandLetters, bandScores } from './board-bands.js';
 import { inFlight, isClosed, nextStep } from './next-work.js';
 import {
-  CODE_LEVELS, LEVELS, coverageFacts, levelName, manualCovers, readLcov, scanTags,
+  LEVELS, coverageFacts, levelName, manualCovers, scanTags,
 } from './coverage.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -82,14 +82,11 @@ function git(args, { what, input, env = process.env, allow = [] } = {}) {
 
 function parseArgs(argv) {
   let branch = 'tropis/board';
-  let coverage = null;
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--branch' && i + 1 < argv.length) {
       branch = argv[i += 1];
-    } else if (argv[i] === '--coverage' && i + 1 < argv.length) {
-      coverage = resolve(argv[i += 1]);
     } else {
-      throw new Failure(`${NAME}: unknown argument ${argv[i]}. Usage: publish-board.mjs [--branch <name>] [--coverage <folder>]`, 2);
+      throw new Failure(`${NAME}: unknown argument ${argv[i]}. Usage: publish-board.mjs [--branch <name>]`, 2);
     }
   }
   if (!/^[A-Za-z0-9._/-]+$/.test(branch) || git(['check-ref-format', `refs/heads/${branch}`], { allow: [1] }).status !== 0) {
@@ -100,7 +97,7 @@ function parseArgs(argv) {
   if (['main', 'master', defaultBranch].includes(branch)) {
     throw new Failure(`${NAME}: --branch must not be the default branch`, 2);
   }
-  return { branch, coverage };
+  return { branch };
 }
 
 function now() {
@@ -126,18 +123,8 @@ function titleOf(html) {
   return raw.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&');
 }
 
-/** Each code level's report in `folder`, or null for every level without one. */
-function reports(folder) {
-  const found = {};
-  for (const level of CODE_LEVELS) {
-    const path = folder ? resolve(folder, level, 'lcov.info') : null;
-    found[level] = path && existsSync(path) ? readLcov(readFileSync(path, 'utf8')) : null;
-  }
-  return found;
-}
-
 /** The facts the landing page and the history line are written from. */
-function facts(coverageFolder) {
+function facts() {
   const catalog = YAML.parse(readFileSync(resolve(root, 'feature-catalog.yaml'), 'utf8')) ?? [];
   let rows = null;
   try {
@@ -153,7 +140,6 @@ function facts(coverageFolder) {
     catalog,
     tags: scanTags(root),
     manual: existsSync(logPath) ? manualCovers(readFileSync(logPath, 'utf8'), catalog) : new Set(),
-    reports: reports(coverageFolder),
   });
   return {
     coverage,
@@ -166,15 +152,13 @@ function facts(coverageFolder) {
 }
 
 const timeOf = (at) => `${at.toISOString().slice(0, 10)} ${at.toISOString().slice(11, 16)} UTC`;
-const percent = (lines) => `${((lines.hit / lines.found) * 100).toFixed(1)}%`;
 
 /**
- * The figures the branch's history last recorded: per level, the latest earlier line's
- * lines that are not null, and the latest earlier line's criteria. Lines written before
- * coverage was recorded, and lines that do not parse, are passed over.
+ * The criteria per level the branch's history last recorded: the latest earlier line
+ * that has `coverage.levels`. History lines written before coverage was recorded, and
+ * lines that do not parse, are passed over; the `lines` key older ones hold is ignored.
  */
-function earlierCoverage(previous) {
-  const lines = {};
+function earlierCriteria(previous) {
   let criteria = null;
   for (const text of previous.split('\n')) {
     let coverage;
@@ -185,34 +169,27 @@ function earlierCoverage(previous) {
     }
     if (!coverage?.levels) continue;
     criteria = coverage.levels;
-    for (const level of CODE_LEVELS) {
-      if (coverage.levels[level]?.lines) lines[level] = coverage.levels[level].lines;
-    }
   }
-  return { lines, criteria };
+  return criteria;
 }
 
 function coverageSection(coverage, previous) {
-  const was = earlierCoverage(previous);
+  const was = earlierCriteria(previous);
   const rows = LEVELS.map((level) => {
     const now = coverage.levels[level];
-    let lines = '—';
-    if (level !== 'by-hand') {
-      lines = now.lines ? `${percent(now.lines)} of ${now.lines.found} lines` : 'not measured';
-      const before = was.lines[level];
-      if (now.lines && before?.found > 0 && percent(before) !== percent(now.lines)) lines += ` (was ${percent(before)})`;
-    }
     let criteria = String(now.criteria);
-    const before = was.criteria?.[level]?.criteria;
+    const before = was?.[level]?.criteria;
     if (typeof before === 'number' && before !== now.criteria) criteria += ` (was ${before})`;
-    return `| ${levelName(level)} | ${lines} | ${criteria} |`;
+    return `| ${levelName(level)} | ${criteria} |`;
   });
   const gaps = coverage.gaps === 1 ? '1 is a gap' : `${coverage.gaps} are gaps`;
   return `## Test coverage
 
-| Level | Lines run | Criteria covered |
-|---|---|---|
+| Level | Criteria covered |
+|---|---|
 ${rows.join('\n')}
+
+Line and branch coverage per file is each stage's own test tool report: the pipeline run keeps it as the artifact tropis-coverage-<stage> and shows it per file on the run's summary page.
 
 ${coverage.covered} of ${coverage.criteria} acceptance criteria of shipped and building backlog items are covered at some level; ${gaps}, listed in [coverage.md](coverage.md).`;
 }
@@ -293,13 +270,13 @@ function boardCommit({ tip, files, commit }) {
 }
 
 function main() {
-  const { branch, coverage } = parseArgs(process.argv.slice(2));
+  const { branch } = parseArgs(process.argv.slice(2));
   const at = now();
   const ref = `refs/heads/${branch}`;
   const html = build();
   const title = titleOf(html);
   const commit = git(['rev-parse', 'HEAD'], { what: 'reading HEAD' }).stdout.trim();
-  const f = facts(coverage);
+  const f = facts();
   const { levels, criteria, covered, gaps } = f.coverage;
   const line = JSON.stringify({
     commit,

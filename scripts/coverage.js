@@ -1,9 +1,11 @@
 // Shared machinery: no part of this file is project-owned.
 /**
  * Test coverage at each test level, as the published board shows it
- * (framework/DECISIONS.md, FW-082). Tropis measures nothing: the code levels are the
- * pipeline's stages that run tests, each read from the LCOV report its stage script
- * leaves; the by-hand level is the verification log's passed entries.
+ * (framework/DECISIONS.md, FW-082, amended by FW-084). Tropis measures nothing: the code
+ * levels are the pipeline's stages that run tests, and count the criteria their tests'
+ * tags name; the by-hand level is the verification log's passed entries. Line and branch
+ * coverage is each stage's own test tool report, which the pipeline keeps and
+ * coverage-summary.mjs summarises.
  *
  * A test names the acceptance criterion it covers with a comment of the form
  * `covers <level>: <backlog id>#<criterion number>`, several references separated by
@@ -32,47 +34,6 @@ const SNIFF_BYTES = 8000;
 const criteriaOf = (item) => (Array.isArray(item?.acceptanceCriteria) ? item.acceptanceCriteria : []);
 const itemsOf = (catalog) => (Array.isArray(catalog) ? catalog : []).filter((e) => e && typeof e === 'object');
 const squash = (text) => String(text).replace(/\s+/g, ' ').trim();
-
-/**
- * The lines an LCOV report says were run. Per record (`SF:` to `end_of_record`), its
- * `LF`/`LH` when it has `LF`, otherwise its `DA` lines and those with a count above 0.
- * @param {string} text
- * @returns {{ hit: number, found: number } | null} null when the report has no lines
- */
-export function readLcov(text) {
-  let hit = 0;
-  let found = 0;
-  let record = null;
-  const close = () => {
-    if (!record) return;
-    if (record.lf !== null) {
-      found += record.lf;
-      hit += record.lh ?? 0;
-    } else {
-      found += record.da;
-      hit += record.daHit;
-    }
-    record = null;
-  };
-  for (const raw of String(text ?? '').split('\n')) {
-    const line = raw.trim();
-    if (line.startsWith('SF:')) {
-      close();
-      record = { lf: null, lh: null, da: 0, daHit: 0 };
-    } else if (line === 'end_of_record') {
-      close();
-    } else if (record && line.startsWith('LF:')) {
-      record.lf = Number(line.slice(3)) || 0;
-    } else if (record && line.startsWith('LH:')) {
-      record.lh = Number(line.slice(3)) || 0;
-    } else if (record && line.startsWith('DA:')) {
-      record.da += 1;
-      if (Number(line.slice(3).split(',')[1]) > 0) record.daHit += 1;
-    }
-  }
-  close();
-  return found === 0 ? null : { hit, found };
-}
 
 const TAG = /\bcovers (sanity|unit|integration|end-to-end): /g;
 const FIRST_REF = /^\s*([a-z0-9][a-z0-9-]*)#(\d+)/;
@@ -207,11 +168,11 @@ export function manualCovers(logText, catalog) {
 
 /**
  * The figures the publisher writes. Counted items are building and shipped ones with at
- * least one criterion, building first, each group in catalog order.
- * @param {{ catalog: object[], tags: object[], manual: Set<string>,
- *   reports: Record<string, { hit: number, found: number } | null> }} input
+ * least one criterion, building first, each group in catalog order. Each level, code or
+ * by hand, is the number of those criteria it covers.
+ * @param {{ catalog: object[], tags: object[], manual: Set<string> }} input
  */
-export function coverageFacts({ catalog, tags, manual, reports }) {
+export function coverageFacts({ catalog, tags, manual }) {
   const counted = itemsOf(catalog).filter((e) => COUNTED.has(e.status) && criteriaOf(e).length > 0);
   const ordered = [...counted.filter((e) => e.status === 'building'), ...counted.filter((e) => e.status === 'shipped')];
   const tagged = new Set(tags.map((t) => `${t.level} ${t.id}#${t.n}`));
@@ -228,8 +189,7 @@ export function coverageFacts({ catalog, tags, manual, reports }) {
   const all = items.flatMap((item) => item.criteria);
   const levels = {};
   for (const level of LEVELS) {
-    const criteria = all.filter((c) => c.levels.includes(level)).length;
-    levels[level] = level === 'by-hand' ? { criteria } : { lines: reports?.[level] ?? null, criteria };
+    levels[level] = { criteria: all.filter((c) => c.levels.includes(level)).length };
   }
   const covered = all.filter((c) => c.levels.length > 0).length;
   return { levels, criteria: all.length, covered, gaps: all.length - covered, items };

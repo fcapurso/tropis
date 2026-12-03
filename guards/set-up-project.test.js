@@ -648,6 +648,8 @@ describe('set-up-project.sh', () => {
       expect(ignore.filter((line) => line === 'docs/backlog-board/index.html')).toEqual([
         'docs/backlog-board/index.html',
       ]);
+      // covers unit: coverage-report-comes-from-the-test-tool#3
+      expect(ignore.filter((line) => line === 'coverage/')).toEqual(['coverage/']);
     } finally {
       rmSync(parent, { recursive: true, force: true });
     }

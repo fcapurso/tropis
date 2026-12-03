@@ -2,9 +2,10 @@
 /**
  * The board publisher builds the backlog board from the commit checked out and pushes it,
  * with a Markdown landing page and a line of history, to the branch tropis/board on
- * origin, with git alone (framework/DECISIONS.md, FW-081), and with it the test coverage
- * at each level read from a folder of LCOV reports, the tags in tests and the verification
- * log (FW-082).
+ * origin, with git alone (framework/DECISIONS.md, FW-081), and with it the acceptance
+ * criteria each test level covers, read from the tags in tests and the verification log
+ * (FW-082, amended by FW-084: line coverage is the test tool's own report, not the
+ * board's).
  *
  * Each case runs a copy of the script installed at .tropis/scripts/ in a clone of a local
  * bare repository shaped as a project, as CI would run it, so the build, the plumbing and
@@ -313,18 +314,6 @@ const VERIFICATION_LOG = `# Verification log
 - **Result:** pass
 `;
 
-/** An LCOV report of four lines, `hit` of them run. */
-const lcov = (hit) => `TN:\nSF:src/kiln.js\n${[1, 2, 3, 4].map((n) => `DA:${n},${n <= hit ? 1 : 0}`).join('\n')}\nend_of_record\n`;
-
-function coverageFolder(dir, reports) {
-  const folder = join(dir, `reports-${Object.keys(reports).join('-')}-${Math.random().toString(36).slice(2)}`);
-  for (const [level, text] of Object.entries(reports)) {
-    mkdirSync(join(folder, level), { recursive: true });
-    writeFileSync(join(folder, level, 'lcov.info'), text);
-  }
-  return folder;
-}
-
 describe('test coverage on the board', () => {
   const covered = () => stage({
     catalog: COVERED_CATALOG,
@@ -334,11 +323,12 @@ describe('test coverage on the board', () => {
     },
   });
 
-  it('the landing page shows each level\'s lines and criteria, and coverage.md lists every criterion', () => {
-    const { dir, bare, clone, env } = covered();
+  // covers unit: coverage-report-comes-from-the-test-tool#4
+  it('the landing page shows each level\'s criteria and where line coverage is, and coverage.md lists every criterion', () => {
+    const { bare, clone, env } = covered();
     const head = git(clone, ['rev-parse', 'HEAD'], env);
 
-    const r = publish(clone, env, ['--coverage', coverageFolder(dir, { unit: lcov(3) })]);
+    const r = publish(clone, env);
 
     expect(r.stderr).toBe('');
     expect(r.status).toBe(0);
@@ -349,18 +339,22 @@ Glaze library (\`glaze-library\`)
 
 ## Test coverage
 
-| Level | Lines run | Criteria covered |
-|---|---|---|
-| sanity | not measured | 0 |
-| unit | 75.0% of 4 lines | 1 |
-| integration | not measured | 0 |
-| end-to-end | not measured | 0 |
-| by hand | — | 1 |
+| Level | Criteria covered |
+|---|---|
+| sanity | 0 |
+| unit | 1 |
+| integration | 0 |
+| end-to-end | 0 |
+| by hand | 1 |
+
+Line and branch coverage per file is each stage's own test tool report: the pipeline run keeps it as the artifact tropis-coverage-<stage> and shows it per file on the run's summary page.
 
 2 of 3 acceptance criteria of shipped and building backlog items are covered at some level; 1 is a gap, listed in [coverage.md](coverage.md).
 
 ## The whole board
 `);
+    const section = readme.slice(readme.indexOf('## Test coverage'), readme.indexOf('## The whole board'));
+    expect(section).not.toMatch(/%|\blines\b|not measured/);
     expect(onBoard(bare, 'coverage.md')).toBe(`# Kiln & Co backlog — test coverage by criterion
 
 Built from commit \`${head.slice(0, 7)}\` at 2026-12-02 09:15 UTC. A criterion nothing covers is a **gap**.
@@ -377,10 +371,10 @@ Built from commit \`${head.slice(0, 7)}\` at 2026-12-02 09:15 UTC. A criterion n
     const [line] = historyLines(bare);
     expect(JSON.parse(line).coverage).toEqual({
       levels: {
-        sanity: { lines: null, criteria: 0 },
-        unit: { lines: { hit: 3, found: 4 }, criteria: 1 },
-        integration: { lines: null, criteria: 0 },
-        'end-to-end': { lines: null, criteria: 0 },
+        sanity: { criteria: 0 },
+        unit: { criteria: 1 },
+        integration: { criteria: 0 },
+        'end-to-end': { criteria: 0 },
         'by-hand': { criteria: 1 },
       },
       criteria: 3,
@@ -390,42 +384,27 @@ Built from commit \`${head.slice(0, 7)}\` at 2026-12-02 09:15 UTC. A criterion n
   }, 30000);
 
   it('a later publish shows what each figure was when it changed', () => {
-    const { dir, bare, clone, env } = covered();
-    expect(publish(clone, env, ['--coverage', coverageFolder(dir, { unit: lcov(3) })]).status).toBe(0);
+    const { bare, clone, env } = covered();
+    expect(publish(clone, env).status).toBe(0);
 
     writeFileSync(join(clone, 'src/warn.test.js'), `// ${tag('unit', 'firing-schedule#2')}\n`);
     git(clone, ['add', 'src/warn.test.js'], env);
     git(clone, ['-c', 'user.name=Dev', '-c', 'user.email=dev@example.com', 'commit', '-q', '-m', 'warn'], env);
     git(clone, ['push', '-q', 'origin', 'main'], env);
-    expect(publish(clone, env, ['--coverage', coverageFolder(dir, { unit: lcov(2) })]).status).toBe(0);
+    expect(publish(clone, env).status).toBe(0);
 
     const readme = onBoard(bare, 'README.md');
-    expect(readme).toContain('| sanity | not measured | 0 |\n');
-    expect(readme).toContain('| unit | 50.0% of 4 lines (was 75.0%) | 2 (was 1) |\n');
-    expect(readme).toContain('| by hand | — | 1 |\n');
+    expect(readme).toContain('| sanity | 0 |\n');
+    expect(readme).toContain('| unit | 2 (was 1) |\n');
+    expect(readme).toContain('| by hand | 1 |\n');
     expect(readme).toContain('\n3 of 3 acceptance criteria of shipped and building backlog items are covered at some level; 0 are gaps,');
     expect(onBoard(bare, 'coverage.md')).toContain('2. It warns before a firing. — unit\n');
     expect(historyLines(bare)).toHaveLength(2);
   }, 30000);
-
-  it('a level with no report, or a report with no lines, reads not measured', () => {
-    const { dir, bare, clone, env } = covered();
-    const folder = coverageFolder(dir, { integration: 'TN:\nSF:src/kiln.js\nend_of_record\n' });
-
-    expect(publish(clone, env, ['--coverage', folder]).status).toBe(0);
-
-    const readme = onBoard(bare, 'README.md');
-    expect(readme).toContain('| unit | not measured | 1 |\n');
-    expect(readme).toContain('| integration | not measured | 0 |\n');
-    expect(readme).not.toContain('(was');
-    const { levels } = JSON.parse(historyLines(bare)[0]).coverage;
-    expect(levels.unit.lines).toBeNull();
-    expect(levels.integration.lines).toBeNull();
-  }, 30000);
 });
 
 describe('the shipped board workflow', () => {
-  it('the shipped workflow fetches the coverage reports and runs the publisher on the default branch, with contents write and actions read', () => {
+  it('the shipped workflow runs the publisher on the default branch, with contents write alone', () => {
     const workflow = YAML.parse(readFileSync(resolve(here, '../templates/github/tropis-board.yml'), 'utf8'));
     expect(Object.keys(workflow.on)).toContain('push');
     const jobs = Object.values(workflow.jobs);
@@ -433,13 +412,12 @@ describe('the shipped board workflow', () => {
     const [job] = jobs;
     expect(job.if).toMatch(/github\.ref\b/);
     expect(job.if).toMatch(/github\.event\.repository\.default_branch/);
-    expect(workflow.permissions).toEqual({ contents: 'write', actions: 'read' });
-    expect(job.permissions).toEqual({ contents: 'write', actions: 'read' });
+    expect(workflow.permissions).toEqual({ contents: 'write' });
+    expect(job.permissions).toEqual({ contents: 'write' });
     expect(workflow.concurrency['cancel-in-progress']).toBe(false);
     expect(workflow.concurrency.group).toContain('${{ github.ref }}');
     const runs = job.steps.map((s) => s.run);
-    const fetch = runs.indexOf('node .tropis/scripts/coverage-reports.mjs --into "$RUNNER_TEMP/tropis-coverage"');
-    expect(fetch).toBeGreaterThanOrEqual(0);
-    expect(runs.indexOf('node .tropis/scripts/publish-board.mjs --coverage "$RUNNER_TEMP/tropis-coverage"')).toBeGreaterThan(fetch);
+    expect(runs).toContain('node .tropis/scripts/publish-board.mjs');
+    expect(runs.some((r) => typeof r === 'string' && r.includes('coverage-reports'))).toBe(false);
   });
 });
