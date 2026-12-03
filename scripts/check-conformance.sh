@@ -34,7 +34,9 @@ GUARD="${GUARD:-}"
 
 # COVERAGE=<folder>: the clean baseline also writes Jest's own coverage report (LCOV and
 # HTML) there, an absolute path. Unset or empty, the baseline runs exactly as without it.
+# Not passed on to the runs: a guard that runs this script itself would inherit it.
 COVERAGE="${COVERAGE:-}"
+export -n COVERAGE
 
 # defect directory : guard filename fragment
 CASES="${CASES:-
