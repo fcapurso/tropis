@@ -7788,3 +7788,51 @@
   modules:
     - scripts/merge-token.mjs
   refs: []
+# 2026-12-03, design feedback on backlog-board-online-without-a-checkout and
+# test-coverage-per-level-on-the-board after both shipped (FW-080): the developer does
+# not want a separate branch, and wants one board that reads the same locally and on
+# the host. Chosen over GitHub Pages (needs a paid plan for a private project and may
+# make the page public) and over publishing from CI (a gated main branch refuses the
+# pipeline's commit). Design: the board build also writes a generated Markdown file on
+# the main branch, docs/backlog-board/BOARD.md, kept current by the local hooks that
+# already rebuild the board at commit, merge, checkout and rebase, and checked by a
+# guard that fails when it does not match the backlog; a conflict is resolved by
+# rebuilding it. Items expand in place with <details>. The per-item criteria table from
+# the coverage mockup goes in the same file, read from covers tags and the verification
+# log. The local HTML page stays, built from the same data. The tropis/board branch,
+# tropis-board.yml and history.jsonl go, amending FW-081; git history is the board's
+# history. Mockups: a private canvas, artboards "A" and "Coverage per backlog item".
+- id: board-is-a-markdown-file-on-main
+  title: The backlog board is a Markdown file on the main branch, the same locally and on the host
+  status: idea
+  value: Anyone with the repository, in a clone or on the host's web page, reads the same board in the same file, with each item opening onto its verdict, scores and criteria, and the criteria each test level covers. No branch to find, no download, and nothing that works only on GitHub.
+  acceptanceCriteria: []
+  type: improvement
+  layer: product
+  modules:
+    - scripts/build-backlog-board.mjs
+    - scripts/publish-board.mjs
+    - scripts/coverage.js
+  refs: []
+# 2026-12-03, design feedback on test-coverage-per-level-on-the-board (FW-080): a list
+# of 755 uncovered criteria is unmanageable, and line coverage should not be computed by
+# Tropis when every test tool already reports it. Chosen with the developer: each stage
+# that measures writes its test tool's own report (lcov plus the tool's or genhtml's
+# HTML), CI attaches it to the run as a downloadable file, and a local run leaves the
+# same report in the working copy to open. Chosen over GitHub Pages and a hosted
+# coverage service (Codecov, Coveralls). Open question for the design: also write the
+# per-file table (lines and branches, least covered first) into the run's summary page
+# and the pull request, as many GitHub projects do. This repository's own stages do not
+# measure yet; the plan makes at least its unit stage do so.
+- id: coverage-report-comes-from-the-test-tool
+  title: Line and branch coverage per file comes from the test tool's own report
+  status: idea
+  value: Someone asking how well the code is tested opens the test tool's own report, per file with lines and branches, from the pipeline run or from a local run, instead of a figure Tropis computes. Tropis collects the report and points to it; it no longer counts lines itself.
+  acceptanceCriteria: []
+  type: improvement
+  layer: product
+  modules:
+    - scripts/coverage.js
+    - scripts/coverage-reports.mjs
+    - templates/github/tropis-pipeline.yml
+  refs: []
