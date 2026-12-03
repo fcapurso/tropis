@@ -272,5 +272,9 @@
       "state": "planning"
     }
   },
-  "notes": {}
+  "notes": {
+    "cloud-flush-needs-push-access": [
+      "A cloud session is recognised by CLAUDE_CODE_REMOTE=true"
+    ]
+  }
 }
