@@ -7135,9 +7135,12 @@
 # cloud session whose container is replaced while it waits, the built group and its
 # refs/absorb refs are lost, and the workflow's recovery re-creates a worktree only from a
 # pushed branch.
+# Shipped 2026-12-03 by docs/superpowers/plans/2026-12-03-absorb-group-survives-a-replaced-container.md.
+# Criteria 1 to 3: guards/absorb-flush.test.js, "the /absorb-flush command", run by the
+# self-check on its full copy of HEAD.
 - id: absorb-group-survives-a-replaced-container
   title: A group built by /absorb-flush survives a cloud session's container being replaced
-  status: building
+  status: shipped
   value: A maintainer absorbing from a cloud session does not lose a built group, and
     redo every apply, because the container was replaced while the command waited for
     the merge token.
@@ -7151,7 +7154,8 @@
       pull request opens.
   type: bug
   layer: framework
-  modules: []
+  modules:
+    - .claude/commands/absorb-flush.md
   refs:
     - docs/superpowers/plans/2026-12-02-absorb-flush-runs-in-a-cloud-session.md
     - docs/superpowers/plans/2026-12-03-absorb-group-survives-a-replaced-container.md
