@@ -249,6 +249,10 @@
     "board-is-a-markdown-file-on-main",
     "coverage-report-comes-from-the-test-tool"
   ],
-  "marks": {},
+  "marks": {
+    "cloud-flush-needs-push-access": {
+      "state": "planning"
+    }
+  },
   "notes": {}
 }
