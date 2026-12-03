@@ -7964,3 +7964,38 @@
     - templates/github/tropis-pipeline.yml
   refs:
     - docs/superpowers/plans/2026-12-03-coverage-report-comes-from-the-test-tool.md
+# 2026-12-03, from a project's test site: a pull request closed while it had merge
+# conflicts kept its branch environment installed, because GitHub starts no
+# pull_request workflow for a pull request in conflict, so branch-remove never ran. Its
+# test build stayed on the site, its label showing to portal customers. Chosen over
+# handling closed under pull_request_target (blocked by default in public repositories
+# from 2026-12-02, and it runs with secrets on events a fork can cause) and over
+# refusing conflicted closes (nothing can enforce it). A sweep also covers a lost event
+# and a removal that failed. It removes only an environment the project lists, that a
+# closed pull request of the repository names, that no open one names, and that is not
+# permanent, so a developer's own environment is never touched.
+- id: sweep-closed-pull-request-environments
+  title: A pull request's environment is removed even when its close started no run
+  status: building
+  value: Every test build a pull request installed is gone once the pull request has closed, also when it closed in merge conflict and GitHub started no run, when the event was lost, or when the removal failed. Nobody has to find a leftover build on a test site and remove it by hand, and people using that site stop seeing builds of work that was abandoned.
+  acceptanceCriteria:
+    - A project that fills pipeline/branch/list.sh with the environments that exist gets
+      a sweep that removes each listed environment named by a closed pull request of the
+      repository and by no open one, through pipeline/branch/remove.sh.
+    - The sweep runs on every push to the main branch, and on a schedule and by hand
+      where the workflow calling the pipeline lists those triggers, as the caller
+      template does.
+    - The sweep never removes a permanent environment, one an open pull request names,
+      one that no closed pull request names, or one whose pull request closed less than
+      an hour ago, and says for each listed environment what it did and why.
+    - When GitHub cannot list the pull requests, or list.sh fails, the sweep removes
+      nothing and fails, saying why; a removal that fails does not stop the others.
+    - node .tropis/scripts/pipeline.mjs branch sweep --dry-run prints what a sweep would
+      remove without removing it.
+    - A project without pipeline/branch/list.sh is told the sweep needs it, and nothing
+      else changes for it.
+  type: improvement
+  layer: product
+  modules: []
+  refs:
+    - docs/superpowers/plans/2026-12-03-sweep-closed-pull-request-environments.md
