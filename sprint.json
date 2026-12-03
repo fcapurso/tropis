@@ -301,7 +301,8 @@
       "No backlog item for the overlap check matching an item against itself (seen twice); open one if it recurs"
     ],
     "coverage-report-comes-from-the-test-tool": [
-      "Per-file table goes in the run's summary page, not a PR comment: a comment needs write access every pipeline job lacks"
+      "Per-file table goes in the run's summary page, not a PR comment: a comment needs write access every pipeline job lacks",
+      "Large tier with own review; accepted three executor fixes beyond the plan, guards/pipeline.test.js among them"
     ]
   }
 }
