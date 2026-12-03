@@ -299,6 +299,9 @@
       "Step 6 pushes the group before the token wait; Small tier executed on Haiku and reviewed",
       "Left the wait for the maintainer's yes unprotected: pushing before the yes breaks the command's own rule",
       "No backlog item for the overlap check matching an item against itself (seen twice); open one if it recurs"
+    ],
+    "coverage-report-comes-from-the-test-tool": [
+      "Per-file table goes in the run's summary page, not a PR comment: a comment needs write access every pipeline job lacks"
     ]
   }
 }
