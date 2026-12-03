@@ -98,7 +98,7 @@ the first four):**
 - **The held `--once` line is unchanged**, `Still waiting: the merge token is held by <h>.`,
   so a session's reading of it does not change.
 - **The status line names the line** only when someone is in it: `Merge token: free;
-  waiting: <a>, <b>.` and `Merge token: held by <h> for <n> min; waiting: <a>.`; a stale
+  waiting: <a>, <b>.` and `Merge token: held by <h> for N min; waiting: <a>.`; a stale
   line puts `; waiting: …` before ` — stale:`. With nobody waiting every line is exactly
   as today.
 
@@ -187,7 +187,7 @@ whatever `line` says, the new marker keeping `line` as its `waiting`.
 marker it read, leasing as today.
 
 `tokenStatus` appends `; waiting: <name>, <name>` (the pruned line, in order) after
-`free` or after the `held by … for <n> min` text, before the final `.` or before
+`free` or after the `held by … for N min` text, before the final `.` or before
 ` — stale:`. With an empty line every output is unchanged.
 
 Update the file's doc comment: the token's commit also carries the waiting line; a take
@@ -386,7 +386,7 @@ record, backlog edit or merge.
 - **Release and break prune with the real clock**, since they take no `now`. An entry
   dated in the future (the simulated-clock cases) is kept.
 - **The waiting message on stderr** now reads `merge-token: held by <h>; waiting until
-  it is free or turns stale; asking every <n> s` (and a matching one for a free token
+  it is free or turns stale; asking every N s` (and a matching one for a free token
   owed to another). Nothing reads it.
 
 ### What the plan got wrong
