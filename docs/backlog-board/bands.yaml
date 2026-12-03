@@ -51,21 +51,6 @@ board-is-a-markdown-file-on-main:
   seen:
     status: idea
     blockers: []
-cloud-flush-needs-push-access:
-  band: B
-  value: 2
-  valueWhy: Only an adopter flushing from a cloud session without push access to the
-    framework meets it, but they meet it mid-way, after drafting.
-  effort: 1
-  effortWhy: A check before drafting in /flush-upstream that the framework is attached
-    with push access, and a fallback that names only tools the session has.
-  verdict: "Worth doing, no deadline: small, and it turns a failure half-way through a
-    flush into a sentence at its start."
-  evidence: "2026-12-03 — commands/flush-upstream.md line 149 still sends an account
-    that cannot push to its own fork, created with the session's tools."
-  seen:
-    status: idea
-    blockers: []
 commands-reach-cursor:
   band: D
   value: 1
