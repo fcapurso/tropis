@@ -196,6 +196,10 @@ catalog guard refuses a tag naming a criterion number past 7.
 | `guards/set-up-project.test.js` | Modify: drop the workflow; a new project has `BOARD.md` if setup makes one |
 | `guards/plan-overlap.test.js` | Modify only if it fails |
 | `scripts/set-up-project.sh` | Modify only if a set-up project fails `board-file` |
+| `scripts/check-version.mjs` | Modify: build BOARD.md as the update's install would |
+| `scripts/take-version.mjs` | Modify: build BOARD.md as the update's install would |
+| `guards/check-version.test.js` | Modify: build BOARD.md as the update's install would |
+| `guards/take-version.test.js` | Modify: build BOARD.md as the update's install would |
 | `fixtures/base/docs/backlog-board/BOARD.md` | Create: built from the base fixture |
 | `fixtures/defects/stale-board/docs/backlog-board/BOARD.md` | Create: a stale file |
 | `docs/backlog-board/BOARD.md` | Create: this repository's own board |

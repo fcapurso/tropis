@@ -802,6 +802,9 @@ function apply(input) {
   lines.push('Next:');
   if (packageIsRelease && (packageChanged || lockfileChanged)) lines.push('  npm --prefix .tropis ci');
   else if (packageChanged) lines.push('  npm --prefix .tropis install');
+  // An install's prepare builds BOARD.md; an update that needed no install still needs it
+  // before the checks, which fail without it.
+  lines.push('  npm --prefix .tropis run board');
   lines.push('  npm --prefix .tropis test');
   if (newFiles.length > 0) {
     lines.push(
