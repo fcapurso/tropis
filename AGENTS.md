@@ -67,7 +67,9 @@ with Jest; no package file at the root.
   `guards/private-material.test.js` refuses home paths, hostnames, Atlassian sites,
   session ids, unlisted email addresses and hashed names in every committed file
   outside the installed release, but **a name nobody has hashed yet passes**: read
-  your own diff for names before pushing.
+  your own diff for names before pushing. It allows the generic home folders `user`,
+  `runner` and `someone` on purpose: `/home/user` is every cloud container's home and
+  names nobody, so a path under it is not a leak to fix in review.
 - **What GitHub enforces here, checked 2026-10-31.** On `main`, the ruleset Tropis ships:
   nothing lands except through a pull request (no approval needed) whose check
   `pipeline / gate` is green on a branch up to date with `main`, with no bypass, no force
