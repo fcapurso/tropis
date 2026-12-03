@@ -7768,3 +7768,23 @@
   layer: framework
   modules: []
   refs: []
+# 2026-12-03, found running the sprint of 2026-12-02: the token goes to whichever
+# session asks first once it is free. Sessions waiting with --once and a 30-minute wake
+# lost it to sessions asking every 30 seconds; two finished items waited 2.5 and 4 hours
+# to merge. Chosen with the developer over a shorter wake (still a race, about 12 turns
+# an hour per waiter), banning the 30-second take (a split rule) and a handover message
+# from the releasing session (cloud sessions only, needs a queue anyway). Design: a
+# waiter's first take writes its name into a list on tropis/merge-token; take grants the
+# token only to the first name; a name that has not asked again for about 45 minutes is
+# dropped. Known cost: a waiter on a 30-minute wake can leave a released token idle for
+# up to 30 minutes.
+- id: merge-token-goes-to-the-longest-waiter
+  title: The merge token goes to the session that has waited longest
+  status: idea
+  value: Sessions that wait in 30-minute steps, as a cloud session must, get the token in their turn instead of losing every race to sessions asking every 30 seconds, so a finished plan no longer sits for hours before it can merge.
+  acceptanceCriteria: []
+  type: improvement
+  layer: framework
+  modules:
+    - scripts/merge-token.mjs
+  refs: []

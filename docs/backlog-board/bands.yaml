@@ -363,3 +363,19 @@ update-names-a-changed-closed-skeleton:
   seen:
     status: idea
     blockers: []
+merge-token-goes-to-the-longest-waiter:
+  band: B
+  value: 4
+  valueWhy: In a sprint of cloud sessions the wait for the token was the largest cost;
+    two finished items sat 2.5 and 4 hours before they could merge.
+  effort: 3
+  effortWhy: A waiting list on the token branch, take granting only its first name, and
+    a rule that drops a name that stopped asking, with guards for each.
+  verdict: "Worth doing before the next sprint of cloud sessions; outside a sprint few
+    sessions wait on the token at once."
+  evidence: "2026-12-03 — sprint of 2026-12-02: update-shows-each-step-whole was built by
+    about 20:50 UTC and merged at 23:28; test-rules-reach-whoever-edits-a-stage-script
+    waited for the token from 19:29 to 23:11, each 30-minute wake finding it held."
+  seen:
+    status: idea
+    blockers: []
