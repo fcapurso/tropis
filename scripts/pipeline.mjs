@@ -57,6 +57,55 @@ export function environmentName(branch) {
 }
 
 /**
+ * What `branch sweep` does with each environment `list.sh` printed, in the order
+ * printed. A pull request names an environment when `environmentName` of its head
+ * ref is that name; a head ref with no name names nothing. For each name the first
+ * that applies decides: a permanent name is kept; one an open pull request names is
+ * kept, giving the lowest such number; one no closed pull request names is kept, so
+ * a developer's own environment, or one made outside the branch slot, stays; one
+ * whose most recently closed pull request closed less than `graceMinutes` before
+ * `now` is kept, because that pull request's own run removes it; any other is
+ * removed, with that pull request's number and head ref.
+ * @param {{ listed: string[], permanent: string[], open: object[], closed: object[], now: Date, graceMinutes?: number }} input
+ *   `listed` normalised as `branch sweep` does; `open` and `closed` as GitHub's REST
+ *   API lists pull requests, of which only `number`, `head.ref` and `closed_at` are read.
+ * @returns {{ name: string, action: 'keep' | 'remove', reason: string, number?: number, branch?: string }[]}
+ */
+export function sweepDecisions({ listed, permanent, open, closed, now, graceMinutes = 60 }) {
+  const named = (pull) => {
+    const ref = pull?.head?.ref;
+    if (typeof ref !== 'string') return null;
+    try {
+      return environmentName(ref);
+    } catch {
+      return null;
+    }
+  };
+  const openNames = open.map((pull) => ({ pull, name: named(pull) }));
+  const closedNames = closed.map((pull) => ({ pull, name: named(pull), at: Date.parse(pull?.closed_at) }));
+  const graceMs = graceMinutes * 60 * 1000;
+  return listed.map((name) => {
+    if (permanent.includes(name)) return { name, action: 'keep', reason: 'permanent' };
+    const opened = openNames.filter((entry) => entry.name === name).map((entry) => entry.pull.number);
+    if (opened.length > 0) {
+      return { name, action: 'keep', reason: `pull request #${Math.min(...opened)} is open` };
+    }
+    const closings = closedNames.filter((entry) => entry.name === name);
+    if (closings.length === 0) return { name, action: 'keep', reason: 'no closed pull request names it' };
+    const latest = closings.reduce((best, entry) => ((entry.at > best.at || Number.isNaN(best.at)) ? entry : best));
+    const { number } = latest.pull;
+    if (now.getTime() - latest.at < graceMs) {
+      return {
+        name,
+        action: 'keep',
+        reason: `pull request #${number} closed less than ${graceMinutes} minutes ago; its own run removes it`,
+      };
+    }
+    return { name, action: 'remove', reason: `pull request #${number} is closed`, number, branch: latest.pull.head.ref };
+  });
+}
+
+/**
  * Paths that count as framework. The directory entries are the `for p in`
  * loop in set-up-project.sh that writes export-ignore. The last two are not
  * in that loop: a project's model picks, and its own framework-stage script.
