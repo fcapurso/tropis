@@ -544,3 +544,175 @@ commit it, run checks 1 and 4 again, and push the branch with
   never `levels[...].lines`, and do not edit `scripts/coverage.js`. The specifying
   session rebases onto that plan's merge and resolves the overlap (a deleted file stays
   deleted); you do not wait for it.
+
+## Handover report
+
+Executed in a Claude Code cloud session. Tools: node v22.23.5, npm 10.9.9, git 2.43.0,
+Jest 30.5.2 (both `.self-check/` and `.tropis/`), gh 2.89.0, on Linux x86_64.
+
+**Status: stopped at Task 9 with one guard red that this plan does not list.** Task 5
+says to stop and hand back when the clean baseline reports a guard failing that the plan
+did not touch. `guards/check-version.test.js` fails (output below), and the cause is a
+design question for the specifying session (*Outstanding*). Everything else is done and
+green. The branch is pushed so the work can be reviewed. No pull request is open.
+
+### Task completion
+
+1. Renderer `scripts/board-markdown.js`: done. It exports `boardMarkdown` (pure), `boardInputs(root)` (the reading, shared by
+   the build and the guard) and `BOARD_FILE`.
+2. `guards/board-markdown.test.js`: done, 9 tests, tagged criteria 2 and 4. Red check done (below).
+3. Build writes both files, `--page-only` / `--file-only`: done. Tests added to
+   `guards/backlog-board.test.js`, tagged criterion 4. The existing README-line test now
+   reads the third line of output, because `BOARD.md`'s path is printed second, as the plan says.
+4. Hooks: done. `pre-commit` writes `BOARD.md` and the four post-hooks run `--page-only`.
+   `guards/board-hooks.test.js` is now `// Level: integration`, tagged criteria 1 and 7,
+   and every existing case is kept.
+5. Guard `guards/board-file.test.js`, base fixture board, defect `stale-board`, case in
+   `CASES`: done. The guard is caught on its planted defect.
+6. Publisher removed, lists and guards updated, `BOOKKEEPING` extended, criterion 5 and 6
+   tests added: done. Setup change: see *Judgment calls*.
+7. Operator guide and FW-084 (amending FW-017, FW-081, FW-082): done.
+8. This repository's `BOARD.md` and the item's `modules`: done. Status left `building`.
+9. Checks run (below). Check 1 is red on `check-version` only. Check 5 could not run from this session.
+
+### Verification results
+
+All results are from `3085258` unless a line says otherwise.
+
+1. `bash scripts/check-blueprint.sh` at `1f65181` (the commit after it only edits
+   `feature-catalog.yaml` and one string in `guards/backlog-board.test.js`. Neither is
+   in the export the self-check runs, which ignores the catalog. The guard file is in the
+   export, and `backlog-board` passes on the working tree after the change, 36/36):
+   ```
+     caught      stale-board            board-file
+     FAILED      clean baseline — a guard fails on a project with nothing wrong
+                 ● check-version.mjs › lists each ignore and export line the release adds, as a step
+                 ● check-version.mjs › says a release that only changes an untouched file is safe
+                 ● check-version.mjs › says a rule the release drops is kept as the project's own
+                 ● check-version.mjs › treats a file the project also changed as a step, and the checks still pass
+   1 problem(s). A guard that cannot fail is not evidence.
+     passed      private-material on the full copy of HEAD
+     passed      absorb-flush on the full copy of HEAD
+     ok          --guard rule-delivery
+     ok          --guard readme-usable
+     ok          --guard no-such-guard exits 2
+   Self-check FAILED: conformance or the clean baseline (above).
+   ```
+   Every other conformance case reports `caught`. Each of the four tests fails with
+   `expect(passedLine(r.stdout).failed).toBe(0)`, Received: 2. I reproduced this by
+   setting up a project with this branch's `scripts/set-up-project.sh` and running its
+   suite without `npm ci`. The two failures were `board-file`
+   (`docs/backlog-board/BOARD.md is missing: run npm --prefix .tropis run board and commit
+   it.`) and `framework-integrity` (`DECISIONS.md → docs/backlog-board/BOARD.md`, fixed in
+   `1f65181`). After that fix the same project gives `Tests: 1 failed, 80 passed`, and the
+   one failure is `board-file`. After `node ./scripts/install-board-hooks.mjs`, the
+   package's `prepare` script that `npm ci` runs, it gives `Tests: 81 passed, 81 total`.
+   - Task 2 check: `bash scripts/check-blueprint.sh --guard board-markdown` printed
+     `Tests: 9 passed` and `Guard board-markdown passed against a clean composed project.`
+     With the escaping removed in a throwaway commit it printed `Tests: 2 failed, 7
+     passed` and `Guard board-markdown FAILED against a clean composed project.` The
+     commit was then dropped.
+2. `npm --prefix .tropis test`: `Tests: 232 passed, 232 total`. The first run here failed
+   two catalog tests, both fixed in `3085258` (*What the plan got wrong*).
+3. Source `guards/board-file.test.js` run with `FRAMEWORK_ROOT=$PWD` from a scratch copy:
+   `Tests: 1 passed, 1 total`. With the item's title changed in `feature-catalog.yaml`
+   and not rebuilt, it failed with:
+   ```
+   docs/backlog-board/BOARD.md does not match the backlog: run npm --prefix .tropis run board and commit it. A merge or rebase conflict in it is resolved the same way.
+   First difference, line 13:
+     committed: - The backlog board is a Markdown file on the main branch, the same locally and on the host (`board-is-a-markdown-file-on-main`)
+     built:     - The backlog board is a Markdown file on main (probe) (`board-is-a-markdown-file-on-main`)
+   ```
+   The catalog was restored afterwards. `BOARD.md` rebuilt from `3085258` with the source
+   build is byte-identical to the committed file (`cmp` silent).
+4. `git diff --stat origin/main...HEAD` at `3085258`: 27 files, 3607 insertions(+), 964 deletions(-).
+   Every path is in the File Structure table (the figures after the report's own commit
+   are under *Scope*).
+5. GitHub rendering: `gh api -X POST markdown --input body.json` was refused with `This
+   GitHub API path is not available: sessions are bound to their configured
+   repositories. ... (HTTP 403)`, so I skipped it and the reviewer runs it. Expected counts
+   from the catalog: 207 items (28 open, 179 closed), so 207 `<details>`. 175 items have
+   criteria, so 175 `<table>`. In the Markdown itself: 207 `<details>` lines, 175 table
+   headers, a blank line after every one of the 207 `</summary>`, and no three
+   consecutive newlines.
+
+### Scope
+
+Before this report's commit, `git diff --stat origin/main...HEAD` lists 27 files. With
+it, there are 28. All of them are in the File Structure table:
+`scripts/board-markdown.js`, `scripts/build-backlog-board.mjs`,
+`scripts/install-board-hooks.mjs`, `scripts/installed-scripts.txt`,
+`scripts/installed-files.js`, `scripts/plan-overlap.mjs`, `scripts/check-conformance.sh`,
+`scripts/set-up-project.sh`, three deletions, the two new guards, the eight modified
+guards, both fixtures, `docs/backlog-board/BOARD.md`, `templates/README.md`,
+`framework/DECISIONS.md`, `feature-catalog.yaml`, and this plan once this report is
+committed. Worktree: `../tropis-board-markdown`, created by
+`.tropis/scripts/isolate-for-plan.sh` from `origin/main` at `ead0f4b`.
+
+### Judgment calls
+
+- **`board-file` joins the guards `set-up-project.sh` copies into a project.** The plan
+  calls it a project guard, and criterion 3 says *the project's checks*. Setup copies an
+  explicit list of guards, which the plan did not mention.
+  `guards/set-up-project.test.js` lists it too.
+- **Setup does not build `BOARD.md`.** It cannot: setup runs before
+  `npm --prefix .tropis ci`, and the build needs the `yaml` package. In a real project
+  `npm ci` runs `prepare`, which builds both files. So *a freshly set-up project passes
+  its own checks* in `guards/set-up-project.test.js` now runs the package's `prepare`
+  script after linking its test tools, as `npm ci` would, and asserts `BOARD.md` exists.
+- **`docs/backlog-board/BOARD.md` is in `framework-integrity`'s exemption,** because
+  FW-084 names it and a set-up project has none until `npm ci`. FW-084 names the page in
+  plain text, because no project ever commits it.
+- **Two shipped items' `modules`:** `backlog-board-online-without-a-checkout` is now
+  `modules: []` (it listed only the two deleted files), and
+  `test-coverage-per-level-on-the-board` no longer lists `publish-board.mjs`. The
+  installed catalog guard requires a shipped item's modules to exist.
+- A value or effort reason that ends in a full stop loses it, so the line reads `Value 3:
+  <reason>.` and not `<reason>..`. Text is also trimmed after whitespace is collapsed.
+- `nextStep` is given `null` for both the letters and the scores when the bands object
+  has no rows, which is how `publish-board.mjs` treated a missing file.
+- The build prints both paths as absolute paths (the page's path already was).
+- `--file-only` with `--stamp` still stamps, and the band reports print in every mode.
+- The criterion-6 test in `guards/installed-files.test.js` checks `installed-scripts.txt`
+  only where the file exists. That guard ships into projects, and the list does not.
+- The criterion-4 test in `guards/backlog-board.test.js` uses `unit`, because it runs no git.
+- No outside source was used. The code is written against this repository's own modules.
+
+### What the plan got wrong
+
+- **Adding a project guard that fails on a missing file breaks every place that
+  sets up or updates a project without `npm ci`.** `guards/check-version.test.js` was
+  not in the table and is red (above). The same holds outside the tests:
+  `scripts/check-version.mjs` takes the release into a clone and links the project's
+  `node_modules`, so it runs no `prepare`, and then runs the suite. A test failing there
+  that the old suite lacked is reported as `not now` (`caused.length > 0`, line ~387).
+  So I expect every project that checks this release to be told `not now`, because its
+  clone has no `BOARD.md`. This is inferred from the code and was not run against a real
+  project.
+- The plan did not say that `set-up-project.sh` copies project guards from an explicit list.
+- The plan did not foresee that FW-084 would need `framework-integrity` to exempt `BOARD.md`.
+- Two shipped catalog items named the deleted files in `modules`, and the installed
+  catalog guard fails on that. The plan's verification of what names the workflow and
+  the script covered guards and scripts, not the catalog.
+- Task 6's grep check expected lines in `guards/coverage.test.js`'s tests of
+  `coverage-reports.mjs`. There are none. The remaining lines are in
+  `scripts/coverage-reports.mjs`, in the generated `docs/backlog-board/BOARD.md` (the
+  catalog's text of closed items), and in the criterion-6 tests that assert the names are
+  gone.
+- The source build cannot run from `git archive HEAD` for this repository, because
+  `.tropis/` and `feature-catalog.yaml` are export-ignored. I built from
+  `git checkout-index` of `HEAD` into a scratch folder, as the self-check's full copy does.
+
+### Outstanding
+
+- **Decision for the specifying session: how a project gets `BOARD.md` before the
+  `board-file` guard first runs**, on update as well as on setup. Options I see:
+  - `check-version.mjs` and `take-version.mjs` build it in the clone after the take, or run
+    `prepare`.
+  - the guard tolerates a missing file in a project that has never committed one.
+  - `/update`'s steps commit it before the checks run.
+
+  Each touches files outside this plan's table. Until then `guards/check-version.test.js`
+  is red on this branch: 4 tests, each `failed` 2 → 1 after `1f65181`.
+- Check 5 (rendering through GitHub's API) is for the reviewer.
+- The status of `board-is-a-markdown-file-on-main` is left to the reviewer, as the plan says.
