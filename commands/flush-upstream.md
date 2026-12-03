@@ -22,6 +22,13 @@ Nothing in this command, and nothing in the plan it drafts, automates that decis
    the flush makes to GitHub goes through `gh api`, GitHub's REST interface, which a
    cloud session allows; it refuses the gh commands that go through GraphQL.
 
+   In a Claude Code cloud session the preflight also asks GitHub whether that account
+   may push to the framework, and refuses unless it may. A cloud session cannot fork
+   the framework, so a flush from there pushes to the framework itself: the framework's
+   repository must be attached to the session with push access, and the account must
+   be one that may push there. The preflight's line says so; nothing is drafted until
+   it passes.
+
    Then read `Flushes as: <name>.` from the queue's header (`docs/BLUEPRINT-UPSTREAM.md`).
    Whenever you ask for or propose a name, say these two sentences to the operator, word
    for word:
@@ -145,10 +152,10 @@ Nothing in this command, and nothing in the plan it drafts, automates that decis
        `bash <project-root>/.tropis/scripts/submit-upstream.sh check-open <project-root> OWNER/NAME <branch>`
        from inside the clone, which makes every check `open` makes and sends nothing, and
        goes on only once it exits 0; pushes the branch with
-       `git push https://github.com/OWNER/NAME.git HEAD:refs/heads/<branch>`, or, where
-       the account cannot push there, to its own fork, created with the session's tools
-       (where `open` had already pushed it before GitHub refused the pull request, this
-       pushes the same commit again and changes nothing);
+       `git push https://github.com/OWNER/NAME.git HEAD:refs/heads/<branch>` (where `open`
+       had already pushed it before GitHub refused the pull request, this pushes the same
+       commit again and changes nothing); where the account cannot push there, that entry
+       stops, since only `open` makes a fork, and never from a cloud session;
        opens one pull request against `main` with the session's tools, with the same title
        and the body file's text as its description, never merging it or setting it to
        merge; and records its URL as it would `open`'s. A push or a pull request the
