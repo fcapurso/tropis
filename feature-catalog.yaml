@@ -7782,13 +7782,26 @@
 # 2026-12-02, left out of test-coverage-per-level-on-the-board's plan, which added the tag without a rule.
 - id: tests-name-the-criteria-they-cover
   title: An agent writing a test tags the acceptance criterion it covers
-  status: idea
+  status: building
   value: The board counts a criterion as covered at a level only when a test carries a covers tag naming it, and nothing tells an agent writing a test to add one, so criteria stay gaps on the board although tests cover them. The test rule says when to tag and how.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - The shipped tests rule tells whoever writes or changes a test that runs what an
+      acceptance criterion of a building or shipped backlog item describes to tag it
+      with the covers form the board counts, and says which level to name, how criteria
+      are numbered, how to name several, where the tag goes, and that a test of only one
+      side of a criterion is not tagged.
+    - The framework's self-check fails when the tag form the rule gives is not read by
+      the coverage scan as a tag, or when the rule leaves out a level the scan counts.
+    - A fresh agent given the rule and asked to write a test for a criterion of an
+      invented backlog item tags that test with the right level, backlog item and
+      criterion number.
+    - The release notes say the tests rule now tells an agent to tag the criterion a
+      test covers.
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-03-tests-name-the-criteria-they-cover.md
 # 2026-12-02, found executing test-coverage-per-level-on-the-board: the first self-check,
 # on the unchanged base 967e6dd (git 2.43.0, node v22.23.5, Linux x86_64, a cloud
 # session), failed its clean-baseline step on guards/team-member-cli.test.js, the case
