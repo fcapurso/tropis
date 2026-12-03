@@ -9,7 +9,8 @@
     "sprint-watch-test-passes-on-a-rerun",
     "absorb-group-survives-a-replaced-container",
     "coverage-report-comes-from-the-test-tool",
-    "board-is-a-markdown-file-on-main"
+    "board-is-a-markdown-file-on-main",
+    "merge-token-goes-to-the-longest-waiter"
   ],
   "entries": [
     {
