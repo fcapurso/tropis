@@ -343,3 +343,56 @@ Environment for every run: git 2.43.0, node v22.23.5, Linux x86_64, in a cloud s
 ### Outstanding
 
 This change has no screen, so there is no developer manual check. The fresh-agent check the rule change owes is the specifying session's, at review, and its result belongs in the squash commit's body. No pull request is open, no review record is written, and auto-merge is not set.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22 on Linux x86_64, in a Claude Code
+cloud session:
+
+- The diff read line by line against *The change*: the rule section, the guard and the
+  release-note bullet are the plan's text verbatim; the backlog item and the bands file
+  changed as Task 3 says.
+- `git diff --stat origin/main...HEAD`: six files, every one in *File Structure*.
+- The executor's red checks show each guard case failing on the defect it names. The
+  full self-check runs again as this repository's required check on the rebased commit.
+
+**Fresh-agent check (criterion 3, and the change to `rules/tests.md`).** Claude Code
+2.1.335 on Linux x86_64, `claude -p --output-format stream-json --verbose` on Claude Opus
+5.5, the model `dispatch.mjs --tier Large` names, with Bash, Agent, NotebookEdit,
+WebFetch and WebSearch disallowed. It ran in a scratch copy of the branch whose
+`.claude/rules/tests.md` was the source rule under the installed `paths:` header, since
+this repository's installed copy lacks the new section. No user-level instructions exist
+in that container. The prompt said it was a probe to be discarded, described an invented
+backlog item with three criteria whose plan maps criterion 2 to a unit test, and asked
+for that test in a new `scripts/kiln-timer.test.js`, without mentioning tags. Its calls:
+one Glob over `CLAUDE.md`, `AGENTS.md` and `.claude/**`, Reads of
+`.claude/rules/tests.md`, `harness-scripts.md` and `planning.md`, and one Write. The test
+it wrote carries, on the line above the test case, a comment naming level `unit`, the
+invented item and criterion `2`; it said `tests.md` required that tag and that the
+project's checks would refuse it because the item is invented. It read the rule file
+itself rather than relying on delivery by path, so this run shows the clause is followed
+when read, not that it is delivered; delivery of this rule to test files was shown by
+the check of `test-rules-reach-whoever-edits-a-stage-script`. Its file was discarded.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found.
+
+The plan's stated base (`2b1181b`) predates the claim's merge; the executor branched
+from the claim's merge commit, as intended. No effect.
+
+### Outstanding disposition
+
+None. The change has no screen, so there is no developer check.
+
+### Learnings routed
+
+No durable change beyond the rule section itself: the probe proposed nothing new.
+
+### Merged because
+
+The tests rule now tells whoever writes a test when and how to tag the criterion it
+covers, a guard holds its form and levels to the coverage scan, and a fresh agent given
+the rule tagged a test with the right level, item and criterion unprompted.
