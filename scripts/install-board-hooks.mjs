@@ -4,10 +4,12 @@
  * framework package's `prepare` script, so every `npm --prefix .tropis install` and
  * `ci` calls it, with `.tropis/` as the working directory.
  *
- * Writes post-commit, post-merge, post-checkout and post-rewrite into the repository's
- * hooks folder, each a one-line rebuild of the page. A hook file that does not carry
- * the marker is the project's and is left alone; so is everything when core.hooksPath
- * is set. In both cases the line to add by hand is printed. Writes nothing unless the
+ * Writes pre-commit, which rebuilds docs/backlog-board/BOARD.md and stages it, so the
+ * commit that changes the backlog carries the board; and post-commit, post-merge,
+ * post-checkout and post-rewrite, each a one-line rebuild of the page alone, which is
+ * never committed, so no hook after a git operation changes a tracked file. A hook file
+ * that does not carry the marker is the project's and is left alone; so is everything
+ * when core.hooksPath is set. In both cases the line to add by hand is printed. Writes nothing unless the
  * project's folder is the top of its own git repository, so an install inside a
  * repository the project merely sits in cannot touch that repository's hooks.
  *
@@ -21,18 +23,36 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const MARKER = 'tropis-backlog-board';
-const HOOKS = ['post-commit', 'post-merge', 'post-checkout', 'post-rewrite'];
+const PAGE_HOOKS = ['post-commit', 'post-merge', 'post-checkout', 'post-rewrite'];
+const FILE_HOOKS = ['pre-commit'];
 
-const HOOK = `#!/bin/sh
+const PAGE_HOOK = `#!/bin/sh
 # ${MARKER}: written by .tropis/scripts/install-board-hooks.mjs at each npm --prefix .tropis install.
-# Rebuilds the backlog board, docs/backlog-board/index.html, from the backlog as checked out. Never fails or prints.
+# Rebuilds the backlog board's page, docs/backlog-board/index.html, from the backlog as checked out. Never fails or prints.
 [ -d .tropis/node_modules ] || exit 0
-node .tropis/scripts/build-backlog-board.mjs >/dev/null 2>&1
+node .tropis/scripts/build-backlog-board.mjs --page-only >/dev/null 2>&1
 exit 0
 `;
 
-const PROJECT_LINE =
-  '  [ -d .tropis/node_modules ] && node .tropis/scripts/build-backlog-board.mjs >/dev/null 2>&1 || true';
+const FILE_HOOK = `#!/bin/sh
+# ${MARKER}: written by .tropis/scripts/install-board-hooks.mjs at each npm --prefix .tropis install.
+# Rebuilds docs/backlog-board/BOARD.md from the working tree and stages it, so the commit carries it. Never fails or prints.
+[ -d .tropis/node_modules ] || exit 0
+node .tropis/scripts/build-backlog-board.mjs --file-only >/dev/null 2>&1 || exit 0
+git add docs/backlog-board/BOARD.md >/dev/null 2>&1
+exit 0
+`;
+
+const PAGE_LINE =
+  '  [ -d .tropis/node_modules ] && node .tropis/scripts/build-backlog-board.mjs --page-only >/dev/null 2>&1 || true';
+const FILE_LINE =
+  '  [ -d .tropis/node_modules ] && node .tropis/scripts/build-backlog-board.mjs --file-only >/dev/null 2>&1 && git add docs/backlog-board/BOARD.md >/dev/null 2>&1 || true';
+
+/** Each hook kind: its names, its text, and the line a hook of the project's own adds. */
+const KINDS = [
+  { names: FILE_HOOKS, text: FILE_HOOK, line: FILE_LINE },
+  { names: PAGE_HOOKS, text: PAGE_HOOK, line: PAGE_LINE },
+];
 
 function git(...args) {
   const run = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
@@ -55,25 +75,29 @@ function install() {
   const hooksPath = git('config', '--get', 'core.hooksPath');
   if (hooksPath) {
     console.log(
-      'Backlog board: core.hooksPath is set, so no git hook was written. To rebuild the board at each commit, merge, checkout and rebase, add this line to the post-commit, post-merge, post-checkout and post-rewrite hooks there:',
+      'Backlog board: core.hooksPath is set, so no git hook was written. To rebuild docs/backlog-board/BOARD.md and stage it at each commit, add this line to the pre-commit hook there:',
     );
-    console.log(PROJECT_LINE);
+    console.log(FILE_LINE);
+    console.log('And to rebuild the page at each commit, merge, checkout and rebase, add this line to the post-commit, post-merge, post-checkout and post-rewrite hooks there:');
+    console.log(PAGE_LINE);
     return;
   }
 
   const folder = resolve(root, git('rev-parse', '--git-path', 'hooks'));
   mkdirSync(folder, { recursive: true });
   let ours = 0;
-  for (const name of HOOKS) {
-    const file = resolve(folder, name);
-    const current = existsSync(file) ? readFileSync(file, 'utf8') : null;
-    if (current === null || current.includes(MARKER)) {
-      if (current !== HOOK) writeFileSync(file, HOOK);
-      chmodSync(file, 0o755);
-      ours += 1;
-    } else {
-      console.log(`Backlog board: left your ${name} hook as it is. To rebuild the board from it, add:`);
-      console.log(PROJECT_LINE);
+  for (const kind of KINDS) {
+    for (const name of kind.names) {
+      const file = resolve(folder, name);
+      const current = existsSync(file) ? readFileSync(file, 'utf8') : null;
+      if (current === null || current.includes(MARKER)) {
+        if (current !== kind.text) writeFileSync(file, kind.text);
+        chmodSync(file, 0o755);
+        ours += 1;
+      } else {
+        console.log(`Backlog board: left your ${name} hook as it is. To rebuild the board from it, add:`);
+        console.log(kind.line);
+      }
     }
   }
   if (ours > 0) console.log('Backlog board: rebuilds itself at each commit, merge, checkout and rebase.');

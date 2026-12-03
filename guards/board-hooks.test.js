@@ -1,8 +1,10 @@
-// Level: seam
+// Level: integration
 /**
  * The backlog board keeps itself current through git hooks that the framework package's
- * install writes. These check the hooks do their one job in the git operations that
- * change the backlog (commit, checkout, merge, rebase, a linked worktree), that the
+ * install writes: pre-commit rebuilds docs/backlog-board/BOARD.md and stages it, so the
+ * commit carries it; the hooks after a git operation rebuild only the page. These check
+ * the hooks do their one job in the git operations that change the backlog (commit,
+ * checkout, merge, rebase, a linked worktree), that none leaves the tree dirty, that the
  * installer leaves a project's own hooks and core.hooksPath alone, that it stays out of
  * a repository it merely sits inside, and that the wiring (the package's prepare script,
  * the installed-scripts list, the self-check's --ignore-scripts) is in place. A hook
@@ -15,21 +17,34 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { boardInputs, boardMarkdown } from '../scripts/board-markdown.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = resolve(here, '..');
 const scripts = join(src, 'scripts');
 
-const HOOKS = ['post-commit', 'post-merge', 'post-checkout', 'post-rewrite'];
-const HOOK = `#!/bin/sh
+const PAGE_HOOKS = ['post-commit', 'post-merge', 'post-checkout', 'post-rewrite'];
+const HOOKS = ['pre-commit', ...PAGE_HOOKS];
+const PAGE_HOOK = `#!/bin/sh
 # tropis-backlog-board: written by .tropis/scripts/install-board-hooks.mjs at each npm --prefix .tropis install.
-# Rebuilds the backlog board, docs/backlog-board/index.html, from the backlog as checked out. Never fails or prints.
+# Rebuilds the backlog board's page, docs/backlog-board/index.html, from the backlog as checked out. Never fails or prints.
 [ -d .tropis/node_modules ] || exit 0
-node .tropis/scripts/build-backlog-board.mjs >/dev/null 2>&1
+node .tropis/scripts/build-backlog-board.mjs --page-only >/dev/null 2>&1
 exit 0
 `;
-const PROJECT_LINE =
-  '[ -d .tropis/node_modules ] && node .tropis/scripts/build-backlog-board.mjs >/dev/null 2>&1 || true';
+const FILE_HOOK = `#!/bin/sh
+# tropis-backlog-board: written by .tropis/scripts/install-board-hooks.mjs at each npm --prefix .tropis install.
+# Rebuilds docs/backlog-board/BOARD.md from the working tree and stages it, so the commit carries it. Never fails or prints.
+[ -d .tropis/node_modules ] || exit 0
+node .tropis/scripts/build-backlog-board.mjs --file-only >/dev/null 2>&1 || exit 0
+git add docs/backlog-board/BOARD.md >/dev/null 2>&1
+exit 0
+`;
+const hookText = (name) => (name === 'pre-commit' ? FILE_HOOK : PAGE_HOOK);
+const PAGE_LINE =
+  '[ -d .tropis/node_modules ] && node .tropis/scripts/build-backlog-board.mjs --page-only >/dev/null 2>&1 || true';
+const FILE_LINE =
+  '[ -d .tropis/node_modules ] && node .tropis/scripts/build-backlog-board.mjs --file-only >/dev/null 2>&1 && git add docs/backlog-board/BOARD.md >/dev/null 2>&1 || true';
 
 const entry = (id, status = 'idea') => `- id: ${id}
   title: Title of ${id}
@@ -68,7 +83,10 @@ function fill(dir) {
   const fw = join(dir, '.tropis');
   mkdirSync(join(fw, 'scripts'), { recursive: true });
   mkdirSync(join(fw, 'templates'), { recursive: true });
-  for (const f of ['build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'install-board-hooks.mjs']) {
+  for (const f of [
+    'build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js',
+    'install-board-hooks.mjs', 'board-markdown.js', 'coverage.js', 'pipeline.mjs',
+  ]) {
     copyFileSync(join(scripts, f), join(fw, 'scripts', f));
   }
   copyFileSync(join(src, 'templates/backlog-board.html'), join(fw, 'templates/backlog-board.html'));
@@ -96,6 +114,11 @@ function project({ install = true } = {}) {
   git(dir, 'add', '-A');
   git(dir, 'commit', '-q', '-m', 'initial');
   const out = install ? installer(dir) : null;
+  if (install) {
+    // The install's build-once writes BOARD.md; a project commits it once.
+    git(dir, 'add', 'docs/backlog-board/BOARD.md');
+    git(dir, 'commit', '-q', '-m', 'board');
+  }
   return { dir, out };
 }
 function installer(dir) {
@@ -106,6 +129,9 @@ function hooksDir(dir) {
 }
 function page(dir) {
   return readFileSync(join(dir, 'docs/backlog-board/index.html'), 'utf8');
+}
+function committedBoard(dir) {
+  return git(dir, 'show', 'HEAD:docs/backlog-board/BOARD.md');
 }
 function catalogCommit(dir, ...ids) {
   const file = join(dir, 'feature-catalog.yaml');
@@ -120,36 +146,47 @@ afterAll(() => {
 });
 
 describe('backlog board hooks', () => {
-  it('install writes the four hooks, identical and executable, and builds the page', () => {
+  it('install writes the five hooks, executable, and builds the page and BOARD.md', () => {
     const { dir, out } = project();
     expect(out.status).toBe(0);
     expect(out.stdout).toContain('Backlog board: rebuilds itself at each commit, merge, checkout and rebase.');
     for (const h of HOOKS) {
-      expect(readFileSync(join(hooksDir(dir), h), 'utf8')).toBe(HOOK);
+      expect(readFileSync(join(hooksDir(dir), h), 'utf8')).toBe(hookText(h));
       expect(statSync(join(hooksDir(dir), h)).mode & 0o111).not.toBe(0);
     }
     expect(page(dir)).toContain('base');
+    expect(committedBoard(dir)).toContain('<code>base</code>');
   });
 
-  it('a committed catalog change shows on the page and leaves the tree clean', () => {
+  // covers integration: board-is-a-markdown-file-on-main#1
+  it('a commit that changes only the backlog carries BOARD.md rebuilt from it, and leaves the tree clean', () => {
     const { dir } = project();
     catalogCommit(dir, 'fresh-entry');
+    expect(git(dir, 'show', '--name-only', '--format=', 'HEAD').split('\n').filter(Boolean).sort())
+      .toEqual(['docs/backlog-board/BOARD.md', 'feature-catalog.yaml']);
+    expect(committedBoard(dir)).toContain('<code>fresh-entry</code>');
+    expect(committedBoard(dir)).toBe(boardMarkdown(boardInputs(dir)));
     expect(page(dir)).toContain('fresh-entry');
     expect(git(dir, 'status', '--porcelain')).toBe('');
   });
 
-  it('checkout, merge and rebase each bring the page to the catalog they leave', () => {
+  // covers integration: board-is-a-markdown-file-on-main#7
+  it('checkout, merge and rebase each bring the page to the catalog they leave, and change no tracked file', () => {
+    const clean = () => expect(git(dir, 'status', '--porcelain')).toBe('');
     const { dir } = project();
     git(dir, 'checkout', '-q', '-b', 'side');
     catalogCommit(dir, 'side-entry');
     git(dir, 'checkout', '-q', 'main');
     expect(page(dir)).not.toContain('side-entry');
+    clean();
     git(dir, 'checkout', '-q', 'side');
     expect(page(dir)).toContain('side-entry');
 
     git(dir, 'checkout', '-q', 'main');
     git(dir, 'merge', '-q', '--no-ff', '-m', 'merge side', 'side');
     expect(page(dir)).toContain('side-entry');
+    expect(committedBoard(dir)).toContain('<code>side-entry</code>');
+    clean();
 
     git(dir, 'checkout', '-q', '-b', 'topic', 'HEAD~1');
     writeFileSync(join(dir, 'note.txt'), 'x');
@@ -158,6 +195,8 @@ describe('backlog board hooks', () => {
     expect(page(dir)).not.toContain('side-entry');
     git(dir, 'rebase', '-q', 'main');
     expect(page(dir)).toContain('side-entry');
+    expect(committedBoard(dir)).toContain('<code>side-entry</code>');
+    clean();
   });
 
   it('a rebuild leaves the bands file byte-identical', () => {
@@ -191,10 +230,30 @@ describe('backlog board hooks', () => {
     expect(out.status).toBe(0);
     expect(readFileSync(join(hooksDir(dir), 'post-commit'), 'utf8')).toBe(own);
     for (const h of HOOKS.filter((x) => x !== 'post-commit')) {
-      expect(readFileSync(join(hooksDir(dir), h), 'utf8')).toBe(HOOK);
+      expect(readFileSync(join(hooksDir(dir), h), 'utf8')).toBe(hookText(h));
     }
     expect(out.stdout).toContain('left your post-commit hook as it is');
-    expect(out.stdout).toContain(PROJECT_LINE);
+    expect(out.stdout).toContain(PAGE_LINE);
+    expect(out.stdout).not.toContain(FILE_LINE);
+  });
+
+  // covers integration: board-is-a-markdown-file-on-main#1
+  it('a pre-commit hook of the project is left as it is, and the line that stages BOARD.md is printed', () => {
+    const dir = join(parent(), 'proj');
+    mkdirSync(dir);
+    git(dir, 'init', '-q', '-b', 'main');
+    fill(dir);
+    mkdirSync(hooksDir(dir), { recursive: true });
+    const own = '#!/bin/sh\nexit 0\n';
+    writeFileSync(join(hooksDir(dir), 'pre-commit'), own);
+    chmodSync(join(hooksDir(dir), 'pre-commit'), 0o755);
+    const out = installer(dir);
+    expect(out.status).toBe(0);
+    expect(readFileSync(join(hooksDir(dir), 'pre-commit'), 'utf8')).toBe(own);
+    for (const h of PAGE_HOOKS) expect(readFileSync(join(hooksDir(dir), h), 'utf8')).toBe(PAGE_HOOK);
+    expect(out.stdout).toContain('left your pre-commit hook as it is');
+    expect(out.stdout).toContain(FILE_LINE);
+    expect(out.stdout).not.toContain(PAGE_LINE);
   });
 
   it('writes no hook where core.hooksPath is set, and prints the line to add', () => {
@@ -211,7 +270,8 @@ describe('backlog board hooks', () => {
       expect(existsSync(join(hooksDir(dir), h))).toBe(false);
     }
     expect(out.stdout).toContain('core.hooksPath is set');
-    expect(out.stdout).toContain(PROJECT_LINE);
+    expect(out.stdout).toContain(FILE_LINE);
+    expect(out.stdout).toContain(PAGE_LINE);
   });
 
   it('a second install changes nothing', () => {
