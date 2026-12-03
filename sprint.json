@@ -264,6 +264,9 @@
     },
     "merge-token-goes-to-the-longest-waiter": {
       "state": "planning"
+    },
+    "board-is-a-markdown-file-on-main": {
+      "state": "planning"
     }
   },
   "notes": {}
