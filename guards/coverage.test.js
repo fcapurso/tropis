@@ -1,17 +1,18 @@
 // Level: unit
 /**
- * The coverage machinery behind the board (framework/DECISIONS.md, FW-082): reading an
- * LCOV report, finding the tags in which tests name the criteria they cover, reading the
- * verification log's passed entries, the figures the publisher writes, the script that
- * fetches each stage's report on GitHub, and the workflow steps that keep and fetch them.
+ * The coverage machinery (framework/DECISIONS.md, FW-082, amended by FW-084): finding the
+ * tags in which tests name the criteria they cover, reading the verification log's passed
+ * entries, the figures the publisher writes, the per-file summary of a stage's own test
+ * tool report, and the workflow steps that summarise and keep that report.
  *
  * Every concrete tag here is built from parts: once a release carrying the catalog guard is
  * installed in this repository, that guard scans this file, and a whole tag naming an
- * invented backlog item would fail it.
+ * invented backlog item would fail it. The tags naming this file's own tests are whole:
+ * they name a real backlog item.
  */
 import { spawnSync } from 'node:child_process';
 import {
-  chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync,
+  copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -45,19 +46,6 @@ const CATALOG = [
   { id: 'delta', title: 'Delta', status: 'idea', acceptanceCriteria: [] },
   { id: 'epsilon', title: 'Epsilon', status: 'shipped', acceptanceCriteria: [] },
 ];
-
-describe('reading an LCOV report', () => {
-  it('sums LF and LH over records, counts DA lines where a record has no LF, and is null with no lines', async () => {
-    const { readLcov } = await load();
-    expect(readLcov('TN:\nSF:a.js\nDA:1,1\nLF:10\nLH:7\nend_of_record\nSF:b.js\nLF:5\nLH:5\nend_of_record\n'))
-      .toEqual({ hit: 12, found: 15 });
-    expect(readLcov('SF:a.js\nDA:1,3\nDA:2,0\nDA:3,1\nend_of_record\n')).toEqual({ hit: 2, found: 3 });
-    expect(readLcov('SF:a.js\nDA:1,1\nDA:2,0\nend_of_record\nSF:b.js\nLF:4\nLH:1\nend_of_record\n'))
-      .toEqual({ hit: 2, found: 6 });
-    expect(readLcov('')).toBeNull();
-    expect(readLcov('TN:\nSF:a.js\nend_of_record\n')).toBeNull();
-  });
-});
 
 describe('finding the tags in tests', () => {
   it('reads tags in any comment, lists and pairs, and skips what is not the project\'s own tests', async () => {
@@ -209,14 +197,13 @@ describe('the figures', () => {
       catalog: CATALOG,
       tags,
       manual: new Set(['alpha#1', 'gamma#1']),
-      reports: { unit: { hit: 3, found: 4 }, integration: null },
     });
     expect(facts).toEqual({
       levels: {
-        sanity: { lines: null, criteria: 0 },
-        unit: { lines: { hit: 3, found: 4 }, criteria: 1 },
-        integration: { lines: null, criteria: 1 },
-        'end-to-end': { lines: null, criteria: 1 },
+        sanity: { criteria: 0 },
+        unit: { criteria: 1 },
+        integration: { criteria: 1 },
+        'end-to-end': { criteria: 1 },
         'by-hand': { criteria: 1 },
       },
       criteria: 3,
@@ -246,153 +233,11 @@ describe('the figures', () => {
   });
 });
 
-describe('fetching the reports on GitHub, as installed', () => {
-  const IDENTITY = {
-    GIT_AUTHOR_NAME: 'Seed', GIT_AUTHOR_EMAIL: 'seed@example.com',
-    GIT_COMMITTER_NAME: 'Seed', GIT_COMMITTER_EMAIL: 'seed@example.com',
-  };
-  const git = (cwd, args, env) => {
-    const r = spawnSync('git', args, { cwd, env, encoding: 'utf8' });
-    if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
-    return r.stdout.trim();
-  };
-  // Answers `gh api` for each level from a JSON file, writes a report for `gh run download`,
-  // and logs every invocation, one JSON array per line.
-  const GH = `#!/usr/bin/env node
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-const args = process.argv.slice(2);
-appendFileSync(process.env.GH_LOG, JSON.stringify(args) + '\\n');
-const answers = JSON.parse(readFileSync(process.env.GH_ANSWERS, 'utf8'));
-if (args[0] === 'api') {
-  const level = args[1].match(/name=tropis-coverage-([a-z-]+)&/)[1];
-  const answer = answers[level];
-  if (answer === 'fail') {
-    process.stderr.write('HTTP 502: Bad Gateway\\n');
-    process.exit(1);
-  }
-  process.stdout.write(JSON.stringify(answer ?? { total_count: 0, artifacts: [] }));
-  process.exit(0);
-}
-if (args[0] === 'run' && args[1] === 'download') {
-  const dir = args[args.indexOf('--dir') + 1];
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'lcov.info'), 'SF:run-' + args[2] + '\\nend_of_record\\n');
-  process.exit(0);
-}
-process.stderr.write('gh shim: unexpected ' + args.join(' ') + '\\n');
-process.exit(9);
-`;
-
-  const artifact = (run, sha, createdAt, extra = {}) => ({
-    id: run * 10,
-    name: 'tropis-coverage-x',
-    expired: false,
-    created_at: createdAt,
-    workflow_run: { id: run, head_sha: sha },
-    ...extra,
-  });
-
-  it('takes the newest report of the same code, passes over others, and says why for each level', () => {
-    const dir = scratch('coverage-reports-');
-    const env = { ...process.env, HOME: join(dir, 'home'), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
-    mkdirSync(env.HOME);
-    const seedEnv = { ...env, ...IDENTITY };
-    const bare = join(dir, 'origin.git');
-    git(dir, ['init', '-q', '--bare', '-b', 'main', bare], seedEnv);
-    const seed = join(dir, 'seed');
-    git(dir, ['init', '-q', '-b', 'main', seed], seedEnv);
-    put(seed, '.gitignore', '.tropis/\n');
-    put(seed, 'pipeline/prose.txt', 'docs/\n');
-    put(seed, 'src/kiln.js', 'export const heat = 1;\n');
-    git(seed, ['add', '.'], seedEnv);
-    git(seed, ['commit', '-q', '-m', 'one'], seedEnv);
-    const first = git(seed, ['rev-parse', 'HEAD'], seedEnv);
-    put(seed, 'src/kiln.js', 'export const heat = 2;\n');
-    git(seed, ['commit', '-q', '-am', 'code'], seedEnv);
-    const second = git(seed, ['rev-parse', 'HEAD'], seedEnv);
-    put(seed, 'docs/notes.md', 'Notes.\n');
-    git(seed, ['add', '.'], seedEnv);
-    git(seed, ['commit', '-q', '-m', 'prose'], seedEnv);
-    const third = git(seed, ['rev-parse', 'HEAD'], seedEnv);
-    git(seed, ['push', '-q', bare, 'main'], seedEnv);
-
-    const clone = join(dir, 'clone');
-    git(dir, ['clone', '-q', bare, clone], env);
-    const fw = join(clone, '.tropis');
-    mkdirSync(join(fw, 'scripts'), { recursive: true });
-    for (const f of ['coverage-reports.mjs', 'coverage.js', 'pipeline.mjs']) {
-      copyFileSync(join(shipped, f), join(fw, 'scripts', f));
-    }
-    writeFileSync(join(fw, 'package.json'), '{"type":"module"}\n');
-
-    const bin = join(dir, 'bin');
-    mkdirSync(bin);
-    writeFileSync(join(bin, 'gh'), GH);
-    chmodSync(join(bin, 'gh'), 0o755);
-    const log = join(dir, 'gh.log');
-    writeFileSync(log, '');
-    const answers = join(dir, 'answers.json');
-    const unknown = 'f'.repeat(40);
-    writeFileSync(answers, JSON.stringify({
-      // Only a report of other code, and one from a commit origin does not have.
-      sanity: { artifacts: [artifact(11, first, '2026-12-01T10:00:00Z'), artifact(12, unknown, '2026-12-01T11:00:00Z')] },
-      // The newest is of other code, an expired one is newer still; the older one differs in prose.
-      unit: {
-        artifacts: [
-          artifact(21, second, '2026-12-01T09:00:00Z'),
-          artifact(22, first, '2026-12-01T12:00:00Z'),
-          artifact(23, third, '2026-12-01T13:00:00Z', { expired: true }),
-        ],
-      },
-      integration: { artifacts: [artifact(31, first, '2026-12-01T08:00:00Z'), artifact(32, third, '2026-12-01T07:00:00Z')] },
-      'end-to-end': 'fail',
-    }));
-    const into = join(dir, 'reports');
-
-    const r = spawnSync('node', [join(fw, 'scripts/coverage-reports.mjs'), '--into', into], {
-      cwd: clone,
-      encoding: 'utf8',
-      env: { ...env, PATH: `${bin}:${process.env.PATH}`, GH_LOG: log, GH_ANSWERS: answers },
-    });
-
-    expect(r.stderr).toBe('');
-    expect(r.stdout).toBe([
-      'coverage-reports: sanity has no report for this code',
-      `coverage-reports: unit from run 21 at ${second.slice(0, 7)}`,
-      `coverage-reports: integration from run 32 at ${third.slice(0, 7)}`,
-      'coverage-reports: end-to-end could not be fetched — HTTP 502: Bad Gateway',
-      '',
-    ].join('\n'));
-    expect(r.status).toBe(0);
-    expect(readFileSync(join(into, 'unit/lcov.info'), 'utf8')).toBe('SF:run-21\nend_of_record\n');
-    expect(readFileSync(join(into, 'integration/lcov.info'), 'utf8')).toBe('SF:run-32\nend_of_record\n');
-    const calls = readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-    expect(calls.map((c) => c.join(' '))).toEqual([
-      'api repos/{owner}/{repo}/actions/artifacts?name=tropis-coverage-sanity&per_page=20',
-      'api repos/{owner}/{repo}/actions/artifacts?name=tropis-coverage-unit&per_page=20',
-      `run download 21 --name tropis-coverage-unit --dir ${join(into, 'unit')}`,
-      'api repos/{owner}/{repo}/actions/artifacts?name=tropis-coverage-integration&per_page=20',
-      `run download 32 --name tropis-coverage-integration --dir ${join(into, 'integration')}`,
-      'api repos/{owner}/{repo}/actions/artifacts?name=tropis-coverage-end-to-end&per_page=20',
-    ]);
-    expect(calls.some((c) => c.join(' ').includes('graphql'))).toBe(false);
-  }, 30000);
-
-  it('refuses missing and unknown arguments with exit 2', () => {
-    const run = (args) => spawnSync('node', [join(shipped, 'coverage-reports.mjs'), ...args], { encoding: 'utf8' });
-    for (const args of [[], ['--into'], ['--bogus']]) {
-      const r = run(args);
-      expect(r.status).toBe(2);
-      expect(r.stderr).toMatch(/Usage: .*coverage-reports\.mjs --into <folder>/);
-    }
-  });
-});
-
 describe('the shipped workflows', () => {
   const read = (name) => YAML.parse(readFileSync(resolve(here, `../templates/github/${name}`), 'utf8'));
 
-  it('each stage job keeps its coverage report after running the stage', () => {
+  // covers unit: coverage-report-comes-from-the-test-tool#1, coverage-report-comes-from-the-test-tool#2
+  it('each stage job writes the summary, then keeps the whole report folder, after running the stage', () => {
     const { jobs } = read('tropis-pipeline.yml');
     const stageOf = {
       sanity: 'sanity', unit: 'unit', integration: 'integration', 'end-to-end': 'end-to-end', 'end-to-end-deployed': 'end-to-end',
@@ -401,24 +246,116 @@ describe('the shipped workflows', () => {
       const { steps } = jobs[job];
       const at = steps.findIndex((s) => typeof s.run === 'string' && s.run.startsWith(`node .tropis/scripts/pipeline.mjs run ${stage}`));
       expect([job, at >= 0]).toEqual([job, true]);
-      expect([job, steps[at + 1]]).toEqual([job, {
-        if: '${{ !cancelled() }}',
-        uses: 'actions/upload-artifact@v7',
-        with: { name: `tropis-coverage-${stage}`, path: `coverage/${stage}/lcov.info`, 'if-no-files-found': 'ignore' },
-      }]);
+      expect([job, steps.slice(at + 1, at + 3)]).toEqual([job, [
+        {
+          if: '${{ !cancelled() }}',
+          run: `node .tropis/scripts/coverage-summary.mjs ${stage} >> "$GITHUB_STEP_SUMMARY"`,
+        },
+        {
+          if: '${{ !cancelled() }}',
+          uses: 'actions/upload-artifact@v7',
+          with: { name: `tropis-coverage-${stage}`, path: `coverage/${stage}/`, 'if-no-files-found': 'ignore' },
+        },
+      ]]);
     }
   });
 
-  it('the board fetches the reports with actions read, then publishes them', () => {
+  // covers unit: coverage-report-comes-from-the-test-tool#4
+  it('the board publishes with contents write alone and fetches no report', () => {
     const workflow = read('tropis-board.yml');
     const { board } = workflow.jobs;
-    expect(workflow.permissions).toEqual({ contents: 'write', actions: 'read' });
-    expect(board.permissions).toEqual({ contents: 'write', actions: 'read' });
-    const runs = board.steps.map((s) => s.run);
-    const fetch = runs.indexOf('node .tropis/scripts/coverage-reports.mjs --into "$RUNNER_TEMP/tropis-coverage"');
-    const publish = runs.indexOf('node .tropis/scripts/publish-board.mjs --coverage "$RUNNER_TEMP/tropis-coverage"');
-    expect(fetch).toBeGreaterThanOrEqual(0);
-    expect(publish).toBeGreaterThan(fetch);
-    expect(board.steps[fetch].env).toEqual({ GH_TOKEN: '${{ github.token }}' });
+    expect(workflow.permissions).toEqual({ contents: 'write' });
+    expect(board.permissions).toEqual({ contents: 'write' });
+    const runs = board.steps.map((s) => s.run).filter((r) => typeof r === 'string');
+    // Every command the job runs, so a step that fetches reports cannot slip in.
+    expect(runs).toEqual(['npm --prefix .tropis ci', 'node .tropis/scripts/publish-board.mjs']);
+  });
+});
+
+describe('the per-file summary, as installed', () => {
+  const SUMMARY_SCRIPTS = ['coverage-summary.mjs', 'coverage.js', 'pipeline.mjs'];
+  const install = () => {
+    const dir = scratch('coverage-summary-');
+    const r = spawnSync('git', ['init', '-q', dir], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(r.stderr);
+    mkdirSync(join(dir, '.tropis/scripts'), { recursive: true });
+    for (const f of SUMMARY_SCRIPTS) copyFileSync(join(shipped, f), join(dir, '.tropis/scripts', f));
+    writeFileSync(join(dir, '.tropis/package.json'), '{"type":"module"}\n');
+    return dir;
+  };
+  const summarise = (dir, args) => spawnSync('node', [join(dir, '.tropis/scripts/coverage-summary.mjs'), ...args], {
+    cwd: dir, encoding: 'utf8',
+  });
+  const HEAD = (stage) => [
+    `### Coverage — ${stage}`,
+    '',
+    `The test tool's own report, per file, as it wrote it. The full report, with the tool's HTML pages where it wrote them, is this run's artifact \`tropis-coverage-${stage}\`; after a local run it is in \`coverage/${stage}/\`.`,
+    '',
+  ];
+
+  // covers unit: coverage-report-comes-from-the-test-tool#2, coverage-report-comes-from-the-test-tool#3
+  it('transcribes each record\'s own figures, least covered first, paths relative to the shared folder', () => {
+    const dir = install();
+    put(dir, 'coverage/unit/lcov.info', [
+      'TN:',
+      'SF:/work/project/src/first.js',
+      // DA lines that disagree with LH: a counter would show 3 of 4 here.
+      'DA:1,1', 'DA:2,1', 'DA:3,1', 'DA:4,0',
+      'LF:4', 'LH:1', 'BRDA:1,0,0,1', 'BRF:2', 'BRH:2',
+      'end_of_record',
+      'SF:/work/project/src/lib/second.js',
+      'DA:1,0',
+      'LF:10', 'LH:10',
+      'end_of_record',
+      'SF:/work/project/src/third.js',
+      'DA:1,1', 'DA:2,1',
+      'LF:4', 'LH:1', 'BRF:4', 'BRH:1',
+      'end_of_record',
+      '',
+    ].join('\n'));
+    const r = summarise(dir, ['unit']);
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe(`${[
+      ...HEAD('unit'),
+      '| File | Lines | Branches |',
+      '|---|---|---|',
+      '| third.js | 1 of 4 (25.0%) | 1 of 4 (25.0%) |',
+      '| first.js | 1 of 4 (25.0%) | 2 of 2 (100.0%) |',
+      '| lib/second.js | 10 of 10 (100.0%) | — |',
+    ].join('\n')}\n`);
+  });
+
+  // covers unit: coverage-report-comes-from-the-test-tool#2, coverage-report-comes-from-the-test-tool#3
+  it('prints nothing when the stage left no report', () => {
+    const dir = install();
+    put(dir, 'coverage/integration/lcov.info', 'SF:/a.js\nLF:1\nLH:1\nend_of_record\n');
+    const r = summarise(dir, ['unit']);
+    expect([r.status, r.stdout, r.stderr]).toEqual([0, '', '']);
+  });
+
+  // covers unit: coverage-report-comes-from-the-test-tool#2, coverage-report-comes-from-the-test-tool#3
+  it('refuses anything but one stage with exit 2 and the usage line', () => {
+    const dir = install();
+    for (const args of [[], ['unit', 'sanity'], ['deploy']]) {
+      const r = summarise(dir, args);
+      expect([args, r.status, r.stdout, r.stderr]).toEqual([args, 2, '',
+        'coverage-summary: usage: node .tropis/scripts/coverage-summary.mjs <stage>, a stage of sanity, unit, integration, end-to-end\n']);
+    }
+  });
+
+  // covers unit: coverage-report-comes-from-the-test-tool#2, coverage-report-comes-from-the-test-tool#3
+  it('shows at most 100 files and says how many more the full report has', () => {
+    const dir = install();
+    const records = Array.from({ length: 101 }, (_, i) => `SF:src/f${String(i).padStart(3, '0')}.js\nLF:10\nLH:${i % 10}\nend_of_record`);
+    put(dir, 'coverage/end-to-end/lcov.info', `${records.join('\n')}\n`);
+    const r = summarise(dir, ['end-to-end']);
+    expect(r.status).toBe(0);
+    const lines = r.stdout.trimEnd().split('\n');
+    expect(lines.slice(0, 6)).toEqual([...HEAD('end-to-end'), '| File | Lines | Branches |', '|---|---|---|']);
+    expect(lines.filter((l) => l.startsWith('| src/'))).toHaveLength(100);
+    expect(lines[lines.length - 1]).toBe('…and 1 more files, in the full report.');
+    // Relative paths are shown as written; the least covered come first.
+    expect(lines[6]).toBe('| src/f000.js | 0 of 10 (0.0%) | — |');
   });
 });

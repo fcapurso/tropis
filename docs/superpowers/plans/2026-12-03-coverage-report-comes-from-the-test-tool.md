@@ -457,3 +457,246 @@ Commit it, run checks 2–7 again, push the branch with
   `lines`; `previous()` must ignore that key, not fail on it.
 - **The decision number.** Another plan in the sprint may take FW-084 first; the reviewer
   renumbers at rebase if so.
+
+## Handover report
+
+Executed in the worktree `/home/user/tropis-coverage-report`, branch
+`plan/coverage-report-comes-from-the-test-tool`, created from `origin/main` at `605735a`
+by `.tropis/scripts/isolate-for-plan.sh` (it ran the plan's own isolation command). Run
+with node v22.23.5, Jest 30.5.2, git 2.43.0, GNU bash 5.2.21, on Linux x86_64, in a
+Claude Code cloud session.
+
+### Task completion
+
+- **Task 1** — done. `scripts/coverage-summary.mjs` is new and listed in
+  `scripts/installed-scripts.txt` where `coverage-reports.mjs` stood (the list groups
+  the board's scripts together and is not alphabetical). Four tests in
+  `describe('the per-file summary, as installed')` in `guards/coverage.test.js`.
+- **Task 2** — done in all five jobs; the workflow test replaced.
+- **Task 3** — done. `readLcov`, `coverage-reports.mjs`, `--coverage`, `reports()`,
+  `percent` and the lines half of the history reading are gone; the history reader is
+  `earlierCriteria` (the plan's `previous()`), which reads only `.criteria` and so
+  ignores the `lines` key old history lines hold.
+- **Task 4** — done.
+- **Task 5** — done; v8 coverage worked on the first try (below).
+- **Task 6** — done; the decision took FW-084.
+- **Task 7** — done; the item stays `building`.
+- **Task 8** — done; this report.
+
+### Verification results
+
+1. Before the work both `git grep` commands printed hits (`readLcov` in
+   `scripts/coverage.js`, `guards/coverage.test.js`; `coverage-reports` in
+   `scripts/installed-scripts.txt`, the board workflow and both guards; `--coverage` in
+   `scripts/publish-board.mjs`, `templates/README.md`, the board workflow and both
+   guards). After:
+   `git grep -nF -e readLcov -e coverage-reports -- scripts guards templates` printed
+   nothing, exit 1; `git grep -nF -e "--coverage" -- scripts/publish-board.mjs scripts/coverage.js guards templates`
+   printed nothing, exit 1.
+2. `bash scripts/check-blueprint.sh --guard coverage` → `Tests: 12 passed, 12 total` /
+   `Guard coverage passed against a clean composed project.`
+3. `bash scripts/check-blueprint.sh --guard publish-board` → `Tests: 9 passed, 9 total` /
+   `Guard publish-board passed against a clean composed project.`
+4. `bash scripts/check-blueprint.sh --guard set-up-project` → `Tests: 24 passed, 24 total` /
+   `Guard set-up-project passed against a clean composed project.`
+5. `bash scripts/check-blueprint.sh --guard catalog-entries` → `Tests: 12 passed, 12 total` /
+   `Guard catalog-entries passed against a clean composed project.`
+6. `bash pipeline/unit.sh` (7 min) → last line `Self-check passed: every guard caught
+   its defect, the clean baseline passed, and the framework repository's own guards
+   passed.` `coverage/unit/lcov.info` holds 20 `SF:` records, all under `scripts/`
+   (first: `SF:scripts/board-bands.js`), and `coverage/unit/lcov-report/index.html`
+   exists. `git status --porcelain` afterwards printed nothing.
+   `node scripts/coverage-summary.mjs unit | head -20`:
+
+   ```
+   ### Coverage — unit
+
+   The test tool's own report, per file, as it wrote it. The full report, with the tool's HTML pages where it wrote them, is this run's artifact `tropis-coverage-unit`; after a local run it is in `coverage/unit/`.
+
+   | File | Lines | Branches |
+   |---|---|---|
+   | scripts/take-version.mjs | 203 of 845 (24.0%) | 20 of 32 (62.5%) |
+   | scripts/sprint.mjs | 406 of 1181 (34.4%) | 14 of 33 (42.4%) |
+   | scripts/pipeline.mjs | 676 of 1766 (38.3%) | 143 of 153 (93.5%) |
+   | scripts/main-status.mjs | 128 of 286 (44.8%) | 8 of 19 (42.1%) |
+   | scripts/update.mjs | 201 of 335 (60.0%) | 50 of 59 (84.7%) |
+   | scripts/plan-overlap.mjs | 127 of 210 (60.5%) | 17 of 32 (53.1%) |
+   | scripts/load-yaml.mjs | 14 of 22 (63.6%) | 1 of 2 (50.0%) |
+   | scripts/subscriptions.js | 20 of 31 (64.5%) | 1 of 1 (100.0%) |
+   | scripts/readme-freshness.js | 79 of 122 (64.8%) | 26 of 26 (100.0%) |
+   | scripts/merge-token.mjs | 311 of 445 (69.9%) | 45 of 88 (51.1%) |
+   | scripts/next-work.js | 282 of 387 (72.9%) | 56 of 67 (83.6%) |
+   | scripts/plan-binding.js | 592 of 715 (82.8%) | 191 of 221 (86.4%) |
+   | scripts/installed-files.js | 406 of 415 (97.8%) | 129 of 135 (95.6%) |
+   | scripts/rule-claims.js | 88 of 89 (98.9%) | 21 of 23 (91.3%) |
+   ```
+
+   The first run of `pipeline/unit.sh` failed its clean baseline on three tests; see
+   *What the plan got wrong*. The second, after the fixes, is the one quoted.
+7. `npm --prefix .tropis test` → `Test Suites: 13 passed, 13 total`,
+   `Tests: 230 passed, 230 total`.
+8. Red checks, each a throwaway commit dropped with `git reset --hard HEAD~1`:
+   - the unit job's summary step moved after its upload step → check 2 failed:
+     `● the shipped workflows › each stage job writes the summary, then keeps the whole
+     report folder, after running the stage`, the diff naming `"unit"`;
+     `Tests: 1 failed, 11 passed`.
+   - the summary sorted most covered first (both comparisons reversed in
+     `coverage-summary.mjs`) → check 2 failed: `● the per-file summary, as installed ›
+     transcribes each record's own figures, least covered first, …` and `● … › shows at
+     most 100 files and says how many more the full report has`;
+     `Tests: 2 failed, 10 passed`.
+9. `git diff --stat origin/main...HEAD` → 20 files with this report (below).
+
+Checks 2–7 were run again after this report was committed; their results are the
+ones above.
+
+### Scope
+
+```
+ .gitignore                                         |   1 +
+ RELEASES.md                                        |   4 +-
+ docs/superpowers/plans/2026-12-03-coverage-report-comes-from-the-test-tool.md | (this report)
+ feature-catalog.yaml                               |   6 +-
+ framework/DECISIONS.md                             |  41 +++++
+ guards/coverage.test.js                            | 301 ++++-----
+ guards/pipeline.test.js                            |   1 +
+ guards/publish-board.test.js                       |  98 ++---
+ guards/set-up-project.test.js                      |   2 +
+ pipeline/unit.sh                                   |   3 +-
+ scripts/check-conformance.sh                       |  17 +-
+ scripts/coverage-reports.mjs                       | 112 ----
+ scripts/coverage-summary.mjs                       | 112 ++++
+ scripts/coverage.js                                |  60 +--
+ scripts/installed-scripts.txt                      |   2 +-
+ scripts/publish-board.mjs                          |  73 +--
+ scripts/set-up-project.sh                          |   1 +
+ templates/README.md                                |  22 +-
+ templates/github/tropis-board.yml                  |  12 +-
+ templates/github/tropis-pipeline.yml               |  45 ++-
+```
+
+Every file is in the File Structure table except `guards/pipeline.test.js` (one line;
+see *What the plan got wrong*). Worktree: `/home/user/tropis-coverage-report`.
+
+### Judgment calls
+
+- **Collect from `scripts/**/*.{js,mjs}` relative to Jest's rootDir, the export's root
+  (`$STAGE`).** The config is `$STAGE/jest.config.js`, so rootDir is `$STAGE`, and the
+  guards import `../scripts/<file>` from `$STAGE/guards/`, which resolves to
+  `$STAGE/scripts/` — not the composed project's `$WORK/.tropis/scripts/`, which only
+  child processes run. So the plan's glob is the right one as written; the report's
+  paths come out as `scripts/<file>`, relative.
+- **`COVERAGE` is not exported to the runs `check-conformance.sh` starts**
+  (`export -n COVERAGE` after reading it). Without it the variable reached every Jest
+  process, and `guards/conformance-output.test.js`, which runs `check-conformance.sh`
+  itself with a stub runner, handed the stub the coverage options and broke two of its
+  tests. The baseline command line is unchanged when `COVERAGE` is unset; the options
+  are passed with `${COVERAGE_OPTS[@]+"${COVERAGE_OPTS[@]}"}`, because bash before 4.4
+  (macOS's 3.2) calls an empty array unbound under `set -u`.
+- **The board workflow tests compare the job's whole list of commands**
+  (`npm --prefix .tropis ci`, `node .tropis/scripts/publish-board.mjs`) instead of
+  asserting that no step runs `coverage-reports.mjs`: the plan's own Task 3 search must
+  print nothing across `guards/`, and naming the removed script in a test made it print
+  two hits. The whole list is the stronger assertion.
+- **A blank line before `…and <n> more files, in the full report.`** In Markdown a line
+  directly after a table is read as another row, so the line follows the table after a
+  blank line.
+- **Absolute paths** include Windows drive paths (`C:/…`) after `\` is turned to `/`.
+- **The release note's heading is `### What you can now do`**, not `### Changed`: no
+  release in `RELEASES.md` uses `### Changed`, and the recent ones use *What you can now
+  do* and *Smaller corrections*.
+- **The decision record has a Context paragraph**, as FW-083 does, giving the
+  developer's feedback; FW-005 is cited for "Tropis counts nothing", as FW-082 cites it.
+- No named source was used: the code is written against this repository's own
+  `coverage.js`, `publish-board.mjs` and guards. The LCOV field names (`SF`, `LF`, `LH`,
+  `BRF`, `BRH`, `end_of_record`) are the format's own.
+
+### What the plan got wrong
+
+- **`guards/publish-board.test.js` had a third expectation of `lines`**: the history
+  test of a first publish (near line 201, `{ lines: null, criteria: 0 }` per code level),
+  which the plan's list did not name. Updated to `{ criteria: 0 }`.
+- **`guards/pipeline.test.js` asserts the `end-to-end-deployed` job's run commands
+  exactly** (near line 2867), so Task 2's summary step failed it. It is not in the File
+  Structure table; one line adds the summary command to the expected list.
+- **`COVERAGE` leaking into `guards/conformance-output.test.js`** (above): the plan said
+  nothing else in `check-conformance.sh` changes; one more line was needed.
+- **Task 3's first search and its own test contradicted each other** (above).
+
+### Outstanding
+
+- Nothing from the plan. The reviewer moves the item to `shipped`, and renumbers FW-084
+  at rebase if another plan has taken it.
+- Not checked here: a real GitHub Actions run of the new steps (the summary appended to
+  `$GITHUB_STEP_SUMMARY`, the folder upload). The pipeline running on the pull request
+  exercises them in this repository only if its installed release carries them, which
+  it does not until a release is installed.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, on node v22.23.5, Jest 30.5.2, git 2.43.0 and bash 5.2.21,
+Linux x86_64, in a cloud session:
+
+- Before the rebase, at `2961d27`: `bash scripts/check-blueprint.sh --guard coverage`,
+  `Tests: 12 passed, 12 total`, `Guard coverage passed against a clean composed
+  project.`; `--guard publish-board`, `Tests: 9 passed, 9 total`, passed.
+- Re-break: a throwaway commit reversing the summary's sort in
+  `scripts/coverage-summary.mjs` made `--guard coverage` print `Tests: 2 failed, 10
+  passed, 12 total` and `Guard coverage FAILED`; the commit was dropped.
+- After rebasing on `origin/main` at `45278b2`, on the commit carrying this record:
+  `bash pipeline/unit.sh` exited 0, last line `Self-check passed: every guard caught its
+  defect, the clean baseline passed, and the framework repository's own guards passed.`,
+  and left `coverage/unit/lcov.info` with 20 `SF:` records and `coverage/unit/lcov-report/`,
+  with `git status --porcelain` showing nothing of it. `npm --prefix .tropis test` first
+  failed one test, `gives every review record a Learnings routed section`, because this
+  record's sections were bold labels rather than `###` headings. Fixed; re-run, it printed
+  `Test Suites: 13 passed, 13 total` and `Tests: 235 passed, 235 total`, and
+  `--guard catalog-entries` passed.
+- The executor's diagnoses checked: `guards/pipeline.test.js` near line 2867 does list
+  the `end-to-end-deployed` job's commands exactly, so the new summary step needed one
+  line there; `check-conformance.sh` is itself run by guards
+  (`guards/conformance-output.test.js`), so an exported `COVERAGE` would have reached
+  them, and `export -n` keeps it to the clean baseline.
+
+### Found
+
+
+
+- Public exposure: the diff was read for private material (names, other projects, home
+  paths, hostnames, email addresses); nothing found beyond the `example.com` identities
+  tests already used.
+- The plan's file table missed `guards/pipeline.test.js` and a third `lines`
+  expectation in `guards/publish-board.test.js`; both changes are the minimum the plan's
+  own work demanded. The plan's Task 3 search for `coverage-reports` could not print
+  nothing while its own test named that file; the executor compared the board job's
+  whole command list instead, which is stricter.
+- Two rebases: the first conflicted only in `RELEASES.md` `[Unreleased]` (a file every
+  plan touches), resolved by keeping both entries; the second was clean. FW-084 was still
+  free.
+
+### Outstanding disposition
+
+
+
+- The new summary and upload steps have not run on GitHub: this repository's own
+  workflow is the installed release, which uploads only `lcov.info` until a release
+  carrying this change is installed. Dropped as a backlog item: the next release's
+  install runs them on the first pipeline run, and a failure there is a red main branch
+  that `main-status.mjs` reports.
+- Renumbering FW-084: not needed, it was free at merge.
+
+### Learnings routed
+
+one finding generalises: a plan that adds a step to a workflow job
+must list every guard that pins that job's steps, and here two did
+(`guards/coverage.test.js`, `guards/pipeline.test.js`). The planning rule's *Something
+else writes or reads a shape you are changing* already covers it; no new rule. Nothing
+else generalises.
+
+### Merged because
+
+every acceptance criterion has a test that runs it, the guards this
+change touches pass and one goes red when the summary's order is broken, and the only
+deviations from the file table are edits the plan's own work required.

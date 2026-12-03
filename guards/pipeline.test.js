@@ -2867,6 +2867,7 @@ describe('GitHub workflow', () => {
     expect(commands).toEqual([
       'node .tropis/scripts/pipeline.mjs branch deploy "$HEAD_REF"',
       'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$HEAD_REF"',
+      'node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"',
     ]);
     const upload = job.steps.at(-1);
     expect(upload.if).toBe('failure()');

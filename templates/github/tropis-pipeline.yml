@@ -146,12 +146,17 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run sanity
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      # Writes the stage's coverage, per file as its test tool reported it, on the
+      # run's summary page. Nothing when the stage left no report.
+      - if: ${{ !cancelled() }}
+        run: node .tropis/scripts/coverage-summary.mjs sanity >> "$GITHUB_STEP_SUMMARY"
+      # Keeps the stage's coverage report, the test tool's whole folder, as a
+      # download on the run.
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-sanity
-          path: coverage/sanity/lcov.info
+          path: coverage/sanity/
           if-no-files-found: ignore
 
   unit:
@@ -172,12 +177,17 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run unit
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      # Writes the stage's coverage, per file as its test tool reported it, on the
+      # run's summary page. Nothing when the stage left no report.
+      - if: ${{ !cancelled() }}
+        run: node .tropis/scripts/coverage-summary.mjs unit >> "$GITHUB_STEP_SUMMARY"
+      # Keeps the stage's coverage report, the test tool's whole folder, as a
+      # download on the run.
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-unit
-          path: coverage/unit/lcov.info
+          path: coverage/unit/
           if-no-files-found: ignore
 
   integration:
@@ -198,12 +208,17 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run integration
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      # Writes the stage's coverage, per file as its test tool reported it, on the
+      # run's summary page. Nothing when the stage left no report.
+      - if: ${{ !cancelled() }}
+        run: node .tropis/scripts/coverage-summary.mjs integration >> "$GITHUB_STEP_SUMMARY"
+      # Keeps the stage's coverage report, the test tool's whole folder, as a
+      # download on the run.
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-integration
-          path: coverage/integration/lcov.info
+          path: coverage/integration/
           if-no-files-found: ignore
       - if: failure()
         uses: actions/upload-artifact@v7
@@ -231,12 +246,17 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run end-to-end
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      # Writes the stage's coverage, per file as its test tool reported it, on the
+      # run's summary page. Nothing when the stage left no report.
+      - if: ${{ !cancelled() }}
+        run: node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"
+      # Keeps the stage's coverage report, the test tool's whole folder, as a
+      # download on the run.
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-end-to-end
-          path: coverage/end-to-end/lcov.info
+          path: coverage/end-to-end/
           if-no-files-found: ignore
 
   # Opening or reopening a pull request that is not prose creates the environment,
@@ -303,12 +323,17 @@ jobs:
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      # Writes the stage's coverage, per file as its test tool reported it, on the
+      # run's summary page. Nothing when the stage left no report.
+      - if: ${{ !cancelled() }}
+        run: node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"
+      # Keeps the stage's coverage report, the test tool's whole folder, as a
+      # download on the run.
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-end-to-end
-          path: coverage/end-to-end/lcov.info
+          path: coverage/end-to-end/
           if-no-files-found: ignore
       - if: failure()
         uses: actions/upload-artifact@v7
