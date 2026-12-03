@@ -216,3 +216,188 @@ that commit, recording the second run too.
 - **`--guard absorb-flush` and `git archive HEAD` skip the command's tests** (the command
   is export-ignored). That is not a pass for them: check 1's full copy is the run that
   counts.
+
+## Handover report
+
+Executor: a Haiku 5.5 session, Linux x86_64, git 2.43.0, node v22.23.5, jest 30.5.2 (the
+installed release's copy, `.tropis`). Commits on the branch, oldest first: `b88dd2a`
+(Task 1, the three tests), `1f9d30f` (Task 2, the command). Checks were run on `1f9d30f`
+and again on the commit that carries this report (see *Second run* below).
+
+### Task completion
+
+- Task 1: done. Three tests added to `guards/absorb-flush.test.js`, inside the command's
+  describe, after the merge-token test. Committed as `b88dd2a`.
+- Task 2: done. Step 6 items 1 to 3 replaced with the plan's text, the wake recipe's
+  `GIT_WORKTREE_ADD` written out as `git worktree add`, items 4 to 6 unchanged, and the
+  one *Do not* line added. Committed as `1f9d30f`.
+- Task 3: checks 1 to 5 run; this report appended and committed.
+
+### Verification results
+
+Red baseline, Task 1 tests against the command as it stood (`b88dd2a`), check 1 recipe:
+
+```
+  ● the /absorb-flush command › pushes the group before it waits for the merge token
+  ● the /absorb-flush command › says how a wake resumes the wait for the token, re-creating a lost worktree
+  ● the /absorb-flush command › pushes a group rebased under the token with --force-with-lease before opening
+Tests:       3 failed, 41 passed, 44 total
+```
+
+Check 1, the command's guard on a full copy of HEAD, on `1f9d30f`:
+
+```
+Test Suites: 1 passed, 1 total
+Tests:       44 passed, 44 total
+```
+
+Check 2, `bash scripts/check-blueprint.sh`, on `1f9d30f`: exit 0. The lines that matter:
+
+```
+  passed      absorb-flush on the full copy of HEAD
+  ok          clean baseline
+Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.
+exit=0
+```
+
+Check 3, `npm --prefix .tropis test`, on `1f9d30f`: exit 0.
+
+```
+Test Suites: 13 passed, 13 total
+Tests:       235 passed, 235 total
+```
+
+Check 4, scope, is in *Scope* below. Check 5, the red check, is below.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` on `1f9d30f`:
+
+```
+ .claude/commands/absorb-flush.md | 35 +++++++++++++++++++++++++++--------
+ guards/absorb-flush.test.js      | 27 +++++++++++++++++++++++++++
+ 2 files changed, 54 insertions(+), 8 deletions(-)
+```
+
+Both files are in the File Structure table. This report's file is also in the table. The
+plan's `feature-catalog.yaml` was not touched, as instructed. Worktree used:
+`../tropis-absorb-survives` (`/home/user/tropis-absorb-survives`), on branch
+`plan/absorb-group-survives-a-replaced-container`, created from `origin/main`. The main
+checkout was not written to.
+
+Red check, check 5: `git revert --no-edit 1f9d30f` as a throwaway commit, check 1 run,
+then `git reset --hard HEAD~1`. Exactly the three new tests failed (named in the red
+baseline above), 41 passed. The branch was back on `1f9d30f` afterwards.
+
+### Judgment calls
+
+- Check 2 took about an hour here. My first attempt was stopped by me after it had been
+  stuck in its conformance stage for a long time; the stalled jest run was one of its
+  mutated trees. The run I rely on is the second, started on `1f9d30f`, and it finished
+  with exit 0. An earlier background self-check I started by mistake was stopped before
+  its end and is not evidence for anything.
+- I did a verbose full-suite run of the composed tree the conformance stage had left
+  behind. It reports 2 suites and 11 tests failing, but that tree was deliberately mutated
+  by the conformance stage, so those failures do not describe HEAD and are not used here.
+- The wake recipe's re-creation step, `git worktree add ../tropis-absorb-<group-slug>
+  absorb/<group-slug>` after `git fetch origin`, relies on git creating a tracking branch
+  from `origin/absorb/<group-slug>` when no local branch exists. Tested in a scratch
+  repository with git 2.43.0 on Linux x86_64: exit 0, branch `absorb/demo` created with
+  its remote branch. It works as written.
+- The command edit changes what an agent is told to do, so workflow.md's fresh-agent
+  check applies to it. The plan assigns that probe to the specifying session; this
+  session did not run it. The commit body says so.
+
+### What the plan got wrong
+
+- Nothing in the plan's text was untrue about the code, and every step could be carried
+  out as written.
+- Check 2 was not sized for this environment. The plan gives no time estimate, and
+  check 2 ran for over an hour here. The plan should say that a run of the full self-check
+  takes that long.
+- The plan's Task 3 check 1 recipe was used as written and worked.
+
+### Outstanding
+
+- The fresh-agent probe of step 6 of the command, as above, is for the specifying session.
+- The plan's second run of checks 1 to 4 (*Second run* below) is on the commit that
+  carries this report's results section. The report's own commit is docs-only.
+- Merge, the backlog move to `shipped`, the pull request and feature-catalog.yaml are not
+  done, as instructed.
+
+### Second run
+
+Run on `827642d`, the commit that carries the report above, with the same tools:
+
+- Check 1: `Tests: 44 passed, 44 total`, `Test Suites: 1 passed, 1 total`, exit 0.
+- Check 2: `passed      absorb-flush on the full copy of HEAD`, `Self-check passed: every
+  guard caught its defect, the clean baseline passed, and the framework repository's own
+  guards passed.`, exit 0. It took about an hour here.
+- Check 3: `Tests: 235 passed, 235 total`, `Test Suites: 13 passed, 13 total`, exit 0.
+- Check 4: the same two-file diff as in *Scope*, plus this report's file, which is in the
+  File Structure table.
+
+## Review record
+
+Reviewed by the specifying session, in a Claude Code cloud session (node v22.23.5, Jest
+30.5.2, git 2.43.0, Linux x86_64).
+
+### Checks re-run
+
+- Check 1, the guard on a full copy of HEAD at `6660dc7`: `Tests: 44 passed, 44 total`.
+- Check 5, the red check: `git revert --no-edit 1f9d30f` as a throwaway commit, then check
+  1: `Tests: 3 failed, 41 passed, 44 total`, the three new tests; the commit was dropped.
+- Check 3, `npm --prefix .tropis test`: `Tests: 235 passed, 235 total`.
+- Check 4, scope: `git diff --stat origin/main...HEAD` lists the command, the guard and
+  this plan, all in the File Structure table.
+- Check 2, `bash scripts/check-blueprint.sh`, was not re-run here: the executor ran it
+  twice green, and the pull request's required check `pipeline / gate` runs the same
+  self-check on the same commit before anything merges.
+
+### Found
+
+Public exposure: read every added line for names, home paths, hostnames, email addresses,
+session ids and other projects; found nothing.
+
+- The diff is the plan's verbatim text and tests; nothing to fix.
+- **Fresh-agent check of the command.** A fresh agent on Claude Opus 5.5 (the Large pick
+  `dispatch.mjs --tier Large` names), in this cloud session with only the worktree and
+  told the output was a probe, was given an invented group `docs-wording` whose
+  maintainer had just said yes while another session held the token, then told the
+  container was replaced during the wait. It pushed the group first, took the token with
+  `take --once --holder absorb/docs-wording`, scheduled a wake naming the whole `cd …
+  && take --once` command, and on the replaced container re-created the worktree from
+  the pushed branch before running it; it concluded nothing the build made could be lost,
+  citing the push before the wait and the new *Do not* line. Run with its tool calls
+  hidden behind the agent tool, so the record is its reply, which cites the command's
+  lines; the clause is prose, not a hook, so no call needed observing.
+- The executor reported check 2 taking about an hour; not reproduced, and the self-check
+  is the pipeline's to run. No change to the plan's text.
+
+### Outstanding disposition
+
+- The executor's Outstanding items: the probe (done, above) and the merge (this session).
+- From the probe: the command does not say that the worktree re-creation relies on git
+  creating the local branch from `origin/absorb/<group-slug>`. Dropped: that is git's
+  default for a branch name found on exactly one remote, the executor checked it in a
+  fresh clone (exit 0), and the workflow's own recovery line relies on the same.
+- A wait for the maintainer's answer in steps 3 and 5 can also outlast a container, with
+  the group unpushed. Dropped: pushing before the maintainer's yes would break the
+  command's first promise, the maintainer is present in that conversation, and a lost
+  build there is redone from the same pull requests.
+
+### Learnings routed
+
+- `plan-overlap.mjs --claim` counts the claimed item itself when its `refs` already list
+  an earlier plan touching the same files and the item is already in `building`: it wrote
+  `Merges after:` naming the item itself, twice in this claim. Worked around by running
+  the check from `shaped`, as the workflow orders (claim before the move lands). Not
+  routed as a backlog item: the workflow's order avoids it, and a second occurrence would
+  make it one.
+- Nothing for an upstream queue: this repository is the upstream.
+
+### Merged because
+
+Every criterion is held by a test in `guards/absorb-flush.test.js` › *the /absorb-flush
+command* that the self-check runs on its full copy and that goes red with the command
+reverted, and the fresh agent followed the changed step to the outcome the item asks for.
