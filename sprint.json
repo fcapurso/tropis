@@ -276,7 +276,8 @@
     "cloud-flush-needs-push-access": [
       "A cloud session is recognised by CLAUDE_CODE_REMOTE=true",
       "Preflight refuses any answer other than can-push, a refused call included",
-      "Executed on Haiku, the cheapest pick for the plan's tier"
+      "Executed on Haiku, the cheapest pick for the plan's tier",
+      "Fixed the fallback wording found by the fresh-agent check itself, declared in the review record"
     ]
   }
 }
