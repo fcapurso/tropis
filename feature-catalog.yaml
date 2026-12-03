@@ -7079,17 +7079,33 @@
 # framework needs it attached to the session, which that sitting could not measure.
 - id: cloud-flush-needs-push-access
   title: A flush from a cloud session says up front that it needs push access to the framework
-  status: idea
+  status: building
   value: An adopter flushing from a Claude Code cloud session learns before anything is
     drafted that the framework's repository must be attached to the session with push
     access, instead of the flush failing at the fork mid-way, with a fallback that names
     tools the session does not have.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - In a Claude Code cloud session, submit-upstream.sh preflight exits 1 with one line
+      naming the framework repository, saying the session needs it attached with push
+      access by an account that may push there and that a cloud session cannot fork it,
+      whenever GitHub does not answer that the account may push there, including when
+      the call itself is refused.
+    - In a cloud session whose account may push to the framework, preflight prints the
+      framework repository and exits 0; outside a cloud session preflight asks GitHub
+      nothing about the framework repository.
+    - In a cloud session, open never asks GitHub for a fork; where the account cannot
+      push to the framework it exits 1 with the same line, having pushed nothing and
+      opened no pull request.
+    - /flush-upstream says in its preflight step what a flush from a cloud session
+      needs, and its fallback for a refused write names no fork.
+    - CONTRIBUTING.md says a flush from a cloud session needs the framework repository
+      attached with push access.
   type: bug
   layer: product
   modules: []
   refs:
     - docs/superpowers/specs/2026-12-02-first-cloud-flush-finding.md
+    - docs/superpowers/plans/2026-12-03-cloud-flush-needs-push-access.md
 
 # 2026-12-02, found by the fresh-agent check of absorb-flush-runs-in-a-cloud-session's
 # plan: /absorb-flush step 6 takes the merge token before the group's first push, so in a
