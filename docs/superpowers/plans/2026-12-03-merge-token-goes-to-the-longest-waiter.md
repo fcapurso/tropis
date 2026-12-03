@@ -24,6 +24,8 @@ fresh-agent check, opens the pull request, moves the backlog item to `shipped` a
 merges. Stop after Task 5. Do not open a pull request, write a review record, edit
 `feature-catalog.yaml` or merge.
 
+**Merges after:** board-is-a-markdown-file-on-main, coverage-report-comes-from-the-test-tool
+
 **A fresh-agent check is owed** (this plan changes `framework/workflow.md` and
 `commands/next.md`); the specifying session runs it at review, since it wrote the clause.
 **No manual check is owed:** the change has no screen, and the guard runs the token
