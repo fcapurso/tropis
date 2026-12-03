@@ -314,7 +314,8 @@
       "After the next release is installed, delete the tropis/board branch on GitHub (developer)"
     ],
     "merge-token-goes-to-the-longest-waiter": [
-      "A queue of waiters lives in the token's commit; a name drops out after 45 minutes without asking; --hold skips the queue"
+      "A queue of waiters lives in the token's commit; a name drops out after 45 minutes without asking; --hold skips the queue",
+      "Waited for the board and coverage plans (shared templates/README.md); decision renumbered to FW-086"
     ]
   }
 }
