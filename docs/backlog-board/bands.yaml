@@ -320,20 +320,6 @@ team-member-watch-test-passes-on-a-rerun:
   seen:
     status: idea
     blockers: []
-tests-name-the-criteria-they-cover:
-  band: B
-  value: 4
-  valueWhy: Without it the coverage board's criterion counts stay gaps for criteria
-    tests do cover, so the board shipped in the last sprint reads worse than the truth.
-  effort: 2
-  effortWhy: A clause in rules/tests.md on when and how to tag, and the fresh-agent
-    check any rule change owes.
-  verdict: "Worth doing next, before the coverage board is first published by an
-    installed release; it needs nothing else to ship first."
-  evidence: "2026-12-03 — rules/tests.md does not mention the covers tag."
-  seen:
-    status: idea
-    blockers: []
 update-check-runs-the-projects-own-checks:
   band: B
   value: 4

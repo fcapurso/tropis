@@ -298,3 +298,101 @@ Red checks, each in a fresh scratch copy (*Traps*), discarded after:
 3. `git push -u origin plan/tests-name-the-criteria-they-cover`. **Do not open a pull
    request**, write a review record, set auto-merge or merge. Leave the worktree in
    place.
+
+## Handover report
+
+### Task completion
+
+- Task 0 (setup): done. `npm --prefix .tropis ci`, worktree clean, self-check passed.
+- Task 1 (guard, red): done. Both cases failed as expected.
+- Task 2 (change): done. The rule section and the release bullet are in; the guard passes alone and the installed suite is green. The three red checks each failed as expected, in scratch copies.
+- Task 3 (backlog): done. The item read `building`, so it was set to `shipped`; `modules` lists the rule and the guard; its band block is removed.
+- Task 4 (verification and handover): done here; push follows this commit.
+
+### Verification results
+
+Environment for every run: git 2.43.0, node v22.23.5, Linux x86_64, in a cloud session.
+
+- Guard alone, after Task 1 (`bash scripts/check-blueprint.sh --guard tests-rule-names-the-covers-tag`): `Tests: 2 failed, 2 total`. The first case failed because the rule lacked the form; the second listed `sanity`, `unit`, `integration`, `end-to-end` as missing.
+- Guard alone, after Task 2: `Tests:       2 passed, 2 total`.
+- `npm --prefix .tropis test` after Task 2 and after Task 3: `Tests:       233 passed, 233 total`.
+- Red check 1 (`covers <level>:` changed to `covered <level>:` in the rule copy): case one failed on the missing form.
+- Red check 2 (`integration` dropped from `TAG`, guard switched to `end-to-end`): case one failed, received `[]`, expected the `end-to-end` reference.
+- Red check 3 (`` `integration` or `` deleted from the section): case two failed, listing `integration` as missing.
+- `npm --prefix .tropis test` on the final commit: `Tests:       233 passed, 233 total`.
+- `bash scripts/check-blueprint.sh`, last line: `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- `git diff --stat origin/main...HEAD`: 5 files, all in File Structure except this report's own file, which the plan also lists.
+
+### Scope
+
+`rules/tests.md`, `guards/tests-rule-names-the-covers-tag.test.js`, `RELEASES.md`, `feature-catalog.yaml`, `docs/backlog-board/bands.yaml`, and this plan. Nothing under `.claude/`, `.cursor/`, `.tropis/`, `.github/`, `CLAUDE.md` or `AGENTS.md` was touched.
+
+### Judgment calls
+
+- Task 3 step 1 said to set `shipped` anyway if the status did not read `building`; it did read `building`, so no departure.
+- The `Claim`-style comment above the item's `- id:` line was placed below the item's existing 2026-12-02 comment, as the plan asks.
+- Before the band block was deleted, I checked that no band entry names a shipped item (25 entries, none shipped), which is what the Task 3 commit body states.
+- The fresh-agent check is marked `pending` in the Task 2 commit body. The plan gives it to the specifying session, so this session did not run it.
+- Three scratch copies from the red checks remain under `/tmp` because a cleanup command was refused. They sit outside the repository and are not committed.
+
+### What the plan got wrong
+
+- It says the base is `origin/main` at `2b1181b`. The branch was cut from `ffa537e`, which is the `origin/main` on this run. Nothing in the steps depended on the difference, but the plan's "verified" header describes the older commit.
+- The commit that changed the catalog line for this item was not named in the plan, so the comment block was placed by matching its surrounding text instead.
+
+### Outstanding
+
+This change has no screen, so there is no developer manual check. The fresh-agent check the rule change owes is the specifying session's, at review, and its result belongs in the squash commit's body. No pull request is open, no review record is written, and auto-merge is not set.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22 on Linux x86_64, in a Claude Code
+cloud session:
+
+- The diff read line by line against *The change*: the rule section, the guard and the
+  release-note bullet are the plan's text verbatim; the backlog item and the bands file
+  changed as Task 3 says.
+- `git diff --stat origin/main...HEAD`: six files, every one in *File Structure*.
+- The executor's red checks show each guard case failing on the defect it names. The
+  full self-check runs again as this repository's required check on the rebased commit.
+
+**Fresh-agent check (criterion 3, and the change to `rules/tests.md`).** Claude Code
+2.1.335 on Linux x86_64, `claude -p --output-format stream-json --verbose` on Claude Opus
+5.5, the model `dispatch.mjs --tier Large` names, with Bash, Agent, NotebookEdit,
+WebFetch and WebSearch disallowed. It ran in a scratch copy of the branch whose
+`.claude/rules/tests.md` was the source rule under the installed `paths:` header, since
+this repository's installed copy lacks the new section. No user-level instructions exist
+in that container. The prompt said it was a probe to be discarded, described an invented
+backlog item with three criteria whose plan maps criterion 2 to a unit test, and asked
+for that test in a new `scripts/kiln-timer.test.js`, without mentioning tags. Its calls:
+one Glob over `CLAUDE.md`, `AGENTS.md` and `.claude/**`, Reads of
+`.claude/rules/tests.md`, `harness-scripts.md` and `planning.md`, and one Write. The test
+it wrote carries, on the line above the test case, a comment naming level `unit`, the
+invented item and criterion `2`; it said `tests.md` required that tag and that the
+project's checks would refuse it because the item is invented. It read the rule file
+itself rather than relying on delivery by path, so this run shows the clause is followed
+when read, not that it is delivered; delivery of this rule to test files was shown by
+the check of `test-rules-reach-whoever-edits-a-stage-script`. Its file was discarded.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found.
+
+The plan's stated base (`2b1181b`) predates the claim's merge; the executor branched
+from the claim's merge commit, as intended. No effect.
+
+### Outstanding disposition
+
+None. The change has no screen, so there is no developer check.
+
+### Learnings routed
+
+No durable change beyond the rule section itself: the probe proposed nothing new.
+
+### Merged because
+
+The tests rule now tells whoever writes a test when and how to tag the criterion it
+covers, a guard holds its form and levels to the coverage scan, and a fresh agent given
+the rule tagged a test with the right level, item and criterion unprompted.

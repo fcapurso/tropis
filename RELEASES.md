@@ -17,7 +17,7 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+- The tests rule now tells whoever writes a test to tag the acceptance criterion it covers, in the form the published board counts, so criteria your tests cover stop showing as gaps.
 
 ## [0.11.1] — 2026-12-03
 

@@ -7780,9 +7780,13 @@
   refs:
     - docs/superpowers/plans/2026-12-02-test-coverage-per-level-on-the-board.md
 # 2026-12-02, left out of test-coverage-per-level-on-the-board's plan, which added the tag without a rule.
+# Shipped by docs/superpowers/plans/2026-12-03-tests-name-the-criteria-they-cover.md.
+# Criterion 1: rules/tests.md, Which criterion a test covers. Criterion 2:
+# guards/tests-rule-names-the-covers-tag.test.js. Criterion 3: the fresh-agent check in
+# the squash commit's body. Criterion 4: RELEASES.md, Unreleased.
 - id: tests-name-the-criteria-they-cover
   title: An agent writing a test tags the acceptance criterion it covers
-  status: building
+  status: shipped
   value: The board counts a criterion as covered at a level only when a test carries a covers tag naming it, and nothing tells an agent writing a test to add one, so criteria stay gaps on the board although tests cover them. The test rule says when to tag and how.
   acceptanceCriteria:
     - The shipped tests rule tells whoever writes or changes a test that runs what an
@@ -7799,7 +7803,9 @@
       test covers.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - rules/tests.md
+    - guards/tests-rule-names-the-covers-tag.test.js
   refs:
     - docs/superpowers/plans/2026-12-03-tests-name-the-criteria-they-cover.md
 # 2026-12-02, found executing test-coverage-per-level-on-the-board: the first self-check,
