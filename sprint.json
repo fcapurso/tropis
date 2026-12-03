@@ -288,7 +288,8 @@
       "Ran the overlap wait after taking the token, not before; harmless since the plan has no Merges after"
     ],
     "sprint-watch-test-passes-on-a-rerun": [
-      "Cause: a fetch refused with 'cannot lock ref' while the launcher pushes the sprint record; sprint.mjs now retries that refusal only, 40 x 250 ms"
+      "Cause: a fetch refused with 'cannot lock ref' while the launcher pushes the sprint record; sprint.mjs now retries that refusal only, 40 x 250 ms",
+      "Both watch items in one plan, Small tier executed on Haiku, reviewed and merged by the team member"
     ]
   }
 }
