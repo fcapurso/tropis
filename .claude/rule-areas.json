@@ -3,5 +3,5 @@
   "harness-scripts": [".tropis/**", "scripts/**", "guards/**"],
   "learnings": ["DECISIONS.md", ".claude/framework/**", ".claude/rules/**", ".claude/commands/**", "rules/**", "framework/**", "commands/**"],
   "planning": ["docs/superpowers/plans/**", "docs/superpowers/specs/**"],
-  "tests": ["**/__tests__/**", "**/*.test.*", "**/*.spec.*", "test/**", "tests/**"]
+  "tests": ["**/__tests__/**", "**/*.test.*", "**/*.spec.*", "test/**", "tests/**", "pipeline/**", ".github/workflows/**"]
 }
