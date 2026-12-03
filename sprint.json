@@ -14,7 +14,8 @@
     "test-coverage-per-level-on-the-board",
     "first-cloud-flush-is-tried",
     "launch-grants-case-passes-on-rerun",
-    "update-shows-each-step-whole"
+    "update-shows-each-step-whole",
+    "test-rules-reach-whoever-edits-a-stage-script"
   ],
   "entries": [
     {
