@@ -7038,9 +7038,12 @@
 # not fetch the sprint record — cannot lock ref". A launch pushes the sprint record while
 # the run it started fetches the same ref, so the run can record STOPPED before its tool
 # starts. Fixed by trying a refused fetch again (plan in refs).
+# Shipped by docs/superpowers/plans/2026-12-03-sprint-fetch-retries-a-locked-ref.md.
+# Criteria: guards/team-member-cli.test.js, "two sprint commands at once", red with
+# the fetch tried once; fetchOrigin in scripts/sprint.mjs.
 - id: sprint-watch-test-passes-on-a-rerun
   title: The sprint watch test fails only when it fails for a reason
-  status: building
+  status: shipped
   value: A self-check that fails in the sprint watch test is a defect someone must look
     at, not one that passes when run again with nothing changed.
   acceptanceCriteria:
@@ -7821,9 +7824,12 @@
 # The case's fixed 500 ms pause after the kill is not one: watch keeps polling while the
 # killed process still answers, which a zombie does until it is reaped (about 1.5 s in a
 # cloud container, whose first process reaps late).
+# Shipped by docs/superpowers/plans/2026-12-03-sprint-fetch-retries-a-locked-ref.md.
+# Criteria: guards/team-member-cli.test.js, "two sprint commands at once", red with
+# the fetch tried once; fetchOrigin in scripts/sprint.mjs.
 - id: team-member-watch-test-passes-on-a-rerun
   title: The team member watch test gives the same result on every run
-  status: building
+  status: shipped
   value: The self-check fails only when something is wrong. Today one case of the team member command's watch failed once on an unchanged commit and passed when run again, so a red self-check there may mean nothing, and a real failure in that case can be dismissed as the same flake.
   acceptanceCriteria:
     - The run a launch starts no longer records STOPPED because the launch's own push of
