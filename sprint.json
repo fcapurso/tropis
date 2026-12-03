@@ -5,7 +5,8 @@
   "archive": true,
   "archived": [
     "cloud-flush-needs-push-access",
-    "tests-name-the-criteria-they-cover"
+    "tests-name-the-criteria-they-cover",
+    "sprint-watch-test-passes-on-a-rerun"
   ],
   "entries": [
     {
