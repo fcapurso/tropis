@@ -315,7 +315,8 @@
     ],
     "merge-token-goes-to-the-longest-waiter": [
       "A queue of waiters lives in the token's commit; a name drops out after 45 minutes without asking; --hold skips the queue",
-      "Waited for the board and coverage plans (shared templates/README.md); decision renumbered to FW-086"
+      "Waited for the board and coverage plans (shared templates/README.md); decision renumbered to FW-086",
+      "First fresh-agent run read old code in the main checkout and was discarded; the rerun passed"
     ]
   }
 }
