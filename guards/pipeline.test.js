@@ -2078,7 +2078,7 @@ if [ -f "$f" ]; then cat "$f"; else printf '[]'; fi
     const result = sweep(p, ['--dry-run']);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('branch sweep: feature-x would be removed — pull request #5 is closed\n');
-    expect(result.stdout).not.toContain(' removed — ');
+    expect(result.stdout).not.toContain('feature-x removed — ');
     expect(removedLines(p)).toBe('');
   });
 
