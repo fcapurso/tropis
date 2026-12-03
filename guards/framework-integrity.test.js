@@ -76,6 +76,8 @@ describe('framework integrity', () => {
           ref === 'docs/BLUEPRINT-UPSTREAM.md' ||
           // The project writes it at its first module-boundary closeout.
           ref === 'docs/architecture.md' ||
+          // The board build writes it at npm --prefix .tropis ci, after setup.
+          ref === 'docs/backlog-board/BOARD.md' ||
           // The project writes it, where it keeps one.
           ref === 'docs/playbooks/test-strategy.md'
         ) continue;
