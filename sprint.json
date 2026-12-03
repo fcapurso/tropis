@@ -307,7 +307,8 @@
       "New summary and upload steps are unproven on GitHub until a release carrying them is installed (FW-084)"
     ],
     "board-is-a-markdown-file-on-main": [
-      "BOARD.md holds no date, clock or folder name so the guard compares it exactly"
+      "BOARD.md holds no date, clock or folder name so the guard compares it exactly",
+      "Kept the board-file guard strict and made update tooling build the file, via a second executor round"
     ]
   }
 }
