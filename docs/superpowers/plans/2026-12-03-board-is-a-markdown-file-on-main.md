@@ -30,6 +30,8 @@ and workflow from four guards that enumerate shipped files.
 request and merges. Stop after Task 9; do not open a pull request, write a review
 record or merge.
 
+**Merges after:** coverage-report-comes-from-the-test-tool
+
 **No fresh-agent check is owed:** the plan changes no rule, no command, and no framework
 document under `framework/` other than the decision record.
 
@@ -532,3 +534,13 @@ commit it, run checks 1 and 4 again, and push the branch with
   throwaway commit, run `bash scripts/check-blueprint.sh --guard board-file`, see it
   fail with the message, then drop the commit. (Against the composed clean project this
   exercises the base fixture's file.)
+- **`coverage-report-comes-from-the-test-tool` is being built at the same time, and this
+  plan merges after it.** Its plan (`docs/superpowers/plans/2026-12-03-coverage-report-comes-from-the-test-tool.md`)
+  edits `publish-board.mjs`, `tropis-board.yml` and `guards/publish-board.test.js`, which
+  this plan deletes; deletes `scripts/coverage-reports.mjs`; and changes `coverageFacts`
+  to take no `reports` and to give each level only `{ criteria }`. So build against the
+  repository as you find it, and keep the renderer to what both versions share: from
+  `coverageFacts` read only `items[].criteria[].levels`, `criteria`, `covered` and `gaps`,
+  never `levels[...].lines`, and do not edit `scripts/coverage.js`. The specifying
+  session rebases onto that plan's merge and resolves the overlap (a deleted file stays
+  deleted); you do not wait for it.
