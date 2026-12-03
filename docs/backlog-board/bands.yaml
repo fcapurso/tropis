@@ -37,20 +37,6 @@ adopt-into-a-project-with-its-own-framework:
   seen:
     status: idea
     blockers: []
-board-is-a-markdown-file-on-main:
-  band: B
-  value: 4
-  valueWhy: The board published last release sits on a branch the developer does not
-    want, and needs a download to read in full; one file on the main branch is the
-    same everywhere.
-  effort: 3
-  effortWhy: A Markdown writer beside the HTML build, the hooks writing it, a guard
-    that it matches, and removing the branch publisher and its workflow.
-  verdict: "Worth doing next: it replaces a design the developer has rejected, and
-    the criteria table it carries is what makes coverage readable."
-  seen:
-    status: idea
-    blockers: []
 commands-reach-cursor:
   band: D
   value: 1

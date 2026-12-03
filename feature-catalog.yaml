@@ -7891,9 +7891,16 @@
 # log. The local HTML page stays, built from the same data. The tropis/board branch,
 # tropis-board.yml and history.jsonl go, amending FW-081; git history is the board's
 # history. Mockups: a private canvas, artboards "A" and "Coverage per backlog item".
+# Criterion 1 by guards/board-hooks.test.js, a commit that changes the backlog carries the rebuilt BOARD.md and leaves the tree clean.
+# Criterion 2 by guards/board-markdown.test.js, the renderer's bands, items, criteria tables and closed section.
+# Criterion 3 by guards/board-file.test.js, the guard fails on a stale or missing BOARD.md; and guards/check-version.test.js, a project without BOARD.md checks a release as safe.
+# Criterion 4 by guards/board-markdown.test.js, the same input gives the same string; and guards/backlog-board.test.js, two folders build the same file.
+# Criterion 5 by guards/plan-overlap.test.js, two plans sharing only BOARD.md do not overlap.
+# Criterion 6 by guards/installed-files.test.js, the framework ships no board workflow and no publisher.
+# Criterion 7 by guards/board-hooks.test.js, checkout, merge and rebase bring the page to the catalog and leave the tree clean.
 - id: board-is-a-markdown-file-on-main
   title: The backlog board is a Markdown file on the main branch, the same locally and on the host
-  status: building
+  status: shipped
   value: Anyone with the repository, in a clone or on the host's web page, reads the same board in the same file, with each item opening onto its verdict, scores and criteria, and the criteria each test level covers. No branch to find, no download, and nothing that works only on GitHub.
   acceptanceCriteria:
     - In a project with the framework installed, a commit that changes the backlog carries docs/backlog-board/BOARD.md rebuilt from that commit's backlog, with no step beyond committing.
@@ -7928,7 +7935,7 @@
 # Criterion 1 by guards/coverage.test.js, each stage job writes the summary, then keeps the whole report folder, after running the stage.
 # Criterion 2 by guards/coverage.test.js, each stage job writes the summary, then keeps the whole report folder, after running the stage; and the per-file summary, as installed.
 # Criterion 3 by guards/coverage.test.js, the per-file summary, as installed; and guards/set-up-project.test.js, writes a header-only bands file the project owns, which also expects coverage/ ignored once.
-# Criterion 4 by guards/coverage.test.js, the board publishes with contents write alone and fetches no report; and guards/publish-board.test.js, the landing page shows each level's criteria and where line coverage is, and coverage.md lists every criterion.
+# Criterion 4 by guards/installed-files.test.js, the framework ships no board workflow and no publisher (board-is-a-markdown-file-on-main removed the board workflow and its publisher, and with them the tests this line named before).
 - id: coverage-report-comes-from-the-test-tool
   title: Line and branch coverage per file comes from the test tool's own report
   status: shipped
