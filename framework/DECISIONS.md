@@ -2909,3 +2909,40 @@ next: only cloud sessions can receive one, and it needs a line anyway.
 can sit free for up to that long. A waiter pushes to the token's branch when it joins
 and at most every 10 minutes after, so the branch gains commits while the token is
 held. `/next` shows the line after the holder.
+
+## FW-087: A branch's environment is swept when its pull request closed without a run
+
+**Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
+`sweep-closed-pull-request-environments`. Amends FW-029.
+
+**Decision:** A project may add `pipeline/branch/list.sh`, which prints the name of
+each environment that exists. `node .tropis/scripts/pipeline.mjs branch sweep` then
+removes, through `remove.sh`, each listed environment that a closed pull request of
+the repository names and no open one does. It keeps a permanent name, one no pull
+request names, and one whose pull request closed less than an hour ago, which that
+pull request's own run removes. The pipeline sweeps on every push to the main branch,
+where a failed sweep does not turn the run red, and on a schedule and by hand where
+the calling workflow lists those triggers, as the caller template does. `plan` and
+`gate` run only for a push or a pull request's event other than its close.
+`branch-remove` still removes an environment when its pull request closes; the sweep
+is the net under it.
+
+**Context:** GitHub starts no `pull_request` workflow for a pull request in merge
+conflict, the `closed` action included, so a pull request closed while in conflict
+never ran `branch-remove` and its environment stayed. On 2026-12-03 a project that
+fills `pipeline/branch/` closed a pull request whose merge state was `dirty`: no run
+started, and its test build stayed installed on the project's test site, visible to
+the people using it.
+
+**Alternatives considered:** handling `closed` under `pull_request_target`, which
+GitHub runs whatever the conflict state: it is blocked by default in public
+repositories from 2026-12-02, it runs with the repository's secrets on events a fork
+can cause, and it fixes only this one cause. Refusing to close a pull request in
+conflict: nothing on GitHub can enforce it. The sweep also covers a lost event and a
+removal that failed.
+
+**Consequences:** A project benefits only once it adds `list.sh`. A project set up
+before this adds the `schedule` and `workflow_dispatch` triggers to its own
+`.github/workflows/pipeline.yml` by hand. The sweep asks GitHub for at most 1,000
+closed pull requests, so an environment whose pull request is older than that is kept
+as named by none.

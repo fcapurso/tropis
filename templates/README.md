@@ -226,6 +226,20 @@ then the same with `branch deploy`. Create is safe to run again.
 Removing the environment when the pull request closes needs `closed` listed in
 the `pull_request` types of `.github/workflows/pipeline.yml`.
 
+GitHub starts no run for a pull request closed while in merge conflict, so its
+environment would stay. To have such environments removed, add
+`pipeline/branch/list.sh`, which prints the name of each environment that exists, one
+per line; it receives the stage's secrets, as the other scripts do. The pipeline then
+sweeps on every push to the main branch, and daily and by hand when
+`.github/workflows/pipeline.yml` lists `schedule` and `workflow_dispatch`, as the
+caller template does. The sweep removes, through `remove.sh`, each listed environment
+that a closed pull request of the repository names and no open one does. It never
+removes a permanent one, one no pull request names, or one whose pull request closed
+less than an hour ago, which that pull request's own run removes.
+`node .tropis/scripts/pipeline.mjs branch sweep --dry-run` shows what it would remove;
+it needs `GITHUB_REPOSITORY` and a signed-in `gh`. A failed sweep on a push does not
+turn the main branch red, and shows on the run.
+
 A pull request whose files are all prose or framework, counting every commit on it
 and not only its net diff, gets no environment: no job creates one, and closing it
 removes nothing. The first push that gives it other changes creates the environment,

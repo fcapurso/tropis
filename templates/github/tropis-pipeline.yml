@@ -18,7 +18,9 @@ on:
 # its empty cache would be the one every stage restored.
 jobs:
   plan:
-    if: ${{ github.event.action != 'closed' }}
+    # A push, or a pull request's event other than its close. Not the daily or by-hand
+    # sweep, which runs branch-sweep alone.
+    if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed') }}
     runs-on: ubuntu-latest
     # The check for code that already passed reads this repository's runs and the pull
     # request a commit merged from. In a private repository that needs these grants,
@@ -348,7 +350,7 @@ jobs:
   # A closed pull request runs no stage; branch-remove decides alone.
   gate:
     needs: [plan, framework, sanity, unit, integration, end-to-end, end-to-end-deployed]
-    if: ${{ always() && github.event.action != 'closed' }}
+    if: ${{ always() && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')) }}
     runs-on: ubuntu-latest
     outputs:
       deploy: ${{ steps.gate.outputs.deploy }}
@@ -441,4 +443,34 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs branch remove "$HEAD_REF"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+  # The net under branch-remove. A pull request closed while in merge conflict starts
+  # no run, so branch-remove never runs for it; an event can also be lost, or a removal
+  # fail. This removes, through remove.sh, each environment pipeline/branch/list.sh
+  # prints that a closed pull request names and no open one does, an hour after the
+  # close. Without list.sh it removes nothing. On a push a failed sweep shows on the
+  # run and does not turn the main branch red.
+  branch-sweep:
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}
+    continue-on-error: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: tropis-branch-sweep-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          cache-dependency-path: |
+            **/package-lock.json
+            **/npm-shrinkwrap.json
+            !.tropis/**
+            !**/node_modules/**
+      - run: node .tropis/scripts/pipeline.mjs branch sweep
+        env:
+          GH_TOKEN: ${{ github.token }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
