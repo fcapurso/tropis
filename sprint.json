@@ -312,6 +312,9 @@
       "Kept the board-file guard strict and made update tooling build the file, via a second executor round",
       "Decision recorded as FW-085, since the coverage item took FW-084; publisher files kept deleted on rebase",
       "After the next release is installed, delete the tropis/board branch on GitHub (developer)"
+    ],
+    "merge-token-goes-to-the-longest-waiter": [
+      "A queue of waiters lives in the token's commit; a name drops out after 45 minutes without asking; --hold skips the queue"
     ]
   }
 }
