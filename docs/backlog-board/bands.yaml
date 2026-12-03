@@ -288,38 +288,6 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
-sprint-watch-test-passes-on-a-rerun:
-  band: B
-  value: 3
-  valueWhy: A self-check that goes red for nothing costs every executor a rerun and
-    teaches people to dismiss a red watch case.
-  effort: 2
-  effortWhy: Find what races on refs/remotes/origin/tropis/sprint between the detached
-    run and the watch in one clone, and wait for it instead of hoping.
-  bundle: watch-flakes
-  verdict: "Worth doing next, with team-member-watch-test-passes-on-a-rerun: both are
-    cases of the same describe('watch') block."
-  evidence: "2026-12-03 — guards/team-member-cli.test.js line 693, the case that failed
-    with cannot lock ref, runs watch while the launched run may still be fetching."
-  seen:
-    status: idea
-    blockers: []
-team-member-watch-test-passes-on-a-rerun:
-  band: B
-  value: 3
-  valueWhy: Same as its sibling watch case - a red self-check that means nothing, and
-    a real failure that can be waved off as this one.
-  effort: 2
-  effortWhy: The case kills the run and then waits a fixed 500 ms before watching;
-    waiting for the death to be visible makes it deterministic.
-  bundle: watch-flakes
-  verdict: "Worth doing next, with sprint-watch-test-passes-on-a-rerun. A fixed sleep is
-    the same kind of guess launch-grants-case-passes-on-rerun removed from this file."
-  evidence: "2026-12-03 — guards/team-member-cli.test.js line 722 kills the run with
-    SIGKILL and line 723 sleeps 500 ms before running watch."
-  seen:
-    status: idea
-    blockers: []
 update-check-runs-the-projects-own-checks:
   band: B
   value: 4

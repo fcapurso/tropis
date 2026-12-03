@@ -9,7 +9,7 @@
  * stream-json lines chosen by FAKE_MODE. The script under test is a copy installed at
  * .tropis/scripts/ in a clone of a local bare repository, as a team member would run it.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   readFileSync, mkdtempSync, mkdirSync, copyFileSync, writeFileSync, chmodSync, rmSync,
   existsSync, symlinkSync, realpathSync,
@@ -727,6 +727,32 @@ describe('watch', () => {
     expect(lines(r)[0]).toBe('Sprint: e1 ended in Claude Code — STOPPED: the run ended without writing a result');
     expect(lines(run(clone, ['status'], fakes.env)))
       .toContain('  e1 — stopped: the run ended without writing a result — in Claude Code, ended');
+  }, T);
+});
+
+describe('two sprint commands at once', () => {
+  it('† a fetch that finds the sprint ref locked is tried again', async () => {
+    const world = simple();
+    const clone = makeClone(world);
+    const other = makeClone(world, 'other');
+    expect(run(clone, ['start', 'e1', '--way', 'claude']).status).toBe(0);
+    // The record moves on origin, so clone's next fetch must write its tracking ref.
+    expect(run(other, ['mark', 'e1', 'parked', 'needs', 'a', 'decision']).status).toBe(0);
+    // As another sprint command's fetch or push would, hold that ref's lock for a second.
+    const lock = join(clone, '.git/refs/remotes/origin/tropis/sprint.lock');
+    mkdirSync(dirname(lock), { recursive: true });
+    writeFileSync(lock, '');
+    const holder = spawn('sh', ['-c', 'sleep 1; rm -f "$0"', lock], { stdio: 'ignore' });
+
+    const r = run(clone, ['status']);
+    await new Promise((done) => {
+      if (holder.exitCode !== null) done();
+      else holder.once('exit', done);
+    });
+    expect(existsSync(lock)).toBe(false);
+    expect(r.stdout).not.toContain('could not fetch');
+    expect(r.status).toBe(0);
+    expect(lines(r)).toContain('  e1 — parked: needs a decision');
   }, T);
 });
 
