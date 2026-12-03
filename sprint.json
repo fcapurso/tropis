@@ -282,7 +282,8 @@
       "Fixed the fallback wording found by the fresh-agent check itself, declared in the review record"
     ],
     "tests-name-the-criteria-they-cover": [
-      "The clause is its own section of rules/tests.md, with no new decision record (form already decided in FW-082)"
+      "The clause is its own section of rules/tests.md, with no new decision record (form already decided in FW-082)",
+      "Small tier with own review; executed on Haiku as dispatch named"
     ]
   }
 }
