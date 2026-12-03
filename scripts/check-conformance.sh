@@ -32,6 +32,10 @@ INSTRUCTIONS="${INSTRUCTIONS:-}"
 # Set by check-blueprint.sh --guard: one guard to run against the clean project; nothing else runs.
 GUARD="${GUARD:-}"
 
+# COVERAGE=<folder>: the clean baseline also writes Jest's own coverage report (LCOV and
+# HTML) there, an absolute path. Unset or empty, the baseline runs exactly as without it.
+COVERAGE="${COVERAGE:-}"
+
 # defect directory : guard filename fragment
 CASES="${CASES:-
 orphan-rule:rule-areas
@@ -180,7 +184,16 @@ done
 echo
 echo "Clean baseline: every guard must pass"
 compose ""
-if FRAMEWORK_ROOT="$WORK" $TEST_CMD >"$RUNLOG" 2>&1; then
+# The guards import the scripts from Jest's rootDir, the folder holding the Jest config
+# (scripts/ there), not from the composed project's .tropis/scripts/, so that is where
+# coverage is collected from.
+COVERAGE_OPTS=()
+if [ -n "$COVERAGE" ]; then
+  COVERAGE_OPTS=(--coverage --coverageProvider=v8 --coverageReporters=lcov
+    --coverageDirectory="$COVERAGE" '--collectCoverageFrom=scripts/**/*.{js,mjs}')
+fi
+# The ${a[@]+...} form: bash before 4.4 calls an empty array unbound under set -u.
+if FRAMEWORK_ROOT="$WORK" $TEST_CMD ${COVERAGE_OPTS[@]+"${COVERAGE_OPTS[@]}"} >"$RUNLOG" 2>&1; then
   rm -f "$RUNLOG"
   echo "  ok          clean baseline"
 else
