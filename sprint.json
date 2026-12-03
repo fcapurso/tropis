@@ -261,6 +261,9 @@
     },
     "absorb-group-survives-a-replaced-container": {
       "state": "planning"
+    },
+    "merge-token-goes-to-the-longest-waiter": {
+      "state": "planning"
     }
   },
   "notes": {}
