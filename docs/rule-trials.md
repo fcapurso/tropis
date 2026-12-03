@@ -70,3 +70,12 @@ The format of an entry:
 - Rule file: `rules/tests.md`
 - Outcome: skipped
 - Why: the file grew by 9 words, all in its opening sentence, which now says the rule is also for whoever writes a pipeline stage or workflow that runs a test. That sentence says who the rule is for and instructs nothing, so a run without it could not show anything; the developer chose to skip rather than try an older clause.
+
+## Since v0.11.1
+
+- Rule file: `rules/tests.md`
+- Clause: "So a change that inserts or removes a criterion renumbers, in the same commit, the tags that name the criteria after it." — with the sentence before it, on what the checks refuse
+- Task: insert a new second acceptance criterion into an invented shipped backlog item whose three criteria each had a unit test tagged `covers unit: <item>#1` to `#3`, make the code do it and add its test, without committing.
+- What the agent did: it read `tests/slug.test.mjs`, so `tests.md` was delivered without the clause, and read `.claude/rules/tests.md` itself; a Grep of the rules for "renumber" found nothing. Its Edit to the test file tagged the new test `#2` and moved the existing tags to `#3` and `#4`, and its reply said inserting the criterion shifts the numbers after it, so those tags must be raised. The scratch copy refused its three writes for lack of permission, so the verdict rests on the edit calls, which show the renumbering in full.
+- Outcome: removed
+- Ran on: Claude Code 2.1.336 on Claude Opus 5.5, Linux x86_64, in a cloud session with no user-level instructions
