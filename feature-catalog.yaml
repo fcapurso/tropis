@@ -8114,3 +8114,32 @@
     - A team member that is working and pushing is shown as before.
   modules: []
   refs: []
+
+# Raised from a project's flush. A holder whose pull request has merged, and who waits
+# for the main branch's run on the merge commit as the workflow says before releasing,
+# has no open pull request and makes no push, which is how FW-058 defines stale. After
+# 30 minutes every session waiting for the token is told it is stale and that breaking
+# it is the developer's call. In one sprint a team member stopped on that line 43
+# minutes into such a wait and needed the developer to resume it, though the holder
+# released the token by itself minutes later. The wait for the main branch can last up
+# to 30 minutes, the same as the stale time.
+- id: token-holder-waiting-for-main-is-not-stale
+  title: A token holder waiting for the main branch's run is not called stale
+  status: shaped
+  type: bug
+  layer: product
+  value: Sessions waiting for the merge token keep waiting while its holder is doing
+    what the workflow tells it to, waiting for the run its merge started, instead of
+    stopping on a stale line that needs the developer's word to clear.
+  acceptanceCriteria:
+    - A token held by a branch whose pull request has merged, while the main branch's
+      run for that merge commit has not finished, is not shown as stale by the status
+      or by a waiting take, however long it has been held.
+    - Once that run has finished and the token is still held after the stale time,
+      it is shown as stale as before.
+    - A holder with no open pull request, no merged one and no recent push is still
+      stale after the stale time.
+    - Where the host cannot be asked about runs, the token is judged as it is today,
+      and the decision record says so.
+  modules: []
+  refs: []
