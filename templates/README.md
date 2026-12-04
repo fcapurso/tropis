@@ -232,8 +232,9 @@ environment would stay. To have such environments removed, add
 per line; it receives the stage's secrets, as the other scripts do. The pipeline then
 sweeps on every push to the main branch, and daily and by hand when
 `.github/workflows/pipeline.yml` lists `schedule` and `workflow_dispatch`, as the
-caller template does. Without list.sh, a push starts no sweep job. The sweep removes, through `remove.sh`, each listed environment
-that a closed pull request of the repository names and no open one does. It never
+caller template does. Without `list.sh`, a push starts no sweep job. The sweep
+removes, through `remove.sh`, each listed environment that a closed pull request of
+the repository names and no open one does. It never
 removes a permanent one, one no pull request names, or one whose pull request closed
 less than an hour ago, which that pull request's own run removes.
 `node .tropis/scripts/pipeline.mjs branch sweep --dry-run` shows what it would remove;

@@ -2968,3 +2968,6 @@ run on a push: `gate` is the required check, which a failed sweep must not turn 
 otherwise need. A `sweep=` line from `pipeline.mjs plan`, whose output decides stages
 from a diff and is read line by line by the gate. Gating scheduled and by-hand runs
 too, which cost one job a day or one asked for.
+
+**Consequences:** On a push the sweep starts once `plan` has finished, not beside it. A
+project that adds `list.sh` sweeps from the first push that carries it.
