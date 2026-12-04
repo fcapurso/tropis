@@ -8020,3 +8020,36 @@
     - templates/github/tropis-pipeline.yml
   refs:
     - docs/superpowers/plans/2026-12-04-sweep-starts-no-job-without-a-branch-slot.md
+
+# 2026-12-04, raised by an upstream flush. Built in the first adopter's own caller
+# workflow on 2026-11-09 and never in Tropis; a second project set up from Tropis on
+# 2026-12-01 ran every superseded pull request run to its end, browser stage included.
+# The cancel-safety rule is already in rules/tests.md; this ships the cancel it
+# anticipates. Open for the plan: whether a concurrency block in the called workflow
+# governs the caller's run (probe, not recall), and branch-create's FW-079 condition,
+# under which a cancelled creation is never retried.
+- id: a-superseded-pull-request-run-is-cancelled
+  title: A new push to a pull request cancels the run it replaces
+  status: shaped
+  value: A project stops paying for runs nobody will read. Every push to an open pull
+    request starts a full run, and the run for the push before it carries on to the end,
+    end-to-end stage included, though its result no longer decides anything. On a busy
+    pull request most of the minutes go to superseded runs.
+  acceptanceCriteria:
+    - A push to an open pull request cancels that pull request's run still in progress
+      for an earlier push, and only that.
+    - Opening, reopening and closing a pull request, a push to the main branch, and the
+      scheduled and by-hand sweeps are never cancelled and cancel nothing.
+    - The pull request's required check comes from the newest run, and a cancelled run
+      never holds its merge.
+    - An environment whose creation was cancelled is created by the next run that needs
+      it.
+    - A project whose stage cannot survive a cancel can turn the cancel off in one place,
+      and the shipped text beside that place points at the rule on keeping a suite's
+      record of what it wrote off the runner.
+    - A project set up before this gets it on update, or the release notes give the
+      by-hand step.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
