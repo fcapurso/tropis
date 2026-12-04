@@ -3085,13 +3085,16 @@ describe('GitHub workflow', () => {
 
   /**
    * Whether a job's `if` holds for an event. Knows only the parts these conditions
-   * use: github.event_name, github.event.action, always(), ==, !=, && and ||.
+   * use: github.event_name, github.event.action, always(), !cancelled(),
+   * needs.plan.outputs.<name> (from `outputs`), ==, !=, && and ||.
    */
-  function holds(condition, event, action = '') {
+  function holds(condition, event, action = '', outputs = {}) {
     const expression = String(condition).replace(/^\$\{\{\s*|\s*\}\}$/g, '')
       .replaceAll('github.event_name', JSON.stringify(event))
       .replaceAll('github.event.action', JSON.stringify(action))
       .replaceAll('always()', 'true')
+      .replaceAll('!cancelled()', 'true')
+      .replace(/needs\.plan\.outputs\.([\w-]+)/g, (_, name) => JSON.stringify(outputs[name] ?? ''))
       .replaceAll('!=', '!==')
       .replaceAll('==', '===')
       .replaceAll('!===', '!==');
@@ -3115,16 +3118,22 @@ describe('GitHub workflow', () => {
     }
   });
 
-  it('sweeps on a push, daily and by hand, apart from any pull request, and a failed sweep on a push leaves the run green', () => {
+  // covers unit: sweep-starts-no-job-without-a-branch-slot#2, sweep-starts-no-job-without-a-branch-slot#3, sweep-starts-no-job-without-a-branch-slot#4
+  it('sweeps on a push that has list.sh, daily and by hand, apart from any pull request, and a failed sweep on a push leaves the run green', () => {
     const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
     const sweep = jobs['branch-sweep'];
     expect(sweep).toBeDefined();
-    expect(sweep.needs).toBeUndefined();
-    for (const event of ['push', 'schedule', 'workflow_dispatch']) {
-      expect([event, holds(sweep.if, event)]).toEqual([event, true]);
+    expect(sweep.needs).toBe('plan');
+    expect(String(sweep.if)).toMatch(/^\$\{\{ !cancelled\(\) && /);
+    expect(holds(sweep.if, 'push', '', { sweep: 'run' })).toBe(true);
+    expect(holds(sweep.if, 'push', '', { sweep: 'skipped' })).toBe(false);
+    expect(holds(sweep.if, 'push', '', {})).toBe(false);
+    for (const event of ['schedule', 'workflow_dispatch']) {
+      expect([event, holds(sweep.if, event, '', {})]).toEqual([event, true]);
+      expect([event, holds(sweep.if, event, '', { sweep: 'skipped' })]).toEqual([event, true]);
     }
     for (const action of [...OPEN_ACTIONS, 'closed']) {
-      expect([action, holds(sweep.if, 'pull_request', action)]).toEqual([action, false]);
+      expect([action, holds(sweep.if, 'pull_request', action, { sweep: 'run' })]).toEqual([action, false]);
     }
     expect(sweep['continue-on-error']).toBe("${{ github.event_name == 'push' }}");
     expect(holds(sweep['continue-on-error'], 'push')).toBe(true);
@@ -3137,6 +3146,33 @@ describe('GitHub workflow', () => {
     expect(step.env.GH_TOKEN).toBe('${{ github.token }}');
     expect(step.env.TROPIS_SECRETS).toBe('${{ toJSON(secrets) }}');
     expect(Object.keys(jobs).indexOf('branch-sweep')).toBe(Object.keys(jobs).indexOf('branch-remove') + 1);
+  });
+
+  // covers unit: sweep-starts-no-job-without-a-branch-slot#1
+  it('the plan job reports whether a push may sweep, from whether pipeline/branch/list.sh exists', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    expect(jobs.plan.outputs.sweep).toBe('${{ steps.sweep.outputs.sweep }}');
+    const steps = jobs.plan.steps;
+    const step = steps.find((s) => s.id === 'sweep');
+    expect(step).toBeDefined();
+    expect(step.if).toBeUndefined();
+    expect(steps.indexOf(step)).toBeLessThan(steps.indexOf(steps.find((s) => s.id === 'plan')));
+    for (const [withList, expected] of [[true, 'sweep=run\n'], [false, 'sweep=skipped\n']]) {
+      const dir = mkdtempSync(join(tmpdir(), 'tropis-sweep-'));
+      try {
+        if (withList) {
+          mkdirSync(join(dir, 'pipeline/branch'), { recursive: true });
+          writeFileSync(join(dir, 'pipeline/branch/list.sh'), 'echo x\n');
+        }
+        const out = join(dir, 'github-output');
+        writeFileSync(out, '');
+        const result = spawnSync('bash', ['-c', step.run], { cwd: dir, env: { ...process.env, GITHUB_OUTPUT: out }, encoding: 'utf8' });
+        expect([withList, result.status]).toEqual([withList, 0]);
+        expect([withList, readFileSync(out, 'utf8')]).toEqual([withList, expected]);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
   });
 
   it('the caller starts the pipeline daily and by hand, besides a push and a pull request', () => {
