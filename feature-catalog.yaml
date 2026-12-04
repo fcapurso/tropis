@@ -8020,3 +8020,29 @@
     - templates/github/tropis-pipeline.yml
   refs:
     - docs/superpowers/plans/2026-12-04-sweep-starts-no-job-without-a-branch-slot.md
+
+# Raised by first-adopter's upstream flush, from its queue entry of 2026-11-15. Met
+# claiming a plan whose Delivers section wrote its id in backticks; the function was
+# read, and the wait it would have caused was not left to hang.
+- id: a-plan-delivers-the-id-it-names-in-backticks
+  title: A backlog id written in backticks in a plan is read, not dropped
+  status: shaped
+  value: A plan that names the backlog item it delivers in backticks, the obvious way to
+    write an id, is read as delivering it. Today the plan reader keeps a token only when
+    the whole of it is lowercase letters, digits and hyphens, so a backticked id under
+    Delivers is dropped without a word. The overlap check at claim then counts the
+    plan's own backlog item as another plan in building and writes a Merges after line
+    naming it, and the wait before merging can never see that item ship.
+  acceptanceCriteria:
+    - An id under a plan's Delivers section, written with or without backticks, is read
+      as the same id.
+    - A Merges after field that names an id in backticks is read the same way.
+    - A token under Delivers that is not an id after backticks are removed stops the
+      reader with a message naming the plan and the token, instead of being skipped.
+    - The overlap check never writes a Merges after line naming the plan's own backlog
+      item.
+    - Tests cover each case.
+  type: bug
+  layer: product
+  modules: []
+  refs: []
