@@ -8007,10 +8007,16 @@
 # to print that there is nothing to sweep.
 - id: sweep-starts-no-job-without-a-branch-slot
   title: The sweep starts no job in a project without a branch slot
-  status: idea
+  status: building
   value: A project that gives pull requests no environment of their own pays for no job on each push to the main branch for a sweep that cannot remove anything.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - On a push to the main branch of a project without pipeline/branch/list.sh, the pipeline run starts no branch-sweep job.
+    - On a push to the main branch of a project with pipeline/branch/list.sh, the branch-sweep job runs as before, and a failed sweep still leaves the run green.
+    - A scheduled run and a run started by hand still start the branch-sweep job, with or without list.sh.
+    - No pull request event starts the branch-sweep job.
   type: improvement
   layer: product
-  modules: []
-  refs: []
+  modules:
+    - templates/github/tropis-pipeline.yml
+  refs:
+    - docs/superpowers/plans/2026-12-04-sweep-starts-no-job-without-a-branch-slot.md

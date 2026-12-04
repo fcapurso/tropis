@@ -4,11 +4,11 @@
 
 22 open, 174 shipped. Next: A project can keep its repository on any git host (`project-chooses-its-repository-host`).
 
-20 of 803 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 783 are gaps.
+20 of 807 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 787 are gaps.
 
 ## In flight
 
-Nothing is being built.
+- The sweep starts no job in a project without a branch slot (`sweep-starts-no-job-without-a-branch-slot`)
 
 ## A — Do now
 
@@ -335,6 +335,22 @@ No acceptance criteria yet.
 </details>
 
 <details>
+<summary><b>The sweep starts no job in a project without a branch slot</b> · <code>sweep-starts-no-job-without-a-branch-slot</code> · building · product</summary>
+
+A project that gives pull requests no environment of their own pays for no job on each push to the main branch for a sweep that cannot remove anything.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | On a push to the main branch of a project without pipeline/branch/list.sh, the pipeline run starts no branch-sweep job. | gap |
+| 2 | On a push to the main branch of a project with pipeline/branch/list.sh, the branch-sweep job runs as before, and a failed sweep still leaves the run green. | gap |
+| 3 | A scheduled run and a run started by hand still start the branch-sweep job, with or without list.sh. | gap |
+| 4 | No pull request event starts the branch-sweep job. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-04-sweep-starts-no-job-without-a-branch-slot.md`
+
+</details>
+
+<details>
 <summary><b>The framework runs without Node</b> · <code>harness-does-not-need-node</code> · shaped · product</summary>
 
 Shelved.
@@ -362,15 +378,6 @@ Someone running the self-check can trust a red result to mean something is wrong
 No acceptance criteria yet.
 
 Refs: `docs/superpowers/plans/2026-10-16-framework-moves-to-tropis.md`
-
-</details>
-
-<details>
-<summary><b>The sweep starts no job in a project without a branch slot</b> · <code>sweep-starts-no-job-without-a-branch-slot</code> · idea · product</summary>
-
-A project that gives pull requests no environment of their own pays for no job on each push to the main branch for a sweep that cannot remove anything.
-
-No acceptance criteria yet.
 
 </details>
 
