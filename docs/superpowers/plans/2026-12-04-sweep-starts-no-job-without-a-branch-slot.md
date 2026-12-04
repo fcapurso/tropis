@@ -292,3 +292,38 @@ Commit after Tasks 1–3 (one commit per task is fine), then:
   first.
 - **`check-blueprint.sh --guard` reads committed `HEAD`:** commit before running it.
 - **Do not touch `branch-remove`** or the sweep's steps.
+
+## Handover report
+
+### Task completion
+
+- Task 1: done. `plan` has the `sweep` output and a first `id: sweep` step; `branch-sweep` has `needs: plan` and the `!cancelled()` condition; its comment block is replaced.
+- Task 2: done. `holds` takes a fourth `outputs` argument and knows `!cancelled()` and `needs.plan.outputs.<name>`; the sweep test is renamed and changed; the new test runs the step's script with and without `pipeline/branch/list.sh`; both tests carry `// covers unit:` tags.
+- Task 3: done (README sentence, FW-088, RELEASES bullet).
+- Task 4: done.
+
+### Verification results
+
+- Red run before Task 1 (`bash scripts/check-blueprint.sh --guard pipeline` on the guard-only commit): `Tests: 2 failed, 235 passed, 237 total`; the two failures were the renamed sweep test and the new plan-job test.
+- After Task 1: `--guard pipeline` 237 passed; `--guard framework-integrity` 1 passed.
+- `bash scripts/check-blueprint.sh` passed ("Self-check passed"); `npm --prefix .tropis test` passed (13 suites, 237 tests).
+- Checks 2 and 4 re-run on the handover commit: see Outstanding.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` lists RELEASES.md, framework/DECISIONS.md, guards/pipeline.test.js, templates/README.md, templates/github/tropis-pipeline.yml and this plan. `feature-catalog.yaml` and the board are untouched, as the plan says.
+
+### Judgment calls
+
+- Changed assertions in the sweep test: `needs` toBeUndefined became toBe('plan'); the push/schedule/dispatch loop became the output-aware cases; the pull request loop passes `{ sweep: 'run' }`; one assertion added for the `!cancelled()` prefix.
+- FW-088 follows FW-087's field layout (Date/Status, Decision, Context, Alternatives); FW-087 also has Consequences, which the plan's text omits, so none was added.
+- Named source: none; written against this repository's own names.
+- The first README edit missed because the sentence wraps across lines; fixed in a separate commit.
+
+### What the plan got wrong
+
+Nothing found.
+
+### Outstanding
+
+Nothing.
