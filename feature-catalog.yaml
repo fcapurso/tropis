@@ -8143,3 +8143,29 @@
       and the decision record says so.
   modules: []
   refs: []
+
+# Raised from a project's flush. Nothing ties a backlog item raised from a GitHub issue
+# to that issue, so the issue stays open after the work ships unless someone remembers
+# to close it. In one project an issue opened by a workflow at each failure on the main
+# branch was tied to its backlog item only by a comment asking the shipping pull request
+# to say "Closes #<n>". The backlog's optional externalRef holds a tracker link but
+# nothing reads it. Three parts; the third is what stops it being a thing to remember.
+- id: shipping-an-item-closes-its-issues
+  title: Shipping a backlog item closes the issues it answers
+  status: shaped
+  type: feature
+  layer: product
+  value: An issue a backlog item answers closes when that item's plan merges, without
+    anyone remembering to close it, so the issue list shows only what is still open.
+  acceptanceCriteria:
+    - A backlog item can name the issues it answers, and the backlog guard accepts an
+      item that does and one that does not.
+    - Raising or shaping a backlog item from an issue asks for the issue's number and
+      records it on the item.
+    - The pull request that merges a plan for such an item says it closes each issue
+      the item names, in the form the host closes issues by, so merging it closes them.
+    - A check refuses a plan's pull request that leaves out an issue its item names,
+      and names the missing one.
+    - A backlog item that names no issue is handled as before.
+  modules: []
+  refs: []
