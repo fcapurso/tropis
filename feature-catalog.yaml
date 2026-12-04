@@ -8020,3 +8020,31 @@
     - templates/github/tropis-pipeline.yml
   refs:
     - docs/superpowers/plans/2026-12-04-sweep-starts-no-job-without-a-branch-slot.md
+
+# 2026-12-04, raised by an upstream flush. Measured with the jobs endpoint, each job
+# rounded up and counted once: in a second project set up from Tropis, plan, framework
+# checks and gate billed 46% of its minutes in its first days; in the first adopter, a
+# third of the minutes per merged pull request. Amends FW-078: the gate stays a job on a
+# pull request, where the ruleset requires pipeline / gate by name; on a push to main it
+# is not required. framework already precedes every stage, so folding it into plan loses
+# no parallelism. Open for the plan: tropis-staging.yml still calls the framework checks.
+- id: deciding-and-framework-checks-share-one-job
+  title: A run pays for one job before its stages, and a merge that already passed pays for almost nothing
+  status: shaped
+  value: A project stops paying three whole minutes per run for a few seconds of
+    planning, framework checking and gating. GitHub bills every job rounded up to a
+    minute, and these three jobs start on every run, and again on the push to the main
+    branch for a tree its pull request already passed.
+  acceptanceCriteria:
+    - A pull request run starts one job before its stages, which plans, asks the host and
+      runs the framework checks, and the stages wait for it as they wait today.
+    - The pull request's required check keeps its name and meaning.
+    - A push to the main branch whose code and framework files already passed on its pull
+      request runs neither the framework checks nor the stages, still deploys, and the
+      run still shows the main branch red when anything it did run failed.
+    - Deploy to staging still runs the framework checks.
+    - The decision record gives the jobs each kind of run starts, before and after.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
