@@ -10,6 +10,36 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
+a-plan-delivers-the-id-it-names-in-backticks:
+  band: B
+  value: 3
+  valueWhy: A backticked id under Delivers makes the overlap check name the plan's own item and its merge wait can never end.
+  effort: 1
+  effortWhy: One reader function and its tests.
+  verdict: "A small bug with a wait that never ends behind it; fix it in the next plan that touches the plan reader."
+  seen:
+    status: shaped
+    blockers: []
+a-superseded-pull-request-run-is-cancelled:
+  band: A
+  value: 5
+  valueWhy: Superseded runs were about 13% of a second project's minutes, end-to-end stage included.
+  effort: 2
+  effortWhy: A concurrency block in the caller template, a probe of whether it governs the called workflow, and a by-hand step in the release notes.
+  verdict: "Do now: the largest saving that needs no new design, already running in the first adopter."
+  seen:
+    status: shaped
+    blockers: []
+a-workflow-starts-only-when-it-may-have-work:
+  band: B
+  value: 3
+  valueWhy: Stops a project paying for workflows it adds that start and do nothing.
+  effort: 3
+  effortWhy: A rule, a record of triggers and a check of the workflow files against it.
+  verdict: "Worth doing next; it guards against the next workflow_run rather than saving minutes today."
+  seen:
+    status: shaped
+    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3
@@ -19,6 +49,26 @@ adopt-into-a-project-with-its-own-framework:
   verdict: "Large, designed from one adoption, and two of its draft criteria
     cannot be tested yet. Decide its shape, likely as several entries, before
     anyone builds."
+  seen:
+    status: idea
+    blockers: []
+billed-ci-minutes-per-merged-pull-request:
+  band: A
+  value: 4
+  valueWhy: Every CI saving so far was argued from minutes counted by hand; this is how a project sees whether the others worked.
+  effort: 2
+  effortWhy: A read-only script over the jobs endpoint, page by page, with the counting method already written twice.
+  verdict: "Do now, beside the CI savings, so their effect is measured with one method."
+  seen:
+    status: shaped
+    blockers: []
+closing-a-pull-request-without-an-environment-starts-no-job:
+  band: C
+  value: 3
+  valueWhy: A minute on most closing pull requests, prose ones included.
+  effort: 2
+  effortWhy: Small once the deciding signal is known.
+  verdict: "Decide first: which signal a job's if can read without a runner, the event payload or a repository setting, has to be settled by probe."
   seen:
     status: idea
     blockers: []
@@ -47,6 +97,16 @@ cursor-rules-return-after-summarize:
     rules-return-after-compaction's finding."
   seen:
     status: idea
+    blockers: []
+deciding-and-framework-checks-share-one-job:
+  band: A
+  value: 5
+  valueWhy: Plan, framework and gate billed 46% of a second project's minutes and a third of the first adopter's per merged pull request.
+  effort: 3
+  effortWhy: Reshapes the reusable workflow's first jobs and the push to main, amends FW-078, and keeps the staging workflow's framework checks.
+  verdict: "Do now: the biggest single cut, and the required check keeps its name."
+  seen:
+    status: shaped
     blockers: []
 dependency-licences-are-checked:
   band: B
@@ -229,6 +289,46 @@ setup-offers-to-create-the-repository:
     shaping; it depends on project-has-one-display-name for the suggested name."
   seen:
     status: idea
+    blockers: []
+shipping-an-item-closes-its-issues:
+  band: B
+  value: 2
+  valueWhy: Issues stay open after their work ships unless someone remembers.
+  effort: 3
+  effortWhy: A backlog field, a prompt when raising, a pull request body and a check.
+  verdict: "Worth doing, no deadline."
+  seen:
+    status: shaped
+    blockers: []
+sprint-status-shows-an-idle-team-member:
+  band: B
+  value: 3
+  valueWhy: The developer cannot tell from the status that a team member is waiting on them.
+  effort: 2
+  effortWhy: The last push or mark per team member, and a threshold.
+  verdict: "Do next, before the next sprint of more than two team members."
+  seen:
+    status: shaped
+    blockers: []
+stage-jobs-restore-installed-packages:
+  band: A
+  value: 4
+  valueWhy: About three billed minutes per code push in the first adopter, in every stage job.
+  effort: 3
+  effortWhy: The reusable workflow restores the folder and tells the stage, and a project can name a further tool.
+  verdict: "Do now with the other CI savings; how a project names a further tool is for the plan."
+  seen:
+    status: shaped
+    blockers: []
+token-holder-waiting-for-main-is-not-stale:
+  band: B
+  value: 3
+  valueWhy: A waiting team member stops on a stale line and needs the developer, though the holder is doing what it should.
+  effort: 2
+  effortWhy: Ask the host about the merge commit's run before calling a holder stale.
+  verdict: "Do next; it costs the developer an interruption each time a merge wait runs long."
+  seen:
+    status: shaped
     blockers: []
 update-check-runs-the-projects-own-checks:
   band: B
