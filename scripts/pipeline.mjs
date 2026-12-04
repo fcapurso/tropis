@@ -8,7 +8,9 @@
  * and the gate does not deploy again. A pull request of prose and framework
  * files alone, counting every commit on it, gets no environment: the plan says
  * `prose=yes` and `create=skipped`, and one that later gains other changes is
- * created on the first push that carries them. `plan`
+ * created on the first push that carries them. `branch sweep` removes the
+ * environments of closed pull requests whose close started no run, where the
+ * project lists its environments in pipeline/branch/list.sh. `plan`
  * decides which stages run from the diff, and the block at the bottom runs
  * only when this file is the program.
  */
@@ -54,6 +56,55 @@ export function environmentName(branch) {
     name = `${prefix}-${hash}`;
   }
   return name;
+}
+
+/**
+ * What `branch sweep` does with each environment `list.sh` printed, in the order
+ * printed. A pull request names an environment when `environmentName` of its head
+ * ref is that name; a head ref with no name names nothing. For each name the first
+ * that applies decides: a permanent name is kept; one an open pull request names is
+ * kept, giving the lowest such number; one no closed pull request names is kept, so
+ * a developer's own environment, or one made outside the branch slot, stays; one
+ * whose most recently closed pull request closed less than `graceMinutes` before
+ * `now` is kept, because that pull request's own run removes it; any other is
+ * removed, with that pull request's number and head ref.
+ * @param {{ listed: string[], permanent: string[], open: object[], closed: object[], now: Date, graceMinutes?: number }} input
+ *   `listed` normalised as `branch sweep` does; `open` and `closed` as GitHub's REST
+ *   API lists pull requests, of which only `number`, `head.ref` and `closed_at` are read.
+ * @returns {{ name: string, action: 'keep' | 'remove', reason: string, number?: number, branch?: string }[]}
+ */
+export function sweepDecisions({ listed, permanent, open, closed, now, graceMinutes = 60 }) {
+  const named = (pull) => {
+    const ref = pull?.head?.ref;
+    if (typeof ref !== 'string') return null;
+    try {
+      return environmentName(ref);
+    } catch {
+      return null;
+    }
+  };
+  const openNames = open.map((pull) => ({ pull, name: named(pull) }));
+  const closedNames = closed.map((pull) => ({ pull, name: named(pull), at: Date.parse(pull?.closed_at) }));
+  const graceMs = graceMinutes * 60 * 1000;
+  return listed.map((name) => {
+    if (permanent.includes(name)) return { name, action: 'keep', reason: 'permanent' };
+    const opened = openNames.filter((entry) => entry.name === name).map((entry) => entry.pull.number);
+    if (opened.length > 0) {
+      return { name, action: 'keep', reason: `pull request #${Math.min(...opened)} is open` };
+    }
+    const closings = closedNames.filter((entry) => entry.name === name);
+    if (closings.length === 0) return { name, action: 'keep', reason: 'no closed pull request names it' };
+    const latest = closings.reduce((best, entry) => ((entry.at > best.at || Number.isNaN(best.at)) ? entry : best));
+    const { number } = latest.pull;
+    if (now.getTime() - latest.at < graceMs) {
+      return {
+        name,
+        action: 'keep',
+        reason: `pull request #${number} closed less than ${graceMinutes} minutes ago; its own run removes it`,
+      };
+    }
+    return { name, action: 'remove', reason: `pull request #${number} is closed`, number, branch: latest.pull.head.ref };
+  });
 }
 
 /**
@@ -809,10 +860,25 @@ function closedPlan(root, revisions) {
 const PERMANENT_DEFAULT = Object.freeze(['production', 'staging', 'development']);
 
 /**
- * The refusal for a branch whose environment is permanent, or null. When
- * pipeline/branch/permanent.txt exists its names replace the default list,
- * so a file with no names refuses nothing. A missing or nameless branch is
- * left to resolveEnvironment, which reports it.
+ * The permanent environment names. When pipeline/branch/permanent.txt exists its
+ * names, lowercased, without blank or `#` lines, replace the default list, so a
+ * file with no names makes nothing permanent.
+ * @param {string} root
+ * @returns {{ names: readonly string[], listed: boolean }}
+ */
+function permanentNames(root) {
+  const listPath = join(root, 'pipeline', 'branch', 'permanent.txt');
+  if (!existsSync(listPath)) return { names: PERMANENT_DEFAULT, listed: false };
+  const names = readFileSync(listPath, 'utf8')
+    .split('\n')
+    .map((line) => line.trim().toLowerCase())
+    .filter((line) => line !== '' && !line.startsWith('#'));
+  return { names, listed: true };
+}
+
+/**
+ * The refusal for a branch whose environment is permanent, or null. A missing
+ * or nameless branch is left to resolveEnvironment, which reports it.
  * @param {string} root
  * @param {string | undefined} branch
  * @returns {string | null}
@@ -825,19 +891,134 @@ function permanentRefusal(root, branch) {
   } catch {
     return null;
   }
-  const listPath = join(root, 'pipeline', 'branch', 'permanent.txt');
-  const listed = existsSync(listPath);
-  const names = listed
-    ? readFileSync(listPath, 'utf8')
-      .split('\n')
-      .map((line) => line.trim().toLowerCase())
-      .filter((line) => line !== '' && !line.startsWith('#'))
-    : PERMANENT_DEFAULT;
+  const { names, listed } = permanentNames(root);
   if (!names.includes(name)) return null;
   const why = listed
     ? 'listed in pipeline/branch/permanent.txt'
     : 'a default permanent name; list yours in pipeline/branch/permanent.txt';
   return `branch: ${branch} would use the environment ${name}, which is permanent (${why}) — rename the branch.\n`;
+}
+
+const SWEEP_CLOSED_PAGES = 10;
+
+/**
+ * Every pull request in one state, a page of 100 at a time and never with
+ * `--paginate`: until a page holds fewer than 100, or after `maxPages`.
+ * @param {string} repository owner/name
+ * @param {string} query the list's query before `&per_page`
+ * @param {number} [maxPages]
+ * @returns {{ value?: object[], error?: string }}
+ */
+function listPullRequests(repository, query, maxPages = Infinity) {
+  const pulls = [];
+  for (let page = 1; page <= maxPages; page += 1) {
+    const path = `repos/${repository}/pulls?${query}&per_page=100&page=${page}`;
+    const answer = askGitHub(['api', path]);
+    if (answer.error) return answer;
+    if (!Array.isArray(answer.value)) return { error: `gh api ${path}: the answer is not a list` };
+    pulls.push(...answer.value);
+    if (answer.value.length < 100) break;
+  }
+  return { value: pulls };
+}
+
+/**
+ * `branch sweep [--dry-run]`: removes, through remove.sh, each environment
+ * pipeline/branch/list.sh prints that sweepDecisions says to remove, and prints
+ * one line per environment. Without list.sh it sweeps nothing and exits 0.
+ * list.sh runs before GitHub is asked, so a pull request opened meanwhile is seen
+ * as open. When list.sh fails or the pull requests cannot be listed, nothing is
+ * removed and it exits 1; a failed removal is reported and the sweep goes on,
+ * exiting 1 at the end.
+ * @param {string} root
+ * @param {string[]} args
+ * @returns {number}
+ */
+function sweepCommand(root, args) {
+  const unknown = args.find((arg) => arg !== '--dry-run');
+  if (unknown !== undefined || args.length > 1) {
+    process.stderr.write(`branch: unknown argument ${unknown ?? args[1]}\n`);
+    return 2;
+  }
+  const dryRun = args.length === 1;
+  const slot = branchSlot(root);
+  if (slot.error) {
+    process.stderr.write(`${slot.error}\n`);
+    return 1;
+  }
+  if (slot.slot === 'empty') {
+    process.stdout.write('branch: empty — no pipeline/branch/\n');
+    return 0;
+  }
+  const listScript = join(root, 'pipeline', 'branch', 'list.sh');
+  if (!existsSync(listScript)) {
+    process.stdout.write('branch sweep: no pipeline/branch/list.sh, so nothing is swept — fill it to remove the environments of closed pull requests\n');
+    return 0;
+  }
+  const repository = process.env.GITHUB_REPOSITORY;
+  if (!repository) {
+    process.stderr.write('branch sweep: needs GITHUB_REPOSITORY\n');
+    return 1;
+  }
+  const env = stageEnv();
+  if (!env) return 1;
+  const listedRun = spawnSync('bash', [listScript], {
+    cwd: root,
+    env,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  if (listedRun.status !== 0) {
+    process.stderr.write(`branch sweep: pipeline/branch/list.sh exited ${listedRun.status ?? 1}, so nothing is removed\n`);
+    return 1;
+  }
+  const listed = [];
+  for (const line of listedRun.stdout.split('\n')) {
+    const name = line.trim().toLowerCase();
+    if (name === '' || name.startsWith('#') || listed.includes(name)) continue;
+    listed.push(name);
+  }
+  if (listed.length === 0) {
+    process.stdout.write('branch sweep: list.sh listed no environments\n');
+    return 0;
+  }
+  const open = listPullRequests(repository, 'state=open');
+  const closed = open.error ? open
+    : listPullRequests(repository, 'state=closed&sort=updated&direction=desc', SWEEP_CLOSED_PAGES);
+  if (closed.error) {
+    process.stderr.write(`branch sweep: could not list pull requests, so nothing is removed: ${closed.error}\n`);
+    return 1;
+  }
+  const decisions = sweepDecisions({
+    listed,
+    permanent: permanentNames(root).names,
+    open: open.value,
+    closed: closed.value,
+    now: new Date(),
+  });
+  let failed = false;
+  for (const entry of decisions) {
+    if (entry.action === 'keep') {
+      process.stdout.write(`branch sweep: ${entry.name} kept — ${entry.reason}\n`);
+      continue;
+    }
+    if (dryRun) {
+      process.stdout.write(`branch sweep: ${entry.name} would be removed — ${entry.reason}\n`);
+      continue;
+    }
+    const removeEnv = stageEnv();
+    if (!removeEnv) return 1;
+    removeEnv.TROPIS_ENVIRONMENT = entry.name;
+    removeEnv.TROPIS_BRANCH = entry.branch;
+    const status = runScript(root, join(root, 'pipeline', 'branch', 'remove.sh'), removeEnv);
+    if (status === 0) {
+      process.stdout.write(`branch sweep: ${entry.name} removed — ${entry.reason}\n`);
+    } else {
+      failed = true;
+      process.stdout.write(`branch sweep: ${entry.name} not removed — remove.sh exited ${status}\n`);
+    }
+  }
+  return failed ? 1 : 0;
 }
 
 /**
@@ -848,7 +1029,7 @@ function permanentRefusal(root, branch) {
  * any script runs. An empty slot prints one line and exits 0. `create
  * <branch> --if-open <number>` first asks GitHub whether that pull request is
  * still open and creates nothing, exiting 0, when it is not; when GitHub
- * cannot say it exits 1.
+ * cannot say it exits 1. `sweep` takes no branch: see sweepCommand.
  * @param {string} root
  * @param {string | undefined} action
  * @param {string | undefined} branch
@@ -856,8 +1037,9 @@ function permanentRefusal(root, branch) {
  * @returns {number}
  */
 function branchCommand(root, action, branch, rest = []) {
+  if (action === 'sweep') return sweepCommand(root, branch === undefined ? rest : [branch, ...rest]);
   if (!BRANCH_ACTIONS.includes(action)) {
-    process.stderr.write('branch: action must be create, deploy or remove\n');
+    process.stderr.write('branch: action must be create, deploy, remove or sweep\n');
     return 2;
   }
   let openNumber;
@@ -1590,6 +1772,8 @@ function commandList() {
     'node .tropis/scripts/pipeline.mjs branch deploy "$BRANCH"',
     '# When a pull request closes, the plan says branch=filled and it does not say prose=yes.',
     'node .tropis/scripts/pipeline.mjs branch remove "$BRANCH"',
+    '# On a push to the main branch, daily and by hand. Removes the environments pipeline/branch/list.sh prints whose pull request closed without a run.',
+    'node .tropis/scripts/pipeline.mjs branch sweep',
     '# Deploy to staging. Started by hand for one commit on the main branch, never on a push.',
     '# Every stage first, as on a push with nothing skipped; then:',
     'node .tropis/scripts/pipeline.mjs staging deploy',

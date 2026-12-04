@@ -26,6 +26,7 @@ import {
   pullRequestProse,
   runsFromRepository,
   STAGES,
+  sweepDecisions,
 } from '../scripts/pipeline.mjs';
 
 const blueprint = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -1928,6 +1929,272 @@ exit 99
   });
 });
 
+describe('sweepDecisions', () => {
+  const NOW = new Date('2026-12-03T12:00:00Z');
+  const minutesAgo = (m) => new Date(NOW.getTime() - m * 60000).toISOString();
+  const pull = (number, ref, closedMinutesAgo) => ({
+    number,
+    head: { ref },
+    ...(closedMinutesAgo === undefined ? {} : { closed_at: minutesAgo(closedMinutesAgo) }),
+  });
+  const decide = (over) => sweepDecisions({
+    listed: [], permanent: ['production', 'staging', 'development'], open: [], closed: [], now: NOW, ...over,
+  });
+
+  it('keeps a permanent name, whatever pull request names it', () => {
+    const [entry] = decide({ listed: ['staging'], closed: [pull(3, 'staging', 600)] });
+    expect(entry).toEqual({ name: 'staging', action: 'keep', reason: 'permanent' });
+  });
+
+  it('keeps an environment an open pull request names, giving the lowest number', () => {
+    const [entry] = decide({
+      listed: ['feature-x'],
+      open: [pull(9, 'Feature/X'), pull(4, 'feature-x')],
+      closed: [pull(2, 'feature/x', 600)],
+    });
+    expect(entry.action).toBe('keep');
+    expect(entry.reason).toBe('pull request #4 is open');
+  });
+
+  it('keeps an environment no closed pull request names', () => {
+    const [entry] = decide({ listed: ['manual-env'], closed: [pull(2, 'feature/x', 600)] });
+    expect(entry.action).toBe('keep');
+    expect(entry.reason).toBe('no closed pull request names it');
+  });
+
+  it('keeps an environment whose pull request closed within the grace, naming the figure', () => {
+    const [entry] = decide({ listed: ['feature-x'], closed: [pull(5, 'feature/x', 59)] });
+    expect(entry.action).toBe('keep');
+    expect(entry.reason).toBe('pull request #5 closed less than 60 minutes ago; its own run removes it');
+    const [shorter] = decide({ listed: ['feature-x'], closed: [pull(5, 'feature/x', 10)], graceMinutes: 15 });
+    expect(shorter.reason).toBe('pull request #5 closed less than 15 minutes ago; its own run removes it');
+  });
+
+  it('removes an environment whose pull request closed before the grace, with its number and branch', () => {
+    const [entry] = decide({ listed: ['feature-x'], closed: [pull(5, 'feature/x', 61)] });
+    expect(entry).toEqual({
+      name: 'feature-x', action: 'remove', reason: 'pull request #5 is closed', number: 5, branch: 'feature/x',
+    });
+  });
+
+  it('decides by the most recently closed of two pull requests naming one environment', () => {
+    const older = pull(5, 'feature/x', 600);
+    const newer = pull(8, 'Feature-X', 20);
+    const [kept] = decide({ listed: ['feature-x'], closed: [older, newer] });
+    expect(kept.reason).toBe('pull request #8 closed less than 60 minutes ago; its own run removes it');
+    const [removed] = decide({ listed: ['feature-x'], closed: [pull(8, 'Feature-X', 300), pull(5, 'feature/x', 600)] });
+    expect(removed).toMatchObject({ action: 'remove', number: 8, branch: 'Feature-X' });
+  });
+
+  it('takes a head ref of only symbols as naming nothing', () => {
+    const [entry] = decide({ listed: ['b-1'], open: [pull(1, '---')], closed: [pull(2, '///', 600)] });
+    expect(entry.reason).toBe('no closed pull request names it');
+  });
+
+  it('answers in the order of listed', () => {
+    const result = decide({
+      listed: ['zeta', 'staging', 'alpha'],
+      closed: [pull(1, 'alpha', 600)],
+    });
+    expect(result.map((entry) => entry.name)).toEqual(['zeta', 'staging', 'alpha']);
+    expect(result.map((entry) => entry.action)).toEqual(['keep', 'keep', 'remove']);
+  });
+});
+
+describe('branch sweep', () => {
+  const OPEN = 'repos/acme/app/pulls?state=open&per_page=100&page=';
+  const CLOSED = 'repos/acme/app/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=';
+  const longAgo = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
+
+  /**
+   * A filled slot whose remove.sh records what it removed, a list.sh printing `listed`,
+   * and a stub gh answering each page from a file in its own folder.
+   */
+  function project({ listed = 'Feature-x\n\n# a comment\nfeature-y\nstaging\nmanual-env\nfeature-x\n', removeBody } = {}) {
+    const root = repository();
+    fillBranchSlot(root);
+    write(root, 'pipeline/branch/remove.sh', removeBody
+      ?? 'echo "$TROPIS_ENVIRONMENT $TROPIS_BRANCH" >> "$PWD/removed.log"\n');
+    if (listed !== null) write(root, 'pipeline/branch/list.sh', `printf '%s' '${listed}'\n`);
+    commit(root, 'base');
+    const bin = mkdtempSync(join(tmpdir(), 'tropis-gh-'));
+    temps.push(bin);
+    writeFileSync(join(bin, 'gh'), `#!/bin/sh
+echo "$*" >> "$STUB_LOG"
+case "$2" in
+  '${OPEN}'*) f="$STUB_DIR/open-\${2##*page=}.json" ;;
+  '${CLOSED}'*) f="$STUB_DIR/closed-\${2##*page=}.json" ;;
+  *) echo "stub gh: unexpected call: $*" >&2; exit 99 ;;
+esac
+if [ -f "$f.fail" ]; then echo "HTTP 502" >&2; exit 1; fi
+if [ -f "$f" ]; then cat "$f"; else printf '[]'; fi
+`);
+    chmodSync(join(bin, 'gh'), 0o755);
+    const log = join(bin, 'calls.log');
+    writeFileSync(log, '');
+    const pages = join(bin, 'pages');
+    mkdirSync(pages);
+    const page = (name, pulls) => writeFileSync(join(pages, `${name}.json`), JSON.stringify(pulls));
+    page('open-1', [{ number: 6, head: { ref: 'feature/y' } }]);
+    page('closed-1', [
+      { number: 5, head: { ref: 'feature/x' }, closed_at: longAgo },
+      { number: 3, head: { ref: 'other' }, closed_at: longAgo },
+    ]);
+    return { root, bin, log, pages, page, removed: join(root, 'removed.log') };
+  }
+
+  function sweep(p, args = [], { repository: repo = 'acme/app' } = {}) {
+    return runPipeline(p.root, ['branch', 'sweep', ...args], {
+      env: {
+        PATH: `${p.bin}:${process.env.PATH}`,
+        GH_TOKEN: 'stub',
+        STUB_LOG: p.log,
+        STUB_DIR: p.pages,
+        GITHUB_REPOSITORY: repo,
+      },
+    });
+  }
+
+  const removedLines = (p) => (existsSync(p.removed) ? readFileSync(p.removed, 'utf8') : '');
+  const calls = (p) => readFileSync(p.log, 'utf8').split('\n').filter((line) => line !== '');
+
+  it('removes only the environment of a closed pull request, and says why it keeps each other', () => {
+    const p = project();
+    const result = sweep(p);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(removedLines(p)).toBe('feature-x feature/x\n');
+    expect(result.stdout).toBe([
+      'branch sweep: feature-x removed — pull request #5 is closed',
+      'branch sweep: feature-y kept — pull request #6 is open',
+      'branch sweep: staging kept — permanent',
+      'branch sweep: manual-env kept — no closed pull request names it',
+      '',
+    ].join('\n'));
+  });
+
+  it('with --dry-run says what would be removed and removes nothing', () => {
+    const p = project();
+    const result = sweep(p, ['--dry-run']);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('branch sweep: feature-x would be removed — pull request #5 is closed\n');
+    expect(result.stdout).not.toContain('feature-x removed — ');
+    expect(removedLines(p)).toBe('');
+  });
+
+  it('sweeps nothing, exits 0 and never asks GitHub without list.sh', () => {
+    const p = project({ listed: null });
+    const result = sweep(p);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('branch sweep: no pipeline/branch/list.sh, so nothing is swept — fill it to remove the environments of closed pull requests\n');
+    expect(calls(p)).toEqual([]);
+  });
+
+  it('removes nothing and exits 1 when list.sh fails', () => {
+    const p = project();
+    write(p.root, 'pipeline/branch/list.sh', 'echo some-env\nexit 3\n');
+    const result = sweep(p);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('branch sweep: pipeline/branch/list.sh exited 3, so nothing is removed');
+    expect(removedLines(p)).toBe('');
+    expect(calls(p)).toEqual([]);
+  });
+
+  it('removes nothing and exits 1 when GitHub cannot list the closed pull requests', () => {
+    const p = project();
+    writeFileSync(join(p.pages, 'closed-1.json.fail'), '');
+    const result = sweep(p);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('branch sweep: could not list pull requests, so nothing is removed: ');
+    expect(result.stderr).toContain('HTTP 502');
+    expect(removedLines(p)).toBe('');
+  });
+
+  it('removes nothing and exits 1 when an answer is not a list', () => {
+    const p = project();
+    p.page('open-1', { message: 'Not Found' });
+    const result = sweep(p);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('branch sweep: could not list pull requests, so nothing is removed: ');
+    expect(removedLines(p)).toBe('');
+  });
+
+  it('goes on to the next name when remove.sh fails for one, and exits 1', () => {
+    const p = project({
+      listed: 'feature-x\nfeature-z\n',
+      removeBody: 'echo "$TROPIS_ENVIRONMENT $TROPIS_BRANCH" >> "$PWD/removed.log"\n[ "$TROPIS_ENVIRONMENT" != feature-x ]\n',
+    });
+    p.page('closed-1', [
+      { number: 5, head: { ref: 'feature/x' }, closed_at: longAgo },
+      { number: 7, head: { ref: 'feature/z' }, closed_at: longAgo },
+    ]);
+    const result = sweep(p);
+    expect(result.status).toBe(1);
+    expect(removedLines(p)).toBe('feature-x feature/x\nfeature-z feature/z\n');
+    expect(result.stdout).toContain('branch sweep: feature-x not removed — remove.sh exited 1\n');
+    expect(result.stdout).toContain('branch sweep: feature-z removed — pull request #7 is closed\n');
+  });
+
+  it('asks the next page while a page holds 100 pull requests, and never --paginate', () => {
+    const p = project();
+    p.page('open-1', Array.from({ length: 100 }, (_, i) => ({ number: 100 + i, head: { ref: `open-${i}` } })));
+    const result = sweep(p);
+    expect(result.status).toBe(0);
+    expect(calls(p).filter((line) => line.includes('state=open'))).toEqual([`api ${OPEN}1`, `api ${OPEN}2`]);
+    expect(calls(p).filter((line) => line.includes('state=closed'))).toEqual([`api ${CLOSED}1`]);
+    expect(calls(p).join('\n')).not.toContain('--paginate');
+  });
+
+  it('asks at most 10 pages of closed pull requests', () => {
+    const p = project();
+    for (let n = 1; n <= 11; n += 1) {
+      p.page(`closed-${n}`, Array.from({ length: 100 }, (_, i) => ({ number: n * 1000 + i, head: { ref: `c-${n}-${i}` }, closed_at: longAgo })));
+    }
+    const result = sweep(p);
+    expect(result.status).toBe(0);
+    expect(calls(p).filter((line) => line.includes('state=closed'))).toHaveLength(10);
+  });
+
+  it('says so and exits 0 when list.sh lists nothing', () => {
+    const p = project({ listed: '\n# nothing\n' });
+    const result = sweep(p);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('branch sweep: list.sh listed no environments\n');
+    expect(removedLines(p)).toBe('');
+  });
+
+  it('exits 1 without GITHUB_REPOSITORY, removing nothing', () => {
+    const p = project();
+    const result = sweep(p, [], { repository: '' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('branch sweep: needs GITHUB_REPOSITORY');
+    expect(removedLines(p)).toBe('');
+  });
+
+  it('refuses any other argument with status 2', () => {
+    const p = project();
+    const result = sweep(p, ['extra']);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('branch: unknown argument extra');
+    expect(removedLines(p)).toBe('');
+  });
+
+  it('prints the empty line and exits 0 for an empty slot', () => {
+    const root = repository();
+    commit(root, 'base');
+    const result = runPipeline(root, ['branch', 'sweep']);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('branch: empty — no pipeline/branch/\n');
+  });
+
+  it('names sweep among the actions when the action is unknown', () => {
+    const root = repository();
+    const result = runPipeline(root, ['branch', 'clean']);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('branch: action must be create, deploy, remove or sweep');
+  });
+});
+
 describe('run, gate and commands', () => {
   it('prints the empty line and exits 0 when the stage script is absent', () => {
     const root = repository();
@@ -2722,6 +2989,7 @@ describe('GitHub workflow', () => {
       'gate',
       'deploy',
       'branch-remove',
+      'branch-sweep',
     ]);
     for (const stage of ['sanity', 'unit', 'integration', 'end-to-end']) {
       expect([...jobs[stage].needs].sort()).toEqual(['framework', 'plan']);
@@ -2807,12 +3075,77 @@ describe('GitHub workflow', () => {
       "needs.gate.outputs.deploy == 'run'",
     ];
     for (const [id, job] of Object.entries(jobs)) {
-      if (id === 'branch-remove') continue;
+      if (id === 'branch-remove' || id === 'branch-sweep') continue;
       const condition = String(job.if ?? '');
       const held = falseWithoutPlan.some((part) => condition.includes(part))
         || /needs\.plan\.outputs\.[\w-]+ == '[^']+'/.test(condition);
       expect([id, held]).toEqual([id, true]);
     }
+  });
+
+  /**
+   * Whether a job's `if` holds for an event. Knows only the parts these conditions
+   * use: github.event_name, github.event.action, always(), ==, !=, && and ||.
+   */
+  function holds(condition, event, action = '') {
+    const expression = String(condition).replace(/^\$\{\{\s*|\s*\}\}$/g, '')
+      .replaceAll('github.event_name', JSON.stringify(event))
+      .replaceAll('github.event.action', JSON.stringify(action))
+      .replaceAll('always()', 'true')
+      .replaceAll('!=', '!==')
+      .replaceAll('==', '===')
+      .replaceAll('!===', '!==');
+    expect(expression).toMatch(/^[\s"'\w()|&!=]*$/);
+    return Function(`return (${expression});`)();
+  }
+
+  const OPEN_ACTIONS = ['opened', 'synchronize', 'reopened'];
+
+  it('runs plan and gate only for a push or an open pull request\'s event', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    for (const id of ['plan', 'gate']) {
+      expect([id, 'push', holds(jobs[id].if, 'push')]).toEqual([id, 'push', true]);
+      for (const action of OPEN_ACTIONS) {
+        expect([id, action, holds(jobs[id].if, 'pull_request', action)]).toEqual([id, action, true]);
+      }
+      expect([id, 'closed', holds(jobs[id].if, 'pull_request', 'closed')]).toEqual([id, 'closed', false]);
+      for (const event of ['schedule', 'workflow_dispatch']) {
+        expect([id, event, holds(jobs[id].if, event)]).toEqual([id, event, false]);
+      }
+    }
+  });
+
+  it('sweeps on a push, daily and by hand, apart from any pull request, and a failed sweep on a push leaves the run green', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    const sweep = jobs['branch-sweep'];
+    expect(sweep).toBeDefined();
+    expect(sweep.needs).toBeUndefined();
+    for (const event of ['push', 'schedule', 'workflow_dispatch']) {
+      expect([event, holds(sweep.if, event)]).toEqual([event, true]);
+    }
+    for (const action of [...OPEN_ACTIONS, 'closed']) {
+      expect([action, holds(sweep.if, 'pull_request', action)]).toEqual([action, false]);
+    }
+    expect(sweep['continue-on-error']).toBe("${{ github.event_name == 'push' }}");
+    expect(holds(sweep['continue-on-error'], 'push')).toBe(true);
+    expect(holds(sweep['continue-on-error'], 'schedule')).toBe(false);
+    expect(sweep.concurrency.group).toBe('tropis-branch-sweep-${{ github.repository }}');
+    expect(sweep.concurrency['cancel-in-progress']).toBe(false);
+    expect(sweep.steps.slice(0, 2)).toEqual(jobs['branch-remove'].steps.slice(0, 2));
+    const step = sweep.steps.find((s) => String(s.run).includes('branch sweep'));
+    expect(step.run).toBe('node .tropis/scripts/pipeline.mjs branch sweep');
+    expect(step.env.GH_TOKEN).toBe('${{ github.token }}');
+    expect(step.env.TROPIS_SECRETS).toBe('${{ toJSON(secrets) }}');
+    expect(Object.keys(jobs).indexOf('branch-sweep')).toBe(Object.keys(jobs).indexOf('branch-remove') + 1);
+  });
+
+  it('the caller starts the pipeline daily and by hand, besides a push and a pull request', () => {
+    const caller = YAML.parse(readFileSync(join(blueprint, 'templates/pipeline-caller.yml'), 'utf8'));
+    expect(caller.on.push.branches).toEqual(['main']);
+    expect(caller.on.pull_request.types).toEqual(['opened', 'synchronize', 'reopened', 'closed']);
+    expect(caller.on.schedule).toHaveLength(1);
+    expect(caller.on.schedule[0].cron).toMatch(/^\S+ \S+ \* \* \*$/);
+    expect(Object.keys(caller.on)).toContain('workflow_dispatch');
   });
 
   it('reads the plan under !cancelled(), and starts no job for a stage the plan does not run', () => {
@@ -2845,7 +3178,12 @@ describe('GitHub workflow', () => {
       }
     }
     expect(permissionGaps([{ path: 'caller.yml', parsed: YAML.parse(text) }]).gaps).toEqual([]);
-    expect(readFileSync(join(blueprint, '.github/workflows/pipeline.yml'), 'utf8')).toBe(text);
+    // This repository's own caller adds the daily and by-hand triggers once it has
+    // installed a release whose pipeline sweeps: an older one runs plan and gate for them.
+    const withoutSweepTriggers = (t) => t.replace(/ {2}# A daily sweep[\s\S]*?\n {2}workflow_dispatch:\n/, '');
+    expect(withoutSweepTriggers(text)).not.toBe(text);
+    expect(withoutSweepTriggers(readFileSync(join(blueprint, '.github/workflows/pipeline.yml'), 'utf8')))
+      .toBe(withoutSweepTriggers(text));
   });
 
   it('tests the pull request\'s own deployed commit in a job of its own, which the gate waits for', () => {

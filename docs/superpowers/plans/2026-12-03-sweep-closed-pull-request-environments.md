@@ -328,3 +328,143 @@ red, then implement. Record one such red run in the handover.
 - **`check-blueprint.sh --guard` reads committed `HEAD`:** commit before running it.
 - **A plan that needs a run on the host rebases first** (`rules/planning.md`); this
   plan does not need one, and its executor opens no pull request.
+
+## Handover report
+
+### Task completion
+
+- **Task 1** — `sweepDecisions` exported from `scripts/pipeline.mjs`, with a doc comment;
+  the five rows of the table in order, reasons exact.
+- **Task 2** — `branch sweep [--dry-run]` in `sweepCommand`, reached from
+  `branchCommand`; `BRANCH_ACTIONS` unchanged; the unknown-action line names `sweep`.
+  The permanent list is read by one helper, `permanentNames`, used by
+  `permanentRefusal` and the sweep. Pages are read by `listPullRequests`, never with
+  `--paginate`, closed ones at most 10 pages. The module's top comment, the
+  `branchCommand` comment and the `commands` list name the sweep.
+- **Task 3** — `describe('sweepDecisions')` (8 cases) and `describe('branch sweep')`
+  (14 cases) in `guards/pipeline.test.js`, plus three workflow and caller cases in
+  `describe('GitHub workflow')`. The `if` of `plan`, `gate` and `branch-sweep` is
+  checked by evaluating it for push, each pull request action, schedule and
+  workflow_dispatch, not by its text.
+- **Task 4** — the workflow, caller, `templates/README.md`, FW-087 and the
+  `RELEASES.md` bullet, as the plan words them.
+- **Task 5** — below.
+
+Red run recorded: at `739276a` (tests and `sweepDecisions` committed, the command and
+workflow not), `bash scripts/check-blueprint.sh --guard pipeline` gave
+`Tests: 19 failed, 217 passed, 236 total` — every `branch sweep` case and the five
+workflow cases failed; the `sweepDecisions` cases passed. At `b366c72`, before
+`sweepDecisions` existed, the suite failed to load (`does not provide an export named
+'sweepDecisions'`).
+
+Source worked from: none outside this repository; the fake `gh` follows the
+`branch create --if-open` cases' fake.
+
+### Verification results
+
+On the commit before this report (`19d6c85`), git 2.43, node v22, Linux x86_64:
+
+1. `git diff --stat origin/main...HEAD`: `RELEASES.md`, `framework/DECISIONS.md`,
+   `guards/pipeline.test.js`, `scripts/pipeline.mjs`, `templates/README.md`,
+   `templates/github/tropis-pipeline.yml`, `templates/pipeline-caller.yml` — all in
+   *File Structure*; this plan joins them with this report.
+2. `bash scripts/check-blueprint.sh --guard pipeline`: pass, 236 of 236.
+3. `bash scripts/check-blueprint.sh`: pass ("Self-check passed: every guard caught its
+   defect, the clean baseline passed, and the framework repository's own guards
+   passed").
+4. `npm --prefix .tropis test`: pass, 13 suites, 236 tests.
+5. `grep -n "create, deploy or remove" scripts/pipeline.mjs`: prints nothing.
+
+### Scope
+
+Only the files in *File Structure*; `feature-catalog.yaml` untouched. Existing
+assertions changed, as Task 3 allows or needs:
+
+- *gives each stage its own job*: the job list gains `branch-sweep` at its end.
+- *starts only branch-remove on a closing pull request*: the loop requiring every job
+  but `branch-remove` to be false without `plan` now also skips `branch-sweep`, which
+  does not depend on `plan` by design.
+- *declares token permissions only on the jobs that ask GitHub*: the check that
+  this repository's own `.github/workflows/pipeline.yml` equals the caller template
+  byte for byte now compares the two with the sweep's trigger block (comment,
+  `schedule`, `workflow_dispatch`) removed, and asserts the template has that block.
+  See *What the plan got wrong*.
+- *branch sweep › with --dry-run*: corrected in a follow-up commit before it ever
+  passed — `would be removed` contains ` removed — `, so the case now looks for
+  `feature-x removed — `.
+
+### Judgment calls
+
+- **No list.sh output → no GitHub call.** When `list.sh` lists nothing the command
+  prints its line and exits 0 before asking GitHub, since nothing could be removed.
+- **Where `GITHUB_REPOSITORY` is checked:** after the `list.sh` check and before
+  running it, in the plan's order; a project without `list.sh` needs no repository.
+- **The `not removed` line goes to stdout** with the other per-environment lines;
+  `remove.sh`'s own output is inherited, as `branch remove` does.
+- **An answer that is not an array** is reported through the step 5 line with the
+  path asked; a test covers it.
+- **A `closed_at` GitHub does not give** (unparseable) makes that pull request lose
+  to any dated one, and if it is the only one the environment is removed; GitHub
+  always sets `closed_at` on a closed pull request, and `remove.sh` must already
+  succeed when run again.
+- `branch-sweep` declares no `permissions`: it inherits the caller's
+  `pull-requests: read`, as `branch-create` does for `--if-open`, and the existing
+  guard allows permissions only on `plan`.
+- Every other job stays skipped when `plan` is: `framework` needs
+  `needs.plan.outputs.branch != ''`; `sanity`, `unit`, `integration`, `end-to-end`
+  need `needs.framework.result == 'success'`; `branch-create` needs a `pull_request`
+  event; `end-to-end-deployed` needs `end-to-end-on == 'environment'`; `deploy` needs
+  the gate's `deploy == 'run'`; `branch-remove` needs `closed`.
+
+### What the plan got wrong
+
+- **`guards/pipeline.test.js` requires this repository's `.github/workflows/pipeline.yml`
+  to equal `templates/pipeline-caller.yml` byte for byte** (in *declares token
+  permissions only on the jobs that ask GitHub*), and *File Structure* does not list
+  `.github/workflows/pipeline.yml`. Copying the new triggers into it would start a
+  daily and a by-hand run of the release installed here, whose `plan` and `gate` run
+  for any event but `closed` and would fail on a schedule, until a release with this
+  change is installed. So the equality now holds with the sweep's trigger block
+  removed from both; the template must still carry the block.
+
+### Outstanding
+
+- When a release carrying this change is installed here, copy the trigger block into
+  `.github/workflows/pipeline.yml` so it again equals the template; the guard accepts
+  either state.
+- `feature-catalog.yaml`'s move to `shipped`, the pull request and the merge are the
+  specifying session's.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux x86_64).
+
+- `bash scripts/check-blueprint.sh --guard pipeline` on `52f8ecb`: `Guard pipeline passed against a clean composed project.`, 236 tests.
+- Re-broke the guard: a throwaway commit put `plan`'s condition back to `github.event.action != 'closed'` and made the sweep step run with `--dry-run`. The guard went red, `Tests: 2 failed, 234 passed, 236 total`; the commit was then dropped.
+- `git diff --stat origin/main...HEAD`: the seven files of *File Structure* and this plan.
+
+### Found
+
+Public exposure: read the whole diff for people's, customers' and projects' names, home paths and hostnames; nothing found.
+
+The handover's account of the loosened caller assertion holds: the guard strips the sweep trigger block from both `templates/pipeline-caller.yml` and this repository's `.github/workflows/pipeline.yml` before comparing them, and still asserts the template carries it. Copying the triggers here now would start daily runs that the installed release's `plan` and `gate` would treat as a push, which is why the plan's file list rightly left `.github/workflows/pipeline.yml` alone.
+
+Not in the handover: `branch-sweep` runs on every push to the main branch also in a project whose branch slot is empty, where it starts a job only to print that there is no `pipeline/branch/`. A job's `if` cannot read the tree, so skipping it needs the plan job's output, which the sweep's schedule and by-hand runs do not have.
+
+### Outstanding disposition
+
+- Copy the trigger block into this repository's `.github/workflows/pipeline.yml` once a release with it is installed: dropped. This repository fills no branch slot, so a sweep here would do nothing, and the guard accepts the file either way.
+- The job a project with an empty slot starts on each push to the main branch: backlog item `sweep-starts-no-job-without-a-branch-slot` (idea).
+- The specifying session moves the backlog item to `shipped` and merges: done with this record.
+
+### Learnings routed
+
+The plan was made in a session working on another project and went straight into this repository, instead of through that project's upstream queue, a flush and an absorb. The developer accepted the result and asked that it not happen again; that project's own memory now carries the rule. Nothing in this repository's rules needed changing: `workflow.md`'s closeout table already sends a portable lesson to the upstream queue.
+
+The plan's *File Structure* missed that a guard compares this repository's own caller with the template. It is recorded here, not as a rule: the guard named the file, and the executor handled it without leaving the table.
+
+### Merged because
+
+Every acceptance criterion has a guard case, the re-broken guard went red, and `plan` and `gate` still run for every push and every open pull request's event.
