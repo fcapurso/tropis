@@ -17,13 +17,35 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.12.0] — 2026-12-04
+
+Your backlog board is now one Markdown file on your main branch, `docs/backlog-board/BOARD.md`, the same in your clone and on your host and kept current by every commit; the `tropis/board` branch it replaces goes. Code coverage now comes from your test tool's own report, sessions waiting for the merge token now take turns, and a pull request's test environment is cleaned up even when its close started no run. Most projects only delete one branch by hand.
+
+### What to do by hand
+
+**1. If your CI runs the board publisher, remove that step.** This release deletes `.tropis/scripts/publish-board.mjs`, so a CI job outside GitHub that runs `node .tropis/scripts/publish-board.mjs`, as the last release's notes suggested, fails until you delete that step from your CI configuration. A project on GitHub that never added such a step has nothing to do here: the update removes `.github/workflows/tropis-board.yml` itself, unless you had changed it, in which case delete that file too.
+
+**2. Optional: delete the `tropis/board` branch.** Nothing writes to it any more, and the update leaves it on your host. Delete it there, or run `git push origin --delete tropis/board`.
+
 ### What you can now do
 
-- **Coverage per file now comes from your test tool's own report.** Each pipeline run keeps a stage's report, with the tool's HTML pages, as a download on the run, and shows each file's lines and branches on the run's summary page; after a local run, `node .tropis/scripts/coverage-summary.mjs <stage>` prints the same table. Write your stage's whole report into `coverage/<stage>/` to get it. The board no longer shows a share of lines, only the acceptance criteria each level covers, and its workflow no longer reads the pipeline's artifacts (FW-084).
-- The merge token now goes to the session that has waited longest for it. A session that checks back every half hour, as a cloud session does, no longer loses the token every time to sessions asking every 30 seconds, so a finished plan no longer sits for hours before it can merge.
-- The tests rule now tells whoever writes a test to tag the acceptance criterion it covers, in the form the published board counts, so criteria your tests cover stop showing as gaps.
-- **A pull request closed while in merge conflict no longer leaves its environment behind**, once you add `pipeline/branch/list.sh`, which prints the environments that exist: every push to the main branch sweeps away the environments of closed pull requests whose close started no run. To sweep daily and by hand too, add the `schedule` and `workflow_dispatch` triggers from `.tropis/templates/pipeline-caller.yml` to `.github/workflows/pipeline.yml` (FW-087).
-- A push to the main branch of a project without `pipeline/branch/list.sh` no longer starts a sweep job that has nothing to remove, so a private repository pays for no runner minute on each merge for it. Projects that list their environments sweep on every push as before (FW-088).
+- **Your board is a Markdown file on the main branch.** `docs/backlog-board/BOARD.md` lists every open backlog item under its band, each expanding to its verdict, its points and its acceptance criteria with the test levels that cover each; a hook rebuilds it at every commit, and your project's checks fail when it is stale (FW-085).
+- **Coverage per file comes from your test tool's own report.** Each pipeline run keeps a stage's report, HTML pages included, as a download on the run and shows each file's lines and branches on the run's summary page; `node .tropis/scripts/coverage-summary.mjs <stage>` prints the same table locally. A stage gets this by writing its whole report into `coverage/<stage>/` (FW-084).
+- **The merge token goes to the session that has waited longest.** A session that checks back every half hour, as a cloud session does, no longer loses the token to sessions asking every 30 seconds, and `/next` shows who is waiting (FW-086).
+- **The tests rule tells whoever writes a test to tag the acceptance criterion it covers**, in the form the board counts, so criteria your tests cover stop showing as gaps.
+- **A pull request's environment is removed even when its close started no run**, as when it closed in merge conflict. Add `pipeline/branch/list.sh`, printing the environments that exist, and every push to the main branch sweeps away those of closed pull requests; permanent environments and open pull requests' are never touched, and a pull request closed less than an hour ago is left to its own run. To sweep daily and by hand too, add the `schedule` and `workflow_dispatch` triggers from `.tropis/templates/pipeline-caller.yml` to `.github/workflows/pipeline.yml`. A project without `list.sh` starts no sweep job at all (FW-087, FW-088).
+
+### Smaller corrections
+
+- The board no longer shows a share of lines run: that is the test tool's report now.
+- A flush from a cloud session checks first that its account can push to the framework, and stops with what to do instead of failing halfway.
+- `/absorb-flush` pushes a built group before it waits for the merge token, so a cloud session whose container is replaced loses nothing.
+- A sprint no longer records a team member as stopped when its first fetch meets another fetch of the sprint's record.
+- The tests rule no longer tells you to renumber criterion tags after inserting a criterion: a trial showed agents do it without being told.
+
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.11.1] — 2026-12-03
 
