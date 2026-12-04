@@ -8020,3 +8020,42 @@
     - templates/github/tropis-pipeline.yml
   refs:
     - docs/superpowers/plans/2026-12-04-sweep-starts-no-job-without-a-branch-slot.md
+
+# Raised by first-adopter's upstream flush, from its queue entry of 2026-11-14 (and the
+# lesson of the same day on counting job minutes, carried in criterion 5). Built and in
+# use there since 2026-11-14: a rule in its CI area, a table of automatic triggers and a
+# check of its workflow files against it. The trigger was a workflow on workflow_run,
+# added the day after a review of CI cost, that started a run after every pipeline run
+# and was skipped by its own job condition on 9 of its first 15.
+- id: a-workflow-starts-only-when-it-may-have-work
+  title: A project's own workflows start only when they may have work
+  status: shaped
+  value: A project on hosted runners does not pay for workflows it adds beside the
+    pipeline that start and do nothing. GitHub bills every job that gets a runner,
+    rounded up to a whole minute, and nothing tells a project what may start a
+    workflow. A workflow_run trigger cannot filter on how the finished run ended, so a
+    workflow chained after the pipeline starts after every run, and a guard on the
+    workflow files is the only thing that sees a new automatic trigger before it bills.
+  acceptanceCriteria:
+    - The rule delivered when a workflow file is edited says that a job which may have
+      nothing to do decides so before a runner starts, in the trigger's filter or the
+      job's condition and never in a step that exits early; that no workflow starts
+      after every run of another; and that a plan adding or widening an automatic
+      trigger says how often it starts and what it bills for each merged pull request.
+    - A project records each automatic trigger of its own workflows (every event but
+      manual dispatch and workflow call), with how often it starts, what it bills for
+      each merged pull request, and why.
+    - The project's checks fail, naming the workflow and the event, on a trigger with no
+      record, a record with no trigger, any workflow_run, and a push or pull request
+      trigger with no branch, path or tag filter outside the pipeline's caller; a record
+      may let one through only as an exception that states its reason.
+    - Tropis's own workflow templates pass the check, and the check runs in a project
+      that has added no workflows of its own without failing.
+    - The rule says the check reads files and cannot see a job that starts a runner and
+      exits at once, and that billed minutes for each merged pull request are measured
+      from the jobs of each run, counting each runner once by job name, start, end and
+      runner, because a re-run attempt lists copies of the jobs it did not run again.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
