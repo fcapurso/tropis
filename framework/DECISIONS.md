@@ -2946,3 +2946,28 @@ before this adds the `schedule` and `workflow_dispatch` triggers to its own
 `.github/workflows/pipeline.yml` by hand. The sweep asks GitHub for at most 1,000
 closed pull requests, so an environment whose pull request is older than that is kept
 as named by none.
+
+## FW-088: A push starts the sweep only where the project lists its environments
+
+**Date:** 2026-12-04 · **Status:** Accepted; built by the backlog item
+`sweep-starts-no-job-without-a-branch-slot`. Amends FW-087.
+
+**Decision:** The `plan` job reports whether the pushed commit has
+`pipeline/branch/list.sh`, and `branch-sweep` needs `plan` and starts on a push only
+when it does. A scheduled run and a run started by hand, where `plan` does not run,
+start the sweep as before.
+
+**Context:** FW-087 started the sweep on every push to the main branch. In a project
+without `list.sh` it removes nothing, and on a private repository each such job is a
+billed runner minute on every merge. A job's `if` cannot test whether a file exists,
+so a job that has the checkout reports it.
+
+**Alternatives considered:** folding the sweep into `gate` or `deploy`, which already
+run on a push: `gate` is the required check, which a failed sweep must not turn red,
+`deploy` runs only when the gate says so, and both would take secrets they do not
+otherwise need. A `sweep=` line from `pipeline.mjs plan`, whose output decides stages
+from a diff and is read line by line by the gate. Gating scheduled and by-hand runs
+too, which cost one job a day or one asked for.
+
+**Consequences:** On a push the sweep starts once `plan` has finished, not beside it. A
+project that adds `list.sh` sweeps from the first push that carries it.

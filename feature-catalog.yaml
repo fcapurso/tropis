@@ -8007,7 +8007,7 @@
 # to print that there is nothing to sweep.
 - id: sweep-starts-no-job-without-a-branch-slot
   title: The sweep starts no job in a project without a branch slot
-  status: building
+  status: shipped
   value: A project that gives pull requests no environment of their own pays for no job on each push to the main branch for a sweep that cannot remove anything.
   acceptanceCriteria:
     - On a push to the main branch of a project without pipeline/branch/list.sh, the pipeline run starts no branch-sweep job.

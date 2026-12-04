@@ -23,6 +23,7 @@ For the full development history, see the git log.
 - The merge token now goes to the session that has waited longest for it. A session that checks back every half hour, as a cloud session does, no longer loses the token every time to sessions asking every 30 seconds, so a finished plan no longer sits for hours before it can merge.
 - The tests rule now tells whoever writes a test to tag the acceptance criterion it covers, in the form the published board counts, so criteria your tests cover stop showing as gaps.
 - **A pull request closed while in merge conflict no longer leaves its environment behind**, once you add `pipeline/branch/list.sh`, which prints the environments that exist: every push to the main branch sweeps away the environments of closed pull requests whose close started no run. To sweep daily and by hand too, add the `schedule` and `workflow_dispatch` triggers from `.tropis/templates/pipeline-caller.yml` to `.github/workflows/pipeline.yml` (FW-087).
+- A push to the main branch of a project without `pipeline/branch/list.sh` no longer starts a sweep job that has nothing to remove, so a private repository pays for no runner minute on each merge for it. Projects that list their environments sweep on every push as before (FW-088).
 
 ## [0.11.1] — 2026-12-03
 

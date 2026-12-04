@@ -42,10 +42,21 @@ jobs:
       branch: ${{ steps.plan.outputs.branch }}
       prose: ${{ steps.plan.outputs.prose }}
       create: ${{ steps.plan.outputs.create }}
+      sweep: ${{ steps.sweep.outputs.sweep }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # Whether a push may sweep: branch-sweep starts on a push only when the project
+      # lists its environments. A job's if cannot test whether a file exists. First, so
+      # a failed plan step does not hide it.
+      - id: sweep
+        run: |
+          if [ -f pipeline/branch/list.sh ]; then
+            echo "sweep=run" >> "$GITHUB_OUTPUT"
+          else
+            echo "sweep=skipped" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
@@ -448,10 +459,12 @@ jobs:
   # no run, so branch-remove never runs for it; an event can also be lost, or a removal
   # fail. This removes, through remove.sh, each environment pipeline/branch/list.sh
   # prints that a closed pull request names and no open one does, an hour after the
-  # close. Without list.sh it removes nothing. On a push a failed sweep shows on the
-  # run and does not turn the main branch red.
+  # close. On a push it starts only when the plan job found list.sh; daily and by hand,
+  # when plan is skipped, it always starts, and without list.sh removes nothing. On a
+  # push a failed sweep shows on the run and does not turn the main branch red.
   branch-sweep:
-    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}
+    needs: plan
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && needs.plan.outputs.sweep == 'run')) }}
     continue-on-error: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     concurrency:
