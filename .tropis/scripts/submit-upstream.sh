@@ -13,7 +13,9 @@
 #     git@github.com:OWNER/NAME.git). Otherwise exits 1 with one line on stderr saying
 #     what is missing. It asks GitHub which account gh is signed in as (gh api user), so
 #     it passes where GitHub answers even when gh auth status fails, as it does in a
-#     Claude Code cloud session.
+#     Claude Code cloud session. In a Claude Code cloud session (CLAUDE_CODE_REMOTE=true)
+#     it also refuses unless gh api repos/OWNER/NAME answers that the account may push
+#     there, since a cloud session cannot fork the framework.
 #
 #   bash submit-upstream.sh open <project-root> <OWNER/NAME> <branch> <title> <body-file>
 #     Run inside a clone whose HEAD is the commit to submit; <project-root> is the
@@ -26,7 +28,8 @@
 #     repository route's permissions.push), otherwise on <login>/<NAME>, asking GitHub
 #     to fork the framework first (which returns the existing fork when there is one).
 #     Then opens one pull request against main and prints its URL, and nothing else, on
-#     stdout. Refuses a branch named main.
+#     stdout. Refuses a branch named main. In a Claude Code cloud session it refuses as
+#     preflight does before pushing, and never asks for a fork.
 #
 #   bash submit-upstream.sh check-open <project-root> <OWNER/NAME> <branch>
 #     Makes every check open makes before it sends anything (the queue's flush name, the
@@ -59,6 +62,26 @@ refuse() {
   exit 1
 }
 
+# A Claude Code cloud session sets CLAUDE_CODE_REMOTE=true for every command it runs.
+# Its proxy refuses POST repos/{owner}/{repo}/forks, so a flush from there can only
+# push to the framework itself.
+in_cloud_session() {
+  [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]
+}
+
+refuse_no_push() {
+  local up="$1"
+  refuse "a flush from a Claude Code cloud session pushes to $up itself, and GitHub did not say this session may: attach $up to the session with push access (the session's add_repo tool, or choose it when the session starts), signed in as an account that may push there. A cloud session cannot fork it."
+}
+
+# cloud_can_push <OWNER/NAME>: succeeds when GitHub answers that the signed-in account
+# may push there. A refused call counts as no.
+cloud_can_push() {
+  local answer
+  answer="$(gh api "repos/$1" -q .permissions.push 2>/dev/null)" || answer=""
+  [ "$answer" = "true" ]
+}
+
 preflight() {
   local root="${1:?preflight needs the project root}"
   local readme="$root/.tropis/README.md"
@@ -77,11 +100,12 @@ preflight() {
   local trimmed="${addr%/}"
   trimmed="${trimmed%.git}"
   local re='^(https://github\.com/|git@github\.com:)([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$'
-  if [[ "$trimmed" =~ $re ]]; then
-    echo "${BASH_REMATCH[2]}/${BASH_REMATCH[3]}"
-  else
-    refuse "the framework address is not a GitHub repository: $addr"
+  [[ "$trimmed" =~ $re ]] || refuse "the framework address is not a GitHub repository: $addr"
+  local up="${BASH_REMATCH[2]}/${BASH_REMATCH[3]}"
+  if in_cloud_session; then
+    cloud_can_push "$up" || refuse_no_push "$up"
   fi
+  echo "$up"
 }
 
 suggest_name() {
@@ -151,6 +175,9 @@ open_pr() {
   local name="${up#*/}"
 
   open_checks "$root" "$up" "$branch"
+  if in_cloud_session; then
+    cloud_can_push "$up" || refuse_no_push "$up"
+  fi
 
   # The push target: the framework itself when the REST repository route says the
   # signed-in account may push there, otherwise the account's own fork.

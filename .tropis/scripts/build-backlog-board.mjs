@@ -10,10 +10,19 @@
  * from next-work.js, so the page's top box is the same suggestion `/next` prints; and
  * the bands file (judgment), which a project keeps and an update never replaces.
  *
- * Writes docs/backlog-board/index.html and prints that path, then the README line when
- * one is due. Exits 0 even when bands
- * are missing, stale or moved — it prints them. A new idea should not turn anything
- * red until somebody has formed an opinion about it.
+ * Writes two files from the same data. docs/backlog-board/index.html is the board as an
+ * interactive page, never committed; it carries today's date and the README line. And
+ * docs/backlog-board/BOARD.md is the board as Markdown (scripts/board-markdown.js),
+ * committed on the main branch: no date and no folder name, so it is a function of
+ * committed content and the board-file guard can compare it with a fresh build.
+ * `--page-only` writes only the page, as the hooks after a commit, merge, checkout or
+ * rebase do, so they never change a tracked file; `--file-only` writes only BOARD.md and
+ * skips what the page alone needs, as the pre-commit hook does. With neither it writes
+ * both and prints the page's path, then BOARD.md's, then the README line when one is
+ * due.
+ *
+ * Exits 0 even when bands are missing, stale or moved — it prints them, in every mode.
+ * A new idea should not turn anything red until somebody has formed an opinion about it.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
@@ -22,6 +31,7 @@ import YAML from './load-yaml.mjs';
 import { bandBundles, bandLetters, bandScores, movedBands, stampBands } from './board-bands.js';
 import { arcs, bandOf, hasBandRows, nextStep } from './next-work.js';
 import { readmeFreshnessAt } from './readme-freshness.js';
+import { BOARD_FILE, boardInputs, boardMarkdown } from './board-markdown.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -34,6 +44,8 @@ const catalog = YAML.parse(readFileSync(resolve(root, 'feature-catalog.yaml'), '
 // catalog as it stands, before the page is read, so the same run shows a clear report.
 const flags = new Set(process.argv.slice(2));
 const reevaluate = flags.has('--reevaluate');
+const writePage = !flags.has('--file-only');
+const writeFile = !flags.has('--page-only');
 if (flags.has('--stamp') && !existsSync(bandsPath)) {
   console.log('No bands file yet: copy .tropis/templates/backlog-bands.yaml to docs/backlog-board/bands.yaml first.');
   process.exit(0);
@@ -134,19 +146,13 @@ const moved = reevaluate
   : movedBands(catalog, bands);
 
 const count = (fn) => active.filter(fn).length;
-const today = new Date();
-const freshness = readmeFreshnessAt(
-  root,
-  catalog,
-  `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`,
-);
 const escapeHtml = (s) => s
   .replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;');
 // The project's display name, from its own settings; the folder's name when the file
-// is absent, unreadable, or names nothing.
+// is absent, unreadable, or names nothing. The page only: BOARD.md never names the folder.
 function projectName() {
   try {
     const { name } = JSON.parse(readFileSync(resolve(root, '.tropis/project.json'), 'utf8'));
@@ -156,26 +162,43 @@ function projectName() {
   }
   return basename(root);
 }
-const html = readFileSync(templatePath, 'utf8')
-  .replaceAll('__TITLE__', escapeHtml(`${projectName()} backlog`))
-  .replace('__ENTRIES__', JSON.stringify(entries))
-  .replace('__ANNO__', JSON.stringify(anno))
-  .replace('__ARCS__', JSON.stringify(arcData))
-  .replace('__NEXT__', JSON.stringify(nextUp))
-  .replace('__OPEN__', String(active.length))
-  .replace('__SHIPPED__', String(catalog.filter((e) => e.status === 'shipped').length))
-  .replace('__PRODUCT__', String(count((e) => e.layer === 'product')))
-  .replace('__FRAMEWORK__', String(count((e) => e.layer === 'framework')))
-  .replace('__ASOF__', new Date().toISOString().slice(0, 10))
-  // A function, so a `$` in the line is not read as a replacement pattern.
-  .replace('__README__', () => (freshness ? escapeHtml(freshness) : ''));
 
 mkdirSync(dir, { recursive: true });
-const out = resolve(dir, 'index.html');
-writeFileSync(out, html);
-console.log(out);
-if (freshness) console.log(freshness);
-console.log('Open it in a browser.');
+if (writePage) {
+  const today = new Date();
+  const freshness = readmeFreshnessAt(
+    root,
+    catalog,
+    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`,
+  );
+  const html = readFileSync(templatePath, 'utf8')
+    .replaceAll('__TITLE__', escapeHtml(`${projectName()} backlog`))
+    .replace('__ENTRIES__', JSON.stringify(entries))
+    .replace('__ANNO__', JSON.stringify(anno))
+    .replace('__ARCS__', JSON.stringify(arcData))
+    .replace('__NEXT__', JSON.stringify(nextUp))
+    .replace('__OPEN__', String(active.length))
+    .replace('__SHIPPED__', String(catalog.filter((e) => e.status === 'shipped').length))
+    .replace('__PRODUCT__', String(count((e) => e.layer === 'product')))
+    .replace('__FRAMEWORK__', String(count((e) => e.layer === 'framework')))
+    .replace('__ASOF__', new Date().toISOString().slice(0, 10))
+    // A function, so a `$` in the line is not read as a replacement pattern.
+    .replace('__README__', () => (freshness ? escapeHtml(freshness) : ''));
+  const out = resolve(dir, 'index.html');
+  writeFileSync(out, html);
+  console.log(out);
+  if (writeFile) writeBoardFile();
+  if (freshness) console.log(freshness);
+  console.log('Open it in a browser.');
+} else {
+  writeBoardFile();
+}
+
+function writeBoardFile() {
+  const file = resolve(root, BOARD_FILE);
+  writeFileSync(file, boardMarkdown(boardInputs(root)));
+  console.log(file);
+}
 if (unbanded.length) {
   console.log(`\n${unbanded.length} active backlog item${unbanded.length === 1 ? ' has' : 's have'} no band — the board shows them as D until bands.yaml says otherwise:`);
   for (const id of unbanded) console.log(`  - ${id}`);

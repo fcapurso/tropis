@@ -37,6 +37,7 @@ export const BOOKKEEPING = new Set([
   'feature-catalog.yaml',
   'docs/backlog-board/bands.yaml',
   'docs/backlog-board/index.html',
+  'docs/backlog-board/BOARD.md',
   'RELEASES.md',
   'DECISIONS.md',
   'framework/DECISIONS.md',

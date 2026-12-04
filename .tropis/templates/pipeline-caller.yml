@@ -11,6 +11,11 @@ on:
   # closed is what removes a branch's environment.
   pull_request:
     types: [opened, synchronize, reopened, closed]
+  # A daily sweep, and one by hand, removes the environments of closed pull
+  # requests whose close started no run. Only with pipeline/branch/list.sh.
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
 
 jobs:
   pipeline:

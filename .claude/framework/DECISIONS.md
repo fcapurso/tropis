@@ -640,7 +640,7 @@ an arc already under way first within a band, D and E listed and never suggested
 no bands file, or a header and no rows, `/next` prints what it printed before bands
 existed. Amended by FW-034: four bands, C and D listed and never suggested. Amended by
 FW-042: without bands it prints a product and a framework stream. Amended by FW-081: CI
-also publishes the page to a branch.
+also publishes the page to a branch. Amended by FW-085.
 
 **Rejected:** Publishing to a hosted page, which works in one agent tool, and whose
 address belongs to one project. Bands inside the catalog, a judgment beside facts,
@@ -2714,7 +2714,7 @@ next, and how to download the page), and one line of totals appended to
 write access to the repository's contents only; any other host's CI can call the
 same script. The host shows the landing page on opening the branch. The main branch
 and its gate are untouched, and the page stays local and uncommitted on every other
-branch. Amended by FW-082.
+branch. Amended by FW-082. Amended by FW-085.
 
 **Rejected:** GitHub Pages: on a private repository the site is public outside
 Enterprise Cloud, and it is GitHub's alone. HTML committed to a branch without a
@@ -2755,7 +2755,7 @@ close. A criterion nothing covers is a gap. Each history line gains a `coverage`
 the figures, and the landing page shows each beside the one the history last recorded.
 A fourth file on the branch, `coverage.md`, lists every counted criterion with its levels
 or as a gap. The project's catalog guard refuses a tag naming an id the catalog lacks or
-a criterion number past the item's criteria.
+a criterion number past the item's criteria. Amended by FW-084. Amended by FW-085.
 
 **Rejected:** Tropis running a coverage tool: it measures nothing itself (FW-005), and
 every stack has its own tool that writes LCOV. A tag without a level, or levels told by
@@ -2807,3 +2807,167 @@ in both places.
 holds; the group still lands by rebase and still never passes through `auto-merge.mjs`.
 A merge refused because the branch fell behind is rebased and pushed by the session, as
 a prose batch is.
+
+## FW-084: Line and branch coverage is the test tool's own report, kept on the run
+
+**Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
+`coverage-report-comes-from-the-test-tool`. Amends FW-082.
+
+**Decision:** A stage script that measures writes its test tool's report into
+`coverage/<stage>/`: `lcov.info`, and whatever else the tool writes there, its HTML
+report included. Each stage job of the pipeline keeps the whole folder as the run's
+artifact `tropis-coverage-<stage>`, uploading nothing when there is none, and
+`coverage-summary.mjs <stage>` writes a per-file table on the run's summary page: one row
+per `SF` record, lines and branches as the record's own `LF`/`LH` and `BRF`/`BRH` give
+them, least covered first, and no totals. After a local run the same command prints the
+same table, and `coverage/` is ignored by git. Tropis reads only `lcov.info`, and only to
+transcribe it. The board keeps the acceptance criteria each level covers and drops the
+share of lines: each history line's `coverage.levels` holds `{ criteria }` per level, and
+the coverage section says each stage's line and branch report is its run's artifact.
+`publish-board.mjs --coverage`, the LCOV reading in `coverage.js`,
+`coverage-reports.mjs`, and the board workflow's fetch step and `actions: read` go. This
+repository's unit stage measures, from Jest's own coverage of the conformance clean
+baseline, the one run that loads every guard against a clean project:
+`check-conformance.sh` adds Jest's coverage options to that run when `COVERAGE` names a
+folder. Guards that run scripts as child processes do not show in it; that is what Jest
+reports, and it stays as reported.
+
+**Context:** The developer raised it on 2026-12-03 as design feedback on the shipped
+`test-coverage-per-level-on-the-board` (FW-080): a share of lines summed by Tropis says
+less than every test tool's own report already does, per file and with branches, and
+the board then needed read access to the pipeline's artifacts to show it.
+
+**Rejected:** Tropis summing a share of lines: it counts nothing (FW-005), and a sum
+hides the files it is made of. A pull request comment with the table: every pipeline job
+reads only, and writing to pull requests would widen that. GitHub Pages and a hosted
+coverage service: another place to publish to and another account, for what the run
+already keeps.
+
+**Consequences:** The board's history lines written before keep `lines`, which nothing
+reads. A project's stage script that wrote only `lcov.info` keeps working and gains the
+summary. The HTML report appears only when the tool writes one into the folder.
+`coverage-reports.mjs` is removed from a project on update when the project left it
+unchanged.
+
+## FW-085: The backlog board is a Markdown file on the main branch
+
+**Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
+`board-is-a-markdown-file-on-main`. Amends FW-017, FW-081 and FW-082.
+
+**Decision:** The board build also writes `docs/backlog-board/BOARD.md`, a generated
+GitHub-flavoured Markdown file committed on the main branch: every open backlog item
+under its band, A to D, each expanding in place (`<details>`) to its verdict, its value
+and effort points with their reasons, what it is worth, and its acceptance criteria with
+the test levels whose covers tags or passed verification-log entries cover each; then
+the closed items, each expanding to its criteria alone. The file holds no date, clock or
+folder name, so it is a function of committed content: built twice from one commit, in
+any folder on any day, it is the same byte for byte. A `pre-commit` hook, written by the
+framework package's install, rebuilds it from the working tree and stages it, so the
+commit that changes the backlog carries it; the hooks after a commit, merge, checkout or
+rebase rebuild only the local page, docs/backlog-board/index.html, which stays
+uncommitted. A project guard, `board-file`, fails while the file does not match a fresh
+build and names `npm --prefix .tropis run board`. The branch `tropis/board`, its
+publisher `publish-board.mjs`, the workflow `tropis-board.yml` and the branch's
+`history.jsonl` go. The board shows no share of lines run.
+
+**Rejected:** The branch and its CI publisher (FW-081): a second place to look, and a
+page a reader had to download. GitHub Pages: on a private repository the site is public
+outside Enterprise Cloud, and it is GitHub's alone. A commit by CI to the main branch: a
+gated main branch refuses it. Rebuilding the file after the commit: it leaves the tree
+dirty until the next commit.
+
+**Consequences:** Git history is the board's history. A merge or rebase conflict in the
+file is resolved by rebuilding it, and plans that touch it are not counted as overlapping.
+A commit made without the hook leaves the file stale, and the project's checks say so.
+Line coverage leaves the board for the test tool's own report. An update removes the
+publisher and its workflow from a project that had not changed them; the branch
+`tropis/board` stays on `origin` until someone deletes it.
+
+## FW-086: The merge token goes to the session that has waited longest
+
+**Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
+`merge-token-goes-to-the-longest-waiter`. Amends FW-063.
+
+**Decision:** The token's commit also carries a line of waiters, one
+`waiting: <time> <name>` per session, in the order they first asked. A take that
+cannot have the token joins the line or keeps its place in it; a free token goes only
+to the first name; a name that has not asked for 45 minutes leaves it. The line is
+written with the same lease as the holder, so the token stays git alone. A hold skips
+the line, and release and break keep it.
+
+**Context:** In the sprint of 2026-12-02 the token went to whichever session asked
+first once it was free. Cloud sessions, which must wait with `--once` and a 30-minute
+wake, lost it every time to sessions asking every 30 seconds; two finished items
+waited 2.5 and 4 hours to merge.
+
+**Alternatives considered:** a shorter wake for cloud sessions: still a race, and
+about twelve turns an hour per waiter. Forbidding the 30-second take: a rule that
+differs by where a session runs. A handover message from the releasing session to the
+next: only cloud sessions can receive one, and it needs a line anyway.
+
+**Consequences:** When the first in line asks only every 30 minutes, a released token
+can sit free for up to that long. A waiter pushes to the token's branch when it joins
+and at most every 10 minutes after, so the branch gains commits while the token is
+held. `/next` shows the line after the holder.
+
+## FW-087: A branch's environment is swept when its pull request closed without a run
+
+**Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
+`sweep-closed-pull-request-environments`. Amends FW-029.
+
+**Decision:** A project may add `pipeline/branch/list.sh`, which prints the name of
+each environment that exists. `node .tropis/scripts/pipeline.mjs branch sweep` then
+removes, through `remove.sh`, each listed environment that a closed pull request of
+the repository names and no open one does. It keeps a permanent name, one no pull
+request names, and one whose pull request closed less than an hour ago, which that
+pull request's own run removes. The pipeline sweeps on every push to the main branch,
+where a failed sweep does not turn the run red, and on a schedule and by hand where
+the calling workflow lists those triggers, as the caller template does. `plan` and
+`gate` run only for a push or a pull request's event other than its close.
+`branch-remove` still removes an environment when its pull request closes; the sweep
+is the net under it.
+
+**Context:** GitHub starts no `pull_request` workflow for a pull request in merge
+conflict, the `closed` action included, so a pull request closed while in conflict
+never ran `branch-remove` and its environment stayed. On 2026-12-03 a project that
+fills `pipeline/branch/` closed a pull request whose merge state was `dirty`: no run
+started, and its test build stayed installed on the project's test site, visible to
+the people using it.
+
+**Alternatives considered:** handling `closed` under `pull_request_target`, which
+GitHub runs whatever the conflict state: it is blocked by default in public
+repositories from 2026-12-02, it runs with the repository's secrets on events a fork
+can cause, and it fixes only this one cause. Refusing to close a pull request in
+conflict: nothing on GitHub can enforce it. The sweep also covers a lost event and a
+removal that failed.
+
+**Consequences:** A project benefits only once it adds `list.sh`. A project set up
+before this adds the `schedule` and `workflow_dispatch` triggers to its own
+`.github/workflows/pipeline.yml` by hand. The sweep asks GitHub for at most 1,000
+closed pull requests, so an environment whose pull request is older than that is kept
+as named by none.
+
+## FW-088: A push starts the sweep only where the project lists its environments
+
+**Date:** 2026-12-04 · **Status:** Accepted; built by the backlog item
+`sweep-starts-no-job-without-a-branch-slot`. Amends FW-087.
+
+**Decision:** The `plan` job reports whether the pushed commit has
+`pipeline/branch/list.sh`, and `branch-sweep` needs `plan` and starts on a push only
+when it does. A scheduled run and a run started by hand, where `plan` does not run,
+start the sweep as before.
+
+**Context:** FW-087 started the sweep on every push to the main branch. In a project
+without `list.sh` it removes nothing, and on a private repository each such job is a
+billed runner minute on every merge. A job's `if` cannot test whether a file exists,
+so a job that has the checkout reports it.
+
+**Alternatives considered:** folding the sweep into `gate` or `deploy`, which already
+run on a push: `gate` is the required check, which a failed sweep must not turn red,
+`deploy` runs only when the gate says so, and both would take secrets they do not
+otherwise need. A `sweep=` line from `pipeline.mjs plan`, whose output decides stages
+from a diff and is read line by line by the gate. Gating scheduled and by-hand runs
+too, which cost one job a day or one asked for.
+
+**Consequences:** On a push the sweep starts once `plan` has finished, not beside it. A
+project that adds `list.sh` sweeps from the first push that carries it.
