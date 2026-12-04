@@ -10,21 +10,6 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
-absorb-group-survives-a-replaced-container:
-  band: B
-  value: 3
-  valueWhy: The maintainer loses a built group and redoes every apply, and a cloud
-    session's long token waits are when its container is most likely replaced.
-  effort: 2
-  effortWhy: Push the group's branch before taking the token, so a re-created worktree
-    has something to start from, with the command's guard checking the order.
-  verdict: "Worth doing next: cheap, and the waits that expose it are longest exactly
-    when several groups land in one sitting."
-  evidence: "2026-12-03 — .claude/commands/absorb-flush.md takes the merge token (line
-    116) before git push -u origin absorb/<group-slug> (line 123)."
-  seen:
-    status: idea
-    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3
@@ -47,19 +32,6 @@ commands-reach-cursor:
     the commands if they are missing.
   verdict: "Leave it until someone with Cursor can run the measurement: the developer
     dropped their subscription on 2026-12-02."
-  seen:
-    status: idea
-    blockers: []
-coverage-report-comes-from-the-test-tool:
-  band: B
-  value: 4
-  valueWhy: Coverage figures nobody can read are worse than none; the test tool's own
-    report is what people already know how to use.
-  effort: 3
-  effortWhy: Stages keep their tool's report, the pipeline attaches it to the run,
-    Tropis's own line counting goes, and this repository's unit stage starts measuring.
-  verdict: "Worth doing next, after or beside board-is-a-markdown-file-on-main; the
-    run-summary table is a question for its design."
   seen:
     status: idea
     blockers: []
@@ -137,22 +109,6 @@ living-documents-stay-current:
     which documents count as living, and what refreshes each, are undecided.
     Shape it before anyone builds; finishing the arc does not lift it while that
     is open."
-  seen:
-    status: idea
-    blockers: []
-merge-token-goes-to-the-longest-waiter:
-  band: B
-  value: 4
-  valueWhy: In a sprint of cloud sessions the wait for the token was the largest cost;
-    two finished items sat 2.5 and 4 hours before they could merge.
-  effort: 3
-  effortWhy: A waiting list on the token branch, take granting only its first name, and
-    a rule that drops a name that stopped asking, with guards for each.
-  verdict: "Worth doing before the next sprint of cloud sessions; outside a sprint few
-    sessions wait on the token at once."
-  evidence: "2026-12-03 — sprint of 2026-12-02: update-shows-each-step-whole was built by
-    about 20:50 UTC and merged at 23:28; test-rules-reach-whoever-edits-a-stage-script
-    waited for the token from 19:29 to 23:11, each 30-minute wake finding it held."
   seen:
     status: idea
     blockers: []
