@@ -109,3 +109,20 @@ A test that reaches a real outside service sits in one top-level folder named fo
 kind. A folder with a general name that holds only one kind suggests the others belong
 there too. (Incident:
 `.tropis/rules/incidents/tests.md#a-fix-history-with-no-break-from-a-vendor`)
+
+## Which criterion a test covers
+
+**A test that runs what an acceptance criterion describes names it in a tag.** The
+backlog board counts a criterion as covered at a test level only when a test carries a
+comment, in the test's own language, of the form
+`covers <level>: <backlog id>#<criterion number>`. The level is the stage that runs the
+test: `sanity`, `unit`, `integration` or `end-to-end`. The number counts from 1 in the
+backlog item's `acceptanceCriteria`, and several references share one tag, separated by
+commas: `covers unit: <backlog id>#1, <backlog id>#3`.
+
+Add the tag when you write or change a test that runs what a criterion of a `building`
+or `shipped` backlog item describes — a plan's table mapping criteria to tests names
+them — on the line above the test case, not at the top of the file. Tag only a test that
+runs the sequence the criterion describes: an untagged criterion shows on the board as a
+gap, which is true, and a tag on a test of one side of it hides that gap. A criterion
+checked by hand is counted from its entry in the verification log, never from a tag.

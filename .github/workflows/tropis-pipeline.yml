@@ -18,7 +18,9 @@ on:
 # its empty cache would be the one every stage restored.
 jobs:
   plan:
-    if: ${{ github.event.action != 'closed' }}
+    # A push, or a pull request's event other than its close. Not the daily or by-hand
+    # sweep, which runs branch-sweep alone.
+    if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed') }}
     runs-on: ubuntu-latest
     # The check for code that already passed reads this repository's runs and the pull
     # request a commit merged from. In a private repository that needs these grants,
@@ -40,10 +42,21 @@ jobs:
       branch: ${{ steps.plan.outputs.branch }}
       prose: ${{ steps.plan.outputs.prose }}
       create: ${{ steps.plan.outputs.create }}
+      sweep: ${{ steps.sweep.outputs.sweep }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # Whether a push may sweep: branch-sweep starts on a push only when the project
+      # lists its environments. A job's if cannot test whether a file exists. First, so
+      # a failed plan step does not hide it.
+      - id: sweep
+        run: |
+          if [ -f pipeline/branch/list.sh ]; then
+            echo "sweep=run" >> "$GITHUB_OUTPUT"
+          else
+            echo "sweep=skipped" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
@@ -146,12 +159,17 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run sanity
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      # Writes the stage's coverage, per file as its test tool reported it, on the
+      # run's summary page. Nothing when the stage left no report.
+      - if: ${{ !cancelled() }}
+        run: node .tropis/scripts/coverage-summary.mjs sanity >> "$GITHUB_STEP_SUMMARY"
+      # Keeps the stage's coverage report, the test tool's whole folder, as a
+      # download on the run.
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-sanity
-          path: coverage/sanity/lcov.info
+          path: coverage/sanity/
           if-no-files-found: ignore
 
   unit:
@@ -172,12 +190,17 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run unit
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      # Writes the stage's coverage, per file as its test tool reported it, on the
+      # run's summary page. Nothing when the stage left no report.
+      - if: ${{ !cancelled() }}
+        run: node .tropis/scripts/coverage-summary.mjs unit >> "$GITHUB_STEP_SUMMARY"
+      # Keeps the stage's coverage report, the test tool's whole folder, as a
+      # download on the run.
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-unit
-          path: coverage/unit/lcov.info
+          path: coverage/unit/
           if-no-files-found: ignore
 
   integration:
@@ -198,12 +221,17 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run integration
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      # Writes the stage's coverage, per file as its test tool reported it, on the
+      # run's summary page. Nothing when the stage left no report.
+      - if: ${{ !cancelled() }}
+        run: node .tropis/scripts/coverage-summary.mjs integration >> "$GITHUB_STEP_SUMMARY"
+      # Keeps the stage's coverage report, the test tool's whole folder, as a
+      # download on the run.
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-integration
-          path: coverage/integration/lcov.info
+          path: coverage/integration/
           if-no-files-found: ignore
       - if: failure()
         uses: actions/upload-artifact@v7
@@ -231,12 +259,17 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run end-to-end
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      # Writes the stage's coverage, per file as its test tool reported it, on the
+      # run's summary page. Nothing when the stage left no report.
+      - if: ${{ !cancelled() }}
+        run: node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"
+      # Keeps the stage's coverage report, the test tool's whole folder, as a
+      # download on the run.
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-end-to-end
-          path: coverage/end-to-end/lcov.info
+          path: coverage/end-to-end/
           if-no-files-found: ignore
 
   # Opening or reopening a pull request that is not prose creates the environment,
@@ -303,12 +336,17 @@ jobs:
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      # Keeps the stage's coverage report, when it left one, for the board. FW-082.
+      # Writes the stage's coverage, per file as its test tool reported it, on the
+      # run's summary page. Nothing when the stage left no report.
+      - if: ${{ !cancelled() }}
+        run: node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"
+      # Keeps the stage's coverage report, the test tool's whole folder, as a
+      # download on the run.
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-end-to-end
-          path: coverage/end-to-end/lcov.info
+          path: coverage/end-to-end/
           if-no-files-found: ignore
       - if: failure()
         uses: actions/upload-artifact@v7
@@ -323,7 +361,7 @@ jobs:
   # A closed pull request runs no stage; branch-remove decides alone.
   gate:
     needs: [plan, framework, sanity, unit, integration, end-to-end, end-to-end-deployed]
-    if: ${{ always() && github.event.action != 'closed' }}
+    if: ${{ always() && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')) }}
     runs-on: ubuntu-latest
     outputs:
       deploy: ${{ steps.gate.outputs.deploy }}
@@ -416,4 +454,36 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs branch remove "$HEAD_REF"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+  # The net under branch-remove. A pull request closed while in merge conflict starts
+  # no run, so branch-remove never runs for it; an event can also be lost, or a removal
+  # fail. This removes, through remove.sh, each environment pipeline/branch/list.sh
+  # prints that a closed pull request names and no open one does, an hour after the
+  # close. On a push it starts only when the plan job found list.sh; daily and by hand,
+  # when plan is skipped, it always starts, and without list.sh removes nothing. On a
+  # push a failed sweep shows on the run and does not turn the main branch red.
+  branch-sweep:
+    needs: plan
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && needs.plan.outputs.sweep == 'run')) }}
+    continue-on-error: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: tropis-branch-sweep-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          cache-dependency-path: |
+            **/package-lock.json
+            **/npm-shrinkwrap.json
+            !.tropis/**
+            !**/node_modules/**
+      - run: node .tropis/scripts/pipeline.mjs branch sweep
+        env:
+          GH_TOKEN: ${{ github.token }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}

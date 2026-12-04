@@ -384,6 +384,16 @@ It is taken and released by git pushes alone, so it works where `gh` cannot writ
   so a session waits for the developer to release it. `--timeout <minutes>` sets a
   limit, after which `take` exits 3 and prints `STOPPED: waiting for the token, held by
   <holder>`.
+- **The token goes to whoever has waited longest.** A `take` that finds the token
+  held, or free but owed to an earlier waiter, writes its holder's name at the end of
+  a line of waiters kept in the token's own commit, and keeps its place each time it
+  asks again. A free token goes only to the first name in that line, so a session
+  that asks every 30 minutes, as one that may not last must, gets it in its turn
+  rather than after every session asking every 30 seconds. There, `take --once`
+  exits 5 with `Still waiting: the merge token is free and goes first to <name>`. A
+  name that has not asked for 45 minutes leaves the line. A hold takes no place in
+  it and takes a free token at once. The cost: when the first in line asks only
+  every 30 minutes, a released token can sit free for up to that long.
 - **A hold is the developer's.** `node .tropis/scripts/merge-token.mjs take --hold`
   takes the token in their own name, git's `user.name`, for example while a release
   runs, and `release --hold` gives it back. An agent runs these only on the
