@@ -327,3 +327,33 @@ Nothing found.
 ### Outstanding
 
 Nothing.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux x86_64).
+
+- `bash scripts/check-blueprint.sh --guard pipeline` on the reviewed branch: `Guard pipeline passed against a clean composed project.`
+- `bash scripts/check-blueprint.sh`: `Self-check passed`. `npm --prefix .tropis test`: 237 passed.
+- `git diff --stat origin/main...HEAD`: the files of *File Structure*, the backlog and the board included.
+- The red run before the workflow change is the executor's, in its handover: the two new and changed cases failed against the old workflow.
+
+### Found
+
+Public exposure: read the whole diff for people's, customers' and projects' names, home paths and hostnames; nothing found.
+
+The workflow change and the guard match the plan. On a pull request event `branch-sweep` now needs `plan` but its condition is false for every pull request action, so nothing changes there. Fixed on review, mechanically: the README sentence was left on one over-long line and its file name was not in backticks; FW-088 lacked the Consequences field FW-087 carries.
+
+### Outstanding disposition
+
+- The specifying session moves the backlog item to `shipped` and merges: done.
+- This record itself: it was missing when the plan merged, and the installed release's `review-record` guard turned the main branch red on that merge. Added by its own pull request.
+
+### Learnings routed
+
+No durable change. The guard did its job: it skips a plan on its own branch, as the reviewer's turn, and fails once the plan is on the main branch without a record, which is where this review missed it. #374's plan carried one, written the same way.
+
+### Merged because
+
+Every acceptance criterion has a guard case tagged to it, the cases went red against the old workflow, and `plan` and `gate` are unchanged.
