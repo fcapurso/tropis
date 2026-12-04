@@ -8020,3 +8020,32 @@
     - templates/github/tropis-pipeline.yml
   refs:
     - docs/superpowers/plans/2026-12-04-sweep-starts-no-job-without-a-branch-slot.md
+
+# Raised from a project's flush. A sprint's status reports a team member as building
+# for as long as its backlog item reads building on the main branch, whatever its
+# session is doing. A team member that stops after its claim without marking itself
+# (its container went idle, or it stopped on something outside its work, such as a host
+# refusing jobs over billing) looks at work: in one sprint the status said building at
+# two checks while the session had sat idle for two and a half hours, waiting for the
+# developer. executor-never-interrupts-its-dispatcher removed one cause of this; the
+# status still cannot tell an idle team member from a working one.
+- id: sprint-status-shows-an-idle-team-member
+  title: The sprint status tells an idle team member from one at work
+  status: shaped
+  type: bug
+  layer: product
+  value: The developer can trust the sprint status to say who needs them. A team member
+    whose session has stopped after its claim stands out within one check, instead of
+    reading as building for hours while it waits for an answer nobody knows is owed.
+  acceptanceCriteria:
+    - For each team member it shows as building or merging, the sprint status says how
+      long ago that team member last moved, from its branch's last push or its last
+      mark, whichever is later.
+    - A team member that has not moved for longer than a stated threshold is shown apart
+      from those at work, with the time since it last moved.
+    - Where the tool can say whether a team member's session is running, the sprint
+      session asks it before reporting that team member as at work, and reports a
+      session that is not running as idle.
+    - A team member that is working and pushing is shown as before.
+  modules: []
+  refs: []
