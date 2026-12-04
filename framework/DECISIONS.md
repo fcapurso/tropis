@@ -2971,3 +2971,32 @@ too, which cost one job a day or one asked for.
 
 **Consequences:** On a push the sweep starts once `plan` has finished, not beside it. A
 project that adds `list.sh` sweeps from the first push that carries it.
+
+## FW-089: A backlog item's move to shipped lands in its plan's own pull request
+
+**Date:** 2026-12-04 · **Status:** Accepted. Raised by first-adopter's upstream flush.
+
+**Decision:** The reviewing session commits the backlog item's move to `shipped`, with
+its `modules`, on the plan's branch beside the review record, before it sets the pull
+request to merge. The move lands in the squash, and the token is released once the wait
+for the main branch has reported on the plan's pull request. A move that has to wait for
+something only the main branch can show goes in the session's prose batch, or, with
+nobody to give the word, in a pull request of its own as before.
+
+**Context:** The workflow kept the merge token for "a follow-up pull request straight
+after, such as a move to shipped". On a gated main branch each such pull request starts
+its own pipeline runs, when it opens, when it merges and on the push to the main branch,
+and adds a wait for the main branch, for a change of a few lines. Measured in one gated
+project: a prose pull request billed about 7 to 11 CI minutes of short jobs, plus the
+wait.
+
+**Alternatives considered:** the follow-up pull request, kept for the separation it
+gives between the merge and the move: it costs its own runs and its own wait, and
+between the two merges the backlog on the main branch says the item is still building
+after its code has landed.
+
+**Consequences:** The merge and the move become true together, which is what "building
+to shipped when its plan merges" asks, and a pull request that never merges moved
+nothing. Waits that read the backlog on the main branch, the merges-after wait and the
+sprint status, see the item ship at the merge itself. The status-transition line in the
+catalogs rule says where the move is committed.

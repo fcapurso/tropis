@@ -363,13 +363,15 @@ It is taken and released by git pushes alone, so it works where `gh` cannot writ
   it. Then rebase once on `origin/main`, re-run the merge criteria, push, open the pull
   request, set it to merge itself, and run `main-status.mjs --pull-request <N>`
   (*Merge and clean up*).
-- **Release it once that command has reported**, green or red:
-  `node .tropis/scripts/merge-token.mjs release`. Keep it instead for a follow-up pull
-  request straight after, such as a move to `shipped`, and release it after the last
-  one. Without `--holder`, a release acts for the branch you are on, so from any
-  other branch, `main` after a merge included, name the branch it was taken in:
-  `release --holder <branch>`. A release frees the token only for its holder, by
-  pushing a commit that says `holder: none`; otherwise it says who holds it and leaves it.
+- **Release it once that command has reported**, green or red: `node
+  .tropis/scripts/merge-token.mjs release`. Keep it instead for a follow-up pull request
+  straight after, where one is needed, and release it after the last one. A backlog
+  item's move to `shipped` is not one: it is committed on the plan's branch before the
+  pull request is set to merge, and lands in the squash (*Delivering a backlog item*).
+  Without `--holder`, a release acts for the branch you are on, so from any other
+  branch, `main` after a merge included, name the branch it was taken in: `release
+  --holder <branch>`. A release frees the token only for its holder, by pushing a commit
+  that says `holder: none`; otherwise it says who holds it and leaves it.
 - **Hand it back before a fix that needs judgement.** When the merge criteria fail
   after the rebase in a way that is not mechanical, release the token first, then fix.
   A clean rebase needs no new review; a conflict needs its resolution reviewed, except
@@ -599,8 +601,13 @@ session the developer started by hand — runs the whole of this document, in th
 3. Dispatch an executor on the model the plan's tier calls for — a subagent or session
    where the tool can start one, otherwise yourself — and review its branch.
 4. Merge as *Merging* says: wait for what the plan merges after, take the token, rebase,
-   re-run the merge criteria, open the pull request and wait for the main branch. Keep
-   the token for a follow-up pull request, then release it.
+   re-run the merge criteria, and open the pull request. Before setting it to merge
+   itself, commit the backlog item's move to `shipped`, with its `modules`, on the
+   plan's branch beside the review record, so the merge and the move become true
+   together and a pull request that never merges moved nothing. Then wait for the main
+   branch and release the token. A move that has to wait for something only the main
+   branch can show goes in the session's prose batch, or, with nobody to give the word,
+   in a pull request of its own, under the token kept for it.
 5. End with exactly one line: `SHIPPED`, `PARKED: <why>` or `STOPPED: <why>`. `STOPPED`
    is for a wait that ran out, a usage limit, or an error you could not get past; the
    lines the overlap and token waits print are `STOPPED` lines. In a sprint, record a
