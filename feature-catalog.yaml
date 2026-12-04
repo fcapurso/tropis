@@ -8253,3 +8253,30 @@
   layer: product
   modules: []
   refs: []
+
+# 2026-12-04, raised by an upstream flush. With the npm download cache restored, the
+# install still took 32 to 42 seconds in each stage job in the first adopter, about 3
+# billed minutes per code push. A stage script cannot use the Actions cache, so only the
+# reusable workflow can restore an installed folder. npm ci removes node_modules first,
+# so the stage must learn the folder was restored. Open for the plan: how a project
+# declares a further tool to cache.
+- id: stage-jobs-restore-installed-packages
+  title: A pipeline job with unchanged lock files does not install its packages again
+  status: shaped
+  after:
+    - stage-jobs-restore-npm-from-a-cache
+  value: A project stops paying, in every stage job of every code run, for an install
+    whose result is the same as last time. The download cache saves fetching packages but
+    not installing them, which still takes most of a minute in each job.
+  acceptanceCriteria:
+    - A stage job whose lock files, runner and Node version are unchanged since a run that
+      saved them starts with its packages installed, and its stage does not install them
+      again.
+    - A changed lock file installs from scratch, as today.
+    - A project with no lock file runs as today, without failing.
+    - A project can name another installed tool to keep the same way, with the file its
+      version is read from.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
