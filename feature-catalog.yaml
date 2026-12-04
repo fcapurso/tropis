@@ -8280,3 +8280,29 @@
   layer: product
   modules: []
   refs: []
+
+# 2026-12-04, raised by an upstream flush. The measurement behind FW-076, FW-078 and
+# four flush entries was written by hand each time, in two projects, re-deriving the
+# same method. Read-only: it asks GitHub through gh api, page by page, so it works in a
+# cloud session.
+- id: billed-ci-minutes-per-merged-pull-request
+  title: One command reports what the pipeline cost per merged pull request
+  status: shaped
+  value: A project can see what its pipeline costs and whether a change made it cheaper,
+    without writing the measurement again. Every saving so far was argued from minutes
+    someone counted by hand, each time re-deriving how GitHub rounds and what to count.
+  acceptanceCriteria:
+    - For a window of dates, the command prints billed minutes per merged pull request,
+      split by workflow and by job, and the total.
+    - Each job counts as its time rounded up to a whole minute, a job with no time counts
+      as none, and a run re-run counts its jobs once per attempt that ran.
+    - A failed call to GitHub is repeated before the command gives up, and a long window
+      is read page by page.
+    - Two windows can be compared, so a project sees the effect of a change month to
+      month.
+    - On a public repository the output says the figures are what the runs would cost,
+      not what was billed.
+  type: feature
+  layer: product
+  modules: []
+  refs: []
