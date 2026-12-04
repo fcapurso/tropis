@@ -569,7 +569,13 @@ merge:
 **A check that passes on a rerun with nothing changed is a bug.** Record it in the
 backlog with both runs, as any defect. Nothing retries a failed check automatically —
 not the pipeline, not an agent — because a retry that passes hides the failure a person
-needed to see.
+needed to see. A failed check is re-run by hand only to confirm a flake already
+suspected, once, with both runs recorded as above. Otherwise read the failure and push a
+fix. A re-run of an unchanged commit rarely turns green and costs a whole run: in one
+project, six of seven such re-runs of the end-to-end stage failed again, and the one
+that passed was a flake already being tracked. A pipeline that finished without its
+required check is re-run as *Merge and clean up* says: that re-run starts a check that
+never ran.
 
 The message states the **net functional gain**, not the files touched:
 
