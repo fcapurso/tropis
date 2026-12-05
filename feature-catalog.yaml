@@ -8065,7 +8065,7 @@
 # read, and the wait it would have caused was not left to hang.
 - id: a-plan-delivers-the-id-it-names-in-backticks
   title: A backlog id written in backticks in a plan is read, not dropped
-  status: shaped
+  status: building
   value: A plan that names the backlog item it delivers in backticks, the obvious way to
     write an id, is read as delivering it. Today the plan reader keeps a token only when
     the whole of it is lowercase letters, digits and hyphens, so a backticked id under
@@ -8083,6 +8083,25 @@
     - Tests cover each case.
   type: bug
   layer: product
+  modules: []
+  refs:
+    - docs/superpowers/plans/2026-12-05-a-plan-delivers-the-id-it-names-in-backticks.md
+
+# Found planning a-plan-delivers-the-id-it-names-in-backticks. capture-at-merge.sh passes
+# its Delivers reader to node inside single quotes, with backslashes doubled as if the
+# quotes were double: node receives a literal backslash in "\\n" and in the regular
+# expressions, so the reminder it prints at merge starts with a literal backslash-n, a
+# Delivers section of several lines is read as one, and a bulleted id is not stripped.
+- id: capture-at-merge-reads-delivers
+  title: The merge reminder lists the ids a plan delivers correctly
+  status: idea
+  type: bug
+  layer: product
+  value: The reminder printed at merge names each backlog id the plan delivers, one per
+    line, so whoever merges can promote them. Today its reader receives doubled
+    backslashes and misreads every plan whose Delivers has more than one line or a
+    bullet.
+  acceptanceCriteria: []
   modules: []
   refs: []
 
