@@ -309,6 +309,9 @@
     ],
     "sprint-status-shows-an-idle-team-member": [
       "Idle threshold 60 minutes; the mark time is kept in a new record field, moved; only building and merging are timed; no decision record entry."
+    ],
+    "billed-ci-minutes-per-merged-pull-request": [
+      "Per merged pull request is all billed minutes in the window over pull requests merged in it (FW-092); every job at the Linux rate; re-run job listing unverified against GitHub."
     ]
   }
 }
