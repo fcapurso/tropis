@@ -24,6 +24,10 @@ For the full development history, see the git log.
   plan's own backlog item, and the wait before merging never ended. Anything under
   `## Delivers` that is not an id now stops the overlap check, naming the plan and what
   it found, instead of being skipped.
+- `node .tropis/scripts/ci-minutes.mjs <from> <to>` reports what your pipeline cost
+  per merged pull request between two dates, by workflow and by job, and
+  `--compare <from> <to>` puts a second window beside it, so you can see whether a
+  change made it cheaper.
 
 ### Smaller corrections
 

@@ -338,3 +338,203 @@ Task 4's checks again on that commit, and push the branch
   repository object, and every other path by its own rule; an unexpected call exits 99 and
   writes to stderr, as in `main-status.test.js`, so a call the plan did not foresee shows.
 - **A skipped job's completion precedes its start** on GitHub: 0 minutes, not an error.
+
+## Handover report
+
+Executed in a Claude Code cloud session (Opus 5.5) on Linux x86_64, with node v22.23.5,
+git 2.43.0, gh 2.89.0 and Jest 30.5.2 (the self-check's own install).
+
+### Task completion
+
+- **Task 1** — done. `scripts/ci-minutes.mjs` (mode 755), shaped on `scripts/main-status.mjs`:
+  exports `parseArgs`, `daysOf`, `billedMinutes`, `mergedIn`, `summarise`, `report` and
+  `ciMinutes`; `main` runs only when executed directly (the same `ranDirectly` test).
+  `ci-minutes.mjs` added to `scripts/installed-scripts.txt`.
+- **Task 2** — done. `guards/ci-minutes.test.js`, 15 cases, each criterion tagged
+  `// covers unit: billed-ci-minutes-per-merged-pull-request#<n>`. Deliberate break run
+  and dropped (below).
+- **Task 3** — done. Paragraph in `templates/README.md` after the `auto-merge.mjs`
+  paragraph, verbatim from the plan; FW-090 appended to `framework/DECISIONS.md` (the
+  number was free at `origin/main` when written); the release-note bullet replaces
+  `_Nothing yet._` in `RELEASES.md`.
+- **Task 4** — done, on the commit before this report and again on this report's commit.
+- **Task 5** — this report; branch pushed.
+
+### Verification results
+
+Before Task 1 (from the plan's check, run after writing the file): `node scripts/ci-minutes.mjs`
+printed the usage to stderr and exited 2; `node scripts/ci-minutes.mjs 2026-11-02 2026-11-01`
+printed the usage and exited 2:
+
+```
+usage: node .tropis/scripts/ci-minutes.mjs <from> <to> [--compare <from> <to>]
+  dates are YYYY-MM-DD, in UTC, both ends included
+exit 2
+```
+
+`bash scripts/check-blueprint.sh --guard ci-minutes`:
+
+```
+Checking a36f6a7 of /home/user/tropis-ci-minutes: guard ci-minutes
+Tests:       15 passed, 15 total
+Guard ci-minutes passed against a clean composed project.
+```
+
+Deliberate break — `Math.ceil` changed to `Math.round` in `billedMinutes`, as a
+throwaway commit, guard run, commit dropped with `git reset --hard HEAD~1` (never
+pushed):
+
+```
+FAIL guards/ci-minutes.test.js
+    Expected: 1
+    Received: 0
+  ...
+    Received string:    "CI minutes for acme/example, 2026-11-01 to 2026-11-02: 14 billed minutes over 3 runs, ...
+Test Suites: 1 failed, 1 total
+Tests:       6 failed, 9 passed, 15 total
+Guard ci-minutes FAILED against a clean composed project.
+```
+
+(`Expected: 1 / Received: 0` is the 1-second job in the rounding case.)
+
+`bash scripts/check-blueprint.sh --guard set-up-project`:
+
+```
+Tests:       24 passed, 24 total
+Guard set-up-project passed against a clean composed project.
+```
+
+`bash scripts/check-blueprint.sh --guard installed-files`:
+
+```
+Tests:       24 passed, 24 total
+Guard installed-files passed against a clean composed project.
+```
+
+`bash scripts/check-blueprint.sh` (exit 0):
+
+```
+Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.
+```
+
+One run against the real repository, as a smoke test outside the guard (`node
+scripts/ci-minutes.mjs 2026-12-03 2026-12-04`, exit 0): 408 billed minutes over 115
+runs, 32 pull requests merged, 12.8 per merged pull request, with the public-repository
+line and rows for `Pipeline`, `Self-check and release` and `Tropis board`. The guard
+itself reaches nothing: its stub `gh` is first on `PATH`.
+
+### Scope
+
+Worktree: `/home/user/tropis-ci-minutes`, branch
+`plan/billed-ci-minutes-per-merged-pull-request`, from `origin/main` at `828be5e`.
+
+`git diff --stat origin/main...HEAD` before this report:
+
+```
+ RELEASES.md                   |   5 +-
+ docs/backlog-board/BOARD.md   |  12 +-
+ framework/DECISIONS.md        |  40 +++++
+ guards/ci-minutes.test.js     | 314 +++++++++++++++++++++++++++++++++++++
+ scripts/ci-minutes.mjs        | 351 ++++++++++++++++++++++++++++++++++++++++++
+ scripts/installed-scripts.txt |   1 +
+ templates/README.md           |  10 ++
+ 7 files changed, 726 insertions(+), 7 deletions(-)
+```
+
+plus this plan file. Every file is in the File Structure table. `docs/backlog-board/BOARD.md`
+was rebuilt by the board's commit hook on the first commit: the five criteria now show
+`unit` instead of `gap`, from the guard's `covers` tags. `feature-catalog.yaml` is untouched.
+
+### Judgment calls
+
+- **The board rebuild was kept.** The plan lists BOARD.md as the specifying session's file;
+  the commit hook rewrote it because the new `covers` tags change its coverage column. It
+  is in the table, and the board guard expects it current, so it stays.
+- **Output details the plan left open:** "1 run", "1 pull request", "1 billed minute" in
+  the singular; "1 run had not finished" in the singular; the unfinished-runs line is
+  printed after each window's header in `--compare`, and the public line once after all
+  headers. Column widths fit the longest label and header, two spaces apart.
+- **`--compare` table:** a workflow or job missing from a window shows `0` minutes and
+  `0.0` per merged pull request there (or `-` with no merged pull request), so its change
+  is still computed; a change of zero prints `0.0`, positive `+x.y`, negative `-x.y`.
+  The `Total` row is included. The columns carry no window label: the two header lines
+  say which is first.
+- **"Unfinished" means a run whose `status` is not `completed`.**
+- **Merged pull requests are counted once per number**, in case a page boundary repeats one.
+- **The could-not-tell line for a failed call** reads
+  `CI minutes: could not tell — <path>: gh failed: <first stderr line>.`; a non-JSON
+  answer and a timeout say so in place of `gh failed: …`. A reply that parses but holds no
+  list (no `workflow_runs`, no `jobs`, a pulls answer that is not an array) is a
+  could-not-tell, not a retry.
+- **The guard's stub** keys every path by its characters other than letters and digits
+  turned to `_`, answers `a-<key>.json`, fails the first k calls when `fail-<key>` holds k,
+  answers an empty page for an unanswered runs, jobs or pulls path, and exits 99 on
+  anything else (including any argument after the path, so `--paginate` would fail too).
+- **Extra cases** beyond the plan's table: no pull request merged (`-` column); unfinished
+  runs; the pulls list stops after a page whose last pull request was updated before the
+  window; a refused command line asks `gh` nothing.
+- **Source:** written against this repository's own `scripts/main-status.mjs` (imports
+  `originOnGitHub`, copies its `ranDirectly` test and its error-line style) and
+  `guards/main-status.test.js` (the stub-`gh` arrangement). No other source.
+
+### What the plan got wrong
+
+Nothing found untrue. One gap: the plan assigns `docs/backlog-board/BOARD.md` to the
+specifying session at merge, but the commit hook rebuilds it as soon as the guard's
+`covers` tags land, so the executor's branch already carries a board change.
+
+### Outstanding
+
+- `origin/main` moved 4 commits past this branch's base while it was built (backlog
+  claims for other plans). Not rebased: the reviewing session rebases before merge, and
+  `docs/backlog-board/BOARD.md` will likely need rebuilding then.
+- Moving the backlog item to `shipped`, the review record, the pull request and the merge
+  are the specifying session's.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, node v22, git 2.43, gh 2.89, Jest 30.5, Linux x86_64, a
+Claude Code cloud session, on the branch rebased onto `origin/main`:
+
+- `bash scripts/check-blueprint.sh --guard ci-minutes` →
+  `Tests: 15 passed, 15 total` · `Guard ci-minutes passed against a clean composed project.`
+- Re-broke the guard: `Math.ceil` → `Math.round` in a throwaway commit, same command →
+  `Tests: 6 failed, 9 passed, 15 total`; commit dropped.
+- `node scripts/ci-minutes.mjs 2026-12-04 2026-12-04` against this repository →
+  `124 billed minutes over 34 runs, 7 pull requests merged, 17.7 minutes per merged pull request.`,
+  the public line, a table of two workflows and their jobs, exit 0.
+- `git diff --stat origin/main...HEAD`: every file in the File Structure table.
+- The full self-check is the host's required check on this commit before it merges, and
+  is left to it.
+
+### Found
+
+Public exposure: read the diff for private material; it names only this public
+repository and the pseudonym first-adopter, and `/home/user` paths in the handover, which
+name nobody. Nothing else.
+
+The code matches the plan. The handover's one diagnosis (the board hook rebuilds
+`BOARD.md` when `covers` tags land) holds: the rebase conflicted only there, and
+rebuilding resolved it. The last rebase met FW-090 and FW-091 taken by two plans that
+merged first: the decision is now FW-092, and `DECISIONS.md` and `RELEASES.md` were
+resolved keeping both sides, as the files every plan touches are. Re-run job ids: the stub's case and the method both keep a job id
+once; GitHub's own behaviour on a re-run was not observed (no re-run in this
+repository), as the plan said.
+
+### Outstanding disposition
+
+- Rebase onto `origin/main`: done here.
+- The move to `shipped`, this record, the pull request and the merge: done here.
+
+### Learnings routed
+
+None generalises. The plan's file table already listed `BOARD.md`; who rebuilds it is a
+detail of the hook, not a defect.
+
+### Merged because
+
+Every acceptance criterion has a tagged unit case that runs it against a stub `gh`, the
+guard goes red when rounding is broken, and the command gives a sensible report on this
+repository.

@@ -117,6 +117,16 @@ rebase instead, keeping each of its commits on `main`, and refuses unless the pu
 request is prose by the pipeline's own plan: a session's batch of prose steps lands this
 way (`.claude/framework/workflow.md`, *Branching*).
 
+`node .tropis/scripts/ci-minutes.mjs <from> <to>` says what the pipeline cost per
+merged pull request between two dates: the billed minutes of every run created in
+those days, each job rounded up to a whole minute as GitHub bills it, divided by the
+pull requests merged into the main branch in the same days, split by workflow and by
+job. Add `--compare <from> <to>` to see a second window beside the first, for
+example the month before and after a change. Minutes are counted as on a Linux
+runner. On a public repository nothing is billed, and it says the figures are what
+the runs would cost. It asks GitHub through `gh`, page by page, and tries each call
+three times before it says it could not tell.
+
 When two plans are built at once, `node .tropis/scripts/plan-overlap.mjs --claim <plan>`
 runs as a backlog item moves to `building`: where the plan shares a file with a plan
 already in `building` it writes `Merges after` into the plan's header, and `node
