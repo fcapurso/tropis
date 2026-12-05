@@ -218,10 +218,23 @@ permissions` says what yours withholds. Where the check cannot ask, nothing is s
 and the plan job's summary warns, naming the permission.
 
 Each stage starts from a shallow checkout of the commit, with no submodules and no ref
-for the base branch. The framework stage has `.tropis/` installed; the other stages have
-nothing installed. A stage script that reads git history, such as a file as it stands on
-the main branch, fetches that history first; one that needs submodules or the product's
-dependencies fetches and installs them first.
+for the base branch. The framework stage has `.tropis/` installed. A stage script that
+reads git history, such as a file as it stands on the main branch, fetches that history
+first; one that needs submodules fetches them first.
+
+Put the commands that install the product's dependencies in `pipeline/install.sh`, not
+in each stage's script. It runs once in a job, before the first of your scripts that job
+runs — a stage, `pipeline/branch/` or `pipeline/staging/` — and locally before the stage
+you run. On GitHub a job keeps what it installed: the `node_modules` beside each
+committed `package-lock.json` or `npm-shrinkwrap.json` outside `.tropis/`. A later job
+restores it when those lock files, `pipeline/install.sh`, the runner and the Node
+version are all unchanged, and then `pipeline/install.sh` does not run; a changed lock
+file installs from scratch. To keep another installed tool the same way, such as the
+browsers a test runner downloads, add a line to `pipeline/keep.txt`: its path, a space,
+and the file its version is read from, as in `~/.cache/ms-playwright package-lock.json`.
+A change to that file installs it again. `node .tropis/scripts/pipeline.mjs keep` prints
+what a job keeps and its key. Without `pipeline/install.sh` nothing is kept, and each
+stage installs what it needs itself, as before.
 
 To give each open pull request an environment of its own, fill
 `pipeline/branch/` with `create.sh`, `deploy.sh` and `remove.sh`. Each receives

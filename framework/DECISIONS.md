@@ -3227,3 +3227,36 @@ one: a project set up before this adds the block by hand, as the release notes s
 new projects get it from the template. A cancelled run still runs its gate, for about a
 minute. A stage cancelled mid-run gets no teardown, which the tests rule already
 covers. Hosts other than GitHub get no cancel.
+
+## FW-095: A job restores what pipeline/install.sh installed and skips the install
+
+**Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
+`stage-jobs-restore-installed-packages`.
+
+**Decision:** A project puts its install in `pipeline/install.sh`. `pipeline.mjs` runs it
+once per job, before the first project script, unless `TROPIS_PACKAGES_READY` is
+`true`. Each job of the shipped workflows that runs a project script restores, with
+`actions/cache` and no restore keys, the `node_modules` beside each committed npm lock
+file outside `.tropis/` and each path in `pipeline/keep.txt`, under a key of the runner,
+the image, the exact Node version and a hash of `install.sh`, the lock files, `keep.txt`
+and the version files it names; an exact hit sets `TROPIS_PACKAGES_READY`.
+
+**Context:** The npm download cache (`stage-jobs-restore-npm-from-a-cache`) saves the
+fetch but not the install, which still takes most of a minute in each stage job of each
+code run. The install was the stage scripts' own business, and a stage that runs
+`npm ci` deletes `node_modules` first, so restoring it alone would save nothing: the
+framework has to know where the install is, to skip it.
+
+**Alternatives considered:** a variable the stage scripts read to decide whether to
+install, which leaves every project to write the same condition into every script and
+runs the install inside the stage's own time; restoring with restore keys and running the
+install anyway, which `npm ci` turns back into a full install; a separate install step in
+each job, which the developer's local run of a stage would not have; keeping
+`node_modules` without `install.sh` in the key, which would keep a stale install when the
+commands change but the lock files do not.
+
+**Consequences:** A project gains nothing until it moves its install into
+`pipeline/install.sh`, and a project that does not runs as before. Locally, a stage runs
+`install.sh` first. A failed job saves nothing, and concurrent jobs that miss each
+install and race to save one entry, of which the first wins. The image is in the key,
+so a runner image upgrade installs once more.
