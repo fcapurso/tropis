@@ -51,7 +51,12 @@
  *   sprint.mjs watch [--interval <seconds>]      exit 0 with the line of the first ended
  *       command-line team member not yet reported, 1 when none is running or unreported.
  *   sprint.mjs status | report | end             where it stands, the report, the report
- *                                                and then the sprint ended
+ *                                                and then the sprint ended. status gives
+ *       each team member shown as building or merging the time since it last moved (its
+ *       last mark or the last push of an origin branch whose name holds its id, whichever
+ *       is later, else the sprint's start), and shows apart those idle over IDLE_MINUTES
+ *       (60), after the stopped and parked ones. `mark` and `launch` record the time in
+ *       the record's `moved: { <id>: <ISO time> }`; `drop` removes it.
  *
  * The team folder `<git common dir>/tropis/team/` holds, per launched entry, `<id>.brief.md`
  * (the prompt), `<id>.log` (the run's output, stream-json) and `<id>.json` (the result:
@@ -84,6 +89,8 @@ import {
 } from './team-member-cli.mjs';
 
 const DEFAULT_BUDGET = 20;
+// A team member shown as building or merging that has not moved for longer is shown as idle.
+const IDLE_MINUTES = 60;
 const WAYS = ['session', 'here', 'claude', 'cursor'];
 const TEAM_TIER = 'Large';
 const COMMANDS = ['propose', 'start', 'add', 'drop', 'mark', 'note', 'archive', 'wait', 'brief', 'launch', 'run', 'watch',
@@ -99,6 +106,12 @@ const firstLine = (text) => String(text ?? '').split('\n').map((l) => l.trim()).
 const isoSeconds = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
 const hours = (ms) => (ms / 3600000).toFixed(1);
+/** An age: whole minutes under an hour, hours to one decimal from an hour up; never negative. */
+const ago = (ms) => {
+  const age = Math.max(ms, 0);
+  const minutes = Math.floor(age / 60000);
+  return minutes < 60 ? `${minutes} min` : `${hours(age)} h`;
+};
 
 function clock(env) {
   const fake = env.TROPIS_SPRINT_NOW ? Date.parse(env.TROPIS_SPRINT_NOW) : NaN;
@@ -491,6 +504,31 @@ function teamNote(root, env, sprint, id) {
     : ` — in ${name}, ended`;
 }
 
+/**
+ * Origin's branches as last fetched, each with its tip commit's committer time in ms. Git
+ * keeps no push time, so the tip's committer date stands in for the branch's last push.
+ */
+function branchTips(root, env) {
+  const tips = new Map();
+  const r = git(root, env, ['for-each-ref', '--format=%(refname:lstrip=3)%09%(committerdate:unix)', 'refs/remotes/origin']);
+  if (r.status !== 0) return tips;
+  for (const line of r.stdout.split('\n')) {
+    const [name, seconds] = line.split('\t');
+    if (!name || name === 'HEAD' || !seconds) continue;
+    tips.set(name, Number(seconds) * 1000);
+  }
+  return tips;
+}
+
+/** When the team member carrying `id` last moved: its last mark, its branch's last push, or the sprint's start. */
+function lastMoved(sprint, id, tips) {
+  const times = [Date.parse(sprint.started)];
+  const marked = sprint.moved?.[id];
+  if (marked) times.push(Date.parse(marked));
+  for (const [name, time] of tips) if (name.includes(id)) times.push(time);
+  return Math.max(...times.filter((t) => !Number.isNaN(t)));
+}
+
 function launch(ctx, opts) {
   const sprint = requireSprint(ctx);
   const id = opts.ids[0];
@@ -562,6 +600,7 @@ function launch(ctx, opts) {
         },
       },
       marks: { ...current.marks, [id]: { state: 'planning' } },
+      moved: { ...(current.moved ?? {}), [id]: isoSeconds(ctx.now()) },
     };
   });
   return [
@@ -862,7 +901,8 @@ function drop(ctx, opts) {
     requireEntry(current, id);
     const { [id]: _mark, ...marks } = current.marks;
     const { [id]: _notes, ...notes } = current.notes;
-    return { ...current, entries: current.entries.filter((e) => e.id !== id), marks, notes };
+    const { [id]: _moved, ...moved } = current.moved ?? {};
+    return { ...current, entries: current.entries.filter((e) => e.id !== id), marks, notes, moved };
   });
   return [`Sprint: dropped ${id}; ${pointsOf(sprint)} of ${sprint.budget} effort points.`];
 }
@@ -875,9 +915,10 @@ function mark(ctx, opts) {
     if (!['planning', 'parked', 'stopped', 'clear'].includes(state)) {
       throw new Refusal('Sprint: mark takes planning, parked, stopped or clear.');
     }
+    const moved = { ...(current.moved ?? {}), [id]: isoSeconds(ctx.now()) };
     if (state === 'clear') {
       const { [id]: _mark, ...marks } = current.marks;
-      return { ...current, marks };
+      return { ...current, marks, moved };
     }
     if ((state === 'parked' || state === 'stopped') && !reason.length) {
       throw new Refusal(`Sprint: a ${state} mark needs a reason.`);
@@ -885,6 +926,7 @@ function mark(ctx, opts) {
     return {
       ...current,
       marks: { ...current.marks, [id]: reason.length ? { state, reason: reason.join(' ') } : { state } },
+      moved,
     };
   });
   return [state === 'clear' ? `Sprint: ${id} mark cleared.` : `Sprint: ${id} marked ${state}.`];
@@ -1001,14 +1043,27 @@ function status(ctx) {
     `Sprint: started ${sprint.started}, ${hours(elapsed)} h ago; ${shippedPoints} of ${pointsOf(sprint)} effort points shipped, ${sprint.budget} budgeted.`,
     tokenStatus(ctx.root, { env: ctx.env }).line,
   ];
+  const tips = branchTips(ctx.root, ctx.env);
+  const timed = (s) => s === 'building' || s.startsWith('merging (');
+  const age = (id) => ctx.now() - lastMoved(sprint, id, tips);
+  const line = (id) => {
+    const moved = timed(byId[id]) ? `, last moved ${ago(age(id))} ago` : '';
+    return `  ${id} — ${byId[id]}${moved}${teamNote(ctx.root, ctx.env, sprint, id)}`;
+  };
   const stopped = sprint.entries.filter((e) => needsYou(byId[e.id]));
   if (stopped.length) {
     out.push(`Sprint: needs you — ${stopped.length} stopped or parked.`);
-    out.push(...stopped.map((e) => `  ${e.id} — ${byId[e.id]}${teamNote(ctx.root, ctx.env, sprint, e.id)}`));
-    out.push('Sprint: the rest.');
+    out.push(...stopped.map((e) => line(e.id)));
   }
-  out.push(...sprint.entries.filter((e) => !needsYou(byId[e.id]))
-    .map((e) => `  ${e.id} — ${byId[e.id]}${teamNote(ctx.root, ctx.env, sprint, e.id)}`));
+  const idle = sprint.entries
+    .filter((e) => !needsYou(byId[e.id]) && timed(byId[e.id]) && age(e.id) > IDLE_MINUTES * 60000);
+  if (idle.length) {
+    out.push(`Sprint: idle — ${idle.length} not moved for over ${IDLE_MINUTES} min.`);
+    out.push(...idle.map((e) => line(e.id)));
+  }
+  if (stopped.length || idle.length) out.push('Sprint: the rest.');
+  out.push(...sprint.entries.filter((e) => !needsYou(byId[e.id]) && !idle.includes(e))
+    .map((e) => line(e.id)));
   const ready = readyToArchive(ctx, sprint, backlog);
   if (ready.length) {
     out.push(`Sprint: ready to archive, once the decisions each reported are noted — ${ready.join(', ')}.`);

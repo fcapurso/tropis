@@ -567,13 +567,14 @@ describe('status', () => {
       'Sprint: needs you — 2 stopped or parked.',
       '  parked1 — parked: needs a choice',
       '  stopped1 — stopped: usage limit',
+      'Sprint: idle — 2 not moved for over 60 min.',
+      '  merging1 — merging (#11), last moved 1.5 h ago',
+      '  building1 — building, last moved 1.5 h ago',
       'Sprint: the rest.',
       '  shipped1 — shipped',
       '  dropped1 — dropped',
-      '  merging1 — merging (#11)',
       '  claiming1 — claiming (#12)',
       '  waitmerge1 — waiting to merge, after building1',
-      '  building1 — building',
       '  blocked1 — waiting for notship1 to ship',
       '  planning1 — planning',
       '  fresh1 — not started',
@@ -647,6 +648,96 @@ describe('status', () => {
       /^Sprint: open pull requests unknown — stub gh: unexpected call: api repos\/\{owner\}\/\{repo\}\/pulls/,
     ));
     expect(out).toContain('  e1 — not started');
+  });
+});
+
+describe('idle team members', () => {
+  const plus = (minutes) => new Date(Date.parse(T0) + minutes * 60000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+  /** Commits on `branch` in the seed, dated `time`, pushes that branch to origin and returns the seed to main. */
+  function pushBranch(world, branch, time) {
+    const dated = { ...ENV, GIT_COMMITTER_DATE: time, GIT_AUTHOR_DATE: time };
+    const exists = spawnSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], { cwd: world.seed, env: ENV }).status === 0;
+    git(world.seed, exists ? ['checkout', '-q', branch] : ['checkout', '-q', '-b', branch]);
+    git(world.seed, ['commit', '-q', '--allow-empty', '-m', `work at ${time}`], dated);
+    git(world.seed, ['push', '-q', world.bare, branch]);
+    git(world.seed, ['checkout', '-q', 'main']);
+  }
+
+  // covers unit: sprint-status-shows-an-idle-team-member#1, sprint-status-shows-an-idle-team-member#4
+  it('† shows a team member that pushed recently as building, with how long ago it last moved, and no idle group', () => {
+    const world = makeWorld([entry('b1', { status: 'building' })], { b1: row('A', 3, 3) });
+    const clone = makeClone(world);
+    expect(run(clone, ['start', 'b1'], at(T0)).status).toBe(0);
+    pushBranch(world, 'plan/b1-slug', plus(80));
+
+    const r = run(clone, ['status'], at(plus(90)));
+    expect(r.status).toBe(0);
+    const out = lines(r);
+    expect(out).toContain('  b1 — building, last moved 10 min ago');
+    expect(out.filter((l) => l.startsWith('Sprint: idle'))).toEqual([]);
+    expect(out).not.toContain('Sprint: the rest.');
+  });
+
+  // covers unit: sprint-status-shows-an-idle-team-member#1, sprint-status-shows-an-idle-team-member#2
+  it('† shows apart, as idle, the team members that have not moved for over 60 minutes', () => {
+    const world = makeWorld(
+      [entry('b1', { status: 'building' }), entry('b2', { status: 'building' })],
+      { b1: row('A', 3, 3), b2: row('A', 3, 2) },
+    );
+    const clone = makeClone(world);
+    expect(run(clone, ['start', 'b1', 'b2'], at(T0)).status).toBe(0);
+    pushBranch(world, 'plan/b1-slug', plus(10));
+
+    const r = run(clone, ['status'], at(plus(180)));
+    expect(r.status).toBe(0);
+    const out = lines(r);
+    expect(out.slice(2, 6)).toEqual([
+      'Sprint: idle — 2 not moved for over 60 min.',
+      '  b1 — building, last moved 2.8 h ago',
+      '  b2 — building, last moved 3.0 h ago',
+      'Sprint: the rest.',
+    ]);
+  });
+
+  // covers unit: sprint-status-shows-an-idle-team-member#1
+  it('† counts from the later of the branch\'s last push and the last mark', () => {
+    const world = makeWorld([entry('b1', { status: 'building' })], { b1: row('A', 3, 3) });
+    const clone = makeClone(world);
+    expect(run(clone, ['start', 'b1'], at(T0)).status).toBe(0);
+    pushBranch(world, 'plan/b1-slug', plus(10));
+    expect(run(clone, ['mark', 'b1', 'planning'], at(plus(50))).status).toBe(0);
+
+    expect(lines(run(clone, ['status'], at(plus(80))))).toContain('  b1 — building, last moved 30 min ago');
+
+    pushBranch(world, 'plan/b1-slug', plus(70));
+    expect(lines(run(clone, ['status'], at(plus(80))))).toContain('  b1 — building, last moved 10 min ago');
+  });
+
+  // covers unit: sprint-status-shows-an-idle-team-member#1, sprint-status-shows-an-idle-team-member#2
+  it('† times a merging team member too, from the sprint\'s start when nothing else moved', () => {
+    const world = makeWorld([entry('m1', { status: 'building' })], { m1: row('A', 3, 3) });
+    const clone = makeClone(world);
+    expect(run(clone, ['start', 'm1'], at(T0)).status).toBe(0);
+    const gh = stubGh(world, [{ number: 4, headRefName: 'plan/m1-slug' }]);
+
+    const r = run(clone, ['status'], at(plus(120), { ...pretendGitHub(clone), ...gh.env }));
+    expect(r.status).toBe(0);
+    const out = lines(r);
+    const idle = out.indexOf('Sprint: idle — 1 not moved for over 60 min.');
+    expect(idle).toBeGreaterThan(-1);
+    expect(out[idle + 1]).toBe('  m1 — merging (#4), last moved 2.0 h ago');
+  });
+
+  it('† mark records when the team member moved, and drop removes it from the record on origin', () => {
+    const world = makeWorld([entry('e1'), entry('e2')], { e1: row('A', 3, 3), e2: row('A', 3, 2) });
+    const clone = makeClone(world);
+    expect(run(clone, ['start', 'e1', 'e2'], at(T0)).status).toBe(0);
+    expect(run(clone, ['mark', 'e2', 'planning'], at(plus(30))).status).toBe(0);
+    expect(readSprint(clone).moved).toEqual({ e2: plus(30) });
+
+    expect(run(clone, ['drop', 'e2'], at(plus(40))).status).toBe(0);
+    expect(readSprint(clone).moved).toEqual({});
   });
 });
 
@@ -1166,8 +1257,10 @@ describe('the record on origin', () => {
     writeFileSync(file, `${JSON.stringify(old, null, 2)}\n`);
     expect(run(a, ['status'], at('2026-11-02T10:00:00Z')).stdout).toContain('Sprint: started');
     expect(onOrigin(a)).toBeNull();
-    expect(run(a, ['mark', 'e1', 'planning']).status).toBe(0);
-    expect(onOrigin(a)).toEqual({ ...old, marks: { e1: { state: 'planning' } } });
+    expect(run(a, ['mark', 'e1', 'planning'], at('2026-11-02T10:05:00Z')).status).toBe(0);
+    expect(onOrigin(a)).toEqual({
+      ...old, marks: { e1: { state: 'planning' } }, moved: { e1: '2026-11-02T10:05:00Z' },
+    });
     expect(existsSync(file)).toBe(false);
   });
 

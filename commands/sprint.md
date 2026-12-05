@@ -46,7 +46,8 @@ keep any for later — a later turn may not be one the developer typed, and some
 refuse to start a session on such a turn. A backlog item blocked by another starts too:
 its team member waits by itself until that backlog item ships. Pass each team member the
 brief `node .tropis/scripts/sprint.mjs brief <id>` prints, as it stands, and run
-`node .tropis/scripts/sprint.mjs mark <id> planning` for it. For `session`, start each
+`node .tropis/scripts/sprint.mjs mark <id> planning` for it. Where the tool lets you name a session, name each team
+member's after the backlog item it carries, so you can find it again from `status`. For `session`, start each
 team member on the model the last line of `start` names: the Large pick that costs least
 per task of those a subscription the developer holds includes, since a team member
 shapes, plans and reviews. Where that line names none, start it on the tool's default
@@ -89,6 +90,17 @@ When the developer asks, run `node .tropis/scripts/sprint.mjs status` and report
 stands. Team members that stopped or parked come first, with their reasons: each one
 waits for the developer in its own session. It also shows who holds the merge token: a
 token it marks stale is broken only on the developer's word, with the command it names.
+
+`status` gives each team member it shows as building or merging the time since it last
+moved: its branch's last push on `origin` or its last mark, whichever is later. It shows
+apart, as idle, one that has not moved for over 60 minutes. A team member that has
+stopped looks the same as one at work until then, and one waiting its turn can look idle.
+So, where the tool can say whether a team member's session is running — in a Claude Code
+cloud session, its session tools — ask it about each team member shown as building or
+merging before reporting any as at work, and report a session that is not running as
+idle, with the time `status` gives, whatever line `status` printed for it. Report an
+idle one whose session is running as running, waiting. Where the tool cannot say,
+report `status` as it stands.
 
 When a team member's last line reaches you, or `status` shows a new stopped or parked
 one, tell the developer the tool's way, with a notification where the tool has one,

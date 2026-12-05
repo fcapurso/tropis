@@ -8129,9 +8129,12 @@
 # two checks while the session had sat idle for two and a half hours, waiting for the
 # developer. executor-never-interrupts-its-dispatcher removed one cause of this; the
 # status still cannot tell an idle team member from a working one.
+# Shipped by docs/superpowers/plans/2026-12-05-sprint-status-shows-an-idle-team-member.md.
+# Criteria 1, 2 and 4: the idle team members cases and the eleven-states case (guards/sprint.test.js).
+# Criterion 3: commands/sprint.md, *3. Where are we?*, checked by the fresh-agent probe in the plan's review record.
 - id: sprint-status-shows-an-idle-team-member
   title: The sprint status tells an idle team member from one at work
-  status: building
+  status: shipped
   type: bug
   layer: product
   value: The developer can trust the sprint status to say who needs them. A team member
@@ -8147,7 +8150,9 @@
       session asks it before reporting that team member as at work, and reports a
       session that is not running as idle.
     - A team member that is working and pushing is shown as before.
-  modules: []
+  modules:
+    - scripts/sprint.mjs
+    - commands/sprint.md
   refs:
     - docs/superpowers/plans/2026-12-05-sprint-status-shows-an-idle-team-member.md
 

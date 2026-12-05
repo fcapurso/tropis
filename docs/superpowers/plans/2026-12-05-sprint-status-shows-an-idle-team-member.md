@@ -264,3 +264,150 @@ Run `npm --prefix .tropis test` in the worktree; it passes. Run
 `## Handover report` at the end of this plan (task completion, verification results with
 each command and what it printed, scope, judgment calls, what the plan got wrong,
 outstanding), commit, run the self-check again on that commit, and push the branch. Stop.
+
+## Handover report
+
+**Stopped at Task 3**, as Task 3 says to: an existing case in `guards/sprint.test.js`
+that the plan says does not fail, fails. Tasks 0–2 are done, Task 3's change to the
+eleven-states case is made and committed, and Tasks 4 and 5 (`commands/sprint.md`,
+`templates/README.md`, the full self-check, `npm --prefix .tropis test`) are not done.
+
+### The failing case
+
+`the record on origin › † a local sprint file is carried to origin by the next change`
+(`guards/sprint.test.js`, the line
+`expect(onOrigin(a)).toEqual({ ...old, marks: { e1: { state: 'planning' } } });`).
+It compares the whole record after `mark e1 planning`, not only `marks`, so the new
+`moved` field Decision 2 has `mark` write makes it fail:
+
+```
++   "moved": Object {
++     "e1": "2026-12-05T15:45:49Z",
++   },
+```
+
+The plan's list of tests asserting the record (lines 375, 1124, 1170, 1186) names this
+line as asserting the mark's shape; it asserts the whole record. The mark there is made
+without `at(...)`, so the time is the real clock's. A fix that keeps the case's strength
+would mark with `at(...)` and expect `moved: { e1: <that time> }` beside `marks`; that
+changes an existing expected output the plan did not name, so it is left to the reviewer.
+No other existing case fails.
+
+### Task completion
+
+- Task 0: worktree from `origin/main` at `1398fc8`; `npm --prefix .tropis ci`;
+  `bash scripts/check-blueprint.sh --guard sprint` passed, 52 of 52.
+- Task 1 (`e0131fb`): `describe('idle team members', …)` with the five cases. Guard:
+  5 failed, 52 passed. Failing: `† shows a team member that pushed recently as building,
+  with how long ago it last moved, and no idle group`; `† shows apart, as idle, the team
+  members that have not moved for over 60 minutes`; `† counts from the later of the
+  branch's last push and the last mark`; `† times a merging team member too, from the
+  sprint's start when nothing else moved`; `† mark records when the team member moved,
+  and drop removes it from the record on origin`.
+- Task 2 (`cbc60e5`, `eabcfee`): the script as *The change — `scripts/sprint.mjs`*
+  says. Guard: the idle case, the eleven-states case and the local-sprint-file case
+  failed. The idle case was my test's fault (`eabcfee`, below); the other two are the
+  expected one and the one above.
+- Task 3 (`7a4d9a4`): the eleven-states expected list as the plan gives it. Guard:
+  1 failed (the case above), 56 passed. `bash scripts/check-blueprint.sh --guard
+  team-member-cli`: passed, 30 of 30.
+
+### Judgment calls
+
+- The idle case compares `out.slice(2, 6)`, not `out.slice(2)`: on a local origin the
+  status ends with `Sprint: open pull requests unknown — origin is not on GitHub.`,
+  which the plan's case text did not account for.
+- The drop case carries no `covers` tag: it runs none of the four criteria.
+- `Sprint: the rest.` is printed whenever the needs-you or the idle group is, even when
+  nothing follows it, as the needs-you group already did.
+- `lastMoved` ignores an unparsable time rather than letting it make the age `NaN`.
+- `docs/backlog-board/BOARD.md` is in the diff, outside *File Structure*: the commit hook
+  rebuilt the board when the new `covers` tags made criteria 1, 2 and 4 covered at
+  `unit`. I kept it, since it is generated from what is committed.
+
+### Outstanding
+
+- The failing case above: the reviewer's call.
+- Task 4 and Task 5 as the plan writes them; the fresh-agent check on
+  `commands/sprint.md` remains the reviewer's, as planned.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` before this report: `docs/backlog-board/BOARD.md`,
+`guards/sprint.test.js`, `scripts/sprint.mjs`.
+
+## Review record
+
+Reviewed by the specifying session (Claude Code 2.1.337 in a cloud session, node
+v22.23.5, Linux x86_64), on 2026-12-05.
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard sprint`, on `c79ff0e`:
+  `Tests: 57 passed, 57 total`. `--guard team-member-cli`: `Tests: 30 passed, 30 total`.
+- **Re-broken:** `scripts/sprint.mjs` restored from `origin/main` in a throwaway commit,
+  `--guard sprint`: `Tests: 7 failed, 50 passed, 57 total` (the five new cases, the
+  eleven-states case and the whole-record case); the commit was then dropped.
+- `bash scripts/check-blueprint.sh` on `c79ff0e`: `Self-check passed: every guard caught
+  its defect, the clean baseline passed, and the framework repository's own guards
+  passed.` `npm --prefix .tropis test`: `Test Suites: 14 passed, 14 total`,
+  `Tests: 240 passed, 240 total`.
+
+### Found
+
+Fixed by the reviewer, on the branch. Understood and mechanical, so not sent back:
+
+- `† a local sprint file is carried to origin by the next change` compares the whole
+  record, so the new `moved` field made it fail. It now marks at a fixed time and expects
+  `moved: { e1: '2026-11-02T10:05:00Z' }`, as strict as before. The plan wrongly listed it
+  among the cases asserting only a mark's shape.
+- Tasks 4 and 5 were not run by the executor, which stopped at Task 3. The reviewer made
+  the two changes the plan gives verbatim, to `commands/sprint.md` and
+  `templates/README.md`, and ran the checks above.
+- After the fresh-agent check (below), one sentence of `commands/sprint.md` was tightened
+  from "ask it before reporting that team member as at work" to "ask it about each team
+  member shown as building or merging before reporting any as at work", because the
+  probe read the old wording as asking only about team members that `status` showed at
+  work.
+
+### Fresh-agent check
+
+(`commands/sprint.md` changes what the sprint session is told).
+This is a fresh subagent with only the repository, on Claude Opus 5.5 in Claude Code
+2.1.337, Linux x86_64. It was given an invented sprint: a `status` output with one team
+member at work, two idle, and one shipped, and what the session tools would answer.
+It was asked what to report for each. It reported the "at work" member whose session is
+not running as idle, with the time `status` gave. It reported the idle member whose
+session is running as running, waiting, and the one with no session found as `status`
+has it. For each it quoted the new paragraph. Its one doubt, whether to ask about the
+idle ones too, is what the tightened sentence settles. Nothing in this probe depended on
+a hook.
+
+### Scope
+
+`git diff --stat origin/main...HEAD`: the files in *File Structure*, plus
+`docs/backlog-board/BOARD.md`. The board hook rebuilt it from the new `covers` tags and
+the status change, so it is the generated board every plan touches.
+
+### Learnings routed
+
+One learning, about this plan: *A table of what a change breaks
+reads whole-record comparisons as shape checks*. The plan was written from a grep for
+the mark's shape and missed a `toEqual` on the whole record. That is already the
+planning rule's "Something else writes or reads a shape you are changing". No durable
+change: the rule covers it, and adding a second copy is what `learnings.md` warns against.
+No decision record: the choices (tip commit date as last push, a separate `moved` field,
+60 minutes) are recorded in the plan and the script's header, and none reverses an
+earlier decision.
+
+### Outstanding disposition
+
+Nothing left outstanding. The executor's open item, the whole-record case, is fixed
+above.
+
+### Merged because
+
+Every criterion is met. Criteria 1, 2 and 4 are covered by the tagged cases in
+`guards/sprint.test.js`, which go red against the old script. Criterion 3 is the new
+paragraph in `commands/sprint.md`, and the fresh-agent check followed it. The
+self-check and the installed checks pass after the rebase on `origin/main`.
