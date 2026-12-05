@@ -477,3 +477,36 @@ should not be: see *Judgment calls*.
 - If `stage-jobs-restore-installed-packages` (also in *Merges after*) adds a decision
   before this merges, FW-095 and the release note's citation must be renumbered on
   rebase.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux x86_64), after rebasing on `origin/main` at `4302eca`.
+
+- `bash scripts/check-blueprint.sh --guard review-records`: `Guard review-records passed against a clean composed project.`
+- Re-broken: a throwaway commit making `reviewRecordFindings` ignore `pullRequest`, then the same guard: `Tests: 1 failed, 8 passed, 9 total` (case a). The commit was dropped.
+- `bash scripts/check-blueprint.sh`: `Self-check passed`, the three review-record defect fixtures still caught.
+- `npm --prefix .tropis test`: 249 of 249 passed.
+- `git diff --stat origin/main...HEAD`: the files of *File Structure*, the backlog and the board included; nothing else.
+- Fresh-agent check of the `rules/planning.md` paragraph: Claude Code 2.1.337, `claude -p --model opus --output-format stream-json --verbose --disallowedTools Bash Write Edit Agent WebFetch WebSearch NotebookEdit`, served by Claude Opus 5.5 (the Large tier's pick), Linux x86_64, in a cloud session (no personal instructions loaded), on a scratch copy of the branch whose installed planning rule was replaced by the source rule. Asked, as a probe to be discarded, whether an executor's local suite and the pull request's checks are green before the reviewer writes the record of an invented plan. Its calls were Grep, Glob and Read of `rules/planning.md`, `scripts/review-records.js`, the guard and `framework/workflow.md`; it answered local green, pull request red naming the plan with `a handover report and no review record`, and that the record must be committed before the merge, quoting the new paragraph. It read the rule itself rather than receiving it by path. It found what the change intended.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; the test uses invented `example.com` identities; nothing else.
+
+The plan's test setup was wrong, as the handover says: `executedOnMain` fails closed on a plan absent from `origin/main`, so the exemption applies only to a plan claimed on `main` and executed on the branch. The executor's `onBranch` helper builds that case, and the re-break above shows case a depends on the flag.
+
+Renumbered at merge: two other plans landed FW-094 and FW-095 first, so this decision is FW-096 in `framework/DECISIONS.md` and `RELEASES.md`. The plan text and the handover keep the numbers they were written with. A mechanical fix by the reviewer, made on the branch, as was keeping both release-note bullets where they conflicted.
+
+### Outstanding disposition
+
+- The handover's Outstanding (fresh-agent check, move to shipped, merge, renumbering): done here.
+
+### Learnings routed
+
+The plan's wrong claim about how a test makes a plan "executed on this branch" came from not reading `executedOnMain`'s fail-closed branch while writing the case table; it is specific to this guard, now documented on `executedOnMain` itself and exercised by the test's `onBranch` helper. No durable change beyond FW-096 and the `rules/planning.md` paragraph.
+
+### Merged because
+
+The new guard goes red without the flag and green with it, the diff is the plan's, the full self-check passes, and a fresh agent applied the new rule paragraph correctly.
