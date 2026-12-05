@@ -4,11 +4,12 @@
 
 31 open, 175 shipped. Next: A new push to a pull request cancels the run it replaces (`a-superseded-pull-request-run-is-cancelled`).
 
-24 of 811 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 787 are gaps.
+24 of 816 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 792 are gaps.
 
 ## In flight
 
 - The sprint status tells an idle team member from one at work (`sprint-status-shows-an-idle-team-member`)
+- A run pays for one job before its stages, and a merge that already passed pays for almost nothing (`deciding-and-framework-checks-share-one-job`)
 
 ## A — Do now
 
@@ -54,7 +55,7 @@ A project can see what its pipeline costs and whether a change made it cheaper, 
 </details>
 
 <details>
-<summary><b>A run pays for one job before its stages, and a merge that already passed pays for almost nothing</b> · <code>deciding-and-framework-checks-share-one-job</code> · shaped · product · 5/3</summary>
+<summary><b>A run pays for one job before its stages, and a merge that already passed pays for almost nothing</b> · <code>deciding-and-framework-checks-share-one-job</code> · building · product · 5/3</summary>
 
 Do now: the biggest single cut, and the required check keeps its name.
 
@@ -64,11 +65,13 @@ A project stops paying three whole minutes per run for a few seconds of planning
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A pull request run starts one job before its stages, which plans, asks the host and runs the framework checks, and the stages wait for it as they wait today. | — |
-| 2 | The pull request's required check keeps its name and meaning. | — |
-| 3 | A push to the main branch whose code and framework files already passed on its pull request runs neither the framework checks nor the stages, still deploys, and the run still shows the main branch red when anything it did run failed. | — |
-| 4 | Deploy to staging still runs the framework checks. | — |
-| 5 | The decision record gives the jobs each kind of run starts, before and after. | — |
+| 1 | A pull request run starts one job before its stages, which plans, asks the host and runs the framework checks, and the stages wait for it as they wait today. | gap |
+| 2 | The pull request's required check keeps its name and meaning. | gap |
+| 3 | A push to the main branch whose code and framework files already passed on its pull request runs neither the framework checks nor the stages, still deploys, and the run still shows the main branch red when anything it did run failed. | gap |
+| 4 | Deploy to staging still runs the framework checks. | gap |
+| 5 | The decision record gives the jobs each kind of run starts, before and after. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-05-deciding-and-framework-checks-share-one-job.md`
 
 </details>
 
