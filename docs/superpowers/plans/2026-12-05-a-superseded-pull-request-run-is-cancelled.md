@@ -388,3 +388,125 @@ the pull request's head.
 - **`check-blueprint.sh --guard` reads committed `HEAD`:** commit before running it.
 - **Line 1 of a header field is all the installed dispatch script reads**; do not wrap
   this plan's header fields if you touch them.
+
+## Handover report
+
+### Task completion
+
+- **Task 1 — the callers:** done. The block is in `templates/pipeline-caller.yml` (after
+  `workflow_dispatch:`) and, character for character, in `.github/workflows/pipeline.yml`
+  (after the `pull_request:` types line). Commit `feat(pipeline): a push to a pull
+  request cancels the run it replaces`.
+- **Task 2 — the plan job and `pipeline.mjs`:** done. `createDecision` takes
+  `cancelledCreate`; `plan --cancelled-create` (refused with exit 2 and `plan:
+  --cancelled-create is for --action synchronize` otherwise); the `cancelled-create`
+  command, with the exported pure `cancelledCreateDecision(runs, jobsOf)`; the plan
+  step's five lines inside the `synchronize` block. `commandList` unchanged. Commit
+  `feat(pipeline): a push creates the environment a cancelled run did not finish
+  creating`.
+- **Task 3 — the guard:** done, the eight items as seven new tests plus one tag and one
+  added assertion on an existing test (see *Judgment calls*). Commit `test(pipeline):
+  guard the cancel of a superseded pull request run`.
+- **Task 4 — the documents:** done: the `templates/README.md` paragraph, FW-090 and the
+  FW-079 amendment line, the `RELEASES.md` by-hand step and bullet. Commit `docs: record
+  and explain the cancel of a superseded pull request run`.
+- **Task 5 — verification and this report:** done; no step needed the developer. The
+  pull request, the observed cancel and the backlog move are the reviewer's.
+
+### Verification results
+
+Run with git 2.43.0, node v22.23.5, Jest from the self-check's own install, on Linux
+x86_64, in a Claude Code cloud session.
+
+- **Red before the work.** The new tests were committed alone as a throwaway commit on
+  top of `origin/main` (later dropped). `bash scripts/check-blueprint.sh --guard
+  pipeline` first failed to load the suite (`SyntaxError: The requested module
+  '../scripts/pipeline.mjs' does not provide an export named 'cancelledCreateDecision'`);
+  with a second throwaway commit adding a stub export `cancelledCreateDecision() {
+  return {}; }` it printed `Tests: 7 failed, 237 passed, 244 total`, the seven being:
+  `createDecision after a cancelled run › creates on a push when …`,
+  `plan --cancelled-create › creates on a push to a pull request that was not prose
+  before only with the flag …`, `cancelled-create › walks back past cancelled runs …`,
+  `cancelled-create › prints nothing and exits 0 outside GitHub Actions …`,
+  `GitHub workflow › the caller cancels a pull request's run in progress …`,
+  `GitHub workflow › the caller says beside the cancel how to turn it off …`,
+  `GitHub workflow › the plan step asks whether a cancel cut the creation short …`.
+  The gate assertion (#3) passed red too, as expected: `always()` is already there.
+- **1. Scope:** `git diff --stat origin/main...HEAD` (before this report's commit):
+  `.github/workflows/pipeline.yml | 10`, `RELEASES.md | 8`,
+  `docs/backlog-board/BOARD.md | 12`, `framework/DECISIONS.md | 60`,
+  `guards/pipeline.test.js | 139`, `scripts/pipeline.mjs | 145`, `templates/README.md |
+  11`, `templates/github/tropis-pipeline.yml | 5`, `templates/pipeline-caller.yml | 10`;
+  `9 files changed, 387 insertions(+), 13 deletions(-)`.
+- **2.** `bash scripts/check-blueprint.sh --guard pipeline`: `Tests: 244 passed, 244
+  total` / `Guard pipeline passed against a clean composed project.`
+- **3.** `bash scripts/check-blueprint.sh --guard framework-integrity`: `Guard
+  framework-integrity passed against a clean composed project.`
+- **4.** `bash scripts/check-blueprint.sh`: exit 0, `Self-check passed: every guard
+  caught its defect, the clean baseline passed, and the framework repository's own guards
+  passed.`
+- **5.** `npm --prefix .tropis test` (after `npm --prefix .tropis ci` in the worktree):
+  exit 0, `Test Suites: 14 passed, 14 total`, `Tests: 243 passed, 243 total`.
+- **Command smoke test (not committed):** with a stub `gh` first on `PATH` and
+  `GITHUB_ACTIONS=true`, `cancelled-create --branch fix/a --repository acme/app` over
+  runs 77 (current, in progress, excluded), 76 (cancelled, `branch-create` cancelled)
+  and 75 (success) printed nothing on stdout and `cancelled-create: run 75 created the
+  environment` when 75's `branch-create` succeeded, and `cancelled-create: run 75
+  finished without a cancel, so the push decides as before` when 75 had no create job;
+  with a run id the stub did not answer, it printed `yes`, the `could not ask GitHub …;
+  the environment is created again` line and the `actions: read` warning, exit 0 in each.
+- Checks 2 and 4 are run again on this report's commit; results in *Outstanding* only if
+  they differ (they did not, or this line would say so).
+
+### Scope
+
+Worktree used: `../tropis-cancel-superseded-exec` (a sibling of the main checkout),
+branch `plan/a-superseded-pull-request-run-is-cancelled` from `origin/main` at
+`6c6135b`. Every file in the diff is in *File Structure*. `docs/backlog-board/BOARD.md`
+is in the diff because the repository's pre-commit hook rebuilds and stages it: the
+first commit carried the board showing criteria 1–5 covered by `unit` (the test file's
+`// covers unit:` tags were in the working tree then). `feature-catalog.yaml` is
+untouched.
+
+### Judgment calls
+
+- **The group is asserted by its text, `cancel-in-progress` with `holds`.** `holds`
+  cannot evaluate `format(…)`, so the test checks the group string, splits it on ` || `
+  and asserts the synchronize branch names `github.event.pull_request.number` and the
+  fallback is `github.run_id }}`.
+- **#3 is tagged on the existing first `GitHub workflow` test** (`gives each stage its
+  own job, …`), whose assertion `toContain('always()')` covered it only loosely; one
+  assertion was added there, that `jobs.gate.if` starts with `${{ always() &&`. No
+  existing assertion was changed.
+- **The warning is given on every failure to ask, not only a refused request**: the
+  plan says to warn on any answer GitHub could not give, and every request here needs
+  `actions: read`, so a malformed answer names it too.
+- **Not a git repository, or a branch slot that is not `filled` (an error included),
+  answers no** with a line, and asks GitHub nothing; the plan job's own slot check fails
+  the run for a half-filled slot anyway.
+- **`plan --cancelled-create` with no `--action` at all exits 2** with the same line; the
+  guard covers that too.
+- Source: written against this repository's own `findPassed`/`passedCommand` and
+  `firstGreenRun`; no outside source.
+
+### What the plan got wrong
+
+- **Task 3 item 2's check could not pass as written:** the bold lead in `rules/tests.md`
+  wraps after "off the", so the file does not contain the one-line string. The test
+  collapses whitespace before matching, with a comment saying why.
+- **Task 3 item 8's "before that block's `fi`"** needed the `fi` at the block's own
+  indentation; YAML strips the block's base indentation, so the test reads the
+  indentation of the `if` line rather than a fixed count of spaces.
+- Nothing else: every other claim of *What the specifying session verified* held.
+
+### Outstanding
+
+- The reviewer's observation of a cancel on this repository's own pull request (*Task
+  5*): only possible once the pull request is open. Its run uses the installed release's
+  `.github/workflows/tropis-pipeline.yml`, which does not call `cancelled-create`, so
+  only the caller's block is exercised there.
+- `cancelled-create` against GitHub itself was exercised only through a stub `gh`; the
+  first real `synchronize` run in a project with a filled branch slot is its first live
+  use.
+- Criterion 6 is covered by the release notes, not a test, so the board shows it as a
+  gap.
