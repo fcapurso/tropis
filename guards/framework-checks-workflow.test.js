@@ -13,6 +13,10 @@
  * checks it runs, so it keys its cache on .tropis/package-lock.json as the framework
  * checks workflow does; only the gate leaves it off.
  *
+ * Also: every job in the three shipped workflows that runs a project script restores the
+ * installed packages right after setting up Node, and sets TROPIS_PACKAGES_READY only on
+ * an exact hit; plan and gate do not.
+ *
  * Checks the template in this repository, not a project: it is not installed.
  */
 import { readFileSync } from 'node:fs';
@@ -85,6 +89,55 @@ describe('the npm cache in the shipped workflows', () => {
       const step = jobs[job].steps.find((s) => /^actions\/setup-node@/.test(s.uses ?? ''));
       expect({ job, cache: step.with.cache }).toEqual({ job, cache: undefined });
       expect({ job, path: step.with['cache-dependency-path'] }).toEqual({ job, path: undefined });
+    }
+  });
+});
+
+const PROJECT_SCRIPT = /pipeline\.mjs (run|branch|staging)\b/;
+const KEEP_STEPS = [
+  { id: 'keep', run: 'node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"' },
+  {
+    id: 'kept',
+    if: "${{ steps.keep.outputs.key != '' }}",
+    uses: 'actions/cache@v6',
+    with: { path: '${{ steps.keep.outputs.paths }}', key: '${{ steps.keep.outputs.key }}' },
+  },
+  {
+    if: "${{ steps.kept.outputs.cache-hit == 'true' }}",
+    run: 'echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"',
+  },
+];
+const allJobs = () =>
+  workflows.flatMap((name) =>
+    Object.entries(parse(name).jobs).map(([job, body]) => ({ name, job, steps: body.steps ?? [] })),
+  );
+
+describe('the installed packages in the shipped workflows', () => {
+  it('are restored right after setup-node in every job that runs a project script', () => {
+    const runners = allJobs().filter(({ steps }) => steps.some((s) => PROJECT_SCRIPT.test(String(s.run ?? ''))));
+    expect([...new Set(runners.map((r) => r.name))].sort()).toEqual([...workflows].sort());
+    for (const { name, job, steps } of runners) {
+      const where = `${name} ${job}`;
+      const at = steps.findIndex((s) => /^actions\/setup-node@/.test(s.uses ?? ''));
+      expect({ where, steps: steps.slice(at + 1, at + 4) }).toEqual({ where, steps: KEEP_STEPS });
+    }
+  });
+
+  it('are not restored in a job that runs no project script', () => {
+    for (const { name, job, steps } of allJobs()) {
+      if (steps.some((s) => PROJECT_SCRIPT.test(String(s.run ?? '')))) continue;
+      const where = `${name} ${job}`;
+      expect({ where, keep: steps.some((s) => s.id === 'keep' || /^actions\/cache@/.test(s.uses ?? '')) })
+        .toEqual({ where, keep: false });
+    }
+  });
+
+  it('never restores from a partial key', () => {
+    for (const { name, job, steps } of allJobs()) {
+      for (const step of steps) {
+        expect({ where: `${name} ${job}`, restoreKeys: step.with?.['restore-keys'] })
+          .toEqual({ where: `${name} ${job}`, restoreKeys: undefined });
+      }
     }
   });
 });

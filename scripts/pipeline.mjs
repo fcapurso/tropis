@@ -16,7 +16,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1171,7 +1171,124 @@ function stageEnv() {
   return env;
 }
 
+const KEEP_EOF = 'TROPIS_KEEP_EOF';
+const LOCK_NAMES = ['package-lock.json', 'npm-shrinkwrap.json'];
+
+/**
+ * What a job keeps between runs, and the cache key it keeps it under. Pure: `read(path)`
+ * returns a file's bytes relative to the root, or null when it is absent. `keepText` is
+ * pipeline/keep.txt or null. Returns `{ key: '' , reason }` when nothing is kept,
+ * `{ error }` for a malformed keep.txt, and otherwise `{ key, paths }`.
+ * @param {{ installScript: boolean, lockFiles: string[], keepText: string | null,
+ *   read: (path: string) => Buffer | null, env: Record<string, string | undefined>, node: string }} input
+ */
+export function keepPlan({ installScript, lockFiles, keepText, read, env, node }) {
+  if (!installScript) return { key: '', reason: 'keep: no pipeline/install.sh, nothing kept' };
+  const locks = lockFiles
+    .filter((path) => LOCK_NAMES.includes(path.split('/').at(-1)))
+    .filter((path) => !path.startsWith('.tropis/') && !path.split('/').includes('node_modules'))
+    .sort();
+  const kept = [];
+  if (keepText !== null) {
+    const lines = keepText.split('\n');
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i].trim();
+      if (line === '' || line.startsWith('#')) continue;
+      const fields = line.split(/\s+/);
+      if (fields.length !== 2) {
+        return { error: `keep: pipeline/keep.txt line ${i + 1}: expected a path and the file its version is read from` };
+      }
+      if (read(fields[1]) === null) return { error: `keep: pipeline/keep.txt line ${i + 1}: no file ${fields[1]}` };
+      kept.push({ path: fields[0], version: fields[1] });
+    }
+  }
+  if (locks.length === 0 && kept.length === 0) {
+    return { key: '', reason: 'keep: no lock file and no pipeline/keep.txt line, nothing kept' };
+  }
+  const hash = createHash('sha256');
+  const inputs = ['pipeline/install.sh', ...locks, ...(keepText === null ? [] : ['pipeline/keep.txt']), ...kept.map((k) => k.version)];
+  for (const path of inputs) {
+    hash.update(`file:${path}\n`);
+    hash.update(read(path) ?? Buffer.alloc(0));
+    hash.update('\n');
+  }
+  const os = env.RUNNER_OS || process.platform;
+  const arch = env.RUNNER_ARCH || process.arch;
+  const image = env.ImageOS ? `-${env.ImageOS}` : '';
+  const paths = [
+    ...locks.map((path) => (path.includes('/') ? `${path.slice(0, path.lastIndexOf('/'))}/node_modules` : 'node_modules')),
+    ...kept.map((k) => k.path),
+  ];
+  return { key: `tropis-packages-${os}-${arch}${image}-node${node}-${hash.digest('hex')}`, paths };
+}
+
+/** `pipeline.mjs keep`: prints key= and paths for $GITHUB_OUTPUT. */
+function keepCommand(root) {
+  const readAt = (path) => {
+    const abs = join(root, path);
+    return statSync(abs, { throwIfNoEntry: false })?.isFile() ? readFileSync(abs) : null;
+  };
+  const listed = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' });
+  if (listed.status !== 0) {
+    process.stderr.write(`keep: git ls-files failed\n${listed.stderr}`);
+    return 1;
+  }
+  const keepAt = readAt(join('pipeline', 'keep.txt'));
+  const plan = keepPlan({
+    installScript: existsSync(join(root, 'pipeline', 'install.sh')),
+    lockFiles: listed.stdout.split('\0').filter(Boolean),
+    keepText: keepAt === null ? null : keepAt.toString('utf8'),
+    read: readAt,
+    env: process.env,
+    node: process.versions.node,
+  });
+  if (plan.error) {
+    process.stderr.write(`${plan.error}\n`);
+    return 1;
+  }
+  if (plan.key === '') {
+    process.stderr.write(`${plan.reason}\n`);
+    process.stdout.write('key=\n');
+    return 0;
+  }
+  process.stdout.write(`key=${plan.key}\npaths<<${KEEP_EOF}\n${plan.paths.join('\n')}\n${KEEP_EOF}\n`);
+  return 0;
+}
+
+let packagesInstalled = false;
+let readyReported = false;
+
+/**
+ * Runs pipeline/install.sh once per job, before the first project script, unless the
+ * packages are ready: TROPIS_PACKAGES_READY=true (the workflow sets it on an exact cache
+ * hit) or an install earlier in this process. A successful install appends the variable
+ * to $GITHUB_ENV, so a later pipeline.mjs call in the same job does not install again.
+ * @returns {number} 0, or the failed install's status
+ */
+function installPackages(root, env) {
+  const install = join(root, 'pipeline', 'install.sh');
+  if (!existsSync(install)) return 0;
+  if (packagesInstalled || process.env.TROPIS_PACKAGES_READY === 'true') {
+    if (!readyReported) process.stdout.write('install: packages ready, pipeline/install.sh not run\n');
+    readyReported = true;
+    return 0;
+  }
+  process.stdout.write('install: pipeline/install.sh\n');
+  const ran = spawnSync('bash', [install], { cwd: root, env, stdio: 'inherit' });
+  const status = ran.status ?? 1;
+  if (status !== 0) {
+    process.stderr.write('install: pipeline/install.sh failed\n');
+    return status;
+  }
+  packagesInstalled = true;
+  readyReported = true;
+  if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, 'TROPIS_PACKAGES_READY=true\n');
+  return 0;
+}
+
 function runScript(root, script, env) {
+  const installed = installPackages(root, env);
+  if (installed !== 0) return installed;
   const ran = spawnSync('bash', [script], { cwd: root, env, stdio: 'inherit' });
   return ran.status ?? 1;
 }
@@ -1899,6 +2016,8 @@ function commandList() {
     'node .tropis/scripts/pipeline.mjs passed --merged "$COMMIT" --summary "$SUMMARY"',
     '# After taking a release, on GitHub. Says which workflow calling the pipeline withholds a permission it needs.',
     'node .tropis/scripts/pipeline.mjs permissions',
+    '# In each job that runs a stage, before it, where the host keeps files between jobs. Prints key= and paths for the host\'s cache; on an exact hit, set TROPIS_PACKAGES_READY=true for the steps after it.',
+    'node .tropis/scripts/pipeline.mjs keep',
     '# When the plan says framework=run, before the framework stage.',
     'npm --prefix .tropis ci',
     '# When the plan says framework=run. It says skipped only on a push whose files passed.',
@@ -2081,6 +2200,14 @@ if (ranDirectly) {
       process.exitCode = 1;
     } else {
       process.exitCode = await permissionsCommand(root, args);
+    }
+  } else if (command === 'keep') {
+    const root = projectRoot();
+    if (!root) {
+      process.stderr.write('pipeline: not a git repository\n');
+      process.exitCode = 1;
+    } else {
+      process.exitCode = keepCommand(root);
     }
   } else if (command === 'commands') {
     process.stdout.write(commandList());

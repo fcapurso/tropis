@@ -3150,6 +3150,10 @@ describe('cancelled-create', () => {
   });
 });
 
+// A run step other than the two that restore installed packages (pipeline.mjs keep and
+// the TROPIS_PACKAGES_READY line), which framework-checks-workflow.test.js checks.
+const isProjectRun = (step) => Boolean(step.run) && step.id !== 'keep' && !String(step.run).includes('TROPIS_PACKAGES_READY');
+
 describe('GitHub workflow', () => {
   // What a stage's condition says of the framework checks: they passed in the plan job,
   // or the plan skipped them. A skipped step's outcome is `skipped`, so that alone is
@@ -3229,7 +3233,7 @@ describe('GitHub workflow', () => {
     const create = String(jobs['branch-create'].if);
     expect(create).toContain("needs.plan.outputs.create == 'run'");
     expect(create).not.toContain("github.event.action == 'opened'");
-    const createStep = jobs['branch-create'].steps.find((step) => step.run);
+    const createStep = jobs['branch-create'].steps.find(isProjectRun);
     expect(createStep.run).toBe('node .tropis/scripts/pipeline.mjs branch create "$HEAD_REF" --if-open "$PR_NUMBER"');
     expect(createStep.env.PR_NUMBER).toBe('${{ github.event.pull_request.number }}');
     expect(createStep.env.GH_TOKEN).toBe('${{ github.token }}');
@@ -3295,7 +3299,9 @@ describe('GitHub workflow', () => {
     expect(jobs.framework).toBeUndefined();
     const steps = jobs.plan.steps;
     const kinds = steps.map((step) => step.id ?? step.name ?? String(step.uses).replace(/@.*$/, ''));
-    expect(kinds).toEqual(['actions/checkout', 'sweep', 'actions/setup-node', 'plan', 'framework', 'host']);
+    // keep, kept and the unnamed TROPIS_PACKAGES_READY step restore installed packages:
+    // framework-checks-workflow.test.js holds them.
+    expect(kinds).toEqual(['actions/checkout', 'sweep', 'actions/setup-node', 'keep', 'kept', 'undefined', 'plan', 'framework', 'host']);
     expect(steps[0].with['fetch-depth']).toBe(0);
     const framework = steps.find((step) => step.id === 'framework');
     expect(framework.if).toBe("${{ steps.plan.outputs.framework == 'run' }}");
@@ -3528,7 +3534,7 @@ describe('GitHub workflow', () => {
       'needs.integration.result',
       "needs.branch-create.result != 'failure'",
     ]) expect(condition).toContain(part);
-    const commands = job.steps.filter((step) => step.run).map((step) => step.run);
+    const commands = job.steps.filter(isProjectRun).map((step) => step.run);
     expect(commands).toEqual([
       'node .tropis/scripts/pipeline.mjs branch deploy "$HEAD_REF"',
       'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$HEAD_REF"',
@@ -3604,8 +3610,8 @@ describe('GitHub workflow', () => {
     }
     const deployCheckout = checkouts(staging.jobs.deploy)[0];
     expect(deployCheckout.with['fetch-depth']).toBe(0);
-    const stageRun = staging.jobs.stages.steps.find((step) => step.run);
-    const deployRun = staging.jobs.deploy.steps.find((step) => step.run);
+    const stageRun = staging.jobs.stages.steps.find(isProjectRun);
+    const deployRun = staging.jobs.deploy.steps.find(isProjectRun);
     expect(stageRun.env.TROPIS_SECRETS).toBe('${{ toJSON(secrets) }}');
     expect(deployRun.env.TROPIS_SECRETS).toBe('${{ toJSON(secrets) }}');
     expect(stageRun.run).toBe('node .tropis/scripts/pipeline.mjs run ${{ matrix.stage }}');
@@ -3674,5 +3680,155 @@ describe('GitHub workflow', () => {
     const checks = rule('required_status_checks').parameters;
     expect(checks.strict_required_status_checks_policy).toBe(true);
     expect(checks.required_status_checks.map((c) => c.context)).toEqual([`${Object.keys(caller.jobs)[0]} / gate`]);
+  });
+});
+
+describe('installed packages', () => {
+  const RUNNER = { RUNNER_OS: 'Linux', RUNNER_ARCH: 'X64', ImageOS: 'ubuntu24' };
+  // Built from scratch so a machine running these tests inside GitHub Actions leaks nothing in.
+  function runClean(root, args, env = {}) {
+    const base = { ...process.env };
+    for (const name of ['GITHUB_ENV', 'TROPIS_PACKAGES_READY', 'RUNNER_OS', 'RUNNER_ARCH', 'ImageOS']) delete base[name];
+    return spawnSync(process.execPath, [pipeline, ...args], { cwd: root, encoding: 'utf8', env: { ...base, ...env } });
+  }
+  const keyOf = (stdout) => /^key=(.*)$/m.exec(stdout)[1];
+  const pathsOf = (stdout) => {
+    const match = /^paths<<TROPIS_KEEP_EOF\n([\s\S]*?)\nTROPIS_KEEP_EOF\n/m.exec(stdout);
+    return match ? match[1].split('\n') : null;
+  };
+  function projectWithLocks() {
+    const root = repository();
+    write(root, 'pipeline/install.sh', 'npm ci\n');
+    write(root, 'package-lock.json', '{"a":1}\n');
+    write(root, 'web/package-lock.json', '{"b":1}\n');
+    write(root, '.tropis/package-lock.json', '{"c":1}\n');
+    write(root, 'vendor/node_modules/x/package-lock.json', '{"d":1}\n');
+    write(root, 'README.md', 'one\n');
+    commit(root, 'base');
+    return root;
+  }
+
+  describe('keep', () => {
+    it('keeps nothing without pipeline/install.sh', () => {
+      const root = repository();
+      write(root, 'package-lock.json', '{}\n');
+      commit(root, 'base');
+      const result = runClean(root, ['keep'], RUNNER);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe('key=\n');
+      expect(result.stderr).toContain('keep: no pipeline/install.sh, nothing kept');
+    });
+
+    it('keeps nothing with install.sh but no lock file and no keep.txt', () => {
+      const root = repository();
+      write(root, 'pipeline/install.sh', 'true\n');
+      commit(root, 'base');
+      const result = runClean(root, ['keep'], RUNNER);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe('key=\n');
+      expect(result.stderr).toContain('keep: no lock file and no pipeline/keep.txt line, nothing kept');
+    });
+
+    it('keys on the runner and Node, and keeps node_modules beside each project lock file', () => {
+      const root = projectWithLocks();
+      const result = runClean(root, ['keep'], RUNNER);
+      expect(result.status).toBe(0);
+      expect(keyOf(result.stdout).startsWith(`tropis-packages-Linux-X64-ubuntu24-node${process.versions.node}-`)).toBe(true);
+      expect(keyOf(result.stdout)).toMatch(/-[0-9a-f]{64}$/);
+      expect(result.stdout).toBe(`key=${keyOf(result.stdout)}\npaths<<TROPIS_KEEP_EOF\nnode_modules\nweb/node_modules\nTROPIS_KEEP_EOF\n`);
+    });
+
+    it('changes the key with a lock file, install.sh or the image, and with nothing else', () => {
+      const root = projectWithLocks();
+      const first = keyOf(runClean(root, ['keep'], RUNNER).stdout);
+      expect(keyOf(runClean(root, ['keep'], RUNNER).stdout)).toBe(first);
+      write(root, 'README.md', 'two\n');
+      commit(root, 'unrelated');
+      expect(keyOf(runClean(root, ['keep'], RUNNER).stdout)).toBe(first);
+      expect(keyOf(runClean(root, ['keep'], { ...RUNNER, ImageOS: 'ubuntu22' }).stdout)).not.toBe(first);
+      write(root, 'web/package-lock.json', '{"b":2}\n');
+      commit(root, 'lock');
+      const afterLock = keyOf(runClean(root, ['keep'], RUNNER).stdout);
+      expect(afterLock).not.toBe(first);
+      write(root, 'pipeline/install.sh', 'npm ci --ignore-scripts\n');
+      commit(root, 'install');
+      const afterInstall = keyOf(runClean(root, ['keep'], RUNNER).stdout);
+      expect(afterInstall).not.toBe(first);
+      expect(afterInstall).not.toBe(afterLock);
+    });
+
+    it('keeps each path keep.txt names, last, keyed on its version file', () => {
+      const root = projectWithLocks();
+      write(root, 'pipeline/keep.txt', '# browsers\n\n~/.cache/ms-playwright browsers.txt\n');
+      write(root, 'browsers.txt', '1\n');
+      commit(root, 'keep');
+      const result = runClean(root, ['keep'], RUNNER);
+      expect(result.status).toBe(0);
+      expect(pathsOf(result.stdout)).toEqual(['node_modules', 'web/node_modules', '~/.cache/ms-playwright']);
+      write(root, 'browsers.txt', '2\n');
+      commit(root, 'browsers');
+      expect(keyOf(runClean(root, ['keep'], RUNNER).stdout)).not.toBe(keyOf(result.stdout));
+    });
+
+    it('fails naming a keep.txt line that is not two fields, or whose version file is missing', () => {
+      const root = projectWithLocks();
+      write(root, 'pipeline/keep.txt', '~/.cache/tool\n');
+      commit(root, 'one field');
+      const oneField = runClean(root, ['keep'], RUNNER);
+      expect(oneField.status).toBe(1);
+      expect(oneField.stderr).toContain('line 1');
+      write(root, 'pipeline/keep.txt', '~/.cache/tool missing.txt\n');
+      commit(root, 'missing');
+      const missing = runClean(root, ['keep'], RUNNER);
+      expect(missing.status).toBe(1);
+      expect(missing.stderr).toContain('no file missing.txt');
+    });
+  });
+
+  describe('the install before the first script', () => {
+    function stageProject(install) {
+      const root = repository();
+      if (install !== undefined) write(root, 'pipeline/install.sh', install);
+      write(root, 'pipeline/unit.sh', 'echo unit >> order.txt\n');
+      commit(root, 'base');
+      return root;
+    }
+    const order = (root) => readFileSync(join(root, 'order.txt'), 'utf8');
+
+    it('runs pipeline/install.sh before the stage and marks the packages ready for later steps', () => {
+      const root = stageProject('echo install > order.txt\n');
+      const githubEnv = join(root, '..', `${root.split('/').at(-1)}-github-env`);
+      writeFileSync(githubEnv, '');
+      temps.push(githubEnv);
+      const result = runClean(root, ['run', 'unit'], { GITHUB_ENV: githubEnv });
+      expect(result.status).toBe(0);
+      expect(order(root)).toBe('install\nunit\n');
+      expect(result.stdout).toContain('install: pipeline/install.sh\n');
+      expect(readFileSync(githubEnv, 'utf8')).toContain('TROPIS_PACKAGES_READY=true\n');
+    });
+
+    it('does not run pipeline/install.sh when the packages are ready', () => {
+      const root = stageProject('echo install > order.txt\n');
+      const result = runClean(root, ['run', 'unit'], { TROPIS_PACKAGES_READY: 'true' });
+      expect(result.status).toBe(0);
+      expect(order(root)).toBe('unit\n');
+      expect(result.stdout).toContain('install: packages ready, pipeline/install.sh not run\n');
+    });
+
+    it('stops with the status of a failed install, without running the stage', () => {
+      const root = stageProject('exit 3\n');
+      const result = runClean(root, ['run', 'unit']);
+      expect(result.status).toBe(3);
+      expect(existsSync(join(root, 'order.txt'))).toBe(false);
+      expect(result.stderr).toContain('install: pipeline/install.sh failed');
+    });
+
+    it('runs the stage as before without pipeline/install.sh', () => {
+      const root = stageProject();
+      const result = runClean(root, ['run', 'unit']);
+      expect(result.status).toBe(0);
+      expect(order(root)).toBe('unit\n');
+      expect(result.stdout).not.toMatch(/^install:/m);
+    });
   });
 });
