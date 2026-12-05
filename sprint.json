@@ -331,6 +331,9 @@
     ],
     "stage-jobs-restore-installed-packages": [
       "Install moves to pipeline/install.sh, restored on an exact key of lock files, install.sh, runner image and Node version (FW-095); further tools via pipeline/keep.txt. Projects get the saving only once they move their install into install.sh."
+    ],
+    "capture-at-merge-reads-delivers": [
+      "The merge hook's inline node was a syntax error for every plan, hidden by 2>/dev/null; now a quoted heredoc using plan-binding.js deliversIds."
     ]
   }
 }
