@@ -569,8 +569,12 @@ node 22, git 2.43.0, Linux x86_64).
 - `bash scripts/check-blueprint.sh --guard release` on `ae1bcc0`'s parent tree after the
   fixes below: `Tests: 1 skipped, 102 passed, 103 total` (the skip is the `/release`
   describe, which the export cannot see; the full copy runs it, below).
-- `bash scripts/check-blueprint.sh` and `npm --prefix .tropis test` on the final head:
-  results under *Merged because*.
+- `bash scripts/check-blueprint.sh` on `ae1bcc0`, the last code commit: exit 0, with
+  `passed      release on the full copy of HEAD` and `Self-check passed: every guard
+  caught its defect, the clean baseline passed, and the framework repository's own guards
+  passed.`
+- `npm --prefix .tropis test` on `9f290eb`, with the move to `shipped`:
+  `Tests: 247 passed, 247 total`.
 - Not re-run: the executor's 17-minute real check-version run on this repository (check 6).
   Its result, `unit: passed on v0.12.0 and on v0.12.1-rc.1`, is quoted in the handover; the
   reviewer's changes do not touch `scripts/check-version.mjs`.
