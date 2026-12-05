@@ -1255,7 +1255,40 @@ function keepCommand(root) {
   return 0;
 }
 
+let packagesInstalled = false;
+let readyReported = false;
+
+/**
+ * Runs pipeline/install.sh once per job, before the first project script, unless the
+ * packages are ready: TROPIS_PACKAGES_READY=true (the workflow sets it on an exact cache
+ * hit) or an install earlier in this process. A successful install appends the variable
+ * to $GITHUB_ENV, so a later pipeline.mjs call in the same job does not install again.
+ * @returns {number} 0, or the failed install's status
+ */
+function installPackages(root, env) {
+  const install = join(root, 'pipeline', 'install.sh');
+  if (!existsSync(install)) return 0;
+  if (packagesInstalled || process.env.TROPIS_PACKAGES_READY === 'true') {
+    if (!readyReported) process.stdout.write('install: packages ready, pipeline/install.sh not run\n');
+    readyReported = true;
+    return 0;
+  }
+  process.stdout.write('install: pipeline/install.sh\n');
+  const ran = spawnSync('bash', [install], { cwd: root, env, stdio: 'inherit' });
+  const status = ran.status ?? 1;
+  if (status !== 0) {
+    process.stderr.write('install: pipeline/install.sh failed\n');
+    return status;
+  }
+  packagesInstalled = true;
+  readyReported = true;
+  if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, 'TROPIS_PACKAGES_READY=true\n');
+  return 0;
+}
+
 function runScript(root, script, env) {
+  const installed = installPackages(root, env);
+  if (installed !== 0) return installed;
   const ran = spawnSync('bash', [script], { cwd: root, env, stdio: 'inherit' });
   return ran.status ?? 1;
 }
