@@ -52,6 +52,16 @@ billed-ci-minutes-per-merged-pull-request:
   seen:
     status: shipped
     blockers: []
+capture-at-merge-reads-delivers:
+  band: A
+  value: 3
+  valueWhy: The reminder printed at merge is what prompts promoting each delivered id, and it misreads every Delivers section of more than one line or with bullets.
+  effort: 1
+  effortWhy: Fix the quoting of the reader in the merge hook and test it with a multi-line, bulleted Delivers section.
+  verdict: "Do now, beside a-plan-delivers-the-id-it-names-in-backticks, which found it in the same reader."
+  seen:
+    status: idea
+    blockers: []
 closing-a-pull-request-without-an-environment-starts-no-job:
   band: C
   value: 3
