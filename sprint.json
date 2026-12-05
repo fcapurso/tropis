@@ -259,6 +259,10 @@
     "stage-jobs-restore-installed-packages",
     "billed-ci-minutes-per-merged-pull-request"
   ],
-  "marks": {},
+  "marks": {
+    "a-superseded-pull-request-run-is-cancelled": {
+      "state": "planning"
+    }
+  },
   "notes": {}
 }
