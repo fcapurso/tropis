@@ -47,7 +47,10 @@ an empty one adds nothing.
   before committing. The release job only tags.
   Before the promote, once the version is worked out, try the candidate on this
   repository: `node .github/scripts/try-candidate.mjs <version>`, in the background,
-  since it runs the self-check twice. Run it in the checkout where Stage 5 makes the
+  since it runs the self-check twice. Take the hold first
+  (`node .tropis/scripts/merge-token.mjs take --hold`, unless Stage 1b already holds
+  it), so nothing merges between the commit tried and the notes. Run it in the
+  checkout where Stage 5 makes the
   notes commit (its worktree, where the main branch is gated), before writing the notes
   there: it refuses a dirty tree and writes the log entry into that checkout. It tags
   `origin/main`'s commit `v<version>-rc.<N>` and pushes that tag: the one tag this
