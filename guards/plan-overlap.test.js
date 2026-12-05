@@ -21,7 +21,7 @@ import * as binding from '../scripts/plan-binding.js';
 // Namespace imports, so a module that does not export a name yet fails the case that
 // uses it and not the whole file at link time.
 const { sharedFiles, BOOKKEEPING } = overlap;
-const { mergesAfterIds, withMergesAfter, validateDispatchable } = binding;
+const { mergesAfterIds, withMergesAfter, validateDispatchable, deliversIds } = binding;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const shipped = resolve(here, '../scripts');
@@ -184,6 +184,34 @@ None.
     const filled = validateDispatchable(withMergesAfter(stripped, ['a']));
     expect(filled.errors.join('\n')).not.toMatch(/Merges after/);
   });
+
+  // covers unit: a-plan-delivers-the-id-it-names-in-backticks#2
+  test('reads an id written in backticks as the same id', () => {
+    const md = '# T\n\n**Merges after:** `a`, b, `c-d`\n\n## Delivers\n\nNone.\n';
+    expect(mergesAfterIds(md)).toEqual(['a', 'b', 'c-d']);
+    expect(withMergesAfter(md, ['a'])).toBe(md);
+  });
+});
+
+describe('the ids a plan delivers', () => {
+  const delivers = (body) => `# T\n\n## Delivers\n\n${body}\n\n## Tasks\n\nDo it.\n`;
+
+  // covers unit: a-plan-delivers-the-id-it-names-in-backticks#1
+  test('reads an id written with or without backticks as the same id', () => {
+    expect(deliversIds(delivers('`a-b`'))).toEqual(['a-b']);
+    expect(deliversIds(delivers('a-b'))).toEqual(['a-b']);
+    expect(deliversIds(delivers('- `a-b`, c\n* `d`\n\n<!-- a note -->'))).toEqual(['a-b', 'c', 'd']);
+    expect(deliversIds(delivers('None.'))).toEqual([]);
+    expect(deliversIds('# T\n\nNo section.\n')).toEqual([]);
+  });
+
+  // covers unit: a-plan-delivers-the-id-it-names-in-backticks#3
+  test('stops on a token that is not an id, naming the plan and the token', () => {
+    expect(() => deliversIds(delivers('`a-b` and more'), 'docs/p.md'))
+      .toThrow('docs/p.md: "`a-b` and more" under Delivers is not a backlog id');
+    expect(() => deliversIds(delivers('a, `B_c`'), 'docs/p.md'))
+      .toThrow('docs/p.md: "`B_c`" under Delivers is not a backlog id');
+  });
 });
 
 describe('--claim', () => {
@@ -228,6 +256,30 @@ describe('--claim', () => {
     const root = claimProject({ own: ['src/x.js'] });
     put(root, P('b'), '# No table\n\n## Delivers\n\nb\n');
     expect(run(root, '--claim', P('b')).status).toBe(2);
+  });
+
+  // covers unit: a-plan-delivers-the-id-it-names-in-backticks#1, a-plan-delivers-the-id-it-names-in-backticks#4
+  test('never names the plan\'s own entry, written in backticks under Delivers', () => {
+    const root = stage();
+    put(root, 'feature-catalog.yaml', catalog([
+      { id: 'b', status: 'building', refs: [P('b-first'), P('b')] },
+    ]));
+    put(root, P('b-first'), plan(['src/x.js']));
+    put(root, P('b'), plan(['src/x.js'], { header: HEADER, delivers: '`b`' }));
+    const r = run(root, '--claim', P('b'));
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/No overlap/);
+    expect(readFileSync(join(root, P('b')), 'utf8')).not.toContain('Merges after');
+  });
+
+  // covers unit: a-plan-delivers-the-id-it-names-in-backticks#3
+  test('exits 2 naming the plan and the token when Delivers holds something that is not an id', () => {
+    const root = claimProject({ own: ['src/x.js'] });
+    put(root, P('b'), plan(['src/x.js'], { header: HEADER, delivers: 'b, and the rest' }));
+    const r = run(root, '--claim', P('b'));
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain(`plan-overlap: ${P('b')}: "and the rest" under Delivers is not a backlog id`);
+    expect(readFileSync(join(root, P('b')), 'utf8')).not.toContain('Merges after');
   });
 });
 

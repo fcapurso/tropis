@@ -8079,9 +8079,13 @@
 # Raised by first-adopter's upstream flush, from its queue entry of 2026-11-15. Met
 # claiming a plan whose Delivers section wrote its id in backticks; the function was
 # read, and the wait it would have caused was not left to hang.
+# Shipped by docs/superpowers/plans/2026-12-05-a-plan-delivers-the-id-it-names-in-backticks.md.
+# Criteria 1 to 4: guards/plan-overlap.test.js, with criterion 1 also in
+# guards/next-report.test.js and guards/catalog-drift.test.js. Criterion 5: those
+# tests, each red-checked in the plan's handover.
 - id: a-plan-delivers-the-id-it-names-in-backticks
   title: A backlog id written in backticks in a plan is read, not dropped
-  status: building
+  status: shipped
   value: A plan that names the backlog item it delivers in backticks, the obvious way to
     write an id, is read as delivering it. Today the plan reader keeps a token only when
     the whole of it is lowercase letters, digits and hyphens, so a backticked id under
@@ -8099,7 +8103,11 @@
     - Tests cover each case.
   type: bug
   layer: product
-  modules: []
+  modules:
+    - scripts/plan-binding.js
+    - scripts/plan-overlap.mjs
+    - scripts/next-work.js
+    - guards/catalog-drift.test.js
   refs:
     - docs/superpowers/plans/2026-12-05-a-plan-delivers-the-id-it-names-in-backticks.md
 

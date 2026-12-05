@@ -232,30 +232,45 @@ export function headerFields(markdown) {
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** The token with one pair of enclosing backticks removed: `` `an-id` `` reads `an-id`. */
+function unquoted(token) {
+  const m = /^`([^`]*)`$/.exec(token);
+  return m ? m[1] : token;
+}
+
 /**
- * The entry ids in the plan's `Merges after` field, in order, without duplicates.
+ * The entry ids in the plan's `Merges after` field, in order, without duplicates. An id
+ * may be written in backticks.
  * @param {string} markdown
  * @returns {string[]}
  */
 export function mergesAfterIds(markdown) {
   const { value } = headerFields(markdown).mergesAfter;
-  return [...new Set(value.split(/[\s,]+/).filter((t) => ID.test(t)))];
+  return [...new Set(value.split(/[\s,]+/).map(unquoted).filter((t) => ID.test(t)))];
 }
 
 /**
  * The catalog ids under `## Delivers`: one per line or comma separated, an optional
- * leading `-` or `*`, comments ignored, `None.` for no ids.
+ * leading `-` or `*`, each bare or in backticks, comments ignored, `None.` for no ids.
+ * Any other token throws, naming `plan` and the token: a token left out would make the
+ * overlap check take the plan's own entry for another plan's.
  * @param {string} markdown
+ * @param {string} [plan] the plan's path, for the message
  * @returns {string[]}
  */
-export function deliversIds(markdown) {
+export function deliversIds(markdown, plan = 'the plan') {
   const section = extractSection(markdown.replace(/<!--[\s\S]*?-->/g, ''), 'Delivers');
   if (section == null || section === 'None.') return [];
   const ids = [];
   for (const line of section.split('\n')) {
     for (const part of line.split(',')) {
-      const token = part.trim().replace(/^[-*]\s*/, '');
-      if (ID.test(token)) ids.push(token);
+      const raw = part.trim().replace(/^[-*]\s*/, '');
+      if (raw === '') continue;
+      const token = unquoted(raw);
+      if (!ID.test(token)) {
+        throw new Error(`${plan}: "${raw}" under Delivers is not a backlog id; write one id per line or comma separated, or None.`);
+      }
+      ids.push(token);
     }
   }
   return ids;
