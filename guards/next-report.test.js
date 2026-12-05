@@ -722,6 +722,15 @@ ${blockedBy ? `  blockedBy:\n    - ${blockedBy}\n` : ''}  refs: ${spec ? `\n    
     expect(stdout).toContain('Next step: target — band B — write its plan\n');
   });
 
+  // covers unit: a-plan-delivers-the-id-it-names-in-backticks#1
+  it('points at a waiting plan that names its entry in backticks', () => {
+    const { stdout, stderr } = stageReport(shapedEntry('target', 'Target'), 'target:\n  band: B\n', undefined, {
+      '2026-11-01-a-plan.md': PLAN('`target`'),
+    });
+    expect(stderr).toBe('');
+    expect(stdout).toContain(`Next step: target — band B — dispatch ${PLAN_PATH}\n`);
+  });
+
   const ymd = (daysAgo) => {
     const d = new Date();
     d.setDate(d.getDate() - daysAgo);
