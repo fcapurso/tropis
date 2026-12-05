@@ -400,3 +400,147 @@ that commit, recording the second run too.
   framework document: every such path it names must exist.
 - **A colon followed by a space inside an unquoted backlog value breaks the YAML** — not
   yours to edit here, but do not copy criterion text into YAML anywhere.
+
+## Handover report
+
+### Task completion
+
+- **Task 1** — done, `scripts/check-version.mjs` (commit `2466fde`).
+- **Task 2** — done, Tests A and B in `guards/check-version.test.js`, committed first
+  (`5d35df9`) and seen red against the unchanged script before Task 1.
+- **Task 3** — done, `commands/update.md` (`7410cd4`).
+- **Task 4** — done, `.github/scripts/try-candidate.mjs` and the two new describes in
+  `guards/release.test.js` (`d0c683b`).
+- **Task 5** — done, the `notes-file` block of `.claude/commands/release.md` only,
+  verbatim (`d11d89d`).
+- **Task 6** — FW-090 and the release-notes bullet (`862e887`), the checks below, and
+  this report.
+
+### Verification results
+
+Run with Node v22.23.5, npm 10.9.9, Jest 30.5.2 (the self-check's), git 2.43.0, on Linux
+x86_64. First run on `862e887`; the second run, on this report's commit, is recorded at
+the end of this section.
+
+1. **The two guards alone.**
+   `bash scripts/check-blueprint.sh --guard check-version` →
+   `Tests: 19 passed, 19 total` / `Guard check-version passed against a clean composed project.`
+   (exit 0; the two new tests among the 19).
+   `bash scripts/check-blueprint.sh --guard release` →
+   `Tests: 1 skipped, 102 passed, 103 total` / `Guard release passed against a clean composed project.`
+   The skipped one is the `/release` describe: the export has no `.claude/`.
+   The command the plan gave for the full checkout,
+   `node --experimental-vm-modules .tropis/node_modules/.bin/jest --rootDir . --config templates/framework-jest.config.js guards/release.test.js`,
+   does not run here: Jest stops with `Could not find a config file based on provided
+   values`, and from a folder that does find the config the guards fail to load as
+   ES modules, since the repository root has no `package.json` saying `"type":"module"`.
+   So it ran the way the self-check stages its full copy: a scratch script that
+   checks HEAD out with `git read-tree` and `git checkout-index -a` into a temporary
+   folder (`.claude/` included), writes `{"type":"module"}` as its `package.json`, copies
+   `templates/framework-jest.config.js` to `jest.config.js`, links `.self-check/node_modules`,
+   and runs `node --experimental-vm-modules node_modules/.bin/jest --config <copy>/jest.config.js guards/release.test.js -t "try-candidate|this repository"`
+   → `Tests: 98 skipped, 5 passed, 103 total`: the four `try-candidate` tests and the
+   `/release` describe ran and passed.
+2. **Self-check.** `bash scripts/check-blueprint.sh` → exit 0 in 7 min 48 s, ending
+   `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+3. **Installed checks.** `npm --prefix .tropis test` → exit 0,
+   `Test Suites: 14 passed, 14 total`, `Tests: 247 passed, 247 total`.
+4. **Scope.** `git diff --stat origin/main...HEAD`:
+
+   ```text
+    .claude/commands/release.md       |  14 ++++
+    .github/scripts/try-candidate.mjs | 151 ++++++++++++++++++++++++++++++++++++++
+    RELEASES.md                       |   4 +-
+    commands/update.md                |   6 ++
+    docs/backlog-board/BOARD.md       |  12 +--
+    framework/DECISIONS.md            |  43 +++++++++++
+    guards/check-version.test.js      |  33 +++++++++
+    guards/release.test.js            | 132 +++++++++++++++++++++++++++++++++
+    scripts/check-version.mjs         | 130 +++++++++++++++++++++++++++++---
+    9 files changed, 506 insertions(+), 19 deletions(-)
+   ```
+
+   plus this plan file once the report is committed. `feature-catalog.yaml` is not among
+   them. `docs/backlog-board/BOARD.md` is not in the File Structure table: see *What the
+   plan got wrong*.
+5. **Red check.** `git revert --no-edit 2466fde`, then
+   `bash scripts/check-blueprint.sh --guard check-version` → exit 1,
+   `Tests: 2 failed, 17 passed, 19 total`, failing:
+   - `check-version.mjs › runs the project's stages before and after the take, and counts only the ones the release broke`
+   - `check-version.mjs › says safe when every stage the project has passes with the release`
+
+   then `git reset --hard HEAD~1`. The same two failed, and only they, when the tests were
+   first committed against the unchanged script (`5d35df9`).
+6. **One real run.** Two `git clone --no-hardlinks` of the worktree at `862e887` in a
+   scratch folder, the first tagged locally `v0.12.1-rc.1` (never pushed); then
+   `node <scratch>/tropis/scripts/check-version.mjs <scratch>/project`, in the
+   background: exit 0 after 16 min 58 s. First line, and the stages section:
+
+   ```text
+   check-version: <scratch>/project holds v0.12.0; taking v0.12.1-rc.1 is safe with these steps.
+
+   Pipeline stages against v0.12.1-rc.1 in a scratch copy
+     unit: passed on v0.12.0 and on v0.12.1-rc.1
+   ```
+
+   Its tests section read `247 passed, 0 failed`. The one step it named,
+   `.claude/commands/flush-upstream.md — removed by the project, not restored`, comes from
+   this repository having no `/flush-upstream` (the project config says why), not from this
+   plan.
+
+### Scope
+
+The diff stat is under check 4. Every file is in the File Structure table except
+`docs/backlog-board/BOARD.md`, which the commit hook rebuilt. Worktree used:
+`../tropis-update-check` (created by `isolate-for-plan.sh` with the plan's own
+`git worktree add`), on `plan/update-check-runs-the-projects-own-checks` from
+`origin/main` at `947e269`. No other checkout was touched.
+
+### Judgment calls
+
+- **The dependency link is excluded in the scratch copy's `.git/info/exclude`.** The
+  check links the project's `.tropis/node_modules` into the clone, and the setup's ignore
+  line `.tropis/node_modules/` matches a directory, not a symlink, so every stage that
+  reads `git status` (Test A's `unit.sh`, and the self-check) saw it as an untracked
+  change, and Test A's `unit` could not pass on either side. `dependencyLink` now adds
+  `.tropis/node_modules` to the clone's own exclude file when it links. That file is in
+  the scratch copy's `.git` and never in the project. The baseline's "left changes"
+  refusal also ignores a `?? .tropis/node_modules` line, since the link is now removed
+  after the stages rather than before that refusal.
+- **Two stage lines the plan did not list**, for cases it did not cover:
+  `<name>: failed on <held>, passed on <target>` and
+  `<name>: passed|failed on <held>; it does not exist on <target>`. Neither counts against
+  the release.
+- **`git clean -fdq`** rather than `-fd`: the same cleaning, without git's list of what
+  it removed going to the captured output.
+- **`try-candidate.mjs` refuses with exit 1 when a clone fails** and writes no log entry,
+  a case the plan's step list did not name; a failed tag (before the push) also exits 1.
+- **The sequence test commits the first log entry together with the "not now" fake**
+  before the second run, so the second entry can be shown above the first: the script
+  refuses a dirty tree, and the plan asks for a `fail —` entry above the first.
+- **Commits are one per task** (tests first), so check 5 could revert the script alone.
+- Worked from no outside source; the code is written against this repository's own
+  `take-version.mjs`, `installed-files.js` and `.github/scripts/release.mjs`.
+
+### What the plan got wrong
+
+- **Check 1's full-checkout command cannot run as written** (see check 1): Jest finds no
+  config, and the guards need a `"type":"module"` package file the repository root does
+  not have. The command used instead is quoted there.
+- **Test A could not pass with Task 1 as specified**: `test -z "$(git status --porcelain)"`
+  fails on the baseline while the dependency symlink sits untracked in the clone. Fixed by
+  the exclude line above, within `scripts/check-version.mjs`.
+- **The File Structure table leaves out `docs/backlog-board/BOARD.md`**, which the commit
+  hook rebuilds on every commit: the five criteria now show `unit` coverage there.
+
+### Outstanding
+
+- Per the plan: the specifying session's review, the fresh-agent probe of the `/release`
+  block, the move of the backlog item to `shipped` in `feature-catalog.yaml`, the pull
+  request and the merge.
+- `try-candidate.mjs` has never pushed a tag to the real `origin`; only the local bare
+  repository in its test. Its first real use is the next `/release`.
+- The executor's own session slip, recorded so the reviewer can check it: one mistyped
+  `git revert` during check 5 failed while the following `git reset --hard HEAD~1` still
+  ran, dropping `862e887`; it was restored at once with `git reset --hard 862e887`, and
+  the branch's history is as listed under Task completion.
