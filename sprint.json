@@ -4,7 +4,8 @@
   "way": "session",
   "archive": true,
   "archived": [
-    "deciding-and-framework-checks-share-one-job"
+    "deciding-and-framework-checks-share-one-job",
+    "sprint-status-shows-an-idle-team-member"
   ],
   "entries": [
     {
