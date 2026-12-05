@@ -280,6 +280,9 @@
     },
     "token-holder-waiting-for-main-is-not-stale": {
       "state": "planning"
+    },
+    "update-check-runs-the-projects-own-checks": {
+      "state": "planning"
     }
   },
   "notes": {}
