@@ -318,6 +318,9 @@
     ],
     "token-holder-waiting-for-main-is-not-stale": [
       "Unreadable host: merged pull request not counted, judged as before; an unlisted run counts as running for 30 min after the merge (FW-091)."
+    ],
+    "update-check-runs-the-projects-own-checks": [
+      "Update check never runs end-to-end or deploy; this repository's /release may push a vX.Y.Z-rc.N candidate tag (FW-093); try-candidate.mjs not yet run against GitHub."
     ]
   }
 }
