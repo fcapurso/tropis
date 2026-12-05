@@ -550,6 +550,13 @@ plans this one merged after:
   `## [Unreleased]`, under a `### What you can now do` heading.
 - The board was rebuilt from the backlog rather than merged.
 
+### Observed on this pull request
+
+This repository's own caller carries the block from the pull request's head. Pull
+request #411 opened at `cb3d5dc` (run 47549513771); a push of `83206f9` started run
+47549529371 while that one was in progress, and the opening run was not cancelled. This
+commit is a second push, made while run 47549529371 was in progress.
+
 ### Outstanding disposition
 
 - The backlog item moves to `shipped` in this pull request (FW-089): done.
