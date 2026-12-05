@@ -1537,6 +1537,7 @@ describe('plan from a git repository', () => {
       expect(out.stderr).toBe(`plan: the code passed at ${passed.slice(0, 7)}, so the stages are skipped`);
     });
 
+    // covers unit: review-record-check-fails-on-the-pull-request#4
     it('skips them when the tree is identical to the passed one, as on the push to main', () => {
       const { root, base, passed } = passedProject();
       const merged = git(root, 'commit-tree', `${passed}^{tree}`, '-p', base, '-m', 'squash');

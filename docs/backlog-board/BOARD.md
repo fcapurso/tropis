@@ -4,7 +4,7 @@
 
 25 open, 184 shipped. Next: A project's own workflows start only when they may have work (`a-workflow-starts-only-when-it-may-have-work`).
 
-57 of 852 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 795 are gaps.
+61 of 852 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 791 are gaps.
 
 ## In flight
 
@@ -25,10 +25,10 @@ The pull request that delivers a plan without its review record goes red itself,
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A pull request that delivers a plan whose review record is missing or incomplete fails its own framework checks, naming the plan and what the record lacks. | gap |
-| 2 | A pull request whose plan has a complete review record passes as today. | gap |
-| 3 | A pull request that delivers no plan is not affected. | gap |
-| 4 | The push to the main branch that skips the framework checks on files that already passed keeps skipping them. | gap |
+| 1 | A pull request that delivers a plan whose review record is missing or incomplete fails its own framework checks, naming the plan and what the record lacks. | unit |
+| 2 | A pull request whose plan has a complete review record passes as today. | unit |
+| 3 | A pull request that delivers no plan is not affected. | unit |
+| 4 | The push to the main branch that skips the framework checks on files that already passed keeps skipping them. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-05-review-record-check-fails-on-the-pull-request.md`
 
