@@ -297,6 +297,9 @@
     },
     "capture-at-merge-reads-delivers": {
       "state": "planning"
+    },
+    "review-record-check-fails-on-the-pull-request": {
+      "state": "planning"
     }
   },
   "notes": {
