@@ -4,7 +4,7 @@
 
 27 open, 180 shipped. Next: A project's own workflows start only when they may have work (`a-workflow-starts-only-when-it-may-have-work`).
 
-44 of 845 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 801 are gaps.
+47 of 845 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 798 are gaps.
 
 ## In flight
 
@@ -75,9 +75,9 @@ Evidence: 2026-11-03 — in a scratch clone tagged v0.9.0-rc.1, scripts/check-ve
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | Before an update writes anything, its check runs each of the project's own pipeline stage scripts that needs no running instance (pipeline/framework.sh, sanity.sh, unit.sh and integration.sh, whichever exist) in its scratch copy, once on the version the project holds and once with the release taken and committed there, and leaves the project's own files as they were. | gap |
-| 2 | A stage that passes on the held version and fails with the release makes the verdict "not now" and is named with the end of its output; a stage that already failed on the held version is reported as already failing and not counted against the release. | gap |
-| 3 | Where the project has an end-to-end stage script, the report says it was not run because it needs a running instance, and the check never runs it or the deploy stage. | gap |
+| 1 | Before an update writes anything, its check runs each of the project's own pipeline stage scripts that needs no running instance (pipeline/framework.sh, sanity.sh, unit.sh and integration.sh, whichever exist) in its scratch copy, once on the version the project holds and once with the release taken and committed there, and leaves the project's own files as they were. | unit |
+| 2 | A stage that passes on the held version and fails with the release makes the verdict "not now" and is named with the end of its output; a stage that already failed on the held version is reported as already failing and not counted against the release. | unit |
+| 3 | Where the project has an end-to-end stage script, the report says it was not run because it needs a running instance, and the check never runs it or the deploy stage. | unit |
 | 4 | Before a release, /release tags the candidate commit vX.Y.Z-rc.N and the check runs on that tag, with no step left for the developer to remember. | gap |
 | 5 | The result of each try, pass or fail, is written to docs/verification-log.md naming the tag. | gap |
 
