@@ -180,6 +180,67 @@ describe('rule delivery', () => {
     });
   });
 
+  describe('capture-at-merge lists the ids the plan delivers', () => {
+    // The list used to come from a program the shell handed to node as a syntax error,
+    // hidden by 2>/dev/null: every case below printed nothing after the questions.
+    const repos = [];
+    afterAll(() => {
+      for (const d of repos) rmSync(d, { recursive: true, force: true });
+    });
+
+    /** A repository on plan/a-fix whose one commit holds its plan; null: no Delivers. */
+    function planRepo(delivers, planName = '2026-01-01-a-fix.md') {
+      const dir = mkdtempSync(join(tmpdir(), 'merge-delivers-'));
+      repos.push(dir);
+      const git = (...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+      git('init', '-q', '-b', 'plan/a-fix');
+      mkdirSync(join(dir, 'docs/superpowers/plans'), { recursive: true });
+      const section = delivers == null ? '' : `## Delivers\n\n${delivers}\n\n`;
+      writeFileSync(join(dir, 'docs/superpowers/plans', planName), `# A fix\n\n${section}## Traps\n\nNone.\n`);
+      git('add', '-A');
+      git('-c', 'user.name=t', '-c', 'user.email=test@example.com', 'commit', '-qm', 'plan');
+      return dir;
+    }
+
+    /** What the hook said from its Delivers line on, when merging in `dir`. */
+    function deliversSaid(dir) {
+      const payload = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'gh pr merge 5 --squash' } });
+      const r = spawnSync('bash', [mergeHook], { input: payload, cwd: dir, encoding: 'utf8' });
+      if (r.error) throw r.error;
+      expect(r.status).toBe(0);
+      const said = contextOf(r.stdout);
+      const at = said.indexOf('\nDelivers');
+      expect(at).toBeGreaterThan(-1);
+      return said.slice(at + 1);
+    }
+
+    // covers unit: capture-at-merge-reads-delivers#1
+    it.each([
+      ['one per line, as bullets, one in backticks', '- a-one\n- `b-two`'],
+      ['comma separated and on two lines, after a comment', '<!-- note -->\na-one, b-two\nc-three'],
+    ])('lists each id, %s', (_, delivers) => {
+      const said = deliversSaid(planRepo(delivers));
+      expect(said).toContain('Delivers (promote before merge):\n- a-one — is it shipped?\n- b-two — is it shipped?');
+      expect(said).not.toContain('\\n');
+      expect(said).not.toContain('note');
+    });
+
+    // covers unit: capture-at-merge-reads-delivers#2
+    it('shows None. for a plan that delivers none, and a missing heading as missing', () => {
+      expect(deliversSaid(planRepo('None.'))).toContain('Delivers (promote before merge):\n- None.');
+      expect(deliversSaid(planRepo(null))).toContain('- (missing ## Delivers heading)');
+    });
+
+    // covers unit: capture-at-merge-reads-delivers#3
+    it('says why when Delivers holds what is not an id, or no plan is named after the branch', () => {
+      const bad = deliversSaid(planRepo('* bad token here'));
+      expect(bad).toContain('could not read the plan for plan/a-fix');
+      expect(bad).toContain('"bad token here" under Delivers is not a backlog id');
+      expect(deliversSaid(planRepo('a-one', '2026-01-01-other.md')))
+        .toContain('could not read the plan for plan/a-fix (no plan is named after the branch)');
+    });
+  });
+
   describe('a hook sends the same reply whichever tool runs it', () => {
     // These hooks used to say nothing outside Claude Code, because Cursor refused their
     // plain stdout. The JSON reply is accepted by both, so one reply goes to both: each

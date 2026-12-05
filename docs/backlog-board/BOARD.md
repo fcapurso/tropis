@@ -4,7 +4,7 @@
 
 26 open, 183 shipped. Next: A project's own workflows start only when they may have work (`a-workflow-starts-only-when-it-may-have-work`).
 
-54 of 852 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 798 are gaps.
+57 of 852 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 795 are gaps.
 
 ## In flight
 
@@ -26,9 +26,9 @@ The reminder printed at merge names each backlog id the plan delivers, one per l
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | Merging from a plan branch, the reminder lists each id under the plan's Delivers, one per line, whether they are written one per line, comma separated, as bullets or in backticks, and ignores comments. | gap |
-| 2 | A plan whose Delivers says None. is shown as None., and a plan with no Delivers heading is shown as missing it. | gap |
-| 3 | A Delivers the plan check would refuse, or a branch with no plan named after it, is reported with the reason instead of being left out silently. | gap |
+| 1 | Merging from a plan branch, the reminder lists each id under the plan's Delivers, one per line, whether they are written one per line, comma separated, as bullets or in backticks, and ignores comments. | unit |
+| 2 | A plan whose Delivers says None. is shown as None., and a plan with no Delivers heading is shown as missing it. | unit |
+| 3 | A Delivers the plan check would refuse, or a branch with no plan named after it, is reported with the reason instead of being left out silently. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-05-capture-at-merge-reads-delivers.md`
 
