@@ -490,3 +490,49 @@ specifying session at merge, but the commit hook rebuilds it as soon as the guar
   `docs/backlog-board/BOARD.md` will likely need rebuilding then.
 - Moving the backlog item to `shipped`, the review record, the pull request and the merge
   are the specifying session's.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, node v22, git 2.43, gh 2.89, Jest 30.5, Linux x86_64, a
+Claude Code cloud session, on the branch rebased onto `origin/main`:
+
+- `bash scripts/check-blueprint.sh --guard ci-minutes` →
+  `Tests: 15 passed, 15 total` · `Guard ci-minutes passed against a clean composed project.`
+- Re-broke the guard: `Math.ceil` → `Math.round` in a throwaway commit, same command →
+  `Tests: 6 failed, 9 passed, 15 total`; commit dropped.
+- `node scripts/ci-minutes.mjs 2026-12-04 2026-12-04` against this repository →
+  `124 billed minutes over 34 runs, 7 pull requests merged, 17.7 minutes per merged pull request.`,
+  the public line, a table of two workflows and their jobs, exit 0.
+- `git diff --stat origin/main...HEAD`: every file in the File Structure table.
+- The full self-check is the host's required check on this commit before it merges, and
+  is left to it.
+
+### Found
+
+Public exposure: read the diff for private material; it names only this public
+repository and the pseudonym first-adopter, and `/home/user` paths in the handover, which
+name nobody. Nothing else.
+
+The code matches the plan. The handover's one diagnosis (the board hook rebuilds
+`BOARD.md` when `covers` tags land) holds: the rebase conflicted only there, and
+rebuilding resolved it. Re-run job ids: the stub's case and the method both keep a job id
+once; GitHub's own behaviour on a re-run was not observed (no re-run in this
+repository), as the plan said.
+
+### Outstanding disposition
+
+- Rebase onto `origin/main`: done here.
+- The move to `shipped`, this record, the pull request and the merge: done here.
+
+### Learnings routed
+
+None generalises. The plan's file table already listed `BOARD.md`; who rebuilds it is a
+detail of the hook, not a defect.
+
+### Merged because
+
+Every acceptance criterion has a tagged unit case that runs it against a stub `gh`, the
+guard goes red when rounding is broken, and the command gives a sensible report on this
+repository.

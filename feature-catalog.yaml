@@ -8343,7 +8343,7 @@
 # cloud session.
 - id: billed-ci-minutes-per-merged-pull-request
   title: One command reports what the pipeline cost per merged pull request
-  status: building
+  status: shipped
   value: A project can see what its pipeline costs and whether a change made it cheaper,
     without writing the measurement again. Every saving so far was argued from minutes
     someone counted by hand, each time re-deriving how GitHub rounds and what to count.
@@ -8360,6 +8360,8 @@
       not what was billed.
   type: feature
   layer: product
-  modules: []
+  modules:
+    - scripts/ci-minutes.mjs
+    - guards/ci-minutes.test.js
   refs:
     - docs/superpowers/plans/2026-12-05-billed-ci-minutes-per-merged-pull-request.md
