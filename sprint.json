@@ -328,6 +328,9 @@
     ],
     "a-superseded-pull-request-run-is-cancelled": [
       "The cancel block lives in the caller, so a project turns it off in its own file; only a push to an open pull request cancels; the gate still runs in a cancelled run; cancelled-create recreates a cut-short environment (FW-094). Projects set up earlier add the block by hand on update."
+    ],
+    "stage-jobs-restore-installed-packages": [
+      "Install moves to pipeline/install.sh, restored on an exact key of lock files, install.sh, runner image and Node version (FW-095); further tools via pipeline/keep.txt. Projects get the saving only once they move their install into install.sh."
     ]
   }
 }
