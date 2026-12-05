@@ -10,7 +10,8 @@
  * kind and when it was taken. The token is free when the branch does not exist or when its
  * last commit says `holder: none`; the branch is never deleted. Every command is git
  * alone (ls-remote, fetch, and a push with a lease), so it works where `gh` cannot write.
- * Only judging whether a holder went stale asks GitHub through `gh`, which reads.
+ * Only judging whether a holder went stale asks GitHub through `gh`, which reads: its
+ * pull requests, its branch, and the main branch's run on its merge (decision FW-091).
  *
  * The same commit carries the line of sessions waiting for the token (decision FW-086),
  * one `waiting: <asked> <name>` line each after the holder's fields, first in line first,
@@ -53,7 +54,7 @@ import { spawnSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { originOnGitHub } from './main-status.mjs';
+import { originOnGitHub, WORKFLOW } from './main-status.mjs';
 
 export const TOKEN_REF = 'refs/heads/tropis/merge-token';
 export const STALE_MINUTES = 30;
@@ -111,12 +112,13 @@ export function nextInLine(waiting, nowMs) {
 
 /**
  * Whether a held token has been abandoned: held by a branch for at least STALE_MINUTES
- * with no open pull request and no push in that time. `tipMinutes` is the age of the
+ * with no open pull request, no push in that time, and no main-branch run still going
+ * for a pull request of the holder's that merged. `tipMinutes` is the age of the
  * branch's last commit, null when the branch does not exist. A hold is never stale.
  */
-export function isStale({ kind, minutes, openPull, tipMinutes }) {
+export function isStale({ kind, minutes, openPull, tipMinutes, mainRunPending = false }) {
   return kind === 'branch' && typeof minutes === 'number' && minutes >= STALE_MINUTES
-    && !openPull && (tipMinutes === null || tipMinutes >= STALE_MINUTES);
+    && !openPull && !mainRunPending && (tipMinutes === null || tipMinutes >= STALE_MINUTES);
 }
 
 const firstLine = (text) => String(text ?? '').split('\n').map((l) => l.trim()).find(Boolean);
@@ -352,7 +354,46 @@ function judgeStale(ctx, marker, minutes, now) {
       return false;
     }
   }
-  return isStale({ kind: marker.kind, minutes, openPull, tipMinutes });
+  const judged = { kind: marker.kind, minutes, openPull, tipMinutes };
+  if (!isStale(judged)) return false;
+  return isStale({ ...judged, mainRunPending: mainRunPending(ctx, marker, now) });
+}
+
+/**
+ * Whether the holder is waiting for the main branch's run on its own merge, as the
+ * merge sequence has it do before releasing: a pull request from the holder's branch
+ * merged at or after `taken`, and the push run of WORKFLOW on its merge commit not yet
+ * completed, or not yet listed within STALE_MINUTES of the merge. An error in either
+ * read means not pending, so the holder is judged as it was before this was asked.
+ */
+function mainRunPending(ctx, marker, now) {
+  const closed = gh(ctx, ['api', 'repos/{owner}/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100']);
+  if (closed.error) return false;
+  let list;
+  try {
+    list = JSON.parse(closed.stdout);
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(list)) return false;
+  const taken = Date.parse(marker.taken);
+  const merged = list
+    .filter((pull) => pull?.head?.ref === marker.holder && typeof pull.merge_commit_sha === 'string'
+      && typeof pull.merged_at === 'string' && Date.parse(pull.merged_at) >= taken)
+    .sort((a, b) => Date.parse(b.merged_at) - Date.parse(a.merged_at))[0];
+  if (!merged) return false;
+  const runs = gh(ctx, ['api',
+    `repos/{owner}/{repo}/actions/workflows/${WORKFLOW}/runs?head_sha=${merged.merge_commit_sha}&event=push&per_page=100`]);
+  if (runs.error) return false;
+  let found;
+  try {
+    found = JSON.parse(runs.stdout).workflow_runs;
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(found)) return false;
+  if (found.length === 0) return minutesSince(Date.parse(merged.merged_at), now) < STALE_MINUTES;
+  return found.some((run) => run?.status !== 'completed');
 }
 
 /**

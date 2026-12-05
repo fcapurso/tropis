@@ -403,7 +403,11 @@ It is taken and released by git pushes alone, so it works where `gh` cannot writ
 - **A stale token is broken only on the developer's word.** `/next` says who holds the
   token and for how long. A token held by a branch with no open pull request and no
   push for 30 minutes is shown as stale, with the command that breaks it,
-  `node .tropis/scripts/merge-token.mjs break --holder <holder>`. A hold is never stale.
+  `node .tropis/scripts/merge-token.mjs break --holder <holder>`. Where `origin` is on
+  GitHub, a token whose holder's pull request has merged is not stale while the main
+  branch's run on the merge commit has not finished: the holder is waiting for that
+  run, as *Merge and clean up* says. Once the run has finished, or where the runs cannot
+  be read, the 30 minutes apply as before. A hold is never stale.
   Where `origin` is not on GitHub, pull requests cannot be asked, so a token held by a
   branch for 30 minutes is stale when that branch is absent on `origin` or has had no
   push for 30 minutes.

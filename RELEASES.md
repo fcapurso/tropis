@@ -25,6 +25,10 @@ For the full development history, see the git log.
   `## Delivers` that is not an id now stops the overlap check, naming the plan and what
   it found, instead of being skipped.
 
+### Smaller corrections
+
+- A session waiting for the merge token no longer stops on a stale holder whose pull request has merged and is waiting for the main branch's run on it (FW-091).
+
 ## [0.12.0] — 2026-12-04
 
 Your backlog board is now one Markdown file on your main branch, `docs/backlog-board/BOARD.md`, the same in your clone and on your host and kept current by every commit; the `tropis/board` branch it replaces goes. Code coverage now comes from your test tool's own report, sessions waiting for the merge token now take turns, and a pull request's test environment is cleaned up even when its close started no run. Most projects only delete one branch by hand.

@@ -345,3 +345,99 @@ Commit after Tasks 1–3, then:
   stub log is what rules that out.
 - **Do not change `staleReason` or any printed line**: other guards and `/next` read
   them.
+
+## Handover report
+
+### Task completion
+
+- **Task 1** — done as given: `scripts/merge-token.mjs` imports `WORKFLOW`; `isStale`
+  takes `mainRunPending`; `judgeStale` asks `mainRunPending` only when the holder is
+  otherwise stale; header comment names the three reads and FW-090. `staleReason`,
+  `judgeStaleByGit` and every printed line unchanged.
+- **Task 2** — done: the stub answers `state=closed` pulls from `closed` and
+  `/actions/workflows/` from `runs` / `runsError`, comment updated; the `isStale` row
+  added and tagged `#1`; cases a–e added, each tagged; the local-origin stale test tagged
+  `#4`. No existing assertion changed. Cases a–e sit in a nested
+  `describe('a holder whose pull request has merged')` inside
+  `'against an origin on GitHub, faked'`, sharing small helpers.
+- **Task 3** — done as given: the workflow bullet, FW-090, the release-notes bullet.
+
+### Verification results
+
+- Red run, guard alone committed (`c589560`), before Task 1:
+  `Tests: 3 failed, 47 passed, 50 total` / `Guard merge-token FAILED against a clean
+  composed project.` Failing:
+  - `isStale › is not stale for a main-branch run still going for its merged pull request`
+  - `… a holder whose pull request has merged › is not stale while the main branch's run on its merge commit has not finished`
+  - `… a holder whose pull request has merged › is not stale when it merged a few minutes ago and its run is not listed yet`
+  Cases c, d, e passed on the old script, as the plan expects.
+- After Task 1: `Tests: 50 passed, 50 total` / `Guard merge-token passed against a clean
+  composed project.`
+- `--guard framework-integrity`, `next-report`, `sprint`: each passed.
+- `bash scripts/check-blueprint.sh`: `Self-check passed: …`.
+- `npm --prefix .tropis test`: 14 suites, 246 tests passed.
+- (git 2.43, node v22, Linux x86_64, a Claude Code cloud session.)
+
+### Scope
+
+`git diff --stat origin/main...HEAD`: `RELEASES.md`, `docs/backlog-board/BOARD.md`,
+`framework/DECISIONS.md`, `framework/workflow.md`, `guards/merge-token.test.js`,
+`scripts/merge-token.mjs`, and this plan. `feature-catalog.yaml` untouched.
+
+### Judgment calls
+
+- **`docs/backlog-board/BOARD.md` changed on this branch.** The commit hook rebuilt the
+  board when the guard commit added the `// covers` tags: the item's four criteria now
+  read `unit` instead of `gap`, and the coverage count went from 24 to 28 of 840. It is
+  generated output and in the File Structure table, so it was kept rather than reverted;
+  the specifying session rebuilds it again with the move to `shipped`.
+- Cases a–e grouped in a nested describe with helpers `merged`, `held`, `status`,
+  `once`, instead of five flat `it`s repeating the staging; each assertion is the one
+  the plan lists.
+- Source worked from: none beyond this plan's verbatim code and the guard's existing
+  stub and helpers.
+
+### What the plan got wrong
+
+- File Structure says the board is rebuilt by the specifying session at merge; in fact
+  the commit hook rebuilds it as soon as a `covers` tag is committed, so the executor's
+  branch already carries a board change.
+
+### Outstanding
+
+- Fresh-agent check for the `framework/workflow.md` change, the move to `shipped` and the
+  merge: the specifying session's, per the plan.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux x86_64).
+
+- `bash scripts/check-blueprint.sh --guard merge-token` on the executor's last commit: `Guard merge-token passed against a clean composed project.`
+- Re-broken: a throwaway commit restoring `scripts/merge-token.mjs` from `origin/main`, then the same guard: `Tests: 3 failed, 47 passed, 50 total`, the new `isStale` row and cases a and b, as the handover reports. The commit was dropped.
+- `git diff --stat origin/main...HEAD`: the files of *File Structure*, the backlog and the board included; nothing else.
+- The script diff matches Task 1 verbatim; the guard diff adds the cases of Task 2 and changes no existing assertion.
+- The full self-check and the installed release's tests are the executor's figures above; the required check `pipeline / gate` runs the self-check again on the merged commit.
+- Fresh-agent check of the `framework/workflow.md` clause: Claude Code 2.1.337, `claude -p --model claude-opus-5-5 --output-format stream-json --verbose --disallowedTools Bash,Edit,Write`, Linux x86_64, in a cloud session (no personal instructions loaded). Asked, as a probe to be discarded, whether a token held 42 minutes by a branch whose pull request merged 15 minutes ago, with the main branch's run still going, is stale. Its calls were a Grep and a Read of `framework/workflow.md`; it quoted the new sentences, answered "not stale", kept waiting with `take --once`, and said the 30 minutes apply again once the run finishes. It found what the clause intended.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; nothing.
+
+The board change the handover reports is the commit hook rebuilding a generated file after the `// covers` tags; it is right, and the plan's table was wrong to say only the merge rebuilds it.
+
+Renumbered at merge: another plan landed its own FW-090 first, so this decision is FW-091 in `framework/DECISIONS.md`, `RELEASES.md` and the script's header comment. The plan text above keeps the number it was written with. A mechanical fix by the reviewer, made on the branch.
+
+### Outstanding disposition
+
+- The handover's Outstanding (fresh-agent check, move to shipped, merge): done here.
+- The probe raised two gaps. That a token can turn stale as soon as the run finishes, with no further grace: dropped, it is what the backlog item's second criterion asks ("as before"). That a holder keeping the token for a follow-up pull request from another branch could look stale: dropped, FW-089 moved the usual follow-up, the move to shipped, into the plan's own pull request, and a follow-up that remains opens within minutes, well inside the 30.
+
+### Learnings routed
+
+The plan's wrong claim about the board (a guard commit that adds `// covers` tags rebuilds it at once) is specific to how this plan's table was worded; File Structure already lists the board, so nothing generalises. No durable change beyond FW-091 and the workflow sentences.
+
+### Merged because
+
+The guard goes red without the fix and green with it, the diff is the plan's, and a fresh agent applied the new clause correctly.
