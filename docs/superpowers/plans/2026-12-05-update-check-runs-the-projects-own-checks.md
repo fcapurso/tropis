@@ -558,3 +558,76 @@ The diff stat is under check 4. Every file is in the File Structure table except
   `git revert` during check 5 failed while the following `git reset --hard HEAD~1` still
   ran, dropping `862e887`; it was restored at once with `git reset --hard 862e887`, and
   the branch's history is as listed under Task completion.
+
+## Review record
+
+Reviewed by the specifying session, in a Claude Code cloud session (Claude Code 2.1.337,
+node 22, git 2.43.0, Linux x86_64).
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard release` on `ae1bcc0`'s parent tree after the
+  fixes below: `Tests: 1 skipped, 102 passed, 103 total` (the skip is the `/release`
+  describe, which the export cannot see; the full copy runs it, below).
+- `bash scripts/check-blueprint.sh` and `npm --prefix .tropis test` on the final head:
+  results under *Merged because*.
+- Not re-run: the executor's 17-minute real check-version run on this repository (check 6).
+  Its result, `unit: passed on v0.12.0 and on v0.12.1-rc.1`, is quoted in the handover; the
+  reviewer's changes do not touch `scripts/check-version.mjs`.
+
+### Found
+
+Public exposure: read every added line for names, home paths, hostnames, email addresses,
+session ids and other projects; found none. The scratch commit's identity is
+`check-version`, not an address.
+
+- **`try-candidate.mjs` ignored failures in its scratch copies, and one step always
+  failed.** The checkout and local tag calls had their status dropped. Checking them
+  showed the plan's local lightweight tag could never succeed: the clones already carry
+  the annotated candidate tag made in the checkout. The tropis clone now checks the tag
+  out, and a failed checkout stops the try with one line. A plan defect, carried
+  silently by the executor's code; the test passed throughout because the tag was on
+  `HEAD` either way. Fixed by the reviewer, mechanical.
+- **The `/release` describe ran in no check.** It read the command beside itself, and
+  `.claude/` is export-ignored, the trap the absorb-flush review found. The guard now reads
+  the command under `FRAMEWORK_ROOT`, runs only where that tree has this repository's own
+  `.github/scripts/release.mjs` (a composed project has an unfilled `/release`), and
+  `scripts/check-blueprint.sh` runs the release guard again on its full copy of HEAD.
+  Added to the plan's file list at review. Fixed by the reviewer, mechanical.
+- **Fresh-agent checks of the `/release` block, two runs.** Claude Code 2.1.337, model
+  claude-opus-5-5 (the Large pick `dispatch.mjs --tier Large` names), in this cloud
+  session, with Bash, Edit, Write and Agent denied, so it could only read. Run 1, asked
+  for every command from the confirmed version to the notes commit: it placed
+  `try-candidate.mjs` before the promote, made only the rc tag, added the *Tried on*
+  line on exit 0, and took the log-only commit, hold release and stop on exit 1. It
+  raised three gaps: no checkout named for the try, Stage 5's stop on files other than
+  the notes refusing the log entry, and the rc tag reading as a clash with "you never
+  tag". Run 2, after those were fixed in the block, ran the try in the release worktree
+  before writing the notes and committed the log entry with them. It raised one more
+  gap: the hold was taken only after the try. The block now takes the hold before the
+  try. Each finding is recorded in its own commit body.
+- Points run 2 raised that stay as they are: the shipped Stage 5 text still names only the
+  notes and version files, and the fill-in carries the exception (fill-ins add what this
+  project does); and `.github/scripts/release.mjs`'s `(ask)` refusal still says
+  "Checked on the release candidate", which is older than this plan and outside it.
+
+### Outstanding disposition
+
+- Review, probe, move to `shipped`, pull request and merge: done by the reviewer here.
+- `try-candidate.mjs` has never pushed to the real `origin`: true, and accepted. Its first
+  real use is the next `/release`, where a refused push exits 1 with nothing written.
+- The executor's dropped-and-restored commit during check 5: the branch history matches the
+  handover's list; nothing lost.
+
+### Learnings routed
+
+- A guard that reads this repository's own `.claude/` file must read it under
+  `FRAMEWORK_ROOT` and be run on the full copy. It was missed twice now, in this plan and
+  absorb-flush's. Routed at review to the *Gotchas* in `AGENTS.md`, which `CLAUDE.md`
+  imports, in this pull request.
+- No other durable change: FW-090 records the decisions.
+
+### Merged because
+
+Every criterion has a test that runs in the self-check, and the reviewer's fixes are small,
+declared above and covered by the release guard.

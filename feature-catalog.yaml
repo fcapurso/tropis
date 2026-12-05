@@ -3761,7 +3761,7 @@
 # committed in the scratch copy because a stage may read committed content only.
 - id: update-check-runs-the-projects-own-checks
   title: The update check runs the project's own checks, and a release is checked on this repository first
-  status: building
+  status: shipped
   value: Before an update writes anything, the check says whether the project's own
     checks still pass with the new release, not only Tropis's installed ones, so a
     release that breaks a project's CI is caught at "not now" rather than after the
@@ -3787,7 +3787,11 @@
       naming the tag.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/check-version.mjs
+    - .github/scripts/try-candidate.mjs
+    - commands/update.md
+    - .claude/commands/release.md
   refs:
     - docs/superpowers/plans/2026-12-05-update-check-runs-the-projects-own-checks.md
 # Evidence, 2026-10-25: taking v0.4.2 into this repository added the 12 export-ignore

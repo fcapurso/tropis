@@ -57,6 +57,13 @@ with Jest; no package file at the root.
   plan that names another command sends its executor to work this out again, as the
   plans for flush-runs-in-a-cloud-session and executor-never-interrupts-its-dispatcher
   did.
+- **A guard that reads one of this repository's own files under `.claude/` reads it under
+  `FRAMEWORK_ROOT` and is run again on the self-check's full copy.** `.claude/` is
+  export-ignored, so a guard that looks beside itself skips in the export and in
+  `--guard`, and the check runs nowhere while every run is green. Add a
+  `run_guard "$FULL" <name>` line to `scripts/check-blueprint.sh`, as for `absorb-flush`
+  and `release`, and run the guard's describe only where the tree is this repository: a
+  composed project has its own, unfilled commands. Missed by two plans in a row.
 - **The worktree command may appear in a plan only in its Repositories table.** Anywhere
   else in the plan, the plan check refuses it as undispatchable.
 - **A colon followed by a space inside an unquoted backlog value breaks the YAML.**
