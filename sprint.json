@@ -43,6 +43,10 @@
     {
       "id": "capture-at-merge-reads-delivers",
       "points": 0
+    },
+    {
+      "id": "review-record-check-fails-on-the-pull-request",
+      "points": 2
     }
   ],
   "baseline": [
