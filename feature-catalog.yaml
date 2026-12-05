@@ -8369,3 +8369,27 @@
     - guards/ci-minutes.test.js
   refs:
     - docs/superpowers/plans/2026-12-05-billed-ci-minutes-per-merged-pull-request.md
+
+# 2026-12-05, raised in the sprint session reviewing FW-090. Since the plan job skips the
+# framework checks on a push to main whose files already passed, a plan merged without
+# its review record is no longer caught at its merge: the next pull request that runs
+# the framework checks turns red for something it did not do.
+- id: review-record-check-fails-on-the-pull-request
+  title: A plan missing its review record fails its own pull request, not the next one
+  status: idea
+  value: The pull request that delivers a plan without its review record goes red
+    itself, so the failure lands on the change that caused it. Today the review-record
+    check reads the main branch and can fail only once the plan has merged; with
+    FW-090 the push to main no longer runs it on files that already passed, so the
+    first run to fail is some later, unrelated pull request.
+  acceptanceCriteria:
+    - A pull request that delivers a plan whose review record is missing or incomplete
+      fails its own framework checks, naming the plan and what the record lacks.
+    - A pull request whose plan has a complete review record passes as today.
+    - A pull request that delivers no plan is not affected.
+    - The push to the main branch that skips the framework checks on files that
+      already passed keeps skipping them.
+  type: bug
+  layer: product
+  modules: []
+  refs: []
