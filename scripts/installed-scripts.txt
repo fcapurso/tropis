@@ -23,6 +23,7 @@ update.mjs
 readme-freshness.js
 pipeline.mjs
 rule-claims.js
+review-records.js
 main-status.mjs
 auto-merge.mjs
 plan-overlap.mjs
