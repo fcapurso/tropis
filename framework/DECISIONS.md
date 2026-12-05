@@ -3005,6 +3005,7 @@ nothing. Waits that read the backlog on the main branch, the merges-after wait a
 sprint status, see the item ship at the merge itself. The status-transition line in the
 catalogs rule says where the move is committed.
 
+<<<<<<< HEAD
 ## FW-090: The plan job runs the framework checks, and a merge that already passed skips them
 
 **Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
@@ -3084,3 +3085,44 @@ stale.
 **Consequences:** Only the 100 most recently updated closed pull requests are read,
 enough for a merge within the stale time. A run re-run by hand on the merge commit is
 pending again while it runs.
+=======
+## FW-090: Pipeline cost is measured per merged pull request by one command
+
+**Date:** 2026-12-05 · **Status:** Accepted. Raised by first-adopter's upstream flush.
+
+**Decision:** `ci-minutes.mjs <from> <to>` counts the billed minutes of every workflow
+run created in a window of dates, each job rounded up to a whole minute, and divides
+them by the pull requests into the default branch whose `merged_at` falls in the same
+window, split by workflow and by job. Every run counts: pull request runs, pushes to
+the main branch, closes, schedules and runs started by hand. `--compare` puts a second
+window beside the first. It reads GitHub's REST lists page by page through `gh`, runs
+one day at a time, and tries each call three times.
+
+**Context:** Every saving argued for the pipeline so far (FW-076, FW-078, FW-088,
+FW-089 and four flush entries) rested on minutes someone counted by hand, each time
+re-deriving how GitHub rounds and what to count. FW-078's evidence was that in
+first-adopter 60 runs over two days billed 651 minutes, 169 of them on jobs that ran
+20 seconds or less. Dividing the window's minutes by the pull requests merged in it is
+the cost of landing work, the runs of pull requests that never merged included.
+
+**Alternatives considered:**
+
+- Attributing each run to a pull request, by the run's `pull_requests`, its head
+  branch or its merge commit. A run from a fork carries no `pull_requests`, a push run
+  on the main branch names a commit rather than a pull request, a branch name can be
+  reused, and a scheduled run belongs to none: each rule would need its own exception
+  and would still leave runs unattributed.
+- GitHub's billing endpoints. They need an owner's admin scope that an agent's `gh`
+  usually lacks, report a whole account rather than a repository, and give nothing on
+  a public repository, the one case the output must label.
+- The search API for merged pull requests. It is limited to 30 requests a minute and
+  1,000 results; the pulls list read page by page has neither limit.
+- Applying the runner multipliers, 2 for Windows and 10 for macOS. Each job's time is
+  counted rounded up, as on a Linux runner, and the output and the operator guide say
+  so; a project on other runners can ask for them as a backlog item.
+
+**Consequences:** A saving can be argued from one command's output, before and after a
+change. On a public repository the figures are what the runs would bill on a private
+one, and the output says so. A window of many days with many runs asks GitHub once per
+day and once per run, up to eight runs at a time.
+>>>>>>> a756391 (docs: the operator guide, FW-090 and the release notes name ci-minutes.mjs)
