@@ -18,7 +18,7 @@ a-superseded-pull-request-run-is-cancelled:
   effortWhy: A concurrency block in the caller template, a probe of whether it governs the called workflow, and a by-hand step in the release notes.
   verdict: "Do now: the largest saving that needs no new design, already running in the first adopter."
   seen:
-    status: shaped
+    status: building
     blockers: []
 a-workflow-starts-only-when-it-may-have-work:
   band: B
@@ -96,7 +96,7 @@ deciding-and-framework-checks-share-one-job:
   effortWhy: Reshapes the reusable workflow's first jobs and the push to main, amends FW-078, and keeps the staging workflow's framework checks.
   verdict: "Do now: the biggest single cut, and the required check keeps its name."
   seen:
-    status: shaped
+    status: shipped
     blockers: []
 dependency-licences-are-checked:
   band: B
@@ -242,6 +242,16 @@ release-notes-stay-a-readable-size:
   seen:
     status: idea
     blockers: []
+review-record-check-fails-on-the-pull-request:
+  band: A
+  value: 3
+  valueWhy: A plan merged without its review record turns an unrelated later pull request red, and its session has to trace the cause.
+  effort: 2
+  effortWhy: The check learns, on a pull request, which plan the branch delivers and checks its record as if merged.
+  verdict: "Do now, in the sprint that shipped FW-090: it closes the gap that change opened."
+  seen:
+    status: idea
+    blockers: []
 rule-is-measured-with-and-without:
   band: C
   value: 3
@@ -308,7 +318,7 @@ stage-jobs-restore-installed-packages:
   effortWhy: The reusable workflow restores the folder and tells the stage, and a project can name a further tool.
   verdict: "Do now with the other CI savings; how a project names a further tool is for the plan."
   seen:
-    status: shaped
+    status: building
     blockers: []
 token-holder-waiting-for-main-is-not-stale:
   band: B
@@ -318,7 +328,7 @@ token-holder-waiting-for-main-is-not-stale:
   effortWhy: Ask the host about the merge commit's run before calling a holder stale.
   verdict: "Do next; it costs the developer an interruption each time a merge wait runs long."
   seen:
-    status: shaped
+    status: shipped
     blockers: []
 update-check-runs-the-projects-own-checks:
   band: B
@@ -334,7 +344,7 @@ update-check-runs-the-projects-own-checks:
     took the tag against this repository on v0.8.0 and ran 159 checks with no code
     change; it still runs only npm --prefix .tropis test."
   seen:
-    status: idea
+    status: building
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
