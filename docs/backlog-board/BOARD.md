@@ -4,10 +4,11 @@
 
 32 open, 175 shipped. Next: A project's own workflows start only when they may have work (`a-workflow-starts-only-when-it-may-have-work`).
 
-24 of 840 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 816 are gaps.
+24 of 845 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 821 are gaps.
 
 ## In flight
 
+- The update check runs the project's own checks, and a release is checked on this repository first (`update-check-runs-the-projects-own-checks`)
 - A backlog id written in backticks in a plan is read, not dropped (`a-plan-delivers-the-id-it-names-in-backticks`)
 - The sprint status tells an idle team member from one at work (`sprint-status-shows-an-idle-team-member`)
 - A token holder waiting for the main branch's run is not called stale (`token-holder-waiting-for-main-is-not-stale`)
@@ -170,6 +171,29 @@ Refs: `docs/superpowers/plans/2026-12-05-token-holder-waiting-for-main-is-not-st
 </details>
 
 <details>
+<summary><b>The update check runs the project's own checks, and a release is checked on this repository first</b> · <code>update-check-runs-the-projects-own-checks</code> · building · product · 4/4</summary>
+
+Ready to plan now the candidate question is settled: /release tags the candidate and the check runs on that tag. A plan of its own, apart from the update-fixes bundle.
+
+Value 4: Catches a release that breaks a project's own CI before the take. Effort 4: Running the project's pipeline stages in the check, /release tagging the candidate, and logging each try.
+
+Before an update writes anything, the check says whether the project's own checks still pass with the new release, not only Tropis's installed ones, so a release that breaks a project's CI is caught at "not now" rather than after the take. The project's pipeline stages are what it runs, the same in every project. Before a release, the same check runs on this repository against the candidate, so the release notes can say truthfully whether the candidate was checked.
+
+Evidence: 2026-11-03 — in a scratch clone tagged v0.9.0-rc.1, scripts/check-version.mjs took the tag against this repository on v0.8.0 and ran 159 checks with no code change; it still runs only npm --prefix .tropis test.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | Before an update writes anything, its check runs each of the project's own pipeline stage scripts that needs no running instance (pipeline/framework.sh, sanity.sh, unit.sh and integration.sh, whichever exist) in its scratch copy, once on the version the project holds and once with the release taken and committed there, and leaves the project's own files as they were. | gap |
+| 2 | A stage that passes on the held version and fails with the release makes the verdict "not now" and is named with the end of its output; a stage that already failed on the held version is reported as already failing and not counted against the release. | gap |
+| 3 | Where the project has an end-to-end stage script, the report says it was not run because it needs a running instance, and the check never runs it or the deploy stage. | gap |
+| 4 | Before a release, /release tags the candidate commit vX.Y.Z-rc.N and the check runs on that tag, with no step left for the developer to remember. | gap |
+| 5 | The result of each try, pass or fail, is written to docs/verification-log.md naming the tag. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-05-update-check-runs-the-projects-own-checks.md`
+
+</details>
+
+<details>
 <summary><b>A project's own workflows start only when they may have work</b> · <code>a-workflow-starts-only-when-it-may-have-work</code> · shaped · product · 3/3</summary>
 
 Worth doing next; it guards against the next workflow_run rather than saving minutes today.
@@ -223,24 +247,6 @@ Blocked by `rule-is-measured-with-and-without`.
 Every sentence in a rule file is read by every session working in its area, and the files only grow, while the trial before each release removes at most one sentence on one run's evidence. Here each rule file gets a word budget a release cannot exceed. When a file is over it, a fresh agent proposes deletions and merges across the whole file, such as repeated sentences, stories that belong in the incident records and wordy passages, which the developer accepts or refuses as one pull request. A deletion that changes what an agent is told, rather than removing a repeat, is tested first with a fresh agent where no plugins load, three times.
 
 No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>The update check runs the project's own checks, and a release is checked on this repository first</b> · <code>update-check-runs-the-projects-own-checks</code> · idea · product · 4/4</summary>
-
-Ready to plan now the candidate question is settled: /release tags the candidate and the check runs on that tag. A plan of its own, apart from the update-fixes bundle.
-
-Value 4: Catches a release that breaks a project's own CI before the take. Effort 4: Running the project's pipeline stages in the check, /release tagging the candidate, and logging each try.
-
-Before an update writes anything, the check says whether the project's own checks still pass with the new release, not only Tropis's installed ones, so a release that breaks a project's CI is caught at "not now" rather than after the take. The project's pipeline stages are what it runs, the same in every project. Before a release, the same check runs on this repository against the candidate, so the release notes can say truthfully whether the candidate was checked.
-
-Evidence: 2026-11-03 — in a scratch clone tagged v0.9.0-rc.1, scripts/check-version.mjs took the tag against this repository on v0.8.0 and ran 159 checks with no code change; it still runs only npm --prefix .tropis test.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | Before a release, /release tags the candidate commit vX.Y.Z-rc.N and the check runs on that tag, with no step left for the developer to remember. | — |
-| 2 | The result of each try, pass or fail, is written to docs/verification-log.md naming the tag. | — |
 
 </details>
 
