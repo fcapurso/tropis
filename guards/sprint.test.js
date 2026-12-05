@@ -1257,8 +1257,10 @@ describe('the record on origin', () => {
     writeFileSync(file, `${JSON.stringify(old, null, 2)}\n`);
     expect(run(a, ['status'], at('2026-11-02T10:00:00Z')).stdout).toContain('Sprint: started');
     expect(onOrigin(a)).toBeNull();
-    expect(run(a, ['mark', 'e1', 'planning']).status).toBe(0);
-    expect(onOrigin(a)).toEqual({ ...old, marks: { e1: { state: 'planning' } } });
+    expect(run(a, ['mark', 'e1', 'planning'], at('2026-11-02T10:05:00Z')).status).toBe(0);
+    expect(onOrigin(a)).toEqual({
+      ...old, marks: { e1: { state: 'planning' } }, moved: { e1: '2026-11-02T10:05:00Z' },
+    });
     expect(existsSync(file)).toBe(false);
   });
 
