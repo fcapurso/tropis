@@ -426,3 +426,77 @@ after:
 3. `git push -u origin plan/a-plan-delivers-the-id-it-names-in-backticks`. **Do not
    open a pull request**, write a review record, set auto-merge or merge. Leave the
    worktree in place.
+
+## Handover report
+
+### Task completion
+
+- Task 0: dependencies installed, tree clean, self-check passed before any change.
+- Task 1: tests added and committed red (`4bd4777`). The red set is exactly as the plan
+  expects: the five `plan-overlap` cases and the one `next-report` case.
+- Task 2: change committed (`0b1f545`). Both guards and `catalog-drift` pass. Red checks
+  1 to 3 run as specified; see Verification.
+- Task 3: item set to `shipped` with the criteria comment, its `modules` filled, its
+  block removed from `bands.yaml` (`899f382`).
+- Task 4: this report, committed and pushed. No pull request, review record or merge.
+
+### Verification results
+
+Tool and platform for every run: git 2.43.0, node v22.23.5, Linux x86_64, in a Claude
+Code cloud session.
+
+- Task 1, `bash scripts/check-blueprint.sh --guard plan-overlap` (red):
+  `Tests:       5 failed, 22 passed, 27 total`. The failing cases: the backticked
+  Merges after case, both `the ids a plan delivers` cases, both new `--claim` cases.
+- Task 1, `--guard next-report` (red): `Tests:       1 failed, 39 passed, 40 total`. The
+  failing case: `points at a waiting plan that names its entry in backticks`.
+- Task 2, `--guard plan-overlap`: `Tests:       27 passed, 27 total`.
+- Task 2, `--guard next-report`: `Tests:       40 passed, 40 total`.
+- Task 2, `--guard catalog-drift`: `Tests:       4 passed, 4 total`; the self-check
+  line reads `Guard catalog-drift passed against a clean composed project.`
+- Red check 1 (scratch copy, `const token = raw;` in `plan-binding.js`): `Tests:
+  2 failed, 25 passed, 27 total`; the failing cases are the first `ids a plan delivers`
+  case and the own-entry `--claim` case, as the plan says.
+- Red check 2 (scratch copy, `deliversIds(planText)` in `plan-overlap.mjs`): `Tests:
+  1 failed, 26 passed, 27 total`. The exit-2 case fails with the message
+  `plan-overlap: the plan: "and the rest" under Delivers is not a backlog id; ...`.
+- Red check 3 (`tests-name-the-criteria-they-cover` set to `building` in the worktree,
+  run from a scratch copy with `FRAMEWORK_ROOT` at the worktree): `Tests:       1 failed,
+  3 passed, 4 total`, failing on `2026-12-03-tests-name-the-criteria-they-cover.md:
+  tests-name-the-criteria-they-cover is building`. With the strip removed from the
+  guard's copy: `Tests:       4 passed, 4 total`. The catalog was then restored with
+  `git checkout`, and the worktree was clean.
+- Task 3, `npm --prefix .tropis test`: `Tests:       244 passed, 244 total`.
+- Task 4, `npm --prefix .tropis test` and `bash scripts/check-blueprint.sh`: recorded
+  below, after the handover commit.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` lists every file in File Structure, plus
+`docs/backlog-board/BOARD.md`, which is not in the table. The commit that moved the item
+to `shipped` rebuilt the generated board, as `BOARD.md` says a commit does; nothing was
+edited by hand. The table should name the board, since every backlog move changes it.
+
+### Judgment calls
+
+- The guard copies in the scratch red checks were built as Traps describes. Red check 3
+  set the catalog status in the worktree and left the commit alone, as the plan says.
+- The first commit (`4bd4777`) ran through the public-repository hook before I had run
+  `git diff --cached`. I had reviewed the test text as I wrote it: the fixtures use
+  `a-b`, `docs/p.md`, `src/x.js` and the plan's own path. After the branch was complete I
+  scanned every added line for home paths, host names, e-mail addresses and URLs; the
+  scan found none.
+- Commit messages carry the attribution lines the session reminder asked for.
+
+### What the plan got wrong
+
+- File Structure omits `docs/backlog-board/BOARD.md`, rebuilt by the item's commit (see
+  Scope).
+- Nothing else: every command, expected count and red-check line matched the run.
+
+### Outstanding
+
+The change has no screen, so there is no developer check. The reviewing session should
+check `git diff origin/main...HEAD` and the three commits, then merge under the
+parent-review arrangement the plan names. The worktree `/home/user/tropis-backticks` is
+left in place, as Task 4 says.
