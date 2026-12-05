@@ -337,6 +337,9 @@
     ],
     "capture-at-merge-reads-delivers": [
       "The merge hook's inline node was a syntax error for every plan, hidden by 2>/dev/null; now a quoted heredoc using plan-binding.js deliversIds."
+    ],
+    "review-record-check-fails-on-the-pull-request": [
+      "A pull request run is recognised by GITHUB_EVENT_NAME=pull_request; a pull request opened before its review record shows red until the record lands; logic moved to scripts/review-records.js (FW-096)."
     ]
   }
 }
