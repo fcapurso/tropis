@@ -8389,7 +8389,7 @@
 # the framework checks turns red for something it did not do.
 - id: review-record-check-fails-on-the-pull-request
   title: A plan missing its review record fails its own pull request, not the next one
-  status: idea
+  status: building
   value: The pull request that delivers a plan without its review record goes red
     itself, so the failure lands on the change that caused it. Today the review-record
     check reads the main branch and can fail only once the plan has merged; with
@@ -8404,5 +8404,8 @@
       already passed keeps skipping them.
   type: bug
   layer: product
-  modules: []
-  refs: []
+  modules:
+    - scripts/review-records.js
+    - guards/review-record.test.js
+  refs:
+    - docs/superpowers/plans/2026-12-05-review-record-check-fails-on-the-pull-request.md
