@@ -11,7 +11,7 @@
  * last commit says `holder: none`; the branch is never deleted. Every command is git
  * alone (ls-remote, fetch, and a push with a lease), so it works where `gh` cannot write.
  * Only judging whether a holder went stale asks GitHub through `gh`, which reads: its
- * pull requests, its branch, and the main branch's run on its merge (decision FW-090).
+ * pull requests, its branch, and the main branch's run on its merge (decision FW-091).
  *
  * The same commit carries the line of sessions waiting for the token (decision FW-086),
  * one `waiting: <asked> <name>` line each after the holder's fields, first in line first,

@@ -427,6 +427,8 @@ Public exposure: the diff was read for names, home paths, hostnames and other pr
 
 The board change the handover reports is the commit hook rebuilding a generated file after the `// covers` tags; it is right, and the plan's table was wrong to say only the merge rebuilds it.
 
+Renumbered at merge: another plan landed its own FW-090 first, so this decision is FW-091 in `framework/DECISIONS.md`, `RELEASES.md` and the script's header comment. The plan text above keeps the number it was written with. A mechanical fix by the reviewer, made on the branch.
+
 ### Outstanding disposition
 
 - The handover's Outstanding (fresh-agent check, move to shipped, merge): done here.
@@ -434,7 +436,7 @@ The board change the handover reports is the commit hook rebuilding a generated 
 
 ### Learnings routed
 
-The plan's wrong claim about the board (a guard commit that adds `// covers` tags rebuilds it at once) is specific to how this plan's table was worded; File Structure already lists the board, so nothing generalises. No durable change beyond FW-090 and the workflow sentences.
+The plan's wrong claim about the board (a guard commit that adds `// covers` tags rebuilds it at once) is specific to how this plan's table was worded; File Structure already lists the board, so nothing generalises. No durable change beyond FW-091 and the workflow sentences.
 
 ### Merged because
 
