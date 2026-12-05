@@ -328,7 +328,7 @@ stage-jobs-restore-installed-packages:
   effortWhy: The reusable workflow restores the folder and tells the stage, and a project can name a further tool.
   verdict: "Do now with the other CI savings; how a project names a further tool is for the plan."
   seen:
-    status: building
+    status: shipped
     blockers: []
 token-holder-waiting-for-main-is-not-stale:
   band: B

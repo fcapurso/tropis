@@ -636,3 +636,55 @@ moved to `947e269` with two backlog claims that touch none of these files.
 - A restore on a real run is observed only after a release carrying this is installed in
   a project that has `pipeline/install.sh`; this repository runs its installed release.
 - The backlog item's move to `shipped` is the reviewing session's (FW-089).
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude
+Code cloud session, on the branch's `81ee0b1`:
+
+- `bash scripts/check-blueprint.sh --guard framework-checks-workflow`:
+  `Tests:       7 passed, 7 total`.
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Tests:       247 passed, 247 total`.
+- Planted defect, not one of the executor's: `installPackages` made to ignore
+  `TROPIS_PACKAGES_READY`, in a throwaway commit since dropped. `--guard pipeline`:
+  `Tests:       1 failed, 246 passed, 247 total`.
+- The diff read against *The change*: `keep`, `keepPlan` and the install in `runScript`
+  behave as specified; the three steps sit right after setup-node in nine pipeline jobs,
+  both staging jobs and `checks`, and nowhere else; no `restore-keys`.
+- The full self-check is left to this repository's required check, which runs
+  `bash scripts/check-blueprint.sh` on the rebased commit before anything merges; the
+  executor's run on `81ee0b1` passed.
+
+### Found
+
+- The executor's commit `cf5c322`, which lets three existing *GitHub workflow* cases
+  read past the new steps, is mechanical and keeps what those cases assert; the plan
+  should have foreseen it. Accepted.
+- Public exposure: the diff was read for private material; nothing found.
+
+### Outstanding disposition
+
+- `pipeline/branch/list.sh` does not run `install.sh` first, since `branch sweep` runs it
+  outside `runScript`: no backlog item. Nothing shows a `list.sh` that needs the
+  product's packages, and the operator guide says the install precedes "the first of your
+  scripts that job runs", which the sweep's `remove.sh` still gets.
+- The restore on a real run: recorded on the shipped item's comment; nothing shows it
+  before a release carrying this is installed in a project with `pipeline/install.sh`.
+  A run that shows otherwise is a bug against this item.
+- A release-note line: the developer's at `/release`. It needs to tell adopters to move
+  their install into `pipeline/install.sh`, or they gain nothing.
+
+### Learnings routed
+
+None generalises beyond what the plan's Traps already say. The point that restoring
+`node_modules` is worthless while a stage runs `npm ci` is in FW-090 and the operator
+guide, where a project author reads it.
+
+### Merged because
+
+A project that installs in `pipeline/install.sh` now has every shipped job that runs its
+scripts restore the install under an exact key of its lock files, install script, kept
+tools, runner and Node version, and skip the install on a hit; without `install.sh`
+nothing changes. The guards hold each part and go red when one is removed.
