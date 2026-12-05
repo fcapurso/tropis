@@ -60,7 +60,7 @@ billed-ci-minutes-per-merged-pull-request:
   effortWhy: A read-only script over the jobs endpoint, page by page, with the counting method already written twice.
   verdict: "Do now, beside the CI savings, so their effect is measured with one method."
   seen:
-    status: shaped
+    status: building
     blockers: []
 closing-a-pull-request-without-an-environment-starts-no-job:
   band: C
