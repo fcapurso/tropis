@@ -8234,7 +8234,7 @@
 # under which a cancelled creation is never retried.
 - id: a-superseded-pull-request-run-is-cancelled
   title: A new push to a pull request cancels the run it replaces
-  status: building
+  status: shipped
   value: A project stops paying for runs nobody will read. Every push to an open pull
     request starts a full run, and the run for the push before it carries on to the end,
     end-to-end stage included, though its result no longer decides anything. On a busy
