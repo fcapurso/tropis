@@ -8423,3 +8423,21 @@
     - guards/review-record.test.js
   refs:
     - docs/superpowers/plans/2026-12-05-review-record-check-fails-on-the-pull-request.md
+
+# 2026-12-05, found rebasing stage-jobs-restore-installed-packages onto
+# deciding-and-framework-checks-share-one-job: the plan job, which every run waits for,
+# now restores the installed packages even on a push whose plan skips the framework
+# stage, and in a project with no pipeline/framework.sh, which never installs there.
+- id: plan-job-restores-packages-only-for-the-framework-stage
+  title: The plan job restores installed packages only when its framework stage needs them
+  status: idea
+  value: A project with pipeline/install.sh stops waiting, at the start of every run, for
+    the plan job to restore packages it will not use. The plan job is the one job every
+    run waits for, and it restores them even when it skips the framework stage or the
+    project has no pipeline/framework.sh.
+  acceptanceCriteria: []
+  type: improvement
+  layer: product
+  modules: []
+  refs:
+    - docs/superpowers/plans/2026-12-05-stage-jobs-restore-installed-packages.md
