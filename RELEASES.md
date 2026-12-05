@@ -17,7 +17,7 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+- **A pipeline run starts one job before its stages.** The job that plans the run now runs the framework checks too, so each run pays for one fewer job; and the push to the main branch whose files already passed on its pull request skips the framework checks as well as the stages, and still deploys (FW-090).
 
 ## [0.12.0] — 2026-12-04
 

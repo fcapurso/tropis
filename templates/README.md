@@ -198,9 +198,11 @@ to. A run that writes no such folder uploads nothing, and fails nothing for it.
 On GitHub, a push to a pull request skips the four filled stages when only prose and
 framework files changed since that pull request's last green run, and so does the push
 to the main branch when its tree is what the merged pull request's green run tested;
-that push still deploys. Framework checks run every time, and deploy to staging runs
-every stage. This reads the repository's runs and pull requests, so the workflow that
-calls the pipeline grants `actions: read`, `contents: read` and `pull-requests: read`, as
+that push still deploys. Framework checks run in the job that plans, before the
+stages, every time except on that push to the main branch when its files are exactly
+the ones the green run checked; deploy to staging runs every stage. This reads the
+repository's runs and pull requests, so the workflow that calls the pipeline grants
+`actions: read`, `contents: read` and `pull-requests: read`, as
 `.tropis/templates/pipeline-caller.yml` does; `node .tropis/scripts/pipeline.mjs
 permissions` says what yours withholds. Where the check cannot ask, nothing is skipped
 and the plan job's summary warns, naming the permission.

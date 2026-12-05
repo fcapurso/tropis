@@ -364,3 +364,130 @@ Commit after Tasks 1–4, then:
 - **`check-blueprint.sh --guard` reads committed `HEAD`:** commit before running it.
 - **The plan's `framework` line and `classify`:** `classify` must keep returning
   `framework: 'run'`; only `applyPassed` on a push with an empty diff turns it.
+
+## Handover report
+
+### Task completion
+
+- **Task 1 — guards first.** Done. Against the old code, `--guard pipeline` failed
+  10 of 247 and `--guard framework-checks-workflow` failed 2 of 5. One new case, the gate
+  holding when `framework=run` was planned and the result is `skipped`, passed against
+  the old code too: the gate already held on it, and the case now pins that.
+- **Task 2 — `scripts/pipeline.mjs`.** Done. `plan` passes `event` to `planStages`, which
+  passes it to `applyPassed`; on a push whose two-dot diff from `--passed` is empty,
+  `framework` is skipped with the code stages and the note says
+  `the files passed at <short>, so the framework checks and the stages are skipped`.
+  `plannedCell` words the framework skip as `the same files passed`; `commandList()`
+  says the two framework commands run when the plan says `framework=run`. The module
+  docblock never claimed the framework stage always runs; nothing else in the file did.
+- **Task 3 — the workflow.** Done as specified: no `framework` job; the plan job has the
+  framework cache, a `framework` step between `plan` and `host`, and the
+  `framework-result` output; the stages, `end-to-end-deployed` and the gate need `plan`
+  without `framework` and read the new condition and output.
+- **Task 4 — the documents.** Done: `templates/README.md`, FW-090 with the before/after
+  table, the amendment lines under FW-048 and FW-078, one bullet in `RELEASES.md`
+  (replacing `_Nothing yet._`).
+
+### Verification results
+
+On the last code commit, before this report (git 2.43, Node v22, Linux x86_64):
+
+1. `git diff --stat origin/main...HEAD`: `RELEASES.md`, `docs/backlog-board/BOARD.md`,
+   `framework/DECISIONS.md`, `guards/framework-checks-workflow.test.js`,
+   `guards/pipeline.test.js`, `scripts/pipeline.mjs`, `templates/README.md`,
+   `templates/github/tropis-pipeline.yml` (and this plan, with this report). See *Scope*
+   on the board.
+2. `bash scripts/check-blueprint.sh --guard pipeline`: 247 passed.
+3. `--guard framework-checks-workflow`: 5 passed.
+4. `--guard framework-integrity`: 1 passed.
+5. `bash scripts/check-blueprint.sh`: passed.
+6. `npm --prefix .tropis test`: 14 suites, 241 tests passed.
+
+Checks 2 and 5 were run again on the commit carrying this report.
+
+### Scope
+
+Every file is in *File Structure*. `docs/backlog-board/BOARD.md` changed here, not at
+review: the commit hook rebuilds the board on every commit, and the board counts the
+covers tags the new tests carry, so criteria 1–4 of the backlog item now show `unit`
+instead of `gap`. `feature-catalog.yaml` is untouched.
+
+Existing assertions changed because they asserted the old job graph:
+
+- `guards/pipeline.test.js`, *gives each stage its own job…*: the job list has no
+  `framework`; the four stages need `['plan']`; the gate's needs drop `framework`; the
+  assertion on `jobs.framework.if` is gone; `run framework` is looked for in the plan
+  job instead of the reusable workflow (whose parse there became unused and went).
+- *starts only branch-remove…*: the condition part `needs.framework.result == 'success'`
+  became the new framework condition.
+- *reads the plan under !cancelled()…*: the same replacement.
+- *tests the pull request's own deployed commit…*: `end-to-end-deployed`'s needs drop
+  `framework`, its condition part is replaced the same way, and `end-to-end` needs
+  `['plan']`.
+- *runs every stage between framework and deploy on the commit it deploys to staging*:
+  the assertion that the pipeline's `framework` job passes `node-version` to the
+  reusable workflow became that the pipeline has no `framework` job and names no
+  `tropis-framework-checks.yml`. Its staging assertions are unchanged.
+- `guards/framework-checks-workflow.test.js`: `NO_INSTALL` is `['gate']`; the case that
+  checks every installing job's cache keys the pipeline's `plan` job on the framework's
+  lock file; *is off in plan, host and gate* became *is off in the gate*; the header
+  comment says only the gate leaves the cache off.
+
+### Judgment calls
+
+- The stage-condition cases reuse the file's `holds()` helper, which already reads
+  `needs.plan.outputs.<name>`; they also check an empty `framework-result` holds no
+  stage. `end-to-end-deployed`'s condition reads other jobs' results, which `holds()`
+  does not know, so it is checked textually.
+- `applyPassed` on a push where no code stage runs and `--passed` does not resolve
+  returns the plan unchanged with no note, as today, rather than the
+  `does not resolve` note, since the plan said to keep today's behaviour exactly there.
+- The host step's comment absorbed the deleted job comment and says a failed framework
+  step does not hide the host's answer.
+- Tests tagged: workflow cases with criterion 1 (and 2 or 3 where they bear on it), plan
+  and gate cases with 3, the staging case with 4. Criterion 5 is a document and has no
+  test.
+- Source: none. Written against this repository's own code and names.
+
+### What the plan got wrong
+
+- Task 5's step 1 expects the diff without `docs/backlog-board/BOARD.md`, but the commit
+  hook rebuilds the board whenever a covers tag changes, so an executor who tags tests
+  as the plan asks always carries it.
+
+### Outstanding
+
+- The specifying session moves the backlog item to `shipped` and rebuilds the board.
+- Whether the workflow behaves on GitHub shows only in real runs once a release is
+  installed, as FW-090 says.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux x86_64).
+
+- `bash scripts/check-blueprint.sh --guard pipeline` and `--guard framework-checks-workflow` on the reviewed branch: both passed against a clean composed project.
+- `bash scripts/check-blueprint.sh`: `Self-check passed`. `npm --prefix .tropis test`: 241 passed.
+- `git diff --stat origin/main...HEAD`: the files of *File Structure*, the backlog and the board included.
+- The red run before the change is the executor's, in its handover: 10 of 247 `pipeline` cases and 2 of 5 `framework-checks-workflow` cases failed against the old code.
+
+### Found
+
+Public exposure: read the whole diff for people's, customers' and projects' names, home paths and hostnames; nothing found.
+
+The workflow, `pipeline.mjs` and the documents match the plan. The `host` step stays last under `!cancelled()`, the framework step has no `continue-on-error`, no stage condition gained `success()`, and `tropis-framework-checks.yml`, `tropis-staging.yml` and `.github/workflows/` are untouched. `applyPassed` keeps today's plan when the passed commit does not resolve or no code stage runs, except on a push with an identical tree. Nothing fixed on review.
+
+### Outstanding disposition
+
+- The board on the branch: the plan's scope check expected it absent, but the commit hook rebuilds it when a `covers` tag changes. Accepted: it is one of the files every plan touches.
+- Behaviour on GitHub shows only in real runs once a release is installed, as FW-090 says.
+- The backlog item moves to `shipped` in this pull request (FW-089).
+
+### Learnings routed
+
+No durable change: the plan's one miss (the board on the branch) is the hook doing what it is for, and the planning rule already lists the board among the files every plan touches.
+
+### Merged because
+
+Each acceptance criterion has a guard case tagged to it, the cases went red against the old workflow and plan, the required check keeps its name, and deploy to staging is unchanged.

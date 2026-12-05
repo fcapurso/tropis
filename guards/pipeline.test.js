@@ -1603,6 +1603,65 @@ describe('plan from a git repository', () => {
       expect(out.stderr).toContain('code changed since');
     });
 
+    // covers unit: deciding-and-framework-checks-share-one-job#3
+    it('on a push whose tree is the passed one, skips the framework checks too', () => {
+      const { root, base, passed } = passedProject();
+      const merged = git(root, 'commit-tree', `${passed}^{tree}`, '-p', base, '-m', 'squash');
+      const out = planWith(root, ['--base', base, '--head', merged, '--event', 'push', '--passed', passed]);
+      expect(stagesOnly(out.stages)).toEqual({ ...SKIPS, framework: 'skipped' });
+      expect(out.stages.passed).toBe(passed);
+      expect(out.stderr).toBe(`plan: the files passed at ${passed.slice(0, 7)}, so the framework checks and the stages are skipped`);
+      const itself = planWith(root, ['--base', base, '--head', passed, '--event', 'push', '--passed', passed]);
+      expect(stagesOnly(itself.stages)).toEqual({ ...SKIPS, framework: 'skipped' });
+      expect(itself.stages.passed).toBe(passed);
+    });
+
+    // covers unit: deciding-and-framework-checks-share-one-job#3
+    it('on a push whose tree differs from the passed one in prose alone, still runs the framework checks', () => {
+      const { root, base, passed } = passedProject();
+      write(root, 'docs/a.md', 'a\n');
+      commit(root, 'prose');
+      const out = planWith(root, ['--base', base, '--event', 'push', '--passed', passed]);
+      expect(stagesOnly(out.stages)).toEqual(SKIPS);
+      expect(out.stages.passed).toBe(passed);
+    });
+
+    // covers unit: deciding-and-framework-checks-share-one-job#3
+    it('on a push whose tree differs from the passed one in a framework file alone, still runs the framework checks', () => {
+      const { root, base, passed } = passedProject();
+      write(root, '.claude/x.md', 'x\n');
+      commit(root, 'framework');
+      const out = planWith(root, ['--base', base, '--event', 'push', '--passed', passed]);
+      expect(stagesOnly(out.stages)).toEqual(SKIPS);
+    });
+
+    // covers unit: deciding-and-framework-checks-share-one-job#3
+    it('on a pull request whose tree is the passed one, still runs the framework checks', () => {
+      const { root, base, passed } = passedProject();
+      const out = planWith(root, [
+        '--base', base, '--head', passed, '--event', 'pull_request', '--action', 'synchronize', '--passed', passed,
+      ]);
+      expect(stagesOnly(out.stages)).toEqual(SKIPS);
+      expect(out.stages.passed).toBe(passed);
+    });
+
+    // covers unit: deciding-and-framework-checks-share-one-job#3
+    it('on a push of prose alone whose tree is the passed one, skips the framework checks too', () => {
+      const root = repository();
+      write(root, 'pipeline/prose.txt', 'docs/\n');
+      write(root, 'pipeline/unit.sh', 'exit 0\n');
+      write(root, 'pipeline/deploy.sh', 'exit 0\n');
+      const base = commit(root, 'base');
+      write(root, 'docs/a.md', 'a\n');
+      const passed = commit(root, 'prose, which passed');
+      const merged = git(root, 'commit-tree', `${passed}^{tree}`, '-p', base, '-m', 'squash');
+      const out = planWith(root, ['--base', base, '--head', merged, '--event', 'push', '--passed', passed]);
+      expect(stagesOnly(out.stages)).toEqual({
+        framework: 'skipped', sanity: 'skipped', unit: 'skipped', integration: 'skipped', 'end-to-end': 'skipped', deploy: 'skipped',
+      });
+      expect(out.stages.passed).toBe(passed);
+    });
+
     it('refuses --passed with --closed', () => {
       const root = repository();
       const result = runPipeline(root, ['plan', '--closed', '--passed', 'x']);
@@ -2292,6 +2351,40 @@ describe('run, gate and commands', () => {
     expect(push.stderr).toContain('| framework | run — passed |');
   });
 
+  // covers unit: deciding-and-framework-checks-share-one-job#3
+  it('deploys a push whose files passed, wording the framework checks as skipped for that', () => {
+    const root = repository();
+    const summary = join(root, 'summary.md');
+    const passed = 'd'.repeat(40);
+    const skippedAll = { framework: 'skipped', sanity: 'skipped', unit: 'skipped', integration: 'skipped', 'end-to-end': 'skipped' };
+    const plan = planOf(skippedAll);
+    const input = `${STAGES.map((stage) => `${stage}=${plan[stage]}`).join('\n')}\npassed=${passed}\n`;
+    const result = gate(root, { plan, event: 'push', results: resultsOf(skippedAll), summary, input });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('deploy=run\n');
+    const text = readFileSync(summary, 'utf8');
+    expect(text).toContain('| framework | skipped — the same files passed at `ddddddd` |');
+    expect(text).toContain('| unit | skipped — the same code passed at `ddddddd` |');
+    expect(text).toContain('| deploy | will run |');
+  });
+
+  // covers unit: deciding-and-framework-checks-share-one-job#3
+  it('holds when the framework checks were planned and finished skipped', () => {
+    const root = repository();
+    const passed = 'e'.repeat(40);
+    const plan = planOf({ sanity: 'skipped', unit: 'skipped', integration: 'skipped', 'end-to-end': 'skipped' });
+    const input = `${STAGES.map((stage) => `${stage}=${plan[stage]}`).join('\n')}\npassed=${passed}\n`;
+    const result = gate(root, {
+      plan,
+      event: 'push',
+      results: resultsOf({ framework: 'skipped', sanity: 'skipped', unit: 'skipped', integration: 'skipped', 'end-to-end': 'skipped' }),
+      input,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('deploy=held\n');
+    expect(result.stderr).toContain('held — framework did not pass');
+  });
+
   it('holds a deploy when framework failed and the other stage jobs were skipped', () => {
     const root = repository();
     const summary = join(root, 'summary.md');
@@ -2973,13 +3066,17 @@ describe('permissions', () => {
 });
 
 describe('GitHub workflow', () => {
+  // What a stage's condition says of the framework checks: they passed in the plan job,
+  // or the plan skipped them. A skipped step's outcome is `skipped`, so that alone is
+  // never enough.
+  const FRAMEWORK_PASSED = "(needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped')";
+
+  // covers unit: deciding-and-framework-checks-share-one-job#1
   it('gives each stage its own job, and the four filled stages run side by side', () => {
     const pipelineDoc = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8'));
-    const checks = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-framework-checks.yml'), 'utf8'));
     const jobs = pipelineDoc.jobs;
     expect(Object.keys(jobs)).toEqual([
       'plan',
-      'framework',
       'sanity',
       'unit',
       'integration',
@@ -2992,9 +3089,12 @@ describe('GitHub workflow', () => {
       'branch-sweep',
     ]);
     for (const stage of ['sanity', 'unit', 'integration', 'end-to-end']) {
-      expect([...jobs[stage].needs].sort()).toEqual(['framework', 'plan']);
+      expect([stage, [].concat(jobs[stage].needs)]).toEqual([stage, ['plan']]);
     }
-    expect(jobs.gate.needs).toEqual(['plan', ...STAGES.slice(0, -1), 'end-to-end-deployed']);
+    expect(jobs.gate.needs).toEqual(['plan', 'sanity', 'unit', 'integration', 'end-to-end', 'end-to-end-deployed']);
+    for (const [id, job] of Object.entries(jobs)) {
+      expect([id, JSON.stringify(job).includes('needs.framework')]).toEqual([id, false]);
+    }
     const hostStep = jobs.plan.steps.at(-1);
     expect(hostStep.name).toBe('host');
     expect(String(hostStep.if)).toContain('!cancelled()');
@@ -3009,7 +3109,6 @@ describe('GitHub workflow', () => {
     }
     expect(String(jobs.gate.if)).toContain('always()');
     expect(String(jobs.gate.if)).toContain("github.event.action != 'closed'");
-    expect(String(jobs.framework.if)).toContain("github.event.action != 'closed'");
     expect([].concat(jobs.deploy.needs)).toEqual(['plan', 'gate', 'branch-create']);
     expect(String(jobs.deploy.if)).toContain('!cancelled()');
     expect(String(jobs.deploy.if)).not.toContain('always()');
@@ -3027,7 +3126,7 @@ describe('GitHub workflow', () => {
     expect(readFileSync(join(blueprint, 'templates/pipeline-caller.yml'), 'utf8'))
       .toContain('closed is what removes a branch\'s environment');
     for (const stage of STAGES) {
-      const text = stage === 'framework' ? JSON.stringify(checks) : JSON.stringify(jobs[stage]);
+      const text = stage === 'framework' ? JSON.stringify(jobs.plan) : JSON.stringify(jobs[stage]);
       expect(text).toContain(`run ${stage}`);
     }
     const planRun = String(jobs.plan.steps.find((step) => step.id === 'plan').run);
@@ -3071,7 +3170,7 @@ describe('GitHub workflow', () => {
     // must carry a condition that is false when the plan job did not run.
     const falseWithoutPlan = [
       "github.event.action != 'closed'",
-      "needs.framework.result == 'success'",
+      FRAMEWORK_PASSED,
       "needs.gate.outputs.deploy == 'run'",
     ];
     for (const [id, job] of Object.entries(jobs)) {
@@ -3103,6 +3202,59 @@ describe('GitHub workflow', () => {
   }
 
   const OPEN_ACTIONS = ['opened', 'synchronize', 'reopened'];
+
+  // covers unit: deciding-and-framework-checks-share-one-job#1
+  it('runs the framework checks in the plan job, between the plan and host steps', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    expect(jobs.framework).toBeUndefined();
+    const steps = jobs.plan.steps;
+    const kinds = steps.map((step) => step.id ?? step.name ?? String(step.uses).replace(/@.*$/, ''));
+    expect(kinds).toEqual(['actions/checkout', 'sweep', 'actions/setup-node', 'plan', 'framework', 'host']);
+    expect(steps[0].with['fetch-depth']).toBe(0);
+    const framework = steps.find((step) => step.id === 'framework');
+    expect(framework.if).toBe("${{ steps.plan.outputs.framework == 'run' }}");
+    expect(framework.run).toBe('npm --prefix .tropis ci\nnode .tropis/scripts/pipeline.mjs run framework\n');
+    expect(framework['continue-on-error']).toBeUndefined();
+    const env = framework.env ?? {};
+    expect(env.TROPIS_SECRETS).toBeUndefined();
+    expect(env.GH_TOKEN).toBeUndefined();
+    expect(jobs.plan.outputs.framework).toBe('${{ steps.plan.outputs.framework }}');
+    expect(jobs.plan.outputs['framework-result']).toBe('${{ steps.framework.outcome }}');
+    const host = steps.at(-1);
+    expect(host.name).toBe('host');
+    expect(host.if).toBe('${{ !cancelled() }}');
+  });
+
+  // covers unit: deciding-and-framework-checks-share-one-job#1, deciding-and-framework-checks-share-one-job#3
+  it('starts a stage only when the framework checks passed, or the plan skipped them', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    const cases = [
+      [{ framework: 'run', 'framework-result': 'success' }, true],
+      [{ framework: 'skipped', 'framework-result': 'skipped' }, true],
+      [{ framework: 'run', 'framework-result': 'failure' }, false],
+      [{ framework: 'run', 'framework-result': 'skipped' }, false],
+      [{ framework: 'run', 'framework-result': '' }, false],
+    ];
+    for (const stage of ['sanity', 'unit', 'integration', 'end-to-end']) {
+      for (const [outputs, expected] of cases) {
+        for (const event of ['push', 'pull_request']) {
+          const held = holds(jobs[stage].if, event, event === 'push' ? '' : 'synchronize', { ...outputs, [stage]: 'run' });
+          expect([stage, event, outputs, held]).toEqual([stage, event, outputs, expected]);
+        }
+      }
+      expect([stage, holds(jobs[stage].if, 'push', '', { framework: 'run', 'framework-result': 'success', [stage]: 'skipped' })])
+        .toEqual([stage, false]);
+    }
+    expect(String(jobs['end-to-end-deployed'].if)).toContain(FRAMEWORK_PASSED);
+  });
+
+  // covers unit: deciding-and-framework-checks-share-one-job#2, deciding-and-framework-checks-share-one-job#3
+  it('the gate reads the framework checks\' outcome from the plan job', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    const step = jobs.gate.steps.find((s) => s.id === 'gate');
+    expect(step.env.FRAMEWORK).toBe('${{ needs.plan.outputs.framework-result }}');
+    expect(String(step.run)).toContain('"framework=$FRAMEWORK"');
+  });
 
   it('runs plan and gate only for a push or an open pull request\'s event', () => {
     const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
@@ -3193,7 +3345,7 @@ describe('GitHub workflow', () => {
     }
     for (const stage of ['sanity', 'unit', 'integration', 'end-to-end']) {
       const condition = String(jobs[stage].if);
-      expect(condition).toContain("needs.framework.result == 'success'");
+      expect(condition).toContain(FRAMEWORK_PASSED);
       expect(condition).toContain(`needs.plan.outputs.${stage} == 'run'`);
     }
   });
@@ -3222,16 +3374,17 @@ describe('GitHub workflow', () => {
       .toBe(withoutSweepTriggers(text));
   });
 
+  // covers unit: deciding-and-framework-checks-share-one-job#1
   it('tests the pull request\'s own deployed commit in a job of its own, which the gate waits for', () => {
     const text = readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8');
     const jobs = YAML.parse(text).jobs;
     const job = jobs['end-to-end-deployed'];
-    expect(job.needs).toEqual(['plan', 'framework', 'sanity', 'unit', 'integration', 'branch-create']);
+    expect(job.needs).toEqual(['plan', 'sanity', 'unit', 'integration', 'branch-create']);
     const condition = String(job.if);
     for (const part of [
       '!cancelled()',
       "end-to-end-on == 'environment'",
-      "needs.framework.result == 'success'",
+      FRAMEWORK_PASSED,
       'needs.sanity.result',
       'needs.unit.result',
       'needs.integration.result',
@@ -3254,7 +3407,7 @@ describe('GitHub workflow', () => {
     });
     expect(job.steps.indexOf(upload)).toBe(job.steps.length - 1);
     expect(String(jobs['end-to-end'].if)).toContain("end-to-end-on != 'environment'");
-    expect(jobs['end-to-end'].needs).toEqual(['plan', 'framework']);
+    expect([].concat(jobs['end-to-end'].needs)).toEqual(['plan']);
     expect(jobs.plan.outputs['end-to-end-on']).toBe('${{ steps.plan.outputs.end-to-end-on }}');
     const planRun = String(jobs.plan.steps.find((step) => step.id === 'plan').run);
     expect(planRun).toContain('--event "$EVENT_NAME"');
@@ -3282,6 +3435,7 @@ describe('GitHub workflow', () => {
     expect(guide).toContain('A run that writes no such folder uploads nothing');
   });
 
+  // covers unit: deciding-and-framework-checks-share-one-job#4
   it('runs every stage between framework and deploy on the commit it deploys to staging', () => {
     const stagingPath = join(blueprint, 'templates/github/tropis-staging.yml');
     const stagingText = readFileSync(stagingPath, 'utf8');
@@ -3327,9 +3481,8 @@ describe('GitHub workflow', () => {
     expect(checksCheckout.with.ref).toBe('${{ inputs.ref }}');
     expect(checks.on.workflow_call.inputs.ref.default).toBe('');
     const pipelineText = readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8');
-    expect(YAML.parse(pipelineText).jobs.framework.with).toEqual({
-      'node-version': '${{ inputs.node-version }}',
-    });
+    expect(YAML.parse(pipelineText).jobs.framework).toBeUndefined();
+    expect(pipelineText).not.toContain('tropis-framework-checks.yml');
     expect(pipelineText).not.toContain('inputs.commit');
 
     const callerPath = join(blueprint, 'templates/staging-caller.yml');
