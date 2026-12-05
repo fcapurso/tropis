@@ -516,3 +516,123 @@ Make *5* and *6*. Commit.
 4. `git push -u origin plan/stage-jobs-restore-installed-packages`. **Do not open a pull
    request**, write a review record, set auto-merge or merge. Leave the worktree in
    place.
+
+## Handover report
+
+### Task completion
+
+- **Task 0** — done. Worktree from `isolate-for-plan.sh`, `npm --prefix .tropis ci`, tree
+  clean, baseline self-check passed on `8930757`.
+- **Task 1** — done: guard appended (red, 1 failed), workflows changed (green), red check
+  on `tropis-staging.yml deploy` run in a throwaway commit and dropped. The *GitHub
+  workflow* cases of `pipeline.test.js` went red on the workflow change; fixed in their
+  own commit (see *What the plan got wrong*).
+- **Task 2** — done: cases 1–6 red, then `keep` (1a), the `commands` lines (1c); 1d
+  needed nothing (below). Green.
+- **Task 3** — done: cases 7–10, 7–9 red and 10 green; then 1b; full `--guard pipeline`
+  green.
+- **Task 4** — done: operator guide paragraph replaced by the two given; FW-090 appended
+  (the number was free on `origin/main`).
+- **Task 5** — done: checks below, diff read for private material (nothing found),
+  this report, self-check re-run on its commit, branch pushed. No pull request.
+
+### Verification results
+
+All run with git 2.43.0, Node v22.23.5, on Linux x86_64, in a Claude Code cloud session.
+
+- Task 0, `bash scripts/check-blueprint.sh` on `8930757`: `Self-check passed: every guard
+  caught its defect, the clean baseline passed, and the framework repository's own guards
+  passed.`
+- Task 1, guard red (`453b7c4`), `--guard framework-checks-workflow`:
+  `Tests:       1 failed, 6 passed, 7 total` — the failure is *are restored right after
+  setup-node in every job that runs a project script*, first diff `"where":
+  "tropis-pipeline.yml sanity"`.
+- Task 1, after the workflows (`c62c19f`): `Tests:       7 passed, 7 total`.
+- Task 1, `--guard pipeline` on `c62c19f`: `Tests:       3 failed, 234 passed, 237 total`
+  — *GitHub workflow › gives each stage its own job…*, *› tests the pull request's own
+  deployed commit…*, *› runs every stage between framework and deploy on the commit it
+  deploys to staging*, each because it took a job's first `run` step (now `keep`). After
+  `cf5c322` they pass (see the full run below).
+- Task 1, red check (throwaway commit `8dff325`, dropped): `Tests:       1 failed, 6
+  passed, 7 total`, failing *are restored right after setup-node…* with the diff
+  `-       "if": "${{ steps.keep.outputs.key != '' }}",` under `"id": "kept"`. The jest
+  diff does not print the `where` line, because `where` matched (see *What the plan got
+  wrong*); the only `if:` removed was the one in `tropis-staging.yml deploy`.
+- Task 2, red (`86c5aa3`, stage run of `-t "installed packages"`):
+  `Tests:       6 failed, 237 skipped, 243 total`.
+- Task 2, green (`feat` commit adding `keep`): `Tests:       237 skipped, 6 passed, 243 total`.
+- Task 3, red (cases 7–10 committed): `Tests:       3 failed, 237 skipped, 7 passed, 247
+  total` — the three failures are cases 7, 8 and 9; case 10 passes.
+- Task 3, green, `bash scripts/check-blueprint.sh --guard pipeline`:
+  `Tests:       247 passed, 247 total`.
+- Task 5, `npm --prefix .tropis test`: `Tests:       245 passed, 245 total` (14 suites).
+- Task 5, `bash scripts/check-blueprint.sh` on `ad75701`: `Self-check passed: every guard
+  caught its defect, the clean baseline passed, and the framework repository's own guards
+  passed.` Re-run on this report's commit: see the line after the push, in the executor's
+  final reply.
+- Task 5, `git diff --stat origin/main...HEAD` before this report:
+
+  ```
+   framework/DECISIONS.md                       |  33 ++++++
+   guards/framework-checks-workflow.test.js     |  53 +++++++++
+   guards/pipeline.test.js                      | 162 ++++++++++++++++++++++++++-
+   scripts/pipeline.mjs                         | 129 ++++++++++++++++++++-
+   templates/README.md                          |  21 +++-
+   templates/github/tropis-framework-checks.yml |  11 ++
+   templates/github/tropis-pipeline.yml         |  95 ++++++++++++++++
+   templates/github/tropis-staging.yml          |  21 ++++
+   8 files changed, 516 insertions(+), 9 deletions(-)
+  ```
+
+### Scope
+
+Every file in the diff stat is in *File Structure*, plus this plan file for the report.
+Worktree used: `/home/user/tropis-installed-packages` (sibling of the main checkout), on
+`plan/stage-jobs-restore-installed-packages` from `origin/main` at `8930757`. The base
+carries none of the plans this one merges after (they were claimed, not merged), so the
+job set was the one the plan lists: nine jobs in `tropis-pipeline.yml`, two in
+`tropis-staging.yml`, `checks` in `tropis-framework-checks.yml`. `origin/main` has since
+moved to `947e269` with two backlog claims that touch none of these files.
+
+### Judgment calls
+
+- **The CLI tests use a local `runClean` helper** inside `describe('installed packages')`
+  rather than extending `runPipeline`: `runPipeline` merges onto `process.env` and cannot
+  delete a variable, and the cases must drop an inherited `GITHUB_ENV`,
+  `TROPIS_PACKAGES_READY`, `RUNNER_OS`, `RUNNER_ARCH` and `ImageOS`. Existing callers are
+  untouched.
+- **`keepPlan` is exported** (pure: takes the lock-file list, `keep.txt` text and a
+  reader) and `keepCommand` does the I/O. A version file that is a directory counts as
+  missing (`no file …`), rather than throwing.
+- **After an install, the process does not also print the "packages ready" line** for
+  later scripts in the same process; it prints that line once per process only when it
+  skipped the install.
+- **1d needed nothing:** the file's unknown-command message is `pipeline: unknown
+  command` and lists no subcommands.
+- **`pipeline/branch/list.sh` does not trigger the install.** `branch sweep` runs it
+  through its own `spawnSync`, not `runScript`, and the plan names `runScript`; the
+  sweep's `remove.sh` does go through `runScript`. If a project's `list.sh` needs its
+  packages, that is a follow-up.
+- **The framework stage installs too** when `pipeline/framework.sh` exists, since it
+  goes through `runScript`, as the plan's job list implies (`checks` gets the cache).
+- No named outside source; written against this repository's own names.
+
+### What the plan got wrong
+
+- **"the *GitHub workflow* cases must still pass" after Task 1 could not hold as
+  written.** Three of them (`guards/pipeline.test.js`, near lines 3047, 3240, 3315)
+  select a job's project command as its first `run` step, which is now the `keep` step.
+  Fixed in its own commit (`cf5c322`) with an `isProjectRun` filter that skips the `keep`
+  and `TROPIS_PACKAGES_READY` steps; they still assert the same commands. The file was
+  already in *File Structure*.
+- **The red check's expected output "The guard fails naming `tropis-staging.yml
+  deploy`"** does not appear: Jest's deep-equality diff prints only the differing lines,
+  and `where` is equal on both sides, so the job name is not in the output. The failure
+  is still the one intended (the missing `if:` line in the `kept` step, the only failure).
+
+### Outstanding
+
+- The change has no screen, so there is no developer check.
+- A restore on a real run is observed only after a release carrying this is installed in
+  a project that has `pipeline/install.sh`; this repository runs its installed release.
+- The backlog item's move to `shipped` is the reviewing session's (FW-089).
