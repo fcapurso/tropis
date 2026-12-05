@@ -3260,3 +3260,31 @@ commands change but the lock files do not.
 `install.sh` first. A failed job saves nothing, and concurrent jobs that miss each
 install and race to save one entry, of which the first wins. The image is in the key,
 so a runner image upgrade installs once more.
+
+## FW-096: On a pull request the review-record check exempts no plan
+
+**Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
+`review-record-check-fails-on-the-pull-request`. Amends FW-090's consequences.
+
+**Decision:** When the framework checks run on a pull request event
+(`GITHUB_EVENT_NAME=pull_request`), the review-record check requires a review record
+of every plan that carries a handover report, including one executed on that pull
+request's branch. Run anywhere else, it exempts a plan whose handover is not on
+`origin/main`, as before. The check's logic lives in `.tropis/scripts/review-records.js`.
+
+**Context:** The exemption keeps an executor's suite green between its handover and
+the reviewer's record. It meant a missing record could fail only once the plan was on
+the main branch, and FW-090 stopped the push to the main branch running the
+framework checks on a tree that already passed, so the first run to fail was a later,
+unrelated pull request.
+
+**Alternatives considered:** checking only the plans the pull request changes, which
+gives the same outcome at the cost of a diff; a flag on `pipeline.mjs run framework`,
+which would reach the guard only as an environment variable GitHub already sets; and
+running the framework checks again on the push to the main branch, which undoes
+FW-090 and still blames the change only after it landed.
+
+**Consequences:** Under parent review a pull request opened before its review record
+is written shows this check red until the record lands, with a line naming the plan.
+A host other than GitHub Actions that does not set `GITHUB_EVENT_NAME` keeps the old
+behaviour.

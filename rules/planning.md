@@ -384,11 +384,12 @@ Usually that is the reviewing session. **Where a plan carries self-merge authori
 is no reviewing session, and the obligation does not disappear — it moves to the executor,
 who writes the record as part of merging.** Say so in the plan when granting self-merge.
 
-This is not ceremony for its own sake. `.tropis/guards/review-record.test.js` requires a record for any
-plan whose handover report is on `main`, so a self-merge without one leaves the main
-branch red — and not on the executor's own suite, which was green because its handover was
-still on a branch. It surfaces on the next branch to rebase, or is buried when that
-branch merges first. (Incident:
+This is not ceremony for its own sake. `.tropis/guards/review-record.test.js` requires
+a record for any plan whose handover report is on `main`, and, when the framework checks
+run on a pull request, for any plan with a handover report at all. So a pull request
+that delivers a plan without its record fails its own checks, naming the plan; the
+executor's own suite, run outside a pull request, stays green between its handover and
+the record. (Incident:
 `.tropis/rules/incidents/planning.md#a-self-merge-with-no-review-record`)
 
 Five sections:

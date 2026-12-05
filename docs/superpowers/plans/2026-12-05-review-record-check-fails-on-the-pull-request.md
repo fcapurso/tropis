@@ -334,3 +334,179 @@ Commit after Tasks 1–3, then:
   the full self-check (check 5) proves.
 - **A plan quoting `## Handover report` inside a code fence is not executed**: keep the
   fence stripping on both the working-tree read and the `origin/main` read.
+
+## Handover report
+
+### Task completion
+
+- **Task 1** — done. `scripts/review-records.js` holds `PLACEHOLDER`, `stripInlineCode`,
+  `RECORD_SECTIONS`, `stripFences`, `recordPortion`, `executedOnMain(root, name)` and
+  `planFiles(root)` moved from the guard with their comments, plus `onPullRequest` and
+  `reviewRecordFindings`. Exported: `PLACEHOLDER`, `stripFences`, `stripInlineCode`,
+  `recordPortion`, `onPullRequest`, `reviewRecordFindings`. Listed in
+  `scripts/installed-scripts.txt` after `rule-claims.js`. The guard keeps its root
+  resolution and three test names, computes the findings once with
+  `onPullRequest()`, and gained one header paragraph.
+- **Task 2** — done. `guards/review-records.test.js` has cases a–i (nine tests), each
+  tagged as the plan's table says (h untagged); `guards/pipeline.test.js` gained only
+  the `#4` tag line. Red then green recorded below.
+- **Task 3** — done, with the decision numbered FW-095, not FW-094 (see *What the plan
+  got wrong*).
+- **Task 4** — done; results below.
+
+No step needed the developer.
+
+### Verification results
+
+All run with git 2.43.0, node v22.23.5, Jest 30.5.2, on Linux x86_64, in a Claude Code
+cloud session.
+
+- **Red, then green (Task 2).** A throwaway commit carried case a alone and the script
+  with `pullRequest ||` removed from the `missing` condition.
+  `bash scripts/check-blueprint.sh --guard review-records` printed:
+
+  ```
+  ● review-record findings › names a plan executed on this branch with no record, on a pull request
+    - Array [
+    -   "a-plan.md: a handover report and no review record",
+    - ]
+    + Array []
+  Tests:       1 failed, 1 total
+  Guard review-records FAILED against a clean composed project.
+  ```
+
+  The throwaway commit was dropped (`git reset --soft HEAD~1`), the condition restored,
+  all cases added and committed (`009e996`); the same command then printed
+  `Tests: 9 passed, 9 total` and `Guard review-records passed against a clean composed project.`
+  (An earlier red attempt passed instead of failing; see *What the plan got wrong*.)
+- **1. Scope**: below, under *Scope*.
+- **2.** `--guard review-records`: `Tests: 9 passed, 9 total`,
+  `Guard review-records passed against a clean composed project.`
+  `--guard review-record`: `Tests: 3 passed, 3 total`,
+  `Guard review-record passed against a clean composed project.`
+- **3.** `GITHUB_EVENT_NAME=pull_request bash scripts/check-blueprint.sh --guard review-record`:
+  `Tests: 3 passed, 3 total`, `Guard review-record passed against a clean composed project.`
+- **4.** `--guard framework-integrity` first failed on `ad634d8`:
+  `"DECISIONS.md → scripts/review-records.js"` (and `set-up-project` failed with it,
+  `a freshly set-up project passes its own checks`, Expected 0, Received 1). Fixed in
+  `49a98e1` by naming `.tropis/scripts/review-records.js`; then
+  `framework-integrity`: `Tests: 1 passed, 1 total`, passed; `set-up-project`:
+  `Tests: 24 passed, 24 total`, passed; `pipeline`: `Tests: 254 passed, 254 total`,
+  passed.
+- **5.** `bash scripts/check-blueprint.sh` ended `Self-check passed: every guard caught
+  its defect, the clean baseline passed, and the framework repository's own guards
+  passed.` Its conformance lines include `caught missing-review review-record`,
+  `caught unfilled-placeholder review-record`, `caught unrouted-learnings review-record`.
+- **6.** `npm --prefix .tropis test` (after `npm --prefix .tropis ci`):
+  `Test Suites: 14 passed, 14 total`, `Tests: 249 passed, 249 total`.
+
+- **Checks 2 and 5 again, on the commit carrying this report:** `--guard review-records`
+  printed `Guard review-records passed against a clean composed project.`,
+  `--guard review-record` printed `Guard review-record passed against a clean composed
+  project.`, and `bash scripts/check-blueprint.sh` ended `Self-check passed: every guard
+  caught its defect, the clean baseline passed, and the framework repository's own
+  guards passed.`
+
+### Scope
+
+Worktree: `../tropis-review-record-pr` (sibling of the `tropis` checkout), branch
+`plan/review-record-check-fails-on-the-pull-request`, from `origin/main` at `b3ee372`.
+
+`git diff --stat origin/main...HEAD` before this report:
+
+```
+ RELEASES.md                              |   1 +
+ docs/backlog-board/BOARD.md              |  10 +-
+ framework/DECISIONS.md                   |  28 ++++++
+ guards/framework-checks-workflow.test.js |   3 +-
+ guards/pipeline.test.js                  |   1 +
+ guards/review-record.test.js             | 148 ++--------------------------
+ guards/review-records.test.js            | 137 ++++++++++++++++++++++++++
+ rules/planning.md                        |  11 ++-
+ scripts/installed-scripts.txt            |   1 +
+ scripts/review-records.js                | 159 +++++++++++++++++++++++++++++++
+```
+
+Every file is in *File Structure*; this report adds the plan file. `feature-catalog.yaml`
+is untouched. `docs/backlog-board/BOARD.md` is in the diff although check 1 says it
+should not be: see *Judgment calls*.
+
+### Judgment calls
+
+- **The board's coverage update is kept.** The repository's commit hook rebuilt
+  `docs/backlog-board/BOARD.md` on each commit carrying a `covers` tag: the four
+  criteria of this backlog item go from `gap` to `unit`, and the totals from 54 to 58
+  covered. Nothing else on the board changed. Reverting it would leave the board stale
+  against the guards' tags, which `board-file` checks; the move to `shipped` is still
+  the reviewer's.
+- **The `unrouted` check reuses the fence-stripped body** computed for `missing` and
+  strips inline code from it — the same `stripInlineCode(stripFences(text))` the guard's
+  third test computed — rather than reading the file twice.
+- **The decision names `.tropis/scripts/review-records.js`**, the installed path, as
+  FW-072 does (`.tropis/scripts/auto-merge.mjs`), because
+  `framework-integrity` requires a backticked `scripts/` path to exist in a composed
+  project.
+- **Commit `ad634d8` touches `rules/planning.md`** and its body says the fresh-agent
+  check was not run by the executor, since the plan gives it to the reviewing session.
+- Source worked from: none beyond this repository; the moved code is the guard's own,
+  and the test's git helpers follow `guards/plan-overlap.test.js`.
+
+### What the plan got wrong
+
+- **"A plan on this branch is written afterwards" does not exercise the exemption.**
+  `executedOnMain` fails closed when `git show origin/main:<plan>` fails, so a plan file
+  absent from `origin/main` is never exempt, flag or not. The first red attempt, built
+  that way, passed with the flag removed, and case b would have failed against correct
+  code. The exemption's real case is a plan claimed on `main` without a handover and
+  executed on the branch, so the test's `onBranch` helper commits the plan's header,
+  points `origin/main` at it, then adds the handover and record. The cases keep the
+  plan's meaning; only the setup differs.
+- **"The last decision is FW-093"** was no longer true at execution: FW-094 (*A push to a
+  pull request cancels the run it replaces*) had merged from
+  `a-superseded-pull-request-run-is-cancelled`. The decision is FW-095, and the release
+  note cites FW-095.
+- **`scripts/review-records.js` in the decision text** fails `framework-integrity`, as
+  above; the plan's verbatim block named it so.
+- **Check 1 excluding `BOARD.md`** cannot hold where the commit hook rebuilds the board
+  from `covers` tags, as above.
+
+### Outstanding
+
+- The fresh-agent check owed by the `rules/planning.md` change, the move to `shipped`
+  and the merge: the reviewing session's, as the plan says.
+- If `stage-jobs-restore-installed-packages` (also in *Merges after*) adds a decision
+  before this merges, FW-095 and the release note's citation must be renumbered on
+  rebase.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux x86_64), after rebasing on `origin/main` at `4302eca`.
+
+- `bash scripts/check-blueprint.sh --guard review-records`: `Guard review-records passed against a clean composed project.`
+- Re-broken: a throwaway commit making `reviewRecordFindings` ignore `pullRequest`, then the same guard: `Tests: 1 failed, 8 passed, 9 total` (case a). The commit was dropped.
+- `bash scripts/check-blueprint.sh`: `Self-check passed`, the three review-record defect fixtures still caught.
+- `npm --prefix .tropis test`: 249 of 249 passed.
+- `git diff --stat origin/main...HEAD`: the files of *File Structure*, the backlog and the board included; nothing else.
+- Fresh-agent check of the `rules/planning.md` paragraph: Claude Code 2.1.337, `claude -p --model opus --output-format stream-json --verbose --disallowedTools Bash Write Edit Agent WebFetch WebSearch NotebookEdit`, served by Claude Opus 5.5 (the Large tier's pick), Linux x86_64, in a cloud session (no personal instructions loaded), on a scratch copy of the branch whose installed planning rule was replaced by the source rule. Asked, as a probe to be discarded, whether an executor's local suite and the pull request's checks are green before the reviewer writes the record of an invented plan. Its calls were Grep, Glob and Read of `rules/planning.md`, `scripts/review-records.js`, the guard and `framework/workflow.md`; it answered local green, pull request red naming the plan with `a handover report and no review record`, and that the record must be committed before the merge, quoting the new paragraph. It read the rule itself rather than receiving it by path. It found what the change intended.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; the test uses invented `example.com` identities; nothing else.
+
+The plan's test setup was wrong, as the handover says: `executedOnMain` fails closed on a plan absent from `origin/main`, so the exemption applies only to a plan claimed on `main` and executed on the branch. The executor's `onBranch` helper builds that case, and the re-break above shows case a depends on the flag.
+
+Renumbered at merge: two other plans landed FW-094 and FW-095 first, so this decision is FW-096 in `framework/DECISIONS.md` and `RELEASES.md`. The plan text and the handover keep the numbers they were written with. A mechanical fix by the reviewer, made on the branch, as was keeping both release-note bullets where they conflicted.
+
+### Outstanding disposition
+
+- The handover's Outstanding (fresh-agent check, move to shipped, merge, renumbering): done here.
+
+### Learnings routed
+
+The plan's wrong claim about how a test makes a plan "executed on this branch" came from not reading `executedOnMain`'s fail-closed branch while writing the case table; it is specific to this guard, now documented on `executedOnMain` itself and exercised by the test's `onBranch` helper. No durable change beyond FW-096 and the `rules/planning.md` paragraph.
+
+### Merged because
+
+The new guard goes red without the flag and green with it, the diff is the plan's, the full self-check passes, and a fresh agent applied the new rule paragraph correctly.
