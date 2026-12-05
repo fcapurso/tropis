@@ -40,6 +40,7 @@ For the full development history, see the git log.
 ### Smaller corrections
 
 - A session waiting for the merge token no longer stops on a stale holder whose pull request has merged and is waiting for the main branch's run on it (FW-091).
+- The reminder printed when a plan is merged lists the backlog ids under the plan's `## Delivers` again, read the way the plan check reads them. It had printed no list at all, for any plan, since it was written.
 
 ## [0.12.0] — 2026-12-04
 
