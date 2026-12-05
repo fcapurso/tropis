@@ -516,7 +516,7 @@ untouched.
 ### Checks re-run
 
 Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux
-x86_64), after rebasing on `origin/main` at `a9df821`.
+x86_64), after rebasing on `origin/main` at `cb4a9a6`.
 
 - `bash scripts/check-blueprint.sh`: `Self-check passed`. `npm --prefix .tropis test`:
   14 suites, 247 tests passed.
@@ -538,8 +538,7 @@ asks GitHub nothing.
 Fixed on review, mechanically, in the rebase onto the main branch, which had taken the
 plans this one merged after:
 
-- FW-090, FW-091 and FW-092 had been taken meanwhile, so this plan's record is
-  **FW-093**, and the release note, the amendment under FW-079 and the comment on
+- FW-090 to FW-093 had been taken meanwhile, so this plan's record is **FW-094**, and the release note, the amendment under FW-079 and the comment on
   `createDecision` say so. The plan's text above still says FW-090; it is the plan as
   dispatched.
 - `scripts/pipeline.mjs`: the plan command now takes `event` from `planOpts`
