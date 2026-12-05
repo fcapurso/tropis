@@ -3782,4 +3782,51 @@ describe('installed packages', () => {
       expect(missing.stderr).toContain('no file missing.txt');
     });
   });
+
+  describe('the install before the first script', () => {
+    function stageProject(install) {
+      const root = repository();
+      if (install !== undefined) write(root, 'pipeline/install.sh', install);
+      write(root, 'pipeline/unit.sh', 'echo unit >> order.txt\n');
+      commit(root, 'base');
+      return root;
+    }
+    const order = (root) => readFileSync(join(root, 'order.txt'), 'utf8');
+
+    it('runs pipeline/install.sh before the stage and marks the packages ready for later steps', () => {
+      const root = stageProject('echo install > order.txt\n');
+      const githubEnv = join(root, '..', `${root.split('/').at(-1)}-github-env`);
+      writeFileSync(githubEnv, '');
+      temps.push(githubEnv);
+      const result = runClean(root, ['run', 'unit'], { GITHUB_ENV: githubEnv });
+      expect(result.status).toBe(0);
+      expect(order(root)).toBe('install\nunit\n');
+      expect(result.stdout).toContain('install: pipeline/install.sh\n');
+      expect(readFileSync(githubEnv, 'utf8')).toContain('TROPIS_PACKAGES_READY=true\n');
+    });
+
+    it('does not run pipeline/install.sh when the packages are ready', () => {
+      const root = stageProject('echo install > order.txt\n');
+      const result = runClean(root, ['run', 'unit'], { TROPIS_PACKAGES_READY: 'true' });
+      expect(result.status).toBe(0);
+      expect(order(root)).toBe('unit\n');
+      expect(result.stdout).toContain('install: packages ready, pipeline/install.sh not run\n');
+    });
+
+    it('stops with the status of a failed install, without running the stage', () => {
+      const root = stageProject('exit 3\n');
+      const result = runClean(root, ['run', 'unit']);
+      expect(result.status).toBe(3);
+      expect(existsSync(join(root, 'order.txt'))).toBe(false);
+      expect(result.stderr).toContain('install: pipeline/install.sh failed');
+    });
+
+    it('runs the stage as before without pipeline/install.sh', () => {
+      const root = stageProject();
+      const result = runClean(root, ['run', 'unit']);
+      expect(result.status).toBe(0);
+      expect(order(root)).toBe('unit\n');
+      expect(result.stdout).not.toMatch(/^install:/m);
+    });
+  });
 });
