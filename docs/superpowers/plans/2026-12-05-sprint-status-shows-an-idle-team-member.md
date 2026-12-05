@@ -341,7 +341,7 @@ No other existing case fails.
 Reviewed by the specifying session (Claude Code 2.1.337 in a cloud session, node
 v22.23.5, Linux x86_64), on 2026-12-05.
 
-**Checks re-run.**
+### Checks re-run
 
 - `bash scripts/check-blueprint.sh --guard sprint`, on `c79ff0e`:
   `Tests: 57 passed, 57 total`. `--guard team-member-cli`: `Tests: 30 passed, 30 total`.
@@ -353,7 +353,9 @@ v22.23.5, Linux x86_64), on 2026-12-05.
   passed.` `npm --prefix .tropis test`: `Test Suites: 14 passed, 14 total`,
   `Tests: 240 passed, 240 total`.
 
-**Fixed by the reviewer, on the branch.** Understood and mechanical, so not sent back:
+### Found
+
+Fixed by the reviewer, on the branch. Understood and mechanical, so not sent back:
 
 - `† a local sprint file is carried to origin by the next change` compares the whole
   record, so the new `moved` field made it fail. It now marks at a fixed time and expects
@@ -368,7 +370,9 @@ v22.23.5, Linux x86_64), on 2026-12-05.
   probe read the old wording as asking only about team members that `status` showed at
   work.
 
-**Fresh-agent check** (`commands/sprint.md` changes what the sprint session is told).
+### Fresh-agent check
+
+(`commands/sprint.md` changes what the sprint session is told).
 This is a fresh subagent with only the repository, on Claude Opus 5.5 in Claude Code
 2.1.337, Linux x86_64. It was given an invented sprint: a `status` output with one team
 member at work, two idle, and one shipped, and what the session tools would answer.
@@ -379,11 +383,15 @@ has it. For each it quoted the new paragraph. Its one doubt, whether to ask abou
 idle ones too, is what the tightened sentence settles. Nothing in this probe depended on
 a hook.
 
-**Scope.** `git diff --stat origin/main...HEAD`: the files in *File Structure*, plus
+### Scope
+
+`git diff --stat origin/main...HEAD`: the files in *File Structure*, plus
 `docs/backlog-board/BOARD.md`. The board hook rebuilt it from the new `covers` tags and
 the status change, so it is the generated board every plan touches.
 
-**Learnings routed.** One learning, about this plan: *A table of what a change breaks
+### Learnings routed
+
+One learning, about this plan: *A table of what a change breaks
 reads whole-record comparisons as shape checks*. The plan was written from a grep for
 the mark's shape and missed a `toEqual` on the whole record. That is already the
 planning rule's "Something else writes or reads a shape you are changing". No durable
@@ -391,3 +399,15 @@ change: the rule covers it, and adding a second copy is what `learnings.md` warn
 No decision record: the choices (tip commit date as last push, a separate `moved` field,
 60 minutes) are recorded in the plan and the script's header, and none reverses an
 earlier decision.
+
+### Outstanding disposition
+
+Nothing left outstanding. The executor's open item, the whole-record case, is fixed
+above.
+
+### Merged because
+
+Every criterion is met. Criteria 1, 2 and 4 are covered by the tagged cases in
+`guards/sprint.test.js`, which go red against the old script. Criterion 3 is the new
+paragraph in `commands/sprint.md`, and the fresh-agent check followed it. The
+self-check and the installed checks pass after the rebase on `origin/main`.
