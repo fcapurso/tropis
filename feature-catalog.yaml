@@ -8255,7 +8255,7 @@
 # no parallelism. Open for the plan: tropis-staging.yml still calls the framework checks.
 - id: deciding-and-framework-checks-share-one-job
   title: A run pays for one job before its stages, and a merge that already passed pays for almost nothing
-  status: building
+  status: shipped
   value: A project stops paying three whole minutes per run for a few seconds of
     planning, framework checking and gating. GitHub bills every job rounded up to a
     minute, and these three jobs start on every run, and again on the push to the main
@@ -8271,7 +8271,9 @@
     - The decision record gives the jobs each kind of run starts, before and after.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - templates/github/tropis-pipeline.yml
+    - scripts/pipeline.mjs
   refs:
     - docs/superpowers/plans/2026-12-05-deciding-and-framework-checks-share-one-job.md
 

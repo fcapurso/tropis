@@ -460,3 +460,34 @@ Existing assertions changed because they asserted the old job graph:
 - The specifying session moves the backlog item to `shipped` and rebuilds the board.
 - Whether the workflow behaves on GitHub shows only in real runs once a release is
   installed, as FW-090 says.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux x86_64).
+
+- `bash scripts/check-blueprint.sh --guard pipeline` and `--guard framework-checks-workflow` on the reviewed branch: both passed against a clean composed project.
+- `bash scripts/check-blueprint.sh`: `Self-check passed`. `npm --prefix .tropis test`: 241 passed.
+- `git diff --stat origin/main...HEAD`: the files of *File Structure*, the backlog and the board included.
+- The red run before the change is the executor's, in its handover: 10 of 247 `pipeline` cases and 2 of 5 `framework-checks-workflow` cases failed against the old code.
+
+### Found
+
+Public exposure: read the whole diff for people's, customers' and projects' names, home paths and hostnames; nothing found.
+
+The workflow, `pipeline.mjs` and the documents match the plan. The `host` step stays last under `!cancelled()`, the framework step has no `continue-on-error`, no stage condition gained `success()`, and `tropis-framework-checks.yml`, `tropis-staging.yml` and `.github/workflows/` are untouched. `applyPassed` keeps today's plan when the passed commit does not resolve or no code stage runs, except on a push with an identical tree. Nothing fixed on review.
+
+### Outstanding disposition
+
+- The board on the branch: the plan's scope check expected it absent, but the commit hook rebuilds it when a `covers` tag changes. Accepted: it is one of the files every plan touches.
+- Behaviour on GitHub shows only in real runs once a release is installed, as FW-090 says.
+- The backlog item moves to `shipped` in this pull request (FW-089).
+
+### Learnings routed
+
+No durable change: the plan's one miss (the board on the branch) is the hook doing what it is for, and the planning rule already lists the board among the files every plan touches.
+
+### Merged because
+
+Each acceptance criterion has a guard case tagged to it, the cases went red against the old workflow and plan, the required check keeps its name, and deploy to staging is unchanged.
