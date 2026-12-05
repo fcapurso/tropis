@@ -3150,6 +3150,10 @@ describe('cancelled-create', () => {
   });
 });
 
+// A run step other than the two that restore installed packages (pipeline.mjs keep and
+// the TROPIS_PACKAGES_READY line), which framework-checks-workflow.test.js checks.
+const isProjectRun = (step) => Boolean(step.run) && step.id !== 'keep' && !String(step.run).includes('TROPIS_PACKAGES_READY');
+
 describe('GitHub workflow', () => {
   // What a stage's condition says of the framework checks: they passed in the plan job,
   // or the plan skipped them. A skipped step's outcome is `skipped`, so that alone is
@@ -3229,7 +3233,7 @@ describe('GitHub workflow', () => {
     const create = String(jobs['branch-create'].if);
     expect(create).toContain("needs.plan.outputs.create == 'run'");
     expect(create).not.toContain("github.event.action == 'opened'");
-    const createStep = jobs['branch-create'].steps.find((step) => step.run);
+    const createStep = jobs['branch-create'].steps.find(isProjectRun);
     expect(createStep.run).toBe('node .tropis/scripts/pipeline.mjs branch create "$HEAD_REF" --if-open "$PR_NUMBER"');
     expect(createStep.env.PR_NUMBER).toBe('${{ github.event.pull_request.number }}');
     expect(createStep.env.GH_TOKEN).toBe('${{ github.token }}');
@@ -3528,7 +3532,7 @@ describe('GitHub workflow', () => {
       'needs.integration.result',
       "needs.branch-create.result != 'failure'",
     ]) expect(condition).toContain(part);
-    const commands = job.steps.filter((step) => step.run).map((step) => step.run);
+    const commands = job.steps.filter(isProjectRun).map((step) => step.run);
     expect(commands).toEqual([
       'node .tropis/scripts/pipeline.mjs branch deploy "$HEAD_REF"',
       'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$HEAD_REF"',
@@ -3604,8 +3608,8 @@ describe('GitHub workflow', () => {
     }
     const deployCheckout = checkouts(staging.jobs.deploy)[0];
     expect(deployCheckout.with['fetch-depth']).toBe(0);
-    const stageRun = staging.jobs.stages.steps.find((step) => step.run);
-    const deployRun = staging.jobs.deploy.steps.find((step) => step.run);
+    const stageRun = staging.jobs.stages.steps.find(isProjectRun);
+    const deployRun = staging.jobs.deploy.steps.find(isProjectRun);
     expect(stageRun.env.TROPIS_SECRETS).toBe('${{ toJSON(secrets) }}');
     expect(deployRun.env.TROPIS_SECRETS).toBe('${{ toJSON(secrets) }}');
     expect(stageRun.run).toBe('node .tropis/scripts/pipeline.mjs run ${{ matrix.stage }}');
