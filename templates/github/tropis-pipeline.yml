@@ -111,6 +111,11 @@ jobs:
               # A force push can leave the old head unfetched; it then plans as unknown.
               git fetch --no-tags --quiet origin "$PUSH_BEFORE" || true
               pr_args+=(--before "$PUSH_BEFORE")
+              # A cancelled earlier run may have cut its creation of the environment short.
+              cancelled_create=$(node .tropis/scripts/pipeline.mjs cancelled-create --branch "$HEAD_REF" --repository "$HEAD_REPO" --summary "$GITHUB_STEP_SUMMARY")
+              if [ "$cancelled_create" = "yes" ]; then
+                pr_args+=(--cancelled-create)
+              fi
             fi
           fi
           lines=$(node .tropis/scripts/pipeline.mjs plan --base "$base" --head "$head" --event "$EVENT_NAME" "${pr_args[@]}" "${passed_args[@]}")
