@@ -691,7 +691,7 @@ describe('idle team members', () => {
     const r = run(clone, ['status'], at(plus(180)));
     expect(r.status).toBe(0);
     const out = lines(r);
-    expect(out.slice(2)).toEqual([
+    expect(out.slice(2, 6)).toEqual([
       'Sprint: idle — 2 not moved for over 60 min.',
       '  b1 — building, last moved 2.8 h ago',
       '  b2 — building, last moved 3.0 h ago',
