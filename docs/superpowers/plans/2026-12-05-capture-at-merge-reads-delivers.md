@@ -254,3 +254,54 @@ Task 1 and commit it.
   advising on; failures the program can foresee are printed from its `catch`.
 - **The test's `expect(said).not.toContain('\\n')`** checks for a backslash followed by
   `n` in the reply text, which is what the old writes produced; it is not a newline.
+
+## Handover report
+
+### Task completion
+
+- **Task 1, the hook.** `scripts/capture-at-merge.sh`: the Delivers block is replaced. The program now sits in a quoted heredoc and reads `## Delivers` with `extractSection` and `deliversIds` from `scripts/plan-binding.js`, the reader the plan check uses. A `Delivers` that the reader refuses is reported with its message. Every line above the block and the final `exit 0` are unchanged.
+- **Task 2, the guard.** `guards/rule-delivery.test.js`: one new describe, `capture-at-merge lists the ids the plan delivers`, with five cases (two `it.each` rows, the None./missing case, the refused-Delivers and no-plan case, and the `it.each` pair). It was committed alone first, so the red run came before the hook change.
+- **Task 3, release note and verification.** One bullet under `### Smaller corrections` in `RELEASES.md`. Checks run as listed under *Verification results*.
+- **Not done, by design.** No pull request was opened, `feature-catalog.yaml` was not edited, and nothing was merged. The backlog item stays `building` for the specifying session to move to `shipped` at merge.
+
+### Verification results
+
+- **Red run (Task 2, before Task 1).** `bash scripts/check-blueprint.sh --guard rule-delivery`: `Tests: 4 failed, 193 passed, 197 total`. Failing tests:
+  - `capture-at-merge lists the ids the plan delivers › lists each id, one per line, as bullets, one in backticks`
+  - `capture-at-merge lists the ids the plan delivers › lists each id, comma separated and on two lines, after a comment`
+  - `capture-at-merge lists the ids the plan delivers › shows None. for a plan that delivers none, and a missing heading as missing`
+  - `capture-at-merge lists the ids the plan delivers › says why when Delivers holds what is not an id, or no plan is named after the branch`
+- **Green run (after Task 1).** `bash scripts/check-blueprint.sh --guard rule-delivery` printed `Guard rule-delivery passed against a clean composed project.` (exit 0).
+- **Self-check on the pre-handover commit (ad-hoc run).** `bash scripts/check-blueprint.sh` ended `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.` (exit 0). It takes about ten minutes. A re-run on the handover commit is recorded in the commit body of that commit.
+- **`npm --prefix .tropis test`.** `Test Suites: 14 passed, 14 total`; `Tests: 248 passed, 248 total`.
+- **Checks run on the scope diff.** `git diff --stat origin/main...HEAD` (before the handover commit) lists `RELEASES.md`, `docs/backlog-board/BOARD.md`, `guards/rule-delivery.test.js`, `scripts/capture-at-merge.sh`. All four are in *File Structure*, so no file is outside the plan.
+
+### Scope
+
+Commits on `plan/capture-at-merge-reads-delivers`, in order from `origin/main` (`ad3af4e`):
+
+1. `test(capture-at-merge): guard the Delivers list the merge reminder prints`: `guards/rule-delivery.test.js`.
+2. `fix(capture-at-merge): print the Delivers list the merge reminder names`: `scripts/capture-at-merge.sh`.
+3. `docs(releases): note that the merge reminder lists the plan's Delivers ids again`: `RELEASES.md`.
+4. A commit from the hook: `docs/backlog-board/BOARD.md`, rebuilt by the commit hook for the `covers` tags on the criteria. It is in *File Structure*, so it is expected.
+5. The handover commit: this section, in the plan file.
+
+The last commit hash is reported in the handback.
+
+### Judgment calls
+
+- **Guard first, then hook.** The plan's Task 2 asked for a red run with only the guard committed. I committed the guard alone, ran it red, then committed the hook. The branch keeps that order.
+- **Board file.** `docs/backlog-board/BOARD.md` changed through the commit hook (the `covers` tags were rebuilt). I did not hand-edit it, and it is in *File Structure*.
+- **Sources.** I wrote the hook block and the guard cases verbatim from the plan. The reader is the repository's own `scripts/plan-binding.js`. No external source was used.
+- **Commit privacy hook.** The pre-commit privacy reminder was shown on each commit. I checked the diff for private material before committing; the commits contain no home paths, hostnames or names.
+
+### What the plan got wrong
+
+Nothing in the plan's content needed changing. The plan's Traps and Global Constraints held; the `JS` terminator line starts its line and the heredoc keeps single backslashes.
+
+### Outstanding
+
+- The specifying session owns moving `capture-at-merge-reads-delivers` to `shipped` in `feature-catalog.yaml` at merge.
+- No pull request is open; the branch is pushed for review.
+- The self-check takes about ten minutes; it ran once on the pre-handover commit and again on the handover commit (see the commit body).
+
