@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import {
+  cancelledCreateDecision,
   createDecision,
   endToEndOn,
   stagingSlot,
@@ -1730,6 +1731,24 @@ describe('a pull request of prose alone', () => {
     }
   });
 
+  describe('createDecision after a cancelled run', () => {
+    const synchronize = { branch: 'filled', action: 'synchronize', prose: false, proseBefore: false };
+    // covers unit: a-superseded-pull-request-run-is-cancelled#4
+    it('creates on a push when an earlier run\'s creation may have been cancelled, and nowhere else', () => {
+      expect(createDecision({ ...synchronize, cancelledCreate: true })).toBe('run');
+      expect(createDecision({ ...synchronize, cancelledCreate: false })).toBe('skipped');
+      expect(createDecision(synchronize)).toBe('skipped');
+      expect(createDecision({ ...synchronize, prose: true, cancelledCreate: true })).toBe('skipped');
+      for (const action of ['opened', 'reopened', 'closed']) {
+        for (const prose of [true, false]) {
+          const input = { branch: 'filled', action, prose };
+          expect([action, prose, createDecision({ ...input, cancelledCreate: true })])
+            .toEqual([action, prose, createDecision(input)]);
+        }
+      }
+    });
+  });
+
   describe('plan --action', () => {
     it('says prose=yes and create=skipped for prose alone, and why on stderr', () => {
       const { root, base } = proseProject();
@@ -1833,6 +1852,31 @@ describe('a pull request of prose alone', () => {
         expect(result.status).toBe(2);
         expect(result.stderr).toContain(message);
       }
+    });
+  });
+
+  describe('plan --cancelled-create', () => {
+    // covers unit: a-superseded-pull-request-run-is-cancelled#4
+    it('creates on a push to a pull request that was not prose before only with the flag, which needs --action synchronize', () => {
+      const { root, base } = proseProject();
+      write(root, 'src/a.js', 'a\n');
+      const code = commit(root, 'code');
+      write(root, 'src/b.js', 'b\n');
+      const more = commit(root, 'more code');
+      const args = ['plan', '--base', base, '--head', more, '--event', 'pull_request', '--action', 'synchronize', '--before', code];
+      const flagged = runPipeline(root, [...args, '--cancelled-create']);
+      expect(flagged.status).toBe(0);
+      expect(flagged.stdout).toMatch(/^create=run$/m);
+      const plain = runPipeline(root, args);
+      expect(plain.status).toBe(0);
+      expect(plain.stdout).toMatch(/^create=skipped$/m);
+      for (const action of ['opened', 'reopened']) {
+        const refused = runPipeline(root, ['plan', '--base', base, '--head', more, '--event', 'pull_request', '--action', action, '--cancelled-create']);
+        expect([action, refused.status]).toEqual([action, 2]);
+        expect(refused.stderr).toContain('plan: --cancelled-create is for --action synchronize');
+      }
+      const bare = runPipeline(root, ['plan', '--base', base, '--cancelled-create']);
+      expect(bare.status).toBe(2);
     });
   });
 
@@ -3065,13 +3109,54 @@ describe('permissions', () => {
   });
 });
 
+describe('cancelled-create', () => {
+  const run = (id, status, conclusion) => ({ id, status, conclusion });
+  const created = (conclusion = 'success') => [{ name: 'pipeline / plan', conclusion: 'success' }, { name: 'pipeline / branch-create', conclusion }];
+  const decide = (runs, jobs) => cancelledCreateDecision(runs, (r) => ({ jobs: jobs[r.id] ?? [] }));
+
+  // covers unit: a-superseded-pull-request-run-is-cancelled#4
+  it('walks back past cancelled runs to one that created the environment or finished, and answers yes when none did', () => {
+    expect(decide([run(3, 'completed', 'success')], { 3: created() }).cancelled).toBe(false);
+    expect(decide([run(3, 'completed', 'cancelled'), run(2, 'completed', 'success')], { 2: created() }).cancelled).toBe(false);
+    expect(decide([run(3, 'completed', 'cancelled'), run(2, 'completed', 'success')], {}).cancelled).toBe(false);
+    expect(decide([run(3, 'completed', 'cancelled'), run(2, 'completed', 'success')], { 2: created('skipped') }).cancelled).toBe(false);
+    const cut = decide([run(3, 'completed', 'cancelled')], { 3: created('cancelled') });
+    expect(cut.cancelled).toBe(true);
+    expect(cut.line).toMatch(/^cancelled-create: /);
+    expect(decide([run(3, 'in_progress', null)], { 3: created('cancelled') }).cancelled).toBe(true);
+    expect(decide([run(3, 'in_progress', null), run(2, 'completed', 'success')], {}).cancelled).toBe(false);
+    expect(decide([], {}).cancelled).toBe(true);
+    expect(decide([run(3, 'completed', 'cancelled')], { 3: [{ name: 'branch-create', conclusion: 'success' }] }).cancelled).toBe(false);
+    const named = decide([run(3, 'completed', 'cancelled'), run(2, 'completed', 'success')], {});
+    expect(named.line).toContain('2');
+    const refused = cancelledCreateDecision([run(3, 'completed', 'cancelled')], () => ({ error: 'no', permission: 'actions: read' }));
+    expect(refused).toEqual({ error: 'no', permission: 'actions: read' });
+  });
+
+  // covers unit: a-superseded-pull-request-run-is-cancelled#4
+  it('prints nothing and exits 0 outside GitHub Actions, and refuses missing options with status 2', () => {
+    const root = repository();
+    fillBranchSlot(root);
+    commit(root, 'base');
+    const outside = runPipeline(root, ['cancelled-create', '--branch', 'x', '--repository', 'o/r'], { env: { GITHUB_ACTIONS: '' } });
+    expect(outside.status).toBe(0);
+    expect(outside.stdout).toBe('');
+    expect(outside.stderr).toMatch(/^cancelled-create: /);
+    for (const args of [['--branch', 'x'], ['--repository', 'o/r'], ['--branch', 'x', '--repository'], ['--branch', 'x', '--repository', 'o/r', '--other', 'y']]) {
+      const refused = runPipeline(root, ['cancelled-create', ...args], { env: { GITHUB_ACTIONS: '' } });
+      expect([args, refused.status]).toEqual([args, 2]);
+      expect(refused.stdout).toBe('');
+    }
+  });
+});
+
 describe('GitHub workflow', () => {
   // What a stage's condition says of the framework checks: they passed in the plan job,
   // or the plan skipped them. A skipped step's outcome is `skipped`, so that alone is
   // never enough.
   const FRAMEWORK_PASSED = "(needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped')";
 
-  // covers unit: deciding-and-framework-checks-share-one-job#1
+  // covers unit: deciding-and-framework-checks-share-one-job#1, a-superseded-pull-request-run-is-cancelled#3
   it('gives each stage its own job, and the four filled stages run side by side', () => {
     const pipelineDoc = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8'));
     const jobs = pipelineDoc.jobs;
@@ -3108,6 +3193,7 @@ describe('GitHub workflow', () => {
       if (id !== 'plan') expect(JSON.stringify(job)).not.toContain('pipeline.mjs host');
     }
     expect(String(jobs.gate.if)).toContain('always()');
+    expect(String(jobs.gate.if).startsWith('${{ always() &&')).toBe(true);
     expect(String(jobs.gate.if)).toContain("github.event.action != 'closed'");
     expect([].concat(jobs.deploy.needs)).toEqual(['plan', 'gate', 'branch-create']);
     expect(String(jobs.deploy.if)).toContain('!cancelled()');
@@ -3334,6 +3420,58 @@ describe('GitHub workflow', () => {
     expect(caller.on.schedule).toHaveLength(1);
     expect(caller.on.schedule[0].cron).toMatch(/^\S+ \S+ \* \* \*$/);
     expect(Object.keys(caller.on)).toContain('workflow_dispatch');
+  });
+
+  const CANCEL_GROUP = "${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && format('pull-request-{0}', github.event.pull_request.number) || github.run_id }}";
+  const CANCEL_IN_PROGRESS = "${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}";
+
+  // covers unit: a-superseded-pull-request-run-is-cancelled#1, a-superseded-pull-request-run-is-cancelled#2
+  it('the caller cancels a pull request\'s run in progress on a push to it, and no other run', () => {
+    const caller = YAML.parse(readFileSync(join(blueprint, 'templates/pipeline-caller.yml'), 'utf8'));
+    const { concurrency } = caller;
+    expect(concurrency).toBeDefined();
+    expect(concurrency.group).toBe(CANCEL_GROUP);
+    expect(concurrency['cancel-in-progress']).toBe(CANCEL_IN_PROGRESS);
+    // holds() cannot evaluate format() or || between strings, so the group is checked by its text.
+    const [synchronizeBranch, fallback] = concurrency.group.split(' || ');
+    expect(synchronizeBranch).toContain("github.event.action == 'synchronize'");
+    expect(synchronizeBranch).toContain('github.event.pull_request.number');
+    expect(fallback).toBe('github.run_id }}');
+    expect(holds(concurrency['cancel-in-progress'], 'pull_request', 'synchronize')).toBe(true);
+    for (const action of ['opened', 'reopened', 'closed']) {
+      expect([action, holds(concurrency['cancel-in-progress'], 'pull_request', action)]).toEqual([action, false]);
+    }
+    for (const event of ['push', 'schedule', 'workflow_dispatch']) {
+      expect([event, holds(concurrency['cancel-in-progress'], event)]).toEqual([event, false]);
+    }
+    const own = YAML.parse(readFileSync(join(blueprint, '.github/workflows/pipeline.yml'), 'utf8'));
+    expect(own.concurrency).toEqual(concurrency);
+  });
+
+  // covers unit: a-superseded-pull-request-run-is-cancelled#5
+  it('the caller says beside the cancel how to turn it off, and points at the rule on a suite\'s record', () => {
+    const text = readFileSync(join(blueprint, 'templates/pipeline-caller.yml'), 'utf8');
+    expect(text).toContain('delete this block');
+    expect(text).toContain('keeps its record of what it wrote off the runner');
+    // The rule wraps its bold lead across two lines.
+    expect(readFileSync(join(blueprint, 'rules/tests.md'), 'utf8').replace(/\s+/g, ' '))
+      .toContain('**A suite that writes to shared services keeps its record of what it wrote off the runner.**');
+  });
+
+  // covers unit: a-superseded-pull-request-run-is-cancelled#4
+  it('the plan step asks whether a cancel cut the creation short only on a push, and passes the flag on yes', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    const planRun = String(jobs.plan.steps.find((step) => step.id === 'plan').run);
+    const open = planRun.indexOf('if [ "$ACTION" = "synchronize" ]; then');
+    expect(open).toBeGreaterThan(-1);
+    const indent = planRun.slice(planRun.lastIndexOf('\n', open) + 1, open);
+    const close = planRun.indexOf(`\n${indent}fi\n`, open);
+    const call = planRun.indexOf('node .tropis/scripts/pipeline.mjs cancelled-create --branch "$HEAD_REF" --repository "$HEAD_REPO" --summary "$GITHUB_STEP_SUMMARY"');
+    const flag = planRun.indexOf('pr_args+=(--cancelled-create)');
+    expect(close).toBeGreaterThan(open);
+    for (const [name, at] of [['call', call], ['flag', flag]]) {
+      expect([name, at > open && at < close]).toEqual([name, true]);
+    }
   });
 
   it('reads the plan under !cancelled(), and starts no job for a stage the plan does not run', () => {
