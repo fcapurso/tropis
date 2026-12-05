@@ -17,6 +17,13 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+### What to do by hand
+
+**1. Add the cancel to your pipeline's caller.** `/update` never rewrites `.github/workflows/pipeline.yml`, which is yours. Copy the `concurrency` block, with its comment, from `.tropis/templates/pipeline-caller.yml` into it, between `on:` and `jobs:`. Until you do, every superseded run still runs to its end. Leave it out if a stage of yours cannot survive a cancel.
+
+### What you can now do
+
+- **A new push to a pull request cancels the run it replaces**, so the minutes stop going to runs whose result no longer decides anything. Opening, reopening and closing a pull request, pushes to the main branch and the sweeps are never cancelled, and an environment whose creation a cancel cut short is created on the next push. Deleting the block turns it off (FW-094).
 - **A pipeline run starts one job before its stages.** The job that plans the run now runs the framework checks too, so each run pays for one fewer job; and the push to the main branch whose files already passed on its pull request skips the framework checks as well as the stages, and still deploys (FW-090).
 - A plan may write the backlog ids it delivers, and those in `Merges after`, in
   backticks: they are read as the ids. Before, a backticked id under `## Delivers` was

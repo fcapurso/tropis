@@ -261,6 +261,17 @@ once GitHub says the pull request is still open; that reads the pull request wit
 because a commit it needs cannot be fetched, it creates and removes as before, which
 is why `create.sh` and `remove.sh` must succeed when run again.
 
+A push to an open pull request cancels that pull request's run still in progress for
+an earlier push, through the `concurrency` block in `.github/workflows/pipeline.yml`.
+Opening, reopening and closing a pull request, a push to the main branch and the
+scheduled and by-hand sweeps are never cancelled. The pull request's required check
+comes from the newest run; a cancelled run's gate fails on a commit that is no longer
+the pull request's head, and holds nothing. When the cancel cut short the creation
+of the environment, the next push creates it. A stage cancelled mid-run gets no
+teardown: if one of yours writes to a shared service, keep its record of what it
+wrote off the runner, as the tests rule says, or delete the block to turn the cancel
+off.
+
 When the branch slot is filled and `pipeline/end-to-end.sh` exists, a pull request's
 end-to-end stage tests that pull request's own code in its environment. It starts
 once sanity, unit and integration have passed or were empty and the environment

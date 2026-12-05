@@ -244,7 +244,7 @@ export function pullRequestProse(root, { base, head }) {
  * push creates it only when the pull request was prose (or cannot be told, as
  * after a force push) before it, since otherwise the environment exists. A push
  * also creates it when `cancelledCreate` says an earlier run's creation may have
- * been cancelled (FW-090).
+ * been cancelled (FW-094).
  * @param {{ branch: string, action: string, prose: boolean | null, proseBefore?: boolean | null, cancelledCreate?: boolean }} input
  * @returns {'run' | 'skipped'}
  */

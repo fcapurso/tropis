@@ -2677,6 +2677,8 @@ A pull request force-pushed from code to prose alone keeps its environment when 
 it reads the pull request with the `pull-requests: read` the caller grants for `plan`
 (FW-077), and a caller that withholds it fails the job, saying why.
 
+**Amended 2026-12-05** — a push also creates the environment when GitHub does not show an earlier run's creation finishing; FW-094.
+
 ## FW-080: Design feedback on a backlog item that passed its criteria is a new backlog item
 
 **Date:** 2026-12-02 · **Status:** Accepted. Amends the workflow's *When review finds a
@@ -3167,3 +3169,61 @@ check, which now takes as long as those stages take in CI. Every release of Trop
 first been through that check on this repository, and the release commit differs from
 the candidate tried only by the notes and the verification log. Each try leaves a
 `v*-rc.N` tag that cannot be deleted here.
+
+## FW-094: A push to a pull request cancels the run it replaces
+
+**Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
+a-superseded-pull-request-run-is-cancelled. Amends FW-079: a push also creates the
+environment when an earlier run's creation may have been cancelled.
+
+**Decision:** The pipeline's caller, `templates/pipeline-caller.yml` and so each
+project's `.github/workflows/pipeline.yml`, carries a workflow-level `concurrency`
+block. A pull request's `synchronize` event joins the group
+`<workflow>-pull-request-<number>` with `cancel-in-progress: true`, so it cancels that
+pull request's run in progress for an earlier push, and only that. Every other event
+(opening, reopening and closing a pull request, a push to the main branch, the schedule
+and a run by hand) gets a group keyed on `github.run_id`, which no other run shares, so
+it is never cancelled, never waits and cancels nothing: two runs in one group replace
+each other while pending whatever `cancel-in-progress` says, and a group of one cannot.
+Deleting the block turns the cancel off, and its comment says so and points at the
+tests rule's bullet on keeping a suite's record of what it wrote off the runner. The
+gate keeps `always()`: a cancelled run's gate fails on a commit that is no longer the
+pull request's head, and holds nothing.
+
+A cancel can cut short the creation of the environment, during `plan` or during
+`branch-create`, and FW-079's rule would then never create it, since the pull request
+was not prose before the next push. So `pipeline.mjs cancelled-create --branch <ref>
+--repository <owner/name>` walks the branch's earlier pull request runs of the same
+workflow, newest first, the current run excluded: a run whose `branch-create`
+succeeded answers no; a run cancelled or not completed says nothing and the next older
+one is asked; any other completed run answers no; no run left answers yes. Where GitHub
+cannot answer it answers yes and warns, naming `actions: read`, since `create.sh` must
+succeed when run again. On `synchronize` the plan step passes `plan
+--cancelled-create` on yes, and `createDecision` then creates the environment.
+
+**Context:** Every push to an open pull request starts a full run, and the run for the
+push before it carried on to the end, end-to-end stage included, though its result no
+longer decides anything: the host's required check is read on the pull request's head
+commit, which only the newest run tests. On a busy pull request most of the minutes
+went to superseded runs. The first adopter built a cancel in its own caller on
+2026-11-09; a second project set up from Tropis ran every superseded run to its end.
+
+**Alternatives considered:** A `concurrency` block in the called workflow,
+`tropis-pipeline.yml`: it would reach every project on update, but the switch would sit
+in a file the project does not own, so a project whose stage cannot survive a cancel
+would have to copy the whole pipeline to turn it off; and whether a workflow-level block
+in a called workflow governs the caller's run was not settled. One group for every
+event of a pull request, cancelling only on `synchronize`: closing would wait behind a
+running push's run, and a pending opening or closing run would be replaced by a newer
+one. The gate on `!cancelled()`: it would skip the gate in a run cancelled by hand on
+the newest commit, and GitHub reports a skipped required job as passing, so auto-merge
+would merge untested code. Creating the environment on every push of a pull request
+that is not prose: one job per push, undoing FW-079's saving. Looking only at the
+previous run's `branch-create`: a run cancelled during `plan` has no `branch-create`
+result, and its successor would still skip.
+
+**Consequences:** The caller is the project's, and `/update` never rewrites an existing
+one: a project set up before this adds the block by hand, as the release notes say, and
+new projects get it from the template. A cancelled run still runs its gate, for about a
+minute. A stage cancelled mid-run gets no teardown, which the tests rule already
+covers. Hosts other than GitHub get no cancel.
