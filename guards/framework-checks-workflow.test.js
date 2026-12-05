@@ -9,7 +9,9 @@
  *
  * Also: every job in the four shipped workflows that sets up Node and installs, or runs
  * the project's commands, turns the npm cache on keyed on its lock files, only when one
- * exists; plan, host and gate leave it off.
+ * exists. The pipeline's plan job installs the framework's packages for the framework
+ * checks it runs, so it keys its cache on .tropis/package-lock.json as the framework
+ * checks workflow does; only the gate leaves it off.
  *
  * Checks the template in this repository, not a project: it is not installed.
  */
@@ -35,7 +37,7 @@ const workflows = ['tropis-pipeline.yml', 'tropis-staging.yml', 'tropis-framewor
 // The workflows whose jobs install the framework's packages only.
 const FRAMEWORK_ONLY = ['tropis-framework-checks.yml'];
 const parse = (name) => YAML.parse(readFileSync(resolve(here, '../templates/github', name), 'utf8'));
-const NO_INSTALL = ['plan', 'gate'];
+const NO_INSTALL = ['gate'];
 const PROJECT_LOCKS = ['**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**'];
 const FRAMEWORK_LOCKS = ['.tropis/package-lock.json'];
 const cacheOf = (patterns) =>
@@ -58,7 +60,8 @@ describe('the npm cache in the shipped workflows', () => {
   it('is on in every job that installs or runs the project, keyed on its lock files', () => {
     for (const { name, job, step } of setupNodeSteps()) {
       if (NO_INSTALL.includes(job) && name === 'tropis-pipeline.yml') continue;
-      const locks = FRAMEWORK_ONLY.includes(name) ? FRAMEWORK_LOCKS : PROJECT_LOCKS;
+      const frameworkOnly = FRAMEWORK_ONLY.includes(name) || (name === 'tropis-pipeline.yml' && job === 'plan');
+      const locks = frameworkOnly ? FRAMEWORK_LOCKS : PROJECT_LOCKS;
       const where = `${name} ${job}`;
       expect({ where, cache: step.with?.cache }).toEqual({ where, cache: cacheOf(locks) });
       const paths = String(step.with?.['cache-dependency-path'] ?? '').split('\n').filter(Boolean);
@@ -66,7 +69,17 @@ describe('the npm cache in the shipped workflows', () => {
     }
   });
 
-  it('is off in plan, host and gate, which install nothing', () => {
+  // covers unit: deciding-and-framework-checks-share-one-job#1
+  it('is keyed in the pipeline\'s plan job on the framework\'s lock file, as in the framework checks workflow', () => {
+    const plan = parse('tropis-pipeline.yml').jobs.plan.steps.find((s) => /^actions\/setup-node@/.test(s.uses ?? ''));
+    const checks = parse('tropis-framework-checks.yml').jobs.checks.steps.find((s) => /^actions\/setup-node@/.test(s.uses ?? ''));
+    expect(plan.with.cache).toBe(cacheOf(FRAMEWORK_LOCKS));
+    expect(plan.with['cache-dependency-path']).toBe('.tropis/package-lock.json');
+    expect(plan.with.cache).toBe(checks.with.cache);
+    expect(plan.with['cache-dependency-path']).toBe(checks.with['cache-dependency-path']);
+  });
+
+  it('is off in the gate, which installs nothing', () => {
     const jobs = parse('tropis-pipeline.yml').jobs;
     for (const job of NO_INSTALL) {
       const step = jobs[job].steps.find((s) => /^actions\/setup-node@/.test(s.uses ?? ''));
