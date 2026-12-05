@@ -13,9 +13,11 @@ on:
 
 # npm cache: a job that installs packages, or runs the project's commands that may,
 # restores ~/.npm keyed on the project's lock files, and only when one exists, so a
-# project without one runs as before. plan and gate install nothing and leave it
-# off: every job keyed on the same lock files shares one key, and plan runs first, so
-# its empty cache would be the one every stage restored.
+# project without one runs as before. The plan job installs the framework's packages
+# for the framework checks and keys its cache on .tropis/package-lock.json, apart from
+# the project's key. The gate installs nothing and leaves it off: every job keyed on
+# the same lock files shares one key, so an empty cache saved by a job that installs
+# nothing would be the one every stage restored.
 jobs:
   plan:
     # A push, or a pull request's event other than its close. Not the daily or by-hand
@@ -31,6 +33,7 @@ jobs:
       pull-requests: read
     outputs:
       framework: ${{ steps.plan.outputs.framework }}
+      framework-result: ${{ steps.framework.outcome }}
       sanity: ${{ steps.plan.outputs.sanity }}
       unit: ${{ steps.plan.outputs.unit }}
       integration: ${{ steps.plan.outputs.integration }}
@@ -60,6 +63,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
+          cache: ${{ hashFiles('.tropis/package-lock.json') != '' && 'npm' || '' }}
+          cache-dependency-path: .tropis/package-lock.json
       - id: plan
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -121,29 +126,30 @@ jobs:
             echo "PLAN_EOF"
             printf '%s\n' "$lines"
           } >> "$GITHUB_OUTPUT"
+      # The framework checks, in this job rather than one of their own, so a run pays
+      # for one job before its stages. Skipped when the plan says framework=skipped: a
+      # push whose files are those its pull request's green run checked. The stages
+      # read this step's outcome as framework-result.
+      - id: framework
+        if: ${{ steps.plan.outputs.framework == 'run' }}
+        run: |
+          npm --prefix .tropis ci
+          node .tropis/scripts/pipeline.mjs run framework
       # Whether the main branch is gated by the host, or the project has said why not.
-      # Last, so the outputs above are written first. A red answer fails this job and
-      # the run, and the jobs below still run and decide as they would otherwise: each
-      # reads the plan's outputs under !cancelled().
+      # Last, so the outputs above are written first, and so a failed framework step
+      # does not hide the answer. A red answer, like a red framework check, fails this
+      # job and the run after the outputs are written, so every job that needs plan
+      # reads its outputs under !cancelled() and decides as it would otherwise.
+      # branch= is written only when planning succeeded.
       - name: host
         if: ${{ !cancelled() }}
         run: node .tropis/scripts/pipeline.mjs host --summary "$GITHUB_STEP_SUMMARY"
         env:
           GH_TOKEN: ${{ github.token }}
 
-  # The plan job fails when the host is not gated, after writing its outputs, so
-  # every job that needs it reads those outputs under !cancelled(). branch= is
-  # written only when planning succeeded.
-  framework:
-    needs: plan
-    if: ${{ !cancelled() && github.event.action != 'closed' && needs.plan.outputs.branch != '' }}
-    uses: ./.github/workflows/tropis-framework-checks.yml
-    with:
-      node-version: ${{ inputs.node-version }}
-
   sanity:
-    needs: [plan, framework]
-    if: ${{ !cancelled() && needs.framework.result == 'success' && needs.plan.outputs.sanity == 'run' }}
+    needs: plan
+    if: ${{ !cancelled() && (needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped') && needs.plan.outputs.sanity == 'run' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -173,8 +179,8 @@ jobs:
           if-no-files-found: ignore
 
   unit:
-    needs: [plan, framework]
-    if: ${{ !cancelled() && needs.framework.result == 'success' && needs.plan.outputs.unit == 'run' }}
+    needs: plan
+    if: ${{ !cancelled() && (needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped') && needs.plan.outputs.unit == 'run' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -204,8 +210,8 @@ jobs:
           if-no-files-found: ignore
 
   integration:
-    needs: [plan, framework]
-    if: ${{ !cancelled() && needs.framework.result == 'success' && needs.plan.outputs.integration == 'run' }}
+    needs: plan
+    if: ${{ !cancelled() && (needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped') && needs.plan.outputs.integration == 'run' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -242,8 +248,8 @@ jobs:
           if-no-files-found: ignore
 
   end-to-end:
-    needs: [plan, framework]
-    if: ${{ !cancelled() && needs.framework.result == 'success' && needs.plan.outputs.end-to-end == 'run' && needs.plan.outputs.end-to-end-on != 'environment' }}
+    needs: plan
+    if: ${{ !cancelled() && (needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped') && needs.plan.outputs.end-to-end == 'run' && needs.plan.outputs.end-to-end-on != 'environment' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -311,8 +317,8 @@ jobs:
   # group, so no other run deploys over the environment while it is under test.
   # The gate takes this job's result as the stage's and does not deploy again.
   end-to-end-deployed:
-    needs: [plan, framework, sanity, unit, integration, branch-create]
-    if: ${{ !cancelled() && needs.plan.outputs.end-to-end-on == 'environment' && needs.framework.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.sanity.result) && contains(fromJSON('["success","skipped"]'), needs.unit.result) && contains(fromJSON('["success","skipped"]'), needs.integration.result) && needs.branch-create.result != 'failure' }}
+    needs: [plan, sanity, unit, integration, branch-create]
+    if: ${{ !cancelled() && needs.plan.outputs.end-to-end-on == 'environment' && (needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped') && contains(fromJSON('["success","skipped"]'), needs.sanity.result) && contains(fromJSON('["success","skipped"]'), needs.unit.result) && contains(fromJSON('["success","skipped"]'), needs.integration.result) && needs.branch-create.result != 'failure' }}
     runs-on: ubuntu-latest
     concurrency:
       group: tropis-env-${{ github.repository }}-${{ github.event.pull_request.head.ref || 'shared' }}
@@ -360,7 +366,7 @@ jobs:
   # false once an empty stage was skipped. always() runs the gate anyway.
   # A closed pull request runs no stage; branch-remove decides alone.
   gate:
-    needs: [plan, framework, sanity, unit, integration, end-to-end, end-to-end-deployed]
+    needs: [plan, sanity, unit, integration, end-to-end, end-to-end-deployed]
     if: ${{ always() && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')) }}
     runs-on: ubuntu-latest
     outputs:
@@ -374,7 +380,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BRANCH: ${{ needs.plan.outputs.branch }}
-          FRAMEWORK: ${{ needs.framework.result }}
+          FRAMEWORK: ${{ needs.plan.outputs.framework-result }}
           SANITY: ${{ needs.sanity.result }}
           UNIT: ${{ needs.unit.result }}
           INTEGRATION: ${{ needs.integration.result }}
