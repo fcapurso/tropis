@@ -290,6 +290,9 @@
     },
     "update-check-runs-the-projects-own-checks": {
       "state": "planning"
+    },
+    "capture-at-merge-reads-delivers": {
+      "state": "planning"
     }
   },
   "notes": {
