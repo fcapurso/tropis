@@ -8284,7 +8284,7 @@
 # declares a further tool to cache.
 - id: stage-jobs-restore-installed-packages
   title: A pipeline job with unchanged lock files does not install its packages again
-  status: shaped
+  status: building
   after:
     - stage-jobs-restore-npm-from-a-cache
   value: A project stops paying, in every stage job of every code run, for an install
@@ -8301,7 +8301,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-05-stage-jobs-restore-installed-packages.md
 
 # 2026-12-04, raised by an upstream flush. The measurement behind FW-076, FW-078 and
 # four flush entries was written by hand each time, in two projects, re-deriving the
