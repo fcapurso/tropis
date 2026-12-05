@@ -4,10 +4,11 @@
 
 26 open, 182 shipped. Next: A project's own workflows start only when they may have work (`a-workflow-starts-only-when-it-may-have-work`).
 
-54 of 845 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 791 are gaps.
+54 of 848 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 794 are gaps.
 
 ## In flight
 
+- The merge reminder lists the ids a plan delivers correctly (`capture-at-merge-reads-delivers`)
 - A pipeline job with unchanged lock files does not install its packages again (`stage-jobs-restore-installed-packages`)
 
 ## A — Do now
@@ -15,7 +16,7 @@
 High value, and urgent or blocking other work.
 
 <details>
-<summary><b>The merge reminder lists the ids a plan delivers correctly</b> · <code>capture-at-merge-reads-delivers</code> · idea · product · 3/1</summary>
+<summary><b>The merge reminder lists the ids a plan delivers correctly</b> · <code>capture-at-merge-reads-delivers</code> · building · product · 3/1</summary>
 
 Do now, beside a-plan-delivers-the-id-it-names-in-backticks, which found it in the same reader.
 
@@ -23,7 +24,13 @@ Value 3: The reminder printed at merge is what prompts promoting each delivered 
 
 The reminder printed at merge names each backlog id the plan delivers, one per line, so whoever merges can promote them. Today its reader receives doubled backslashes and misreads every plan whose Delivers has more than one line or a bullet.
 
-No acceptance criteria yet.
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | Merging from a plan branch, the reminder lists each id under the plan's Delivers, one per line, whether they are written one per line, comma separated, as bullets or in backticks, and ignores comments. | gap |
+| 2 | A plan whose Delivers says None. is shown as None., and a plan with no Delivers heading is shown as missing it. | gap |
+| 3 | A Delivers the plan check would refuse, or a branch with no plan named after it, is reported with the reason instead of being left out silently. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-05-capture-at-merge-reads-delivers.md`
 
 </details>
 

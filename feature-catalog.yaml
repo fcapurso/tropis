@@ -8120,18 +8120,31 @@
 # quotes were double: node receives a literal backslash in "\\n" and in the regular
 # expressions, so the reminder it prints at merge starts with a literal backslash-n, a
 # Delivers section of several lines is read as one, and a bulleted id is not stripped.
+# Shaped 2026-12-05. Measured on origin/main at 1b78c5a: the hook's inline script is a
+# syntax error once the shell has passed it on (the regular expression that strips
+# "plan/" from the branch ends early), and its errors go to /dev/null, so the reminder
+# prints no Delivers list at all, for any plan.
 - id: capture-at-merge-reads-delivers
   title: The merge reminder lists the ids a plan delivers correctly
-  status: idea
+  status: building
   type: bug
   layer: product
   value: The reminder printed at merge names each backlog id the plan delivers, one per
     line, so whoever merges can promote them. Today its reader receives doubled
     backslashes and misreads every plan whose Delivers has more than one line or a
     bullet.
-  acceptanceCriteria: []
-  modules: []
-  refs: []
+  acceptanceCriteria:
+    - Merging from a plan branch, the reminder lists each id under the plan's Delivers,
+      one per line, whether they are written one per line, comma separated, as bullets
+      or in backticks, and ignores comments.
+    - A plan whose Delivers says None. is shown as None., and a plan with no Delivers
+      heading is shown as missing it.
+    - A Delivers the plan check would refuse, or a branch with no plan named after it,
+      is reported with the reason instead of being left out silently.
+  modules:
+    - scripts/capture-at-merge.sh
+  refs:
+    - docs/superpowers/plans/2026-12-05-capture-at-merge-reads-delivers.md
 
 # Raised from a project's flush. A sprint's status reports a team member as building
 # for as long as its backlog item reads building on the main branch, whatever its
