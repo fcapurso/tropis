@@ -948,11 +948,13 @@ console.log('check-version: ' + process.argv[2] + ' holds v0.1.0; taking v0.2.0-
 
 // The command is export-ignored, so this describe skips in the export; the self-check runs
 // this guard again with FRAMEWORK_ROOT on its full copy of HEAD, which keeps the command.
-const releaseCommand = join(
-  process.env.FRAMEWORK_ROOT ?? resolve(dirname(fileURLToPath(import.meta.url)), '..'),
-  '.claude/commands/release.md',
-);
-const describeIf = existsSync(releaseCommand) ? describe : describe.skip;
+// It runs only where the tree is this repository, which has its own release script: a
+// project composed from the source has /release too, unfilled.
+const releaseRoot = process.env.FRAMEWORK_ROOT ?? resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const releaseCommand = join(releaseRoot, '.claude/commands/release.md');
+const describeIf = existsSync(releaseCommand) && existsSync(join(releaseRoot, '.github/scripts/release.mjs'))
+  ? describe
+  : describe.skip;
 
 describeIf('this repository\'s /release', () => {
   // covers unit: update-check-runs-the-projects-own-checks#4

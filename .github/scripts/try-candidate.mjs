@@ -125,10 +125,10 @@ export function main(argv) {
         return 1;
       }
     }
-    // A local lightweight tag on HEAD: check-version takes the tag it sits on as the target.
+    // The clones carry the tag made above, so check-version finds it on the tropis
+    // clone's HEAD and takes it as the target.
     for (const args of [
-      [tropis, 'checkout', '-q', '--detach', commit],
-      [tropis, 'tag', tag, commit],
+      [tropis, 'checkout', '-q', '--detach', tag],
       [project, 'checkout', '-q', '-B', 'main', commit],
     ]) {
       const done = sh('git', ['-C', ...args]);
