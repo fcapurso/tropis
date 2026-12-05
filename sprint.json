@@ -3,7 +3,9 @@
   "budget": 20,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "deciding-and-framework-checks-share-one-job"
+  ],
   "entries": [
     {
       "id": "a-superseded-pull-request-run-is-cancelled",
