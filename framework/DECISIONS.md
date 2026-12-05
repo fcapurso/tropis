@@ -3057,3 +3057,30 @@ longer by the framework checks, and a host that is not gated and a failing frame
 check now both show as the plan job failing, each named in its step. A project that owns
 its pipeline keeps its copy and changes nothing. Whether this holds on GitHub shows only
 in real runs once a release is installed.
+
+## FW-091: A holder waiting for the main branch's run on its merge is not stale
+
+**Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
+`token-holder-waiting-for-main-is-not-stale`. Amends FW-049.
+
+**Decision:** Where `origin` is on GitHub and a branch holder would otherwise be
+stale, the token asks whether a pull request from that branch merged at or after the
+take and the push run of the pipeline on its merge commit has not completed. If so,
+the holder is not stale. A merge whose run is not listed yet counts as pending for 30
+minutes after the merge. Where `origin` is not on GitHub, or either read fails, the
+holder is judged as before.
+
+**Context:** The merge sequence has the holder keep the token until the wait for the
+main branch has reported. By then the repository has deleted the merged branch, so
+the holder showed no open pull request and no push, and after 30 minutes every
+waiting session stopped on a stale line that only the developer could clear.
+
+**Alternatives considered:** a longer stale time, which delays finding a holder that
+really was abandoned and fits no particular pipeline; releasing at merge, which lets
+the next pull request merge onto a main branch about to turn red; and counting a
+failed read as pending, under which a holder whose runs cannot be read never turns
+stale.
+
+**Consequences:** Only the 100 most recently updated closed pull requests are read,
+enough for a merge within the stale time. A run re-run by hand on the merge commit is
+pending again while it runs.
