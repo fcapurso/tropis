@@ -282,6 +282,14 @@ else
   keep_log absorb-flush "full copy"
   echo "  FAILED      absorb-flush fails on the full copy of HEAD"; framework=1
 fi
+# This repository's /release is under .claude/ too: the release guard checks its notes-file
+# block only here, on the full copy.
+if run_guard "$FULL" release; then
+  echo "  passed      release on the full copy of HEAD"
+else
+  keep_log release "full copy"
+  echo "  FAILED      release fails on the full copy of HEAD"; framework=1
+fi
 plant_add "home path" "/Us""ers/alice/notes"
 plant_add "hostname" "run on alice-Mac""Book-Pro"
 plant_add "hostname" "run on alice-lap""top.lo""cal"

@@ -946,7 +946,12 @@ console.log('check-version: ' + process.argv[2] + ' holds v0.1.0; taking v0.2.0-
   }, SLOW);
 });
 
-const releaseCommand = resolve(dirname(fileURLToPath(import.meta.url)), '..', '.claude/commands/release.md');
+// The command is export-ignored, so this describe skips in the export; the self-check runs
+// this guard again with FRAMEWORK_ROOT on its full copy of HEAD, which keeps the command.
+const releaseCommand = join(
+  process.env.FRAMEWORK_ROOT ?? resolve(dirname(fileURLToPath(import.meta.url)), '..'),
+  '.claude/commands/release.md',
+);
 const describeIf = existsSync(releaseCommand) ? describe : describe.skip;
 
 describeIf('this repository\'s /release', () => {
