@@ -70,6 +70,16 @@ jobs:
           node-version: ${{ inputs.node-version }}
           cache: ${{ hashFiles('.tropis/package-lock.json') != '' && 'npm' || '' }}
           cache-dependency-path: .tropis/package-lock.json
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - id: plan
         env:
           EVENT_NAME: ${{ github.event_name }}

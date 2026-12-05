@@ -679,7 +679,7 @@ Code cloud session, on the branch's `81ee0b1`:
 ### Learnings routed
 
 None generalises beyond what the plan's Traps already say. The point that restoring
-`node_modules` is worthless while a stage runs `npm ci` is in FW-090 and the operator
+`node_modules` is worthless while a stage runs `npm ci` is in FW-095 and the operator
 guide, where a project author reads it.
 
 ### Merged because
