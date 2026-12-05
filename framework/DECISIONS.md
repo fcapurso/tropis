@@ -1575,6 +1575,8 @@ after a release is installed.
 
 **Amended 2026-11-15** — the lookup's jobs state the permissions they need, and a refused lookup warns; FW-077.
 
+**Amended 2026-12-05** — the framework checks run in the plan job, and a push whose files passed skips them; FW-090.
+
 ## FW-049: The merge token is a ref outside branches and tags, taken through the API
 
 **Date:** 2026-11-02 · **Status:** Accepted.
@@ -2629,6 +2631,8 @@ project that owns its pipeline keeps its copy and changes nothing.
 
 **Amended 2026-11-15** — the closing job also decides whether the pull request was prose alone, and removes nothing for one; FW-079.
 
+**Amended 2026-12-05** — the framework checks run in the plan job, and a push whose files passed skips them; FW-090.
+
 ## FW-079: A pull request of prose alone gets no environment
 
 **Date:** 2026-11-15 · **Status:** Accepted; built by the backlog item
@@ -3000,3 +3004,56 @@ to shipped when its plan merges" asks, and a pull request that never merges move
 nothing. Waits that read the backlog on the main branch, the merges-after wait and the
 sprint status, see the item ship at the merge itself. The status-transition line in the
 catalogs rule says where the move is committed.
+
+## FW-090: The plan job runs the framework checks, and a merge that already passed skips them
+
+**Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
+deciding-and-framework-checks-share-one-job. Amends FW-048 and FW-078.
+
+**Decision:** The pipeline's `framework` job goes. Its two commands, `npm --prefix
+.tropis ci` and `pipeline.mjs run framework`, become one step of the `plan` job, between
+planning and asking the host, run when the plan says `framework=run`. The plan job
+exposes that step's outcome as `framework-result`, and keys its npm cache on
+`.tropis/package-lock.json`. The stages, `end-to-end-deployed` and the gate need `plan`
+alone, and a stage starts when `framework-result` is `success` or the plan says
+`framework=skipped`. `pipeline.mjs plan --event push --passed <commit>` also plans
+`framework` as skipped when the two-dot diff from `<commit>` to the head is empty: the
+tree is exactly the one the green run tested, framework files and prose included. A
+non-empty diff, even of prose alone, runs the framework checks, and on a pull request
+event they always run. Deploy to staging keeps its own `framework` job calling
+`tropis-framework-checks.yml`, unchanged. The gate keeps its name, its job and its
+meaning: it is the required check `pipeline / gate`.
+
+**Evidence:** GitHub bills each job rounded up to a minute, and the decision and the
+framework checks cost two billed minutes and two runner starts before any stage, though
+the plan job already had a full-history checkout and Node. Jobs a run starts, before and
+after, for a project that fills all five stages and no branch slot, counted from the
+template's conditions, not from runs:
+
+| Run | Before | After |
+|---|---|---|
+| A push to a pull request changing only prose and framework files | 3 — plan, framework, gate | 2 — plan, gate |
+| A push to a pull request changing code | 7 — plan, framework, sanity, unit, integration, end-to-end, gate | 6 — the same without framework |
+| A push to a pull request whose code already passed | 3 — plan, framework, gate | 2 — plan, gate |
+| A push to the main branch changing code that did not pass on a pull request | 8 — the seven above and deploy | 7 — the same without framework |
+| A push to the main branch whose files passed on its pull request | 4 — plan, framework, gate, deploy | 3 — plan without the framework checks, gate, deploy |
+| A closing pull request | 1 — branch-remove | 1 — branch-remove |
+| Deploy to staging | 6 — framework, four stages, deploy | 6 — unchanged |
+
+**Rejected:** Folding the gate into the plan job on a push (the ruleset requires
+`pipeline / gate` on pull requests, and `pipeline.mjs passed` finds a green run by a job
+named `gate`; a push run without one would change what `main-status.mjs` and the passed
+lookup read). Skipping the framework checks on the push for a diff of prose alone (they
+read prose, so a prose difference can turn them red). Skipping them on a pull request
+whose tree already passed (their plan and review-record checks read `origin/main`, which
+may have moved since the green run). Running them as a separate step in each stage job
+(that pays for them four times).
+
+**Consequences:** A framework check that can fail only once the change is on the main
+branch, as the review-record check found a plan merged without its record, no longer
+turns the push run red when the tree is identical to the green pull request head; it
+shows on the next run that checks the framework, on any pull request. The plan job runs
+longer by the framework checks, and a host that is not gated and a failing framework
+check now both show as the plan job failing, each named in its step. A project that owns
+its pipeline keeps its copy and changes nothing. Whether this holds on GitHub shows only
+in real runs once a release is installed.
