@@ -3680,3 +3680,106 @@ describe('GitHub workflow', () => {
     expect(checks.required_status_checks.map((c) => c.context)).toEqual([`${Object.keys(caller.jobs)[0]} / gate`]);
   });
 });
+
+describe('installed packages', () => {
+  const RUNNER = { RUNNER_OS: 'Linux', RUNNER_ARCH: 'X64', ImageOS: 'ubuntu24' };
+  // Built from scratch so a machine running these tests inside GitHub Actions leaks nothing in.
+  function runClean(root, args, env = {}) {
+    const base = { ...process.env };
+    for (const name of ['GITHUB_ENV', 'TROPIS_PACKAGES_READY', 'RUNNER_OS', 'RUNNER_ARCH', 'ImageOS']) delete base[name];
+    return spawnSync(process.execPath, [pipeline, ...args], { cwd: root, encoding: 'utf8', env: { ...base, ...env } });
+  }
+  const keyOf = (stdout) => /^key=(.*)$/m.exec(stdout)[1];
+  const pathsOf = (stdout) => {
+    const match = /^paths<<TROPIS_KEEP_EOF\n([\s\S]*?)\nTROPIS_KEEP_EOF\n/m.exec(stdout);
+    return match ? match[1].split('\n') : null;
+  };
+  function projectWithLocks() {
+    const root = repository();
+    write(root, 'pipeline/install.sh', 'npm ci\n');
+    write(root, 'package-lock.json', '{"a":1}\n');
+    write(root, 'web/package-lock.json', '{"b":1}\n');
+    write(root, '.tropis/package-lock.json', '{"c":1}\n');
+    write(root, 'vendor/node_modules/x/package-lock.json', '{"d":1}\n');
+    write(root, 'README.md', 'one\n');
+    commit(root, 'base');
+    return root;
+  }
+
+  describe('keep', () => {
+    it('keeps nothing without pipeline/install.sh', () => {
+      const root = repository();
+      write(root, 'package-lock.json', '{}\n');
+      commit(root, 'base');
+      const result = runClean(root, ['keep'], RUNNER);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe('key=\n');
+      expect(result.stderr).toContain('keep: no pipeline/install.sh, nothing kept');
+    });
+
+    it('keeps nothing with install.sh but no lock file and no keep.txt', () => {
+      const root = repository();
+      write(root, 'pipeline/install.sh', 'true\n');
+      commit(root, 'base');
+      const result = runClean(root, ['keep'], RUNNER);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe('key=\n');
+      expect(result.stderr).toContain('keep: no lock file and no pipeline/keep.txt line, nothing kept');
+    });
+
+    it('keys on the runner and Node, and keeps node_modules beside each project lock file', () => {
+      const root = projectWithLocks();
+      const result = runClean(root, ['keep'], RUNNER);
+      expect(result.status).toBe(0);
+      expect(keyOf(result.stdout).startsWith(`tropis-packages-Linux-X64-ubuntu24-node${process.versions.node}-`)).toBe(true);
+      expect(keyOf(result.stdout)).toMatch(/-[0-9a-f]{64}$/);
+      expect(result.stdout).toBe(`key=${keyOf(result.stdout)}\npaths<<TROPIS_KEEP_EOF\nnode_modules\nweb/node_modules\nTROPIS_KEEP_EOF\n`);
+    });
+
+    it('changes the key with a lock file, install.sh or the image, and with nothing else', () => {
+      const root = projectWithLocks();
+      const first = keyOf(runClean(root, ['keep'], RUNNER).stdout);
+      expect(keyOf(runClean(root, ['keep'], RUNNER).stdout)).toBe(first);
+      write(root, 'README.md', 'two\n');
+      commit(root, 'unrelated');
+      expect(keyOf(runClean(root, ['keep'], RUNNER).stdout)).toBe(first);
+      expect(keyOf(runClean(root, ['keep'], { ...RUNNER, ImageOS: 'ubuntu22' }).stdout)).not.toBe(first);
+      write(root, 'web/package-lock.json', '{"b":2}\n');
+      commit(root, 'lock');
+      const afterLock = keyOf(runClean(root, ['keep'], RUNNER).stdout);
+      expect(afterLock).not.toBe(first);
+      write(root, 'pipeline/install.sh', 'npm ci --ignore-scripts\n');
+      commit(root, 'install');
+      const afterInstall = keyOf(runClean(root, ['keep'], RUNNER).stdout);
+      expect(afterInstall).not.toBe(first);
+      expect(afterInstall).not.toBe(afterLock);
+    });
+
+    it('keeps each path keep.txt names, last, keyed on its version file', () => {
+      const root = projectWithLocks();
+      write(root, 'pipeline/keep.txt', '# browsers\n\n~/.cache/ms-playwright browsers.txt\n');
+      write(root, 'browsers.txt', '1\n');
+      commit(root, 'keep');
+      const result = runClean(root, ['keep'], RUNNER);
+      expect(result.status).toBe(0);
+      expect(pathsOf(result.stdout)).toEqual(['node_modules', 'web/node_modules', '~/.cache/ms-playwright']);
+      write(root, 'browsers.txt', '2\n');
+      commit(root, 'browsers');
+      expect(keyOf(runClean(root, ['keep'], RUNNER).stdout)).not.toBe(keyOf(result.stdout));
+    });
+
+    it('fails naming a keep.txt line that is not two fields, or whose version file is missing', () => {
+      const root = projectWithLocks();
+      write(root, 'pipeline/keep.txt', '~/.cache/tool\n');
+      commit(root, 'one field');
+      const oneField = runClean(root, ['keep'], RUNNER);
+      expect(oneField.status).toBe(1);
+      expect(oneField.stderr).toContain('line 1');
+      write(root, 'pipeline/keep.txt', '~/.cache/tool missing.txt\n');
+      commit(root, 'missing');
+      const missing = runClean(root, ['keep'], RUNNER);
+      expect(missing.status).toBe(1);
+      expect(missing.stderr).toContain('no file missing.txt');
+    });
+  });
+});
