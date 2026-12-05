@@ -10,7 +10,8 @@
     "a-plan-delivers-the-id-it-names-in-backticks",
     "token-holder-waiting-for-main-is-not-stale",
     "update-check-runs-the-projects-own-checks",
-    "a-superseded-pull-request-run-is-cancelled"
+    "a-superseded-pull-request-run-is-cancelled",
+    "stage-jobs-restore-installed-packages"
   ],
   "entries": [
     {
