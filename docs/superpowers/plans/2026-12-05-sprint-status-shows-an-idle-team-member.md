@@ -335,3 +335,59 @@ No other existing case fails.
 
 `git diff --stat origin/main...HEAD` before this report: `docs/backlog-board/BOARD.md`,
 `guards/sprint.test.js`, `scripts/sprint.mjs`.
+
+## Review record
+
+Reviewed by the specifying session (Claude Code 2.1.337 in a cloud session, node
+v22.23.5, Linux x86_64), on 2026-12-05.
+
+**Checks re-run.**
+
+- `bash scripts/check-blueprint.sh --guard sprint`, on `c79ff0e`:
+  `Tests: 57 passed, 57 total`. `--guard team-member-cli`: `Tests: 30 passed, 30 total`.
+- **Re-broken:** `scripts/sprint.mjs` restored from `origin/main` in a throwaway commit,
+  `--guard sprint`: `Tests: 7 failed, 50 passed, 57 total` (the five new cases, the
+  eleven-states case and the whole-record case); the commit was then dropped.
+- `bash scripts/check-blueprint.sh` on `c79ff0e`: `Self-check passed: every guard caught
+  its defect, the clean baseline passed, and the framework repository's own guards
+  passed.` `npm --prefix .tropis test`: `Test Suites: 14 passed, 14 total`,
+  `Tests: 240 passed, 240 total`.
+
+**Fixed by the reviewer, on the branch.** Understood and mechanical, so not sent back:
+
+- `† a local sprint file is carried to origin by the next change` compares the whole
+  record, so the new `moved` field made it fail. It now marks at a fixed time and expects
+  `moved: { e1: '2026-11-02T10:05:00Z' }`, as strict as before. The plan wrongly listed it
+  among the cases asserting only a mark's shape.
+- Tasks 4 and 5 were not run by the executor, which stopped at Task 3. The reviewer made
+  the two changes the plan gives verbatim, to `commands/sprint.md` and
+  `templates/README.md`, and ran the checks above.
+- After the fresh-agent check (below), one sentence of `commands/sprint.md` was tightened
+  from "ask it before reporting that team member as at work" to "ask it about each team
+  member shown as building or merging before reporting any as at work", because the
+  probe read the old wording as asking only about team members that `status` showed at
+  work.
+
+**Fresh-agent check** (`commands/sprint.md` changes what the sprint session is told).
+This is a fresh subagent with only the repository, on Claude Opus 5.5 in Claude Code
+2.1.337, Linux x86_64. It was given an invented sprint: a `status` output with one team
+member at work, two idle, and one shipped, and what the session tools would answer.
+It was asked what to report for each. It reported the "at work" member whose session is
+not running as idle, with the time `status` gave. It reported the idle member whose
+session is running as running, waiting, and the one with no session found as `status`
+has it. For each it quoted the new paragraph. Its one doubt, whether to ask about the
+idle ones too, is what the tightened sentence settles. Nothing in this probe depended on
+a hook.
+
+**Scope.** `git diff --stat origin/main...HEAD`: the files in *File Structure*, plus
+`docs/backlog-board/BOARD.md`. The board hook rebuilt it from the new `covers` tags and
+the status change, so it is the generated board every plan touches.
+
+**Learnings routed.** One learning, about this plan: *A table of what a change breaks
+reads whole-record comparisons as shape checks*. The plan was written from a grep for
+the mark's shape and missed a `toEqual` on the whole record. That is already the
+planning rule's "Something else writes or reads a shape you are changing". No durable
+change: the rule covers it, and adding a second copy is what `learnings.md` warns against.
+No decision record: the choices (tip commit date as last push, a separate `moved` field,
+60 minutes) are recorded in the plan and the script's header, and none reverses an
+earlier decision.

@@ -96,10 +96,11 @@ moved: its branch's last push on `origin` or its last mark, whichever is later. 
 apart, as idle, one that has not moved for over 60 minutes. A team member that has
 stopped looks the same as one at work until then, and one waiting its turn can look idle.
 So, where the tool can say whether a team member's session is running — in a Claude Code
-cloud session, its session tools — ask it before reporting that team member as at work,
-and report a session that is not running as idle, with the time `status` gives, whatever
-line `status` printed for it. Report an idle one whose session is running as running,
-waiting. Where the tool cannot say, report `status` as it stands.
+cloud session, its session tools — ask it about each team member shown as building or
+merging before reporting any as at work, and report a session that is not running as
+idle, with the time `status` gives, whatever line `status` printed for it. Report an
+idle one whose session is running as running, waiting. Where the tool cannot say,
+report `status` as it stands.
 
 When a team member's last line reaches you, or `status` shows a new stopped or parked
 one, tell the developer the tool's way, with a notification where the tool has one,

@@ -308,7 +308,7 @@ sprint-status-shows-an-idle-team-member:
   effortWhy: The last push or mark per team member, and a threshold.
   verdict: "Do next, before the next sprint of more than two team members."
   seen:
-    status: building
+    status: shipped
     blockers: []
 stage-jobs-restore-installed-packages:
   band: A
