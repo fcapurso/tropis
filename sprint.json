@@ -274,6 +274,9 @@
     },
     "a-plan-delivers-the-id-it-names-in-backticks": {
       "state": "planning"
+    },
+    "sprint-status-shows-an-idle-team-member": {
+      "state": "planning"
     }
   },
   "notes": {}
