@@ -3270,7 +3270,7 @@ so a runner image upgrade installs once more.
 (`GITHUB_EVENT_NAME=pull_request`), the review-record check requires a review record
 of every plan that carries a handover report, including one executed on that pull
 request's branch. Run anywhere else, it exempts a plan whose handover is not on
-`origin/main`, as before. The check's logic lives in `scripts/review-records.js`.
+`origin/main`, as before. The check's logic lives in `.tropis/scripts/review-records.js`.
 
 **Context:** The exemption keeps an executor's suite green between its handover and
 the reviewer's record. It meant a missing record could fail only once the plan was on
