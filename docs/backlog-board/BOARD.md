@@ -4,12 +4,13 @@
 
 26 open, 182 shipped. Next: A project's own workflows start only when they may have work (`a-workflow-starts-only-when-it-may-have-work`).
 
-54 of 848 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 794 are gaps.
+54 of 852 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 798 are gaps.
 
 ## In flight
 
 - The merge reminder lists the ids a plan delivers correctly (`capture-at-merge-reads-delivers`)
 - A pipeline job with unchanged lock files does not install its packages again (`stage-jobs-restore-installed-packages`)
+- A plan missing its review record fails its own pull request, not the next one (`review-record-check-fails-on-the-pull-request`)
 
 ## A — Do now
 
@@ -35,7 +36,7 @@ Refs: `docs/superpowers/plans/2026-12-05-capture-at-merge-reads-delivers.md`
 </details>
 
 <details>
-<summary><b>A plan missing its review record fails its own pull request, not the next one</b> · <code>review-record-check-fails-on-the-pull-request</code> · idea · product · 3/2</summary>
+<summary><b>A plan missing its review record fails its own pull request, not the next one</b> · <code>review-record-check-fails-on-the-pull-request</code> · building · product · 3/2</summary>
 
 Do now, in the sprint that shipped FW-090: it closes the gap that change opened.
 
@@ -45,10 +46,12 @@ The pull request that delivers a plan without its review record goes red itself,
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A pull request that delivers a plan whose review record is missing or incomplete fails its own framework checks, naming the plan and what the record lacks. | — |
-| 2 | A pull request whose plan has a complete review record passes as today. | — |
-| 3 | A pull request that delivers no plan is not affected. | — |
-| 4 | The push to the main branch that skips the framework checks on files that already passed keeps skipping them. | — |
+| 1 | A pull request that delivers a plan whose review record is missing or incomplete fails its own framework checks, naming the plan and what the record lacks. | gap |
+| 2 | A pull request whose plan has a complete review record passes as today. | gap |
+| 3 | A pull request that delivers no plan is not affected. | gap |
+| 4 | The push to the main branch that skips the framework checks on files that already passed keeps skipping them. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-05-review-record-check-fails-on-the-pull-request.md`
 
 </details>
 
