@@ -126,11 +126,13 @@ describe('isStale', () => {
     ['a branch whose tip is 30 minutes old', { ...base, tipMinutes: 30 }],
   ])('is stale for %s', (_, input) => expect(token.isStale(input)).toBe(true));
 
+  // covers unit: token-holder-waiting-for-main-is-not-stale#1
   it.each([
     ['29 minutes', { ...base, minutes: 29 }],
     ['an open pull request', { ...base, openPull: true }],
     ['a tip 5 minutes old', { ...base, tipMinutes: 5 }],
     ['a hold at any age', { ...base, kind: 'hold', minutes: 5000 }],
+    ['a main-branch run still going for its merged pull request', { ...base, mainRunPending: true }],
   ])('is not stale for %s', (_, input) => expect(token.isStale(input)).toBe(false));
 });
 
@@ -397,6 +399,7 @@ describe('against a local origin', () => {
       expect(r.stdout).toContain('STOPPED: waiting for the token, held by plan/gone, which is stale');
     });
 
+    // covers unit: token-holder-waiting-for-main-is-not-stale#4
     it('shows that holder as stale in the status line, and not once its branch has a push', () => {
       const origin = makeOrigin();
       const a = makeClone(origin, 'a', { branch: 'plan/a' });
@@ -541,9 +544,11 @@ describe('against an origin on GitHub, faked', () => {
   // The clone's origin is a github.com URL, so the script judges staleness through gh.
   // `git remote get-url` expands url.insteadOf rules, so those cannot redirect the
   // clone; a git shim first on PATH swaps the remote name for the bare repository's path
-  // in ls-remote, fetch and push instead. The stub gh serves the pull request and branch
-  // reads in $STUB_DIR/state.json (pulls, branch: a date or null for no such branch),
-  // logs each call to gh.log, and answers any write as a Claude Code cloud session does.
+  // in ls-remote, fetch and push instead. The stub gh serves the reads in
+  // $STUB_DIR/state.json: pulls (open pull requests), closed (closed ones), branch (a date,
+  // or null for no such branch), runs (the pipeline's runs on a merge commit) and
+  // runsError (the runs read refused). It logs each call to gh.log, and answers any write
+  // as a Claude Code cloud session does.
   const STUB_GH = `#!/usr/bin/env node
 const fs = require('fs');
 const path = require('path');
@@ -561,10 +566,13 @@ const method = args.includes('-X') ? args[args.indexOf('-X') + 1] : 'GET';
 if (args[0] !== 'api' || !url) { process.stderr.write('stub gh: unexpected call: ' + args.join(' ') + '\\n'); process.exit(99); }
 if (method !== 'GET') fail(403, 'Write access to this GitHub API path is not permitted through this proxy.', false);
 if (url.startsWith('repos/{owner}/{repo}/pulls')) {
-  process.stdout.write(JSON.stringify(state.pulls || []));
+  process.stdout.write(JSON.stringify(url.includes('state=closed') ? (state.closed || []) : (state.pulls || [])));
 } else if (url.includes('/branches/')) {
   if (!state.branch) fail(404, 'Branch not found', true);
   process.stdout.write(JSON.stringify({ commit: { commit: { committer: { date: state.branch } } } }));
+} else if (url.includes('/actions/workflows/')) {
+  if (state.runsError) fail(403, 'Resource not accessible by integration', true);
+  process.stdout.write(JSON.stringify({ workflow_runs: state.runs || [] }));
 } else { process.stderr.write('stub gh: unexpected call: ' + args.join(' ') + '\\n'); process.exit(99); }
 `;
   const SHIM_GIT = `#!/bin/sh
@@ -707,6 +715,68 @@ exec "$REAL_GIT" "$@"
     const holdLine = run(hold.clone, [], hold.env).stdout;
     expect(holdLine).toContain('(a hold)');
     expect(holdLine).not.toContain('stale');
+  });
+
+  describe('a holder whose pull request has merged', () => {
+    const merged = (minutes, ref = 'plan/x') => ({ head: { ref }, merged_at: ago(minutes), merge_commit_sha: 'abc123' });
+    const held = (taken, extra) => stage({
+      planted: message('plan/x', ago(taken)), pulls: [], branch: null, ...extra,
+    });
+    const status = (s) => run(s.clone, [], s.env).stdout;
+    const once = (s) => run(s.clone, ['take', '--holder', 'plan/a', '--once'], s.env);
+
+    // covers unit: token-holder-waiting-for-main-is-not-stale#1
+    it('is not stale while the main branch\'s run on its merge commit has not finished', () => {
+      const going = held(300, { closed: [merged(280)], runs: [{ status: 'in_progress' }] });
+      const line = status(going);
+      expect(line).toContain('held by plan/x for 300 min');
+      expect(line).not.toContain('stale');
+      const r = once(going);
+      expect(r.status).toBe(5);
+      expect(r.stdout).toBe('Still waiting: the merge token is held by plan/x.\n');
+      expect(going.calls().some((c) => c.some((a) => a.includes(
+        'actions/workflows/pipeline.yml/runs?head_sha=abc123&event=push',
+      )))).toBe(true);
+
+      const queued = held(300, { closed: [merged(280)], runs: [{ status: 'queued' }] });
+      const queuedLine = status(queued);
+      expect(queuedLine).toContain('held by plan/x for 300 min');
+      expect(queuedLine).not.toContain('stale');
+    });
+
+    // covers unit: token-holder-waiting-for-main-is-not-stale#1
+    it('is not stale when it merged a few minutes ago and its run is not listed yet', () => {
+      expect(status(held(45, { closed: [merged(5)], runs: [] }))).not.toContain('stale');
+    });
+
+    // covers unit: token-holder-waiting-for-main-is-not-stale#2
+    it('is stale once that run has finished, or when no run was listed within the stale time', () => {
+      const done = held(45, { closed: [merged(40)], runs: [{ status: 'completed', conclusion: 'success' }] });
+      const line = status(done);
+      expect(line).toContain('stale');
+      expect(line).toContain('break --holder plan/x');
+      const r = once(done);
+      expect(r.status).toBe(3);
+      expect(r.stdout.startsWith('STOPPED: waiting for the token, held by plan/x, which is stale')).toBe(true);
+
+      expect(status(held(45, { closed: [merged(40)], runs: [{ status: 'completed', conclusion: 'failure' }] })))
+        .toContain('stale');
+      expect(status(held(45, { closed: [merged(40)], runs: [] }))).toContain('stale');
+    });
+
+    // covers unit: token-holder-waiting-for-main-is-not-stale#3
+    it('is stale when no pull request of the holder merged since the take', () => {
+      expect(status(held(45, { closed: [] }))).toContain('stale');
+      expect(status(held(45, { closed: [{ ...merged(5), merged_at: null }] }))).toContain('stale');
+      expect(status(held(45, { closed: [merged(50)], runs: [{ status: 'in_progress' }] }))).toContain('stale');
+      expect(status(held(45, { closed: [merged(5, 'plan/other')], runs: [{ status: 'in_progress' }] })))
+        .toContain('stale');
+    });
+
+    // covers unit: token-holder-waiting-for-main-is-not-stale#4
+    it('is judged as before when the runs cannot be read', () => {
+      expect(status(held(45, { closed: [merged(40)], runsError: true }))).toContain('stale');
+    });
   });
 });
 

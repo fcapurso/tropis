@@ -4,7 +4,7 @@
 
 29 open, 178 shipped. Next: A project's own workflows start only when they may have work (`a-workflow-starts-only-when-it-may-have-work`).
 
-35 of 845 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 810 are gaps.
+39 of 845 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 806 are gaps.
 
 ## In flight
 
@@ -96,10 +96,10 @@ Sessions waiting for the merge token keep waiting while its holder is doing what
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A token held by a branch whose pull request has merged, while the main branch's run for that merge commit has not finished, is not shown as stale by the status or by a waiting take, however long it has been held. | gap |
-| 2 | Once that run has finished and the token is still held after the stale time, it is shown as stale as before. | gap |
-| 3 | A holder with no open pull request, no merged one and no recent push is still stale after the stale time. | gap |
-| 4 | Where the host cannot be asked about runs, the token is judged as it is today, and the decision record says so. | gap |
+| 1 | A token held by a branch whose pull request has merged, while the main branch's run for that merge commit has not finished, is not shown as stale by the status or by a waiting take, however long it has been held. | unit |
+| 2 | Once that run has finished and the token is still held after the stale time, it is shown as stale as before. | unit |
+| 3 | A holder with no open pull request, no merged one and no recent push is still stale after the stale time. | unit |
+| 4 | Where the host cannot be asked about runs, the token is judged as it is today, and the decision record says so. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-05-token-holder-waiting-for-main-is-not-stale.md`
 
