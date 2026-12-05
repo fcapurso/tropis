@@ -16,6 +16,19 @@
 High value, and urgent or blocking other work.
 
 <details>
+<summary><b>The merge reminder lists the ids a plan delivers correctly</b> · <code>capture-at-merge-reads-delivers</code> · idea · product · 3/1</summary>
+
+Do now, beside a-plan-delivers-the-id-it-names-in-backticks, which found it in the same reader.
+
+Value 3: The reminder printed at merge is what prompts promoting each delivered id, and it misreads every Delivers section of more than one line or with bullets. Effort 1: Fix the quoting of the reader in the merge hook and test it with a multi-line, bulleted Delivers section.
+
+The reminder printed at merge names each backlog id the plan delivers, one per line, so whoever merges can promote them. Today its reader receives doubled backslashes and misreads every plan whose Delivers has more than one line or a bullet.
+
+No acceptance criteria yet.
+
+</details>
+
+<details>
 <summary><b>A new push to a pull request cancels the run it replaces</b> · <code>a-superseded-pull-request-run-is-cancelled</code> · building · product · 5/2</summary>
 
 Do now: the largest saving that needs no new design, already running in the first adopter.
@@ -425,15 +438,6 @@ Value 1: Still readable at today's size. Effort 2: Archiving or splitting, once 
 Someone opening the release notes finds the recent releases without scrolling past every release there has ever been, and an agent drafting the next notes does not read the whole history to do it. Today every release adds to one file and nothing ever takes anything out, so it grows without limit.
 
 Evidence: 2026-10-30 — RELEASES.md is 649 lines with 12 second-level headings.
-
-No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>The merge reminder lists the ids a plan delivers correctly</b> · <code>capture-at-merge-reads-delivers</code> · idea · product</summary>
-
-The reminder printed at merge names each backlog id the plan delivers, one per line, so whoever merges can promote them. Today its reader receives doubled backslashes and misreads every plan whose Delivers has more than one line or a bullet.
 
 No acceptance criteria yet.
 
