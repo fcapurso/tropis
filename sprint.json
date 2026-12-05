@@ -312,6 +312,9 @@
     ],
     "billed-ci-minutes-per-merged-pull-request": [
       "Per merged pull request is all billed minutes in the window over pull requests merged in it (FW-092); every job at the Linux rate; re-run job listing unverified against GitHub."
+    ],
+    "a-plan-delivers-the-id-it-names-in-backticks": [
+      "Only the overlap check stops on a bad Delivers entry; the backlog report and catalog-drift check still skip one."
     ]
   }
 }
