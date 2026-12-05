@@ -4,7 +4,7 @@
 
 31 open, 176 shipped. Next: A project's own workflows start only when they may have work (`a-workflow-starts-only-when-it-may-have-work`).
 
-30 of 845 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 815 are gaps.
+31 of 845 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 814 are gaps.
 
 ## In flight
 
@@ -77,7 +77,7 @@ A project stops paying three whole minutes per run for a few seconds of planning
 | 1 | A pull request run starts one job before its stages, which plans, asks the host and runs the framework checks, and the stages wait for it as they wait today. | unit |
 | 2 | The pull request's required check keeps its name and meaning. | unit |
 | 3 | A push to the main branch whose code and framework files already passed on its pull request runs neither the framework checks nor the stages, still deploys, and the run still shows the main branch red when anything it did run failed. | unit |
-| 4 | Deploy to staging still runs the framework checks. | gap |
+| 4 | Deploy to staging still runs the framework checks. | unit |
 | 5 | The decision record gives the jobs each kind of run starts, before and after. | gap |
 
 Refs: `docs/superpowers/plans/2026-12-05-deciding-and-framework-checks-share-one-job.md`

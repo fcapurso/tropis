@@ -3435,6 +3435,7 @@ describe('GitHub workflow', () => {
     expect(guide).toContain('A run that writes no such folder uploads nothing');
   });
 
+  // covers unit: deciding-and-framework-checks-share-one-job#4
   it('runs every stage between framework and deploy on the commit it deploys to staging', () => {
     const stagingPath = join(blueprint, 'templates/github/tropis-staging.yml');
     const stagingText = readFileSync(stagingPath, 'utf8');
