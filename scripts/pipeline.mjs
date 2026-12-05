@@ -272,23 +272,42 @@ function readProse(root) {
 const CODE_STAGES = STAGES.filter((stage) => stage !== 'framework' && stage !== 'deploy');
 
 /**
- * Narrows a plan that would run code stages when the tree about to be tested
- * differs from `passed` only in prose and framework files. The diff is
- * two-dot (tree against tree), not from the merge base, so a change the passed
- * commit had and `head` dropped still counts. It only ever turns stages into
- * skips; `deploy` keeps its value. Returns the plan unchanged, with a note on
- * why, when the code differs or `passed` does not resolve.
+ * Narrows a plan when the tree about to be tested differs from `passed` only
+ * in prose and framework files. The diff is two-dot (tree against tree), not
+ * from the merge base, so a change the passed commit had and `head` dropped
+ * still counts. It only ever turns stages into skips; `deploy` keeps its value.
+ * On a push whose tree is exactly the passed one (an empty diff), `framework`
+ * is skipped besides the code stages, whatever the plan ran: the framework
+ * checks read prose, so any difference runs them, and on a pull request they
+ * always run, because what they check depends on `origin/main`. Otherwise the
+ * code stages are skipped only when the plan would run one. Returns the plan
+ * unchanged, with a note on why, when the code differs or `passed` does not
+ * resolve, and with no note when no code stage runs and the framework checks
+ * stay.
  */
-function applyPassed(root, outcome, { passed, head }) {
-  if (!CODE_STAGES.some((stage) => outcome.stages[stage] === 'run')) return outcome;
+function applyPassed(root, outcome, { passed, head, event }) {
+  const runsCode = CODE_STAGES.some((stage) => outcome.stages[stage] === 'run');
+  if (!runsCode && event !== 'push') return outcome;
   const short = passed.slice(0, 7);
   const resolved = git(root, ['rev-parse', '--verify', '--quiet', `${passed}^{commit}`]);
   if (resolved.status !== 0) {
+    if (!runsCode) return outcome;
     return { ...outcome, note: `plan: ${passed} does not resolve, so this is planned from the whole diff` };
   }
   const diff = git(root, ['diff', '--name-only', '--no-renames', passed, head]);
   if (diff.status !== 0) return { error: (diff.stderr || 'plan: git diff failed').trim() };
   const paths = diff.stdout.split('\n').filter((line) => line !== '');
+  if (paths.length === 0 && event === 'push') {
+    const stages = { ...outcome.stages, framework: 'skipped' };
+    for (const stage of CODE_STAGES) stages[stage] = 'skipped';
+    return {
+      ...outcome,
+      stages,
+      passed: resolved.stdout.trim(),
+      note: `plan: the files passed at ${short}, so the framework checks and the stages are skipped`,
+    };
+  }
+  if (!runsCode) return outcome;
   if (paths.length > 0 && !isProseAndFramework(paths, readProse(root))) {
     return { ...outcome, note: `plan: code changed since ${short} passed, so this is planned from the whole diff` };
   }
@@ -321,16 +340,17 @@ function planFromDiff(root, { base, head }) {
  * stderr line when the result is a full run because the base is missing, all
  * zeros, unresolved, or the diff is empty. With `passed` (a commit whose code
  * already passed) the code stages are skipped when only prose and framework
- * files differ from it; `passed` in the result is then its full hash, and
- * `note` says what was decided either way.
+ * files differ from it; with `event` `push` and a tree identical to it, the
+ * framework checks are skipped too. `passed` in the result is then its full
+ * hash, and `note` says what was decided either way.
  * @param {string} root
- * @param {{ base?: string, head?: string, passed?: string }} [options]
+ * @param {{ base?: string, head?: string, passed?: string, event?: string }} [options]
  * @returns {{ stages?: Record<string, string>, reason?: string | null, passed?: string, note?: string, error?: string }}
  */
-export function planStages(root, { base, head = 'HEAD', passed } = {}) {
+export function planStages(root, { base, head = 'HEAD', passed, event } = {}) {
   const outcome = planFromDiff(root, { base, head });
   if (outcome.error || passed === undefined) return outcome;
-  return applyPassed(root, outcome, { passed, head });
+  return applyPassed(root, outcome, { passed, head, event });
 }
 
 /**
@@ -409,6 +429,9 @@ export function gateDecision({ plan, results: rawResults, event, branch = 'empty
 
 function plannedCell(stage, plan, results) {
   const planned = plan[stage];
+  if (planned === 'skipped' && plan.passed && stage === 'framework') {
+    return `skipped — the same files passed at \`${plan.passed.slice(0, 7)}\``;
+  }
   if (planned === 'skipped' && plan.passed) {
     return `skipped — the same code passed at \`${plan.passed.slice(0, 7)}\``;
   }
@@ -1747,9 +1770,9 @@ function commandList() {
     'node .tropis/scripts/pipeline.mjs passed --merged "$COMMIT" --summary "$SUMMARY"',
     '# After taking a release, on GitHub. Says which workflow calling the pipeline withholds a permission it needs.',
     'node .tropis/scripts/pipeline.mjs permissions',
-    '# Always, before the framework stage.',
+    '# When the plan says framework=run, before the framework stage.',
     'npm --prefix .tropis ci',
-    '# Always. Framework checks run even when the rest of the plan is skipped.',
+    '# When the plan says framework=run. It says skipped only on a push whose files passed.',
     'node .tropis/scripts/pipeline.mjs run framework',
   ];
   for (const stage of STAGES) {
@@ -1848,7 +1871,8 @@ if (ranDirectly) {
             process.stderr.write(`${slot.error}\n`);
             process.exitCode = 1;
           } else {
-            const { event, action, before, ...planOpts } = parsed.opts;
+            const { action, before, ...planOpts } = parsed.opts;
+            const { event } = planOpts;
             const outcome = planStages(root, planOpts);
             outcome.branch = slot.slot;
             if (event !== undefined && outcome.stages) {
