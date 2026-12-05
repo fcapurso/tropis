@@ -305,3 +305,33 @@ Nothing in the plan's content needed changing. The plan's Traps and Global Const
 - No pull request is open; the branch is pushed for review.
 - The self-check takes about ten minutes; it ran once on the pre-handover commit and again on the handover commit (see the commit body).
 
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux x86_64).
+
+- `bash scripts/check-blueprint.sh --guard rule-delivery` on the executor's last commit `d7ebf71`: `Guard rule-delivery passed against a clean composed project.`
+- The script and guard diffs match Tasks 1 and 2 verbatim; no existing assertion changed.
+- `git diff --stat origin/main...HEAD`: the files of *File Structure*; nothing else.
+- The red run is the executor's, on `bacc158` (the guard alone): the four new tests failed and the existing ones passed. The same code was run by hand from a scratch copy before the plan was written, and the old hook printed nothing after the questions there too.
+- The full self-check and the installed release's tests are the executor's figures; the required check `pipeline / gate` runs the self-check again on the merged commit.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; nothing.
+
+No defects. The handover counts a separate board commit that the history does not show; the board change is in one of the four commits, which is immaterial.
+
+### Outstanding disposition
+
+- The handover's Outstanding (move to shipped, pull request, merge): done here.
+
+### Learnings routed
+
+Inline programs handed to `node -e` inside single quotes are easy to break silently when their errors are discarded. The lesson is already the fix: the hook now imports the shared reader, and the guard runs the hook on a real plan branch. No other shipped shell script holds an inline Node program with doubled backslashes: the two `node -e` programs left, in `scripts/set-up-project.sh`, write `"\n"` once, which is right inside single quotes. No durable change beyond the code and its guard; no fresh-agent check is owed, since no rule or framework document changed.
+
+### Merged because
+
+The guard goes red without the fix and green with it, the diff is the plan's, and the backlog item's three criteria are each covered by a case.
