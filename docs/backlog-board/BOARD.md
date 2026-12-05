@@ -4,12 +4,13 @@
 
 31 open, 175 shipped. Next: A new push to a pull request cancels the run it replaces (`a-superseded-pull-request-run-is-cancelled`).
 
-24 of 816 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 792 are gaps.
+24 of 821 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 797 are gaps.
 
 ## In flight
 
 - The sprint status tells an idle team member from one at work (`sprint-status-shows-an-idle-team-member`)
 - A run pays for one job before its stages, and a merge that already passed pays for almost nothing (`deciding-and-framework-checks-share-one-job`)
+- One command reports what the pipeline cost per merged pull request (`billed-ci-minutes-per-merged-pull-request`)
 
 ## A — Do now
 
@@ -36,7 +37,7 @@ A project stops paying for runs nobody will read. Every push to an open pull req
 </details>
 
 <details>
-<summary><b>One command reports what the pipeline cost per merged pull request</b> · <code>billed-ci-minutes-per-merged-pull-request</code> · shaped · product · 4/2</summary>
+<summary><b>One command reports what the pipeline cost per merged pull request</b> · <code>billed-ci-minutes-per-merged-pull-request</code> · building · product · 4/2</summary>
 
 Do now, beside the CI savings, so their effect is measured with one method.
 
@@ -46,11 +47,13 @@ A project can see what its pipeline costs and whether a change made it cheaper, 
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | For a window of dates, the command prints billed minutes per merged pull request, split by workflow and by job, and the total. | — |
-| 2 | Each job counts as its time rounded up to a whole minute, a job with no time counts as none, and a run re-run counts its jobs once per attempt that ran. | — |
-| 3 | A failed call to GitHub is repeated before the command gives up, and a long window is read page by page. | — |
-| 4 | Two windows can be compared, so a project sees the effect of a change month to month. | — |
-| 5 | On a public repository the output says the figures are what the runs would cost, not what was billed. | — |
+| 1 | For a window of dates, the command prints billed minutes per merged pull request, split by workflow and by job, and the total. | gap |
+| 2 | Each job counts as its time rounded up to a whole minute, a job with no time counts as none, and a run re-run counts its jobs once per attempt that ran. | gap |
+| 3 | A failed call to GitHub is repeated before the command gives up, and a long window is read page by page. | gap |
+| 4 | Two windows can be compared, so a project sees the effect of a change month to month. | gap |
+| 5 | On a public repository the output says the figures are what the runs would cost, not what was billed. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-05-billed-ci-minutes-per-merged-pull-request.md`
 
 </details>
 
