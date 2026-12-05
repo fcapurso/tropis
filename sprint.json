@@ -5,7 +5,8 @@
   "archive": true,
   "archived": [
     "deciding-and-framework-checks-share-one-job",
-    "sprint-status-shows-an-idle-team-member"
+    "sprint-status-shows-an-idle-team-member",
+    "billed-ci-minutes-per-merged-pull-request"
   ],
   "entries": [
     {
