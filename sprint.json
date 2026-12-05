@@ -277,6 +277,9 @@
     },
     "sprint-status-shows-an-idle-team-member": {
       "state": "planning"
+    },
+    "token-holder-waiting-for-main-is-not-stale": {
+      "state": "planning"
     }
   },
   "notes": {}
