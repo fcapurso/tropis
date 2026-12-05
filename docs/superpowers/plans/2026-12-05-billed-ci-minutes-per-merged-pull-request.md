@@ -517,7 +517,9 @@ name nobody. Nothing else.
 
 The code matches the plan. The handover's one diagnosis (the board hook rebuilds
 `BOARD.md` when `covers` tags land) holds: the rebase conflicted only there, and
-rebuilding resolved it. Re-run job ids: the stub's case and the method both keep a job id
+rebuilding resolved it. The last rebase met FW-090 and FW-091 taken by two plans that
+merged first: the decision is now FW-092, and `DECISIONS.md` and `RELEASES.md` were
+resolved keeping both sides, as the files every plan touches are. Re-run job ids: the stub's case and the method both keep a job id
 once; GitHub's own behaviour on a re-run was not observed (no re-run in this
 repository), as the plan said.
 

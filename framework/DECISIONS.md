@@ -3005,7 +3005,6 @@ nothing. Waits that read the backlog on the main branch, the merges-after wait a
 sprint status, see the item ship at the merge itself. The status-transition line in the
 catalogs rule says where the move is committed.
 
-<<<<<<< HEAD
 ## FW-090: The plan job runs the framework checks, and a merge that already passed skips them
 
 **Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
@@ -3085,8 +3084,8 @@ stale.
 **Consequences:** Only the 100 most recently updated closed pull requests are read,
 enough for a merge within the stale time. A run re-run by hand on the merge commit is
 pending again while it runs.
-=======
-## FW-090: Pipeline cost is measured per merged pull request by one command
+
+## FW-092: Pipeline cost is measured per merged pull request by one command
 
 **Date:** 2026-12-05 · **Status:** Accepted. Raised by first-adopter's upstream flush.
 
@@ -3125,4 +3124,3 @@ the cost of landing work, the runs of pull requests that never merged included.
 change. On a public repository the figures are what the runs would bill on a private
 one, and the output says so. A window of many days with many runs asks GitHub once per
 day and once per run, up to eight runs at a time.
->>>>>>> a756391 (docs: the operator guide, FW-090 and the release notes name ci-minutes.mjs)

@@ -17,7 +17,6 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-<<<<<<< HEAD
 - **A pipeline run starts one job before its stages.** The job that plans the run now runs the framework checks too, so each run pays for one fewer job; and the push to the main branch whose files already passed on its pull request skips the framework checks as well as the stages, and still deploys (FW-090).
 - A plan may write the backlog ids it delivers, and those in `Merges after`, in
   backticks: they are read as the ids. Before, a backticked id under `## Delivers` was
@@ -25,16 +24,14 @@ For the full development history, see the git log.
   plan's own backlog item, and the wait before merging never ended. Anything under
   `## Delivers` that is not an id now stops the overlap check, naming the plan and what
   it found, instead of being skipped.
-
-### Smaller corrections
-
-- A session waiting for the merge token no longer stops on a stale holder whose pull request has merged and is waiting for the main branch's run on it (FW-091).
-=======
 - `node .tropis/scripts/ci-minutes.mjs <from> <to>` reports what your pipeline cost
   per merged pull request between two dates, by workflow and by job, and
   `--compare <from> <to>` puts a second window beside it, so you can see whether a
   change made it cheaper.
->>>>>>> a756391 (docs: the operator guide, FW-090 and the release notes name ci-minutes.mjs)
+
+### Smaller corrections
+
+- A session waiting for the merge token no longer stops on a stale holder whose pull request has merged and is waiting for the main branch's run on it (FW-091).
 
 ## [0.12.0] — 2026-12-04
 
