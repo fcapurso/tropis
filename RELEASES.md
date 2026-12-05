@@ -18,6 +18,12 @@ For the full development history, see the git log.
 ## [Unreleased]
 
 - **A pipeline run starts one job before its stages.** The job that plans the run now runs the framework checks too, so each run pays for one fewer job; and the push to the main branch whose files already passed on its pull request skips the framework checks as well as the stages, and still deploys (FW-090).
+- A plan may write the backlog ids it delivers, and those in `Merges after`, in
+  backticks: they are read as the ids. Before, a backticked id under `## Delivers` was
+  dropped, so the overlap check at claim could write a `Merges after` line naming the
+  plan's own backlog item, and the wait before merging never ended. Anything under
+  `## Delivers` that is not an id now stops the overlap check, naming the plan and what
+  it found, instead of being skipped.
 
 ## [0.12.0] — 2026-12-04
 

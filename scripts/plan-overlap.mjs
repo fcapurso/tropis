@@ -53,12 +53,12 @@ export function sharedFiles(planA, planB) {
 
 /**
  * The plans of entries in `building` that share a file with this plan, in catalog order.
- * An entry this plan delivers is itself, not a rival. `readPlan(path)` gives a plan's
+ * An entry this plan delivers is itself, not a rival. Throws, naming the plan, when its Delivers holds something that is not an id. `readPlan(path)` gives a plan's
  * text or null; those that cannot be read are returned apart, not compared.
  * @returns {{found: Array<{id: string, plan: string, files: string[]}>, unreadable: Array<{id: string, plan: string}>}}
  */
 export function overlaps(catalog, planPath, planText, readPlan) {
-  const own = new Set(deliversIds(planText));
+  const own = new Set(deliversIds(planText, planPath));
   const found = [];
   const unreadable = [];
   for (const entry of catalog) {
@@ -125,7 +125,14 @@ function claim(root, planPath) {
   const readPlan = (p) => {
     try { return readFileSync(resolve(root, p), 'utf8'); } catch { return null; }
   };
-  const { found, unreadable } = overlaps(catalog, planPath, text, readPlan);
+  let found;
+  let unreadable;
+  try {
+    ({ found, unreadable } = overlaps(catalog, planPath, text, readPlan));
+  } catch (e) {
+    process.stderr.write(`plan-overlap: ${e.message}\n`);
+    return 2;
+  }
   for (const u of unreadable) say(`Cannot read ${u.plan}, named by ${u.id}; not compared.`);
   if (!found.length) {
     say(`No overlap: ${planPath} shares no file with a plan in building.`);

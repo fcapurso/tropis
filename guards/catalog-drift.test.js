@@ -46,7 +46,7 @@ function deliveredIds(markdown) {
   const ids = [];
   for (const line of body.split('\n')) {
     for (const part of line.split(',')) {
-      const tok = part.trim().replace(/^[-*]\s*/, '');
+      const tok = part.trim().replace(/^[-*]\s*/, '').replace(/^`([^`]*)`$/, '$1');
       if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tok)) ids.push(tok);
     }
   }
