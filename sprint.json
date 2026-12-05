@@ -8,7 +8,8 @@
     "sprint-status-shows-an-idle-team-member",
     "billed-ci-minutes-per-merged-pull-request",
     "a-plan-delivers-the-id-it-names-in-backticks",
-    "token-holder-waiting-for-main-is-not-stale"
+    "token-holder-waiting-for-main-is-not-stale",
+    "update-check-runs-the-projects-own-checks"
   ],
   "entries": [
     {
