@@ -262,6 +262,9 @@
   "marks": {
     "a-superseded-pull-request-run-is-cancelled": {
       "state": "planning"
+    },
+    "billed-ci-minutes-per-merged-pull-request": {
+      "state": "planning"
     }
   },
   "notes": {}
