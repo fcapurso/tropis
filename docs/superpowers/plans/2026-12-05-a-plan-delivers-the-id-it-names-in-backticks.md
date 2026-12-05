@@ -467,8 +467,9 @@ Code cloud session.
   guard's copy: `Tests:       4 passed, 4 total`. The catalog was then restored with
   `git checkout`, and the worktree was clean.
 - Task 3, `npm --prefix .tropis test`: `Tests:       244 passed, 244 total`.
-- Task 4, `npm --prefix .tropis test` and `bash scripts/check-blueprint.sh`: recorded
-  below, after the handover commit.
+- Task 4, after the handover commit: `npm --prefix .tropis test` gave `Tests:       244
+  passed, 244 total`, and `bash scripts/check-blueprint.sh` ended `Self-check passed`.
+  Reported to the reviewing session, which recorded them here.
 
 ### Scope
 
@@ -500,3 +501,33 @@ The change has no screen, so there is no developer check. The reviewing session 
 check `git diff origin/main...HEAD` and the three commits, then merge under the
 parent-review arrangement the plan names. The worktree `/home/user/tropis-backticks` is
 left in place, as Task 4 says.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, on the branch after its review fixes: see the squash commit.
+
+### Found
+
+- The `overlaps()` docstring sentence was inserted on one over-long line; rewrapped.
+- The handover's Task 4 line pointed at results not in the file; replaced with them.
+- `docs/backlog-board/BOARD.md` is in the diff but not in *File Structure*: the commit
+  hook rebuilds it on a backlog change. A generated bookkeeping file, accepted.
+
+Each fix is mechanical and was made by the reviewer on the branch.
+
+### Outstanding disposition
+
+No screen, so no developer check. capture-at-merge-reads-delivers is in the backlog as an
+idea.
+
+### Learnings routed
+
+No durable change: the plan's File Structure missing the generated board is already how
+earlier plans read; nothing new to teach.
+
+### Merged because
+
+Every criterion has a test that went red without the change, the self-check and the
+installed checks pass, and the scope is the plan's files plus the generated board.

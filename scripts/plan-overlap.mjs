@@ -53,8 +53,9 @@ export function sharedFiles(planA, planB) {
 
 /**
  * The plans of entries in `building` that share a file with this plan, in catalog order.
- * An entry this plan delivers is itself, not a rival. Throws, naming the plan, when its Delivers holds something that is not an id. `readPlan(path)` gives a plan's
- * text or null; those that cannot be read are returned apart, not compared.
+ * An entry this plan delivers is itself, not a rival. Throws, naming the plan, when its
+ * Delivers holds something that is not an id. `readPlan(path)` gives a plan's text or
+ * null; those that cannot be read are returned apart, not compared.
  * @returns {{found: Array<{id: string, plan: string, files: string[]}>, unreadable: Array<{id: string, plan: string}>}}
  */
 export function overlaps(catalog, planPath, planText, readPlan) {
