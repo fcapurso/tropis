@@ -12,7 +12,8 @@
     "update-check-runs-the-projects-own-checks",
     "a-superseded-pull-request-run-is-cancelled",
     "stage-jobs-restore-installed-packages",
-    "capture-at-merge-reads-delivers"
+    "capture-at-merge-reads-delivers",
+    "review-record-check-fails-on-the-pull-request"
   ],
   "entries": [
     {
