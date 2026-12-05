@@ -31,3 +31,4 @@ sprint.mjs
 team-member-cli.mjs
 subscriptions.js
 today.js
+ci-minutes.mjs

@@ -4,7 +4,7 @@
 
 28 open, 179 shipped. Next: A project's own workflows start only when they may have work (`a-workflow-starts-only-when-it-may-have-work`).
 
-39 of 845 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 806 are gaps.
+44 of 845 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 801 are gaps.
 
 ## In flight
 
@@ -50,11 +50,11 @@ A project can see what its pipeline costs and whether a change made it cheaper, 
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | For a window of dates, the command prints billed minutes per merged pull request, split by workflow and by job, and the total. | gap |
-| 2 | Each job counts as its time rounded up to a whole minute, a job with no time counts as none, and a run re-run counts its jobs once per attempt that ran. | gap |
-| 3 | A failed call to GitHub is repeated before the command gives up, and a long window is read page by page. | gap |
-| 4 | Two windows can be compared, so a project sees the effect of a change month to month. | gap |
-| 5 | On a public repository the output says the figures are what the runs would cost, not what was billed. | gap |
+| 1 | For a window of dates, the command prints billed minutes per merged pull request, split by workflow and by job, and the total. | unit |
+| 2 | Each job counts as its time rounded up to a whole minute, a job with no time counts as none, and a run re-run counts its jobs once per attempt that ran. | unit |
+| 3 | A failed call to GitHub is repeated before the command gives up, and a long window is read page by page. | unit |
+| 4 | Two windows can be compared, so a project sees the effect of a change month to month. | unit |
+| 5 | On a public repository the output says the figures are what the runs would cost, not what was billed. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-05-billed-ci-minutes-per-merged-pull-request.md`
 
