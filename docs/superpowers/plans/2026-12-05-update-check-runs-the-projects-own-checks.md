@@ -488,6 +488,20 @@ the end of this section.
    this repository having no `/flush-upstream` (the project config says why), not from this
    plan.
 
+**Second run, on the report's commit `b468d05`**, same tools and platform:
+
+```text
+--guard check-version: exit 0 — Tests: 19 passed, 19 total
+--guard release: exit 0 — Tests: 1 skipped, 102 passed, 103 total
+release.test.js on the full copy, -t "try-candidate|this repository": Tests: 98 skipped, 5 passed, 103 total
+bash scripts/check-blueprint.sh: exit 0 — Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.
+npm --prefix .tropis test: exit 0 — Test Suites: 14 passed, 14 total; Tests: 247 passed, 247 total
+git diff --stat origin/main...HEAD: 10 files changed, 650 insertions(+), 19 deletions(-) — the nine above and this plan
+```
+
+The commit that adds this record changes only this plan file; `--guard private-material`
+was run on it (result in the commit body).
+
 ### Scope
 
 The diff stat is under check 4. Every file is in the File Structure table except
