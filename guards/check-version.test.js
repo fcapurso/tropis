@@ -179,6 +179,39 @@ describe('check-version.mjs', () => {
     expect(tests.failed).toBe(0);
   }), SLOW);
 
+  const CLEAN_TREE = '#!/usr/bin/env bash\ntest -z "$(git status --porcelain)"\n';
+
+  // covers unit: update-check-runs-the-projects-own-checks#1, update-check-runs-the-projects-own-checks#2, update-check-runs-the-projects-own-checks#3
+  it("runs the project's stages before and after the take, and counts only the ones the release broke", () => inWorld({}, (w) => {
+    const ran = join(w.parent, 'end-to-end-ran');
+    write(w.project, 'pipeline/unit.sh', CLEAN_TREE);
+    write(w.project, 'pipeline/sanity.sh', "#!/usr/bin/env bash\n! grep -q 'A line from the next version' .claude/commands/next.md\n");
+    write(w.project, 'pipeline/integration.sh', '#!/usr/bin/env bash\necho already broken; exit 1\n');
+    write(w.project, 'pipeline/end-to-end.sh', `#!/usr/bin/env bash\ntouch '${ran}'\n`);
+    w.commit('stages of our own');
+    w.release('v0.2.1', bumpNext);
+    const r = kept(w, () => w.check('v0.2.1'));
+    expect(r.status).toBe(0);
+    expect(r.stdout.split('\n')[0]).toMatch(/is not now\.$/);
+    expect(r.stdout).toContain("the project's pipeline stage sanity failed against the release");
+    expect(r.stdout).toContain('unit: passed on v0.2.0 and on v0.2.1');
+    expect(r.stdout).toContain('sanity: passed on v0.2.0, failed on v0.2.1');
+    expect(r.stdout).toContain('integration: failed on v0.2.0 too, not counted against the release');
+    expect(r.stdout).toContain('end-to-end: not run');
+    expect(r.stdout).not.toContain("the project's pipeline stage integration failed");
+    expect(existsSync(ran)).toBe(false);
+  }), SLOW);
+
+  it('says safe when every stage the project has passes with the release', () => inWorld({}, (w) => {
+    write(w.project, 'pipeline/unit.sh', CLEAN_TREE);
+    w.commit('a stage of our own');
+    w.release('v0.2.1', bumpNext);
+    const r = kept(w, () => w.check('v0.2.1'));
+    expect(r.status).toBe(0);
+    expect(r.stdout.split('\n')[0]).toMatch(/is safe( with these steps)?\.$/);
+    expect(r.stdout).toContain('unit: passed on v0.2.0 and on v0.2.1');
+  }), SLOW);
+
   // covers integration: board-is-a-markdown-file-on-main#3
   it('builds BOARD.md for the checks, as the update\'s install would, so a release that adds the board check is safe', () => {
     // The earlier release sets up projects without the board-file check, so they have no BOARD.md.

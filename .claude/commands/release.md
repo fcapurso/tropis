@@ -45,6 +45,28 @@ an empty one adds nothing.
   `node .github/scripts/release.mjs version <bump> <last tag>`, then run
   `node .github/scripts/release.mjs promote RELEASES.md <version> <today, YYYY-MM-DD, UTC>`
   before committing. The release job only tags.
+  Before the promote, once the version is worked out, try the candidate on this
+  repository: `node .github/scripts/try-candidate.mjs <version>`, in the background,
+  since it runs the self-check twice. Take the hold first
+  (`node .tropis/scripts/merge-token.mjs take --hold`, unless Stage 1b already holds
+  it), so nothing merges between the commit tried and the notes. Run it in the
+  checkout where Stage 5 makes the
+  notes commit (its worktree, where the main branch is gated), before writing the notes
+  there: it refuses a dirty tree and writes the log entry into that checkout. It tags
+  `origin/main`'s commit `v<version>-rc.<N>` and pushes that tag: the one tag this
+  command makes, an exception to "you never tag" above, because it marks what was tried
+  and is never a release. It runs that tag's
+  `scripts/check-version.mjs` against this repository at the same commit, and writes the
+  result to `docs/verification-log.md` naming the tag. On exit 0, add the line
+  `Tried on this repository: v<version>-rc.<N>, passed` directly above the
+  `Checked on staging` line, and commit the log entry with the notes: it is the one
+  file besides the notes file that commit carries, and Stage 5's stop on any other file
+  lets it through. On exit 1, show
+  its report, commit the log entry alone with the subject
+  `docs(verification): candidate v<version>-rc.<N> failed on this repository`, land it
+  as Stage 1b lands a README commit, give the hold back, and stop: the release waits for
+  a fix, and the next try takes the next number. On any other exit, show its line and
+  stop.
 <!-- project-owned: end -->
 <!-- project-owned: begin readers — who the notes are for, in their words. -->
 - Readers: people who set up and run projects with the framework.

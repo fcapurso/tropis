@@ -61,6 +61,12 @@ node <clone>/scripts/check-version.mjs .
 Show the whole report, uncut. Its first line is the verdict: `safe`, `safe with these
 steps`, or `not now`.
 
+The check also runs the project's own pipeline stages that need no running instance —
+`pipeline/framework.sh`, `sanity.sh`, `unit.sh` and `integration.sh`, whichever exist —
+once on the version the project holds and once with the release taken, in its scratch
+copy. It can take as long as those stages take in CI. Run it in the background where a
+command may be stopped sooner. A stage the release breaks makes the verdict `not now`.
+
 ## Stage 4 — Confirm
 
 Show, before you ask anything:

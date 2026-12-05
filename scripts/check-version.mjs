@@ -10,11 +10,14 @@
  * there with `takeVersion`, and runs them again: only failures the release causes make the
  * verdict `not now`. It lists each line the take adds to the project's `.gitignore` and
  * `.gitattributes`, so a duplicate the project wrote another way is seen before the take.
+ * It also runs the project's own pipeline stages that need no running instance, before
+ * and after the take, and a stage the release breaks makes the verdict `not now`. The
+ * take is committed in the scratch copy first, since a stage may read committed content.
  * It writes nothing in the project. Exit 0 with a verdict on stdout
  * (including nothing to take), or exit 1 with one `check-version:` line on stderr.
  */
 import {
-  existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync,
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync,
   symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -29,6 +32,10 @@ const tropis = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const HOOK_PATH = /\.tropis\/[^\s"'`;|&)]+/g;
 
 const git = (cwd, ...args) => run('git', ['-C', cwd, ...args]);
+
+/** The stages run before and after the take, in order: those that need no running instance. */
+const STAGE_SCRIPTS = ['framework', 'sanity', 'unit', 'integration'];
+const DEPENDENCIES = '.tropis/node_modules';
 
 function parseArgs(argv) {
   let project = null;
@@ -90,7 +97,15 @@ function dependencyLink(project, clone) {
   const clonePackage = join(clone, '.tropis/package.json');
   if (!existsSync(projectPackage) || !existsSync(clonePackage)) return { linked: false };
   if (!readFileSync(projectPackage).equals(readFileSync(clonePackage))) return { linked: false };
-  symlinkSync(join(project, folder, 'node_modules'), join(clone, '.tropis/node_modules'));
+  symlinkSync(join(project, folder, 'node_modules'), join(clone, DEPENDENCIES));
+  // The setup's ignore line matches a directory and not a symlink, so a stage that reads
+  // `git status` would otherwise see the link as an uncommitted change.
+  const exclude = join(clone, '.git/info/exclude');
+  const excluded = existsSync(exclude) ? readFileSync(exclude, 'utf8') : '';
+  if (!excluded.split('\n').includes(DEPENDENCIES)) {
+    mkdirSync(dirname(exclude), { recursive: true });
+    writeFileSync(exclude, `${excluded.replace(/([^\n])$/, '$1\n')}${DEPENDENCIES}\n`);
+  }
   return { linked: true };
 }
 
@@ -263,6 +278,68 @@ function reprefix(message, clone, project) {
   return message.replaceAll(clone, project).replaceAll('take-version:', 'check-version:');
 }
 
+/** The environment for the project's checks: without what a nested run must not inherit. */
+function nestedEnv() {
+  const env = { ...process.env };
+  delete env.FRAMEWORK_ROOT;
+  for (const key of Object.keys(env)) if (key.startsWith('JEST_')) delete env[key];
+  return env;
+}
+
+/**
+ * Runs each of the project's stage scripts in `STAGE_SCRIPTS` that exists in the clone,
+ * from the clone's root. A project's checks take as long as they take: no limit.
+ * @returns {{ name: string, passed: boolean, output: string[] }[]}
+ */
+function runStages(clone) {
+  const env = nestedEnv();
+  const stages = [];
+  for (const name of STAGE_SCRIPTS) {
+    const script = `pipeline/${name}.sh`;
+    if (!existsSync(join(clone, script))) continue;
+    const ran = run('bash', [script], { cwd: clone, env, timeout: undefined });
+    stages.push({ name, passed: ran.status === 0, output: tail(`${ran.stdout}\n${ran.stderr}`) });
+  }
+  return stages;
+}
+
+/**
+ * One line per stage that ran on either side, and the stages the release broke.
+ * @returns {{ lines: string[], broken: string[] }}
+ */
+function stageReport(clone, before, after, held, target) {
+  const lines = [];
+  const broken = [];
+  const tailLines = (stage) => stage.output.map((line) => `  ${line}`);
+  for (const name of STAGE_SCRIPTS) {
+    const was = before.find((stage) => stage.name === name);
+    const now = after.find((stage) => stage.name === name);
+    if (!was && !now) continue;
+    if (!now) {
+      lines.push(`${name}: ${was.passed ? 'passed' : 'failed'} on ${held}; it does not exist on ${target}`);
+    } else if (!was) {
+      if (now.passed) lines.push(`${name}: passed on ${target}; it did not exist on ${held}`);
+      else {
+        broken.push(name);
+        lines.push(`${name}: failed on ${target}; it did not exist on ${held}`, ...tailLines(now));
+      }
+    } else if (!was.passed && !now.passed) {
+      lines.push(`${name}: failed on ${held} too, not counted against the release`);
+    } else if (!was.passed) {
+      lines.push(`${name}: failed on ${held}, passed on ${target}`);
+    } else if (now.passed) {
+      lines.push(`${name}: passed on ${held} and on ${target}`);
+    } else {
+      broken.push(name);
+      lines.push(`${name}: passed on ${held}, failed on ${target}`, ...tailLines(now));
+    }
+  }
+  if (existsSync(join(clone, 'pipeline/end-to-end.sh'))) {
+    lines.push('end-to-end: not run — it needs a running instance, and the check writes nothing outside its scratch copy');
+  }
+  return { lines, broken };
+}
+
 /**
  * Makes the clone's dependencies available and runs the project's suite there into
  * `resultsPath`, installing with `command` (`ci` or `install`) when it cannot link the
@@ -285,9 +362,7 @@ function runSuite({ project, clone, resultsPath, command }) {
   const board = 'docs/backlog-board/BOARD.md';
   const tracked = git(clone, 'ls-files', '--', board).stdout.trim() !== '';
   run('node', ['.tropis/scripts/build-backlog-board.mjs', '--file-only'], { cwd: clone });
-  const env = { ...process.env };
-  delete env.FRAMEWORK_ROOT;
-  for (const key of Object.keys(env)) if (key.startsWith('JEST_')) delete env[key];
+  const env = nestedEnv();
   const tested = run('npm', [
     '--prefix', '.tropis', 'test', '--', '--json', `--outputFile=${resultsPath}`,
   ], { cwd: clone, env, timeout: undefined });
@@ -332,15 +407,21 @@ function checkVersion({ project, from = null }) {
     const command = existsSync(join(clone, '.tropis/package-lock.json')) ? 'ci' : 'install';
     const baseline = runSuite({ project, clone, resultsPath: join(tmp, 'baseline.json'), command });
     const before = baseline.results === null ? null : failingNames(baseline.results, clone);
-    // A symlink at .tropis/node_modules is untracked, and the take refuses a dirty tree.
-    rmSync(join(clone, '.tropis/node_modules'), { recursive: true, force: true });
-    const left = git(clone, 'status', '--porcelain').stdout.trim();
+    const left = git(clone, 'status', '--porcelain').stdout.split('\n')
+      .filter((line) => line.trim() !== '' && !/^\?\? \.tropis\/node_modules\/?$/.test(line))
+      .join('\n');
     if (left !== '') {
       return {
         status: 1,
         text: `check-version: running the project's checks on the version it holds left changes in the scratch copy: ${left.split('\n').join('; ')}\n`,
       };
     }
+    const stagesBefore = runStages(clone);
+    // Back to a fresh checkout for the take, which refuses a dirty tree: the dependencies
+    // are untracked, and a stage may have written into the tree. Ignored output may stay.
+    rmSync(join(clone, DEPENDENCIES), { recursive: true, force: true });
+    git(clone, 'checkout', '--', '.');
+    git(clone, 'clean', '-fdq');
 
     let applied;
     try {
@@ -368,6 +449,7 @@ function checkVersion({ project, from = null }) {
           settings: [],
           ignoreLines: [],
           tests: [],
+          stages: [],
           rules: [],
         }),
       };
@@ -375,6 +457,23 @@ function checkVersion({ project, from = null }) {
 
     const { held, target, breaking, result } = applied;
     const pointed = acceptNewFiles(clone, result.newFiles);
+    // A stage may read committed content only, such as an export of HEAD.
+    if (git(clone, 'status', '--porcelain').stdout.trim() !== '') {
+      git(clone, 'add', '-A');
+      const committed = run('git', ['-C', clone, 'commit', '-q', '--no-verify', '-m', `check-version: take ${target}`], {
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: 'check-version',
+          GIT_AUTHOR_EMAIL: 'check-version',
+          GIT_COMMITTER_NAME: 'check-version',
+          GIT_COMMITTER_EMAIL: 'check-version',
+        },
+      });
+      if (committed.status !== 0) {
+        const first = `${committed.stderr || committed.stdout}`.trim().split('\n')[0];
+        return { status: 1, text: `check-version: could not commit the take in the scratch copy: ${first}\n` };
+      }
+    }
 
     // After the take a project that owns its package file may hold a lockfile that no
     // longer matches it, which ci refuses: install, as the check did before the baseline.
@@ -384,11 +483,12 @@ function checkVersion({ project, from = null }) {
         status: 0,
         text: render({
           project, held, target, verdict: 'not now', why: after.output,
-          steps: [], release: [], changed: [], settings: [], ignoreLines: [], tests: [], rules: [],
+          steps: [], release: [], changed: [], settings: [], ignoreLines: [], tests: [], stages: [], rules: [],
         }),
       };
     }
     const results = after.results;
+    const stages = stageReport(clone, stagesBefore, runStages(clone), held, target);
 
     const names = failingNames(results, clone);
     const passed = results.numPassedTests ?? 0;
@@ -400,8 +500,12 @@ function checkVersion({ project, from = null }) {
     const settings = settingsThatDoNotFit(clone, result);
     const ignored = addedLines(project, clone);
     const steps = stepsFor(held, breaking, changed, settings, ignored);
-    const verdict = testsFailed ? 'not now' : (steps.length > 0 ? 'safe with these steps' : 'safe');
-    const why = testsFailed ? ['the project\'s checks failed against the release'] : [];
+    const notNow = testsFailed || stages.broken.length > 0;
+    const verdict = notNow ? 'not now' : (steps.length > 0 ? 'safe with these steps' : 'safe');
+    const why = [
+      ...(testsFailed ? ['the project\'s checks failed against the release'] : []),
+      ...stages.broken.map((name) => `the project's pipeline stage ${name} failed against the release`),
+    ];
     const testLines = [`${passed} passed, ${failed} failed`];
     if (caused.length > 0) testLines.push('failing because of the release:', ...caused.map((name) => `  ${name}`));
     if (already.length > 0) {
@@ -421,6 +525,7 @@ function checkVersion({ project, from = null }) {
         settings,
         ignoreLines: ignored.map(({ file, line }) => `${file}: ${line}`),
         tests: testLines,
+        stages: stages.lines,
         rules: ruleChanges(project, clone, held, target),
       }),
     };
@@ -430,7 +535,7 @@ function checkVersion({ project, from = null }) {
 }
 
 function render({
-  project, held, target, verdict, why, steps, release, changed, settings, ignoreLines, tests, rules,
+  project, held, target, verdict, why, steps, release, changed, settings, ignoreLines, tests, stages, rules,
 }) {
   const lines = [`check-version: ${project} holds ${held}; taking ${target} is ${verdict}.`];
   section(lines, 'Why not now', why);
@@ -440,6 +545,7 @@ function render({
   section(lines, 'Settings that no longer fit', settings);
   section(lines, 'Lines the release adds to .gitignore and .gitattributes', ignoreLines);
   section(lines, `Tests against ${target} in a scratch copy`, tests);
+  section(lines, `Pipeline stages against ${target} in a scratch copy`, stages);
   section(lines, 'Rules that change what agents are told', rules);
   return `${lines.join('\n')}\n`;
 }

@@ -61,7 +61,7 @@ merge.
 5. **The try runs at Stage 5, after the version is confirmed and before the notes
    commit**, on `origin/main`'s commit. The tagged release commit then differs from the
    candidate only by `RELEASES.md` and `docs/verification-log.md`.
-6. **A decision record, FW-090**, in `framework/DECISIONS.md`.
+6. **A decision record, FW-093**, in `framework/DECISIONS.md`.
 
 ## Delivers
 
@@ -102,7 +102,7 @@ merge.
 | `.github/scripts/try-candidate.mjs` | new: tags, tries and logs a release candidate |
 | `guards/release.test.js` | tests for `try-candidate.mjs` and for the `/release` block (Task 4) |
 | `.claude/commands/release.md` | the `notes-file` block only (Task 5) |
-| `framework/DECISIONS.md` | FW-090 appended |
+| `framework/DECISIONS.md` | FW-093 appended |
 | `RELEASES.md` | one bullet under `## [Unreleased]` |
 | `feature-catalog.yaml` | the backlog item moves to `shipped` (the specifying session, at merge) |
 | `docs/superpowers/plans/2026-12-05-update-check-runs-the-projects-own-checks.md` | this plan; the handover report |
@@ -328,7 +328,7 @@ columns like the rest; keep its two-space continuation indent), these sentences 
 
 ## Task 6 — decision, notes, verification, then the handover report
 
-**FW-090**, appended to `framework/DECISIONS.md` after FW-089, in its shape (Date line
+**FW-093**, appended to `framework/DECISIONS.md` after FW-089, in its shape (Date line
 `**Date:** 2026-12-05 · **Status:** Accepted.`, then Decision, Context, Alternatives
 considered, Consequences). Title: `The update check runs the project's own stages, and a
 release is tried on this repository first`. Decision: the five decisions numbered 1–5
@@ -396,7 +396,246 @@ that commit, recording the second run too.
   writes into a tracked file or leaves an untracked unignored file would otherwise make
   the take refuse a dirty tree.
 - **`framework-integrity`** fails the self-check on a backticked path under `docs/`,
-  `scripts/` or `.claude/` in a framework document that does not exist. FW-090 is in a
+  `scripts/` or `.claude/` in a framework document that does not exist. FW-093 is in a
   framework document: every such path it names must exist.
 - **A colon followed by a space inside an unquoted backlog value breaks the YAML** — not
   yours to edit here, but do not copy criterion text into YAML anywhere.
+
+## Handover report
+
+### Task completion
+
+- **Task 1** — done, `scripts/check-version.mjs` (commit `2466fde`).
+- **Task 2** — done, Tests A and B in `guards/check-version.test.js`, committed first
+  (`5d35df9`) and seen red against the unchanged script before Task 1.
+- **Task 3** — done, `commands/update.md` (`7410cd4`).
+- **Task 4** — done, `.github/scripts/try-candidate.mjs` and the two new describes in
+  `guards/release.test.js` (`d0c683b`).
+- **Task 5** — done, the `notes-file` block of `.claude/commands/release.md` only,
+  verbatim (`d11d89d`).
+- **Task 6** — FW-093 and the release-notes bullet (`862e887`), the checks below, and
+  this report.
+
+### Verification results
+
+Run with Node v22.23.5, npm 10.9.9, Jest 30.5.2 (the self-check's), git 2.43.0, on Linux
+x86_64. First run on `862e887`; the second run, on this report's commit, is recorded at
+the end of this section.
+
+1. **The two guards alone.**
+   `bash scripts/check-blueprint.sh --guard check-version` →
+   `Tests: 19 passed, 19 total` / `Guard check-version passed against a clean composed project.`
+   (exit 0; the two new tests among the 19).
+   `bash scripts/check-blueprint.sh --guard release` →
+   `Tests: 1 skipped, 102 passed, 103 total` / `Guard release passed against a clean composed project.`
+   The skipped one is the `/release` describe: the export has no `.claude/`.
+   The command the plan gave for the full checkout,
+   `node --experimental-vm-modules .tropis/node_modules/.bin/jest --rootDir . --config templates/framework-jest.config.js guards/release.test.js`,
+   does not run here: Jest stops with `Could not find a config file based on provided
+   values`, and from a folder that does find the config the guards fail to load as
+   ES modules, since the repository root has no `package.json` saying `"type":"module"`.
+   So it ran the way the self-check stages its full copy: a scratch script that
+   checks HEAD out with `git read-tree` and `git checkout-index -a` into a temporary
+   folder (`.claude/` included), writes `{"type":"module"}` as its `package.json`, copies
+   `templates/framework-jest.config.js` to `jest.config.js`, links `.self-check/node_modules`,
+   and runs `node --experimental-vm-modules node_modules/.bin/jest --config <copy>/jest.config.js guards/release.test.js -t "try-candidate|this repository"`
+   → `Tests: 98 skipped, 5 passed, 103 total`: the four `try-candidate` tests and the
+   `/release` describe ran and passed.
+2. **Self-check.** `bash scripts/check-blueprint.sh` → exit 0 in 7 min 48 s, ending
+   `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+3. **Installed checks.** `npm --prefix .tropis test` → exit 0,
+   `Test Suites: 14 passed, 14 total`, `Tests: 247 passed, 247 total`.
+4. **Scope.** `git diff --stat origin/main...HEAD`:
+
+   ```text
+    .claude/commands/release.md       |  14 ++++
+    .github/scripts/try-candidate.mjs | 151 ++++++++++++++++++++++++++++++++++++++
+    RELEASES.md                       |   4 +-
+    commands/update.md                |   6 ++
+    docs/backlog-board/BOARD.md       |  12 +--
+    framework/DECISIONS.md            |  43 +++++++++++
+    guards/check-version.test.js      |  33 +++++++++
+    guards/release.test.js            | 132 +++++++++++++++++++++++++++++++++
+    scripts/check-version.mjs         | 130 +++++++++++++++++++++++++++++---
+    9 files changed, 506 insertions(+), 19 deletions(-)
+   ```
+
+   plus this plan file once the report is committed. `feature-catalog.yaml` is not among
+   them. `docs/backlog-board/BOARD.md` is not in the File Structure table: see *What the
+   plan got wrong*.
+5. **Red check.** `git revert --no-edit 2466fde`, then
+   `bash scripts/check-blueprint.sh --guard check-version` → exit 1,
+   `Tests: 2 failed, 17 passed, 19 total`, failing:
+   - `check-version.mjs › runs the project's stages before and after the take, and counts only the ones the release broke`
+   - `check-version.mjs › says safe when every stage the project has passes with the release`
+
+   then `git reset --hard HEAD~1`. The same two failed, and only they, when the tests were
+   first committed against the unchanged script (`5d35df9`).
+6. **One real run.** Two `git clone --no-hardlinks` of the worktree at `862e887` in a
+   scratch folder, the first tagged locally `v0.12.1-rc.1` (never pushed); then
+   `node <scratch>/tropis/scripts/check-version.mjs <scratch>/project`, in the
+   background: exit 0 after 16 min 58 s. First line, and the stages section:
+
+   ```text
+   check-version: <scratch>/project holds v0.12.0; taking v0.12.1-rc.1 is safe with these steps.
+
+   Pipeline stages against v0.12.1-rc.1 in a scratch copy
+     unit: passed on v0.12.0 and on v0.12.1-rc.1
+   ```
+
+   Its tests section read `247 passed, 0 failed`. The one step it named,
+   `.claude/commands/flush-upstream.md — removed by the project, not restored`, comes from
+   this repository having no `/flush-upstream` (the project config says why), not from this
+   plan.
+
+**Second run, on the report's commit `b468d05`**, same tools and platform:
+
+```text
+--guard check-version: exit 0 — Tests: 19 passed, 19 total
+--guard release: exit 0 — Tests: 1 skipped, 102 passed, 103 total
+release.test.js on the full copy, -t "try-candidate|this repository": Tests: 98 skipped, 5 passed, 103 total
+bash scripts/check-blueprint.sh: exit 0 — Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.
+npm --prefix .tropis test: exit 0 — Test Suites: 14 passed, 14 total; Tests: 247 passed, 247 total
+git diff --stat origin/main...HEAD: 10 files changed, 650 insertions(+), 19 deletions(-) — the nine above and this plan
+```
+
+The commit that adds this record changes only this plan file; `--guard private-material`
+was run on it (result in the commit body).
+
+### Scope
+
+The diff stat is under check 4. Every file is in the File Structure table except
+`docs/backlog-board/BOARD.md`, which the commit hook rebuilt. Worktree used:
+`../tropis-update-check` (created by `isolate-for-plan.sh` with the plan's own
+`git worktree add`), on `plan/update-check-runs-the-projects-own-checks` from
+`origin/main` at `947e269`. No other checkout was touched.
+
+### Judgment calls
+
+- **The dependency link is excluded in the scratch copy's `.git/info/exclude`.** The
+  check links the project's `.tropis/node_modules` into the clone, and the setup's ignore
+  line `.tropis/node_modules/` matches a directory, not a symlink, so every stage that
+  reads `git status` (Test A's `unit.sh`, and the self-check) saw it as an untracked
+  change, and Test A's `unit` could not pass on either side. `dependencyLink` now adds
+  `.tropis/node_modules` to the clone's own exclude file when it links. That file is in
+  the scratch copy's `.git` and never in the project. The baseline's "left changes"
+  refusal also ignores a `?? .tropis/node_modules` line, since the link is now removed
+  after the stages rather than before that refusal.
+- **Two stage lines the plan did not list**, for cases it did not cover:
+  `<name>: failed on <held>, passed on <target>` and
+  `<name>: passed|failed on <held>; it does not exist on <target>`. Neither counts against
+  the release.
+- **`git clean -fdq`** rather than `-fd`: the same cleaning, without git's list of what
+  it removed going to the captured output.
+- **`try-candidate.mjs` refuses with exit 1 when a clone fails** and writes no log entry,
+  a case the plan's step list did not name; a failed tag (before the push) also exits 1.
+- **The sequence test commits the first log entry together with the "not now" fake**
+  before the second run, so the second entry can be shown above the first: the script
+  refuses a dirty tree, and the plan asks for a `fail —` entry above the first.
+- **Commits are one per task** (tests first), so check 5 could revert the script alone.
+- Worked from no outside source; the code is written against this repository's own
+  `take-version.mjs`, `installed-files.js` and `.github/scripts/release.mjs`.
+
+### What the plan got wrong
+
+- **Check 1's full-checkout command cannot run as written** (see check 1): Jest finds no
+  config, and the guards need a `"type":"module"` package file the repository root does
+  not have. The command used instead is quoted there.
+- **Test A could not pass with Task 1 as specified**: `test -z "$(git status --porcelain)"`
+  fails on the baseline while the dependency symlink sits untracked in the clone. Fixed by
+  the exclude line above, within `scripts/check-version.mjs`.
+- **The File Structure table leaves out `docs/backlog-board/BOARD.md`**, which the commit
+  hook rebuilds on every commit: the five criteria now show `unit` coverage there.
+
+### Outstanding
+
+- Per the plan: the specifying session's review, the fresh-agent probe of the `/release`
+  block, the move of the backlog item to `shipped` in `feature-catalog.yaml`, the pull
+  request and the merge.
+- `try-candidate.mjs` has never pushed a tag to the real `origin`; only the local bare
+  repository in its test. Its first real use is the next `/release`.
+- The executor's own session slip, recorded so the reviewer can check it: one mistyped
+  `git revert` during check 5 failed while the following `git reset --hard HEAD~1` still
+  ran, dropping `862e887`; it was restored at once with `git reset --hard 862e887`, and
+  the branch's history is as listed under Task completion.
+
+## Review record
+
+Reviewed by the specifying session, in a Claude Code cloud session (Claude Code 2.1.337,
+node 22, git 2.43.0, Linux x86_64).
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard release` on `ae1bcc0`'s parent tree after the
+  fixes below: `Tests: 1 skipped, 102 passed, 103 total` (the skip is the `/release`
+  describe, which the export cannot see; the full copy runs it, below).
+- `bash scripts/check-blueprint.sh` on `ae1bcc0`, the last code commit: exit 0, with
+  `passed      release on the full copy of HEAD` and `Self-check passed: every guard
+  caught its defect, the clean baseline passed, and the framework repository's own guards
+  passed.`
+- `npm --prefix .tropis test` on `9f290eb`, with the move to `shipped`:
+  `Tests: 247 passed, 247 total`.
+- Not re-run: the executor's 17-minute real check-version run on this repository (check 6).
+  Its result, `unit: passed on v0.12.0 and on v0.12.1-rc.1`, is quoted in the handover; the
+  reviewer's changes do not touch `scripts/check-version.mjs`.
+
+### Found
+
+Public exposure: read every added line for names, home paths, hostnames, email addresses,
+session ids and other projects; found none. The scratch commit's identity is
+`check-version`, not an address.
+
+- **`try-candidate.mjs` ignored failures in its scratch copies, and one step always
+  failed.** The checkout and local tag calls had their status dropped. Checking them
+  showed the plan's local lightweight tag could never succeed: the clones already carry
+  the annotated candidate tag made in the checkout. The tropis clone now checks the tag
+  out, and a failed checkout stops the try with one line. A plan defect, carried
+  silently by the executor's code; the test passed throughout because the tag was on
+  `HEAD` either way. Fixed by the reviewer, mechanical.
+- **The `/release` describe ran in no check.** It read the command beside itself, and
+  `.claude/` is export-ignored, the trap the absorb-flush review found. The guard now reads
+  the command under `FRAMEWORK_ROOT`, runs only where that tree has this repository's own
+  `.github/scripts/release.mjs` (a composed project has an unfilled `/release`), and
+  `scripts/check-blueprint.sh` runs the release guard again on its full copy of HEAD.
+  Added to the plan's file list at review. Fixed by the reviewer, mechanical.
+- **Fresh-agent checks of the `/release` block, two runs.** Claude Code 2.1.337, model
+  claude-opus-5-5 (the Large pick `dispatch.mjs --tier Large` names), in this cloud
+  session, with Bash, Edit, Write and Agent denied, so it could only read. Run 1, asked
+  for every command from the confirmed version to the notes commit: it placed
+  `try-candidate.mjs` before the promote, made only the rc tag, added the *Tried on*
+  line on exit 0, and took the log-only commit, hold release and stop on exit 1. It
+  raised three gaps: no checkout named for the try, Stage 5's stop on files other than
+  the notes refusing the log entry, and the rc tag reading as a clash with "you never
+  tag". Run 2, after those were fixed in the block, ran the try in the release worktree
+  before writing the notes and committed the log entry with them. It raised one more
+  gap: the hold was taken only after the try. The block now takes the hold before the
+  try. Each finding is recorded in its own commit body.
+- Points run 2 raised that stay as they are: the shipped Stage 5 text still names only the
+  notes and version files, and the fill-in carries the exception (fill-ins add what this
+  project does); and `.github/scripts/release.mjs`'s `(ask)` refusal still says
+  "Checked on the release candidate", which is older than this plan and outside it.
+
+### Outstanding disposition
+
+- Review, probe, move to `shipped`, pull request and merge: done by the reviewer here.
+- `try-candidate.mjs` has never pushed to the real `origin`: true, and accepted. Its first
+  real use is the next `/release`, where a refused push exits 1 with nothing written.
+- The executor's dropped-and-restored commit during check 5: the branch history matches the
+  handover's list; nothing lost.
+
+### Learnings routed
+
+- A guard that reads this repository's own `.claude/` file must read it under
+  `FRAMEWORK_ROOT` and be run on the full copy. It was missed twice now, in this plan and
+  absorb-flush's. Routed at review to the *Gotchas* in `AGENTS.md`, which `CLAUDE.md`
+  imports, in this pull request.
+- No other durable change: FW-093 records the decisions.
+
+### Merged because
+
+Every criterion has a test that runs in the self-check, and the reviewer's fixes are small,
+declared above and covered by the release guard.
+
+**At rebase:** FW-090 to FW-092 had landed meanwhile, so the decision is FW-093, and the
+plan's references say so. The `RELEASES.md` bullet sits with the other plans' bullets
+under `## [Unreleased]`. The board was rebuilt at each conflicting step.
