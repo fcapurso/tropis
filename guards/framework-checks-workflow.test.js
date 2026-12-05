@@ -5,7 +5,8 @@
  * review-record and catalog-drift ask origin/main whether a plan's handover was already
  * merged, and fail closed when they cannot read it. A shallow checkout cannot, so every
  * executing branch would be red from its handover until its review record. Full history
- * is what lets their exemption for the executing branch apply on a pull request.
+ * is what lets catalog-drift's exemption for the executing branch apply on a pull
+ * request; review-record drops its own there.
  *
  * Also: every job in the four shipped workflows that sets up Node and installs, or runs
  * the project's commands, turns the npm cache on keyed on its lock files, only when one
