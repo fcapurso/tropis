@@ -345,3 +345,65 @@ Commit after Tasks 1–3, then:
   stub log is what rules that out.
 - **Do not change `staleReason` or any printed line**: other guards and `/next` read
   them.
+
+## Handover report
+
+### Task completion
+
+- **Task 1** — done as given: `scripts/merge-token.mjs` imports `WORKFLOW`; `isStale`
+  takes `mainRunPending`; `judgeStale` asks `mainRunPending` only when the holder is
+  otherwise stale; header comment names the three reads and FW-090. `staleReason`,
+  `judgeStaleByGit` and every printed line unchanged.
+- **Task 2** — done: the stub answers `state=closed` pulls from `closed` and
+  `/actions/workflows/` from `runs` / `runsError`, comment updated; the `isStale` row
+  added and tagged `#1`; cases a–e added, each tagged; the local-origin stale test tagged
+  `#4`. No existing assertion changed. Cases a–e sit in a nested
+  `describe('a holder whose pull request has merged')` inside
+  `'against an origin on GitHub, faked'`, sharing small helpers.
+- **Task 3** — done as given: the workflow bullet, FW-090, the release-notes bullet.
+
+### Verification results
+
+- Red run, guard alone committed (`c589560`), before Task 1:
+  `Tests: 3 failed, 47 passed, 50 total` / `Guard merge-token FAILED against a clean
+  composed project.` Failing:
+  - `isStale › is not stale for a main-branch run still going for its merged pull request`
+  - `… a holder whose pull request has merged › is not stale while the main branch's run on its merge commit has not finished`
+  - `… a holder whose pull request has merged › is not stale when it merged a few minutes ago and its run is not listed yet`
+  Cases c, d, e passed on the old script, as the plan expects.
+- After Task 1: `Tests: 50 passed, 50 total` / `Guard merge-token passed against a clean
+  composed project.`
+- `--guard framework-integrity`, `next-report`, `sprint`: each passed.
+- `bash scripts/check-blueprint.sh`: `Self-check passed: …`.
+- `npm --prefix .tropis test`: 14 suites, 246 tests passed.
+- (git 2.43, node v22, Linux x86_64, a Claude Code cloud session.)
+
+### Scope
+
+`git diff --stat origin/main...HEAD`: `RELEASES.md`, `docs/backlog-board/BOARD.md`,
+`framework/DECISIONS.md`, `framework/workflow.md`, `guards/merge-token.test.js`,
+`scripts/merge-token.mjs`, and this plan. `feature-catalog.yaml` untouched.
+
+### Judgment calls
+
+- **`docs/backlog-board/BOARD.md` changed on this branch.** The commit hook rebuilt the
+  board when the guard commit added the `// covers` tags: the item's four criteria now
+  read `unit` instead of `gap`, and the coverage count went from 24 to 28 of 840. It is
+  generated output and in the File Structure table, so it was kept rather than reverted;
+  the specifying session rebuilds it again with the move to `shipped`.
+- Cases a–e grouped in a nested describe with helpers `merged`, `held`, `status`,
+  `once`, instead of five flat `it`s repeating the staging; each assertion is the one
+  the plan lists.
+- Source worked from: none beyond this plan's verbatim code and the guard's existing
+  stub and helpers.
+
+### What the plan got wrong
+
+- File Structure says the board is rebuilt by the specifying session at merge; in fact
+  the commit hook rebuilds it as soon as a `covers` tag is committed, so the executor's
+  branch already carries a board change.
+
+### Outstanding
+
+- Fresh-agent check for the `framework/workflow.md` change, the move to `shipped` and the
+  merge: the specifying session's, per the plan.
