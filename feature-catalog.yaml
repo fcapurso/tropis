@@ -8096,7 +8096,7 @@
 # status still cannot tell an idle team member from a working one.
 - id: sprint-status-shows-an-idle-team-member
   title: The sprint status tells an idle team member from one at work
-  status: shaped
+  status: building
   type: bug
   layer: product
   value: The developer can trust the sprint status to say who needs them. A team member
@@ -8113,7 +8113,8 @@
       session that is not running as idle.
     - A team member that is working and pushing is shown as before.
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-05-sprint-status-shows-an-idle-team-member.md
 
 # Raised from a project's flush. A holder whose pull request has merged, and who waits
 # for the main branch's run on the merge commit as the workflow says before releasing,
