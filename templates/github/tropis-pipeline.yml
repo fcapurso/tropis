@@ -18,6 +18,11 @@ on:
 # the project's key. The gate installs nothing and leaves it off: every job keyed on
 # the same lock files shares one key, so an empty cache saved by a job that installs
 # nothing would be the one every stage restored.
+# Installed packages: each job that runs a project script restores what
+# pipeline/install.sh installed, keyed on the project's lock files, install.sh,
+# pipeline/keep.txt, the runner and the Node version (pipeline.mjs keep), and on an
+# exact hit sets TROPIS_PACKAGES_READY so install.sh does not run. No restore-keys: a
+# changed lock file installs from scratch.
 jobs:
   plan:
     # A push, or a pull request's event other than its close. Not the daily or by-hand
@@ -167,6 +172,16 @@ jobs:
             **/npm-shrinkwrap.json
             !.tropis/**
             !**/node_modules/**
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - run: node .tropis/scripts/pipeline.mjs run sanity
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
@@ -198,6 +213,16 @@ jobs:
             **/npm-shrinkwrap.json
             !.tropis/**
             !**/node_modules/**
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - run: node .tropis/scripts/pipeline.mjs run unit
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
@@ -229,6 +254,16 @@ jobs:
             **/npm-shrinkwrap.json
             !.tropis/**
             !**/node_modules/**
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - run: node .tropis/scripts/pipeline.mjs run integration
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
@@ -267,6 +302,16 @@ jobs:
             **/npm-shrinkwrap.json
             !.tropis/**
             !**/node_modules/**
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - run: node .tropis/scripts/pipeline.mjs run end-to-end
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
@@ -309,6 +354,16 @@ jobs:
             **/npm-shrinkwrap.json
             !.tropis/**
             !**/node_modules/**
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - run: node .tropis/scripts/pipeline.mjs branch create "$HEAD_REF" --if-open "$PR_NUMBER"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
@@ -339,6 +394,16 @@ jobs:
             **/npm-shrinkwrap.json
             !.tropis/**
             !**/node_modules/**
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - run: node .tropis/scripts/pipeline.mjs branch deploy "$HEAD_REF"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
@@ -420,6 +485,16 @@ jobs:
             **/npm-shrinkwrap.json
             !.tropis/**
             !**/node_modules/**
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - if: github.event_name == 'pull_request'
         run: node .tropis/scripts/pipeline.mjs branch deploy "$HEAD_REF"
         env:
@@ -452,6 +527,16 @@ jobs:
             **/npm-shrinkwrap.json
             !.tropis/**
             !**/node_modules/**
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - id: plan
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
@@ -494,6 +579,16 @@ jobs:
             **/npm-shrinkwrap.json
             !.tropis/**
             !**/node_modules/**
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - run: node .tropis/scripts/pipeline.mjs branch sweep
         env:
           GH_TOKEN: ${{ github.token }}

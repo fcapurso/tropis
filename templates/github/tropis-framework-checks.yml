@@ -14,6 +14,7 @@ on:
 
 # npm cache: keyed on .tropis/package-lock.json, the one lock file this job installs
 # from, apart from the project's own key.
+# Installed packages: as in tropis-pipeline.yml.
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -29,5 +30,15 @@ jobs:
           node-version: ${{ inputs.node-version }}
           cache: ${{ hashFiles('.tropis/package-lock.json') != '' && 'npm' || '' }}
           cache-dependency-path: .tropis/package-lock.json
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - run: npm --prefix .tropis ci
       - run: node .tropis/scripts/pipeline.mjs run framework
