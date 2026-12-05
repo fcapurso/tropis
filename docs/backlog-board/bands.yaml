@@ -10,16 +10,6 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
-a-plan-delivers-the-id-it-names-in-backticks:
-  band: B
-  value: 3
-  valueWhy: A backticked id under Delivers makes the overlap check name the plan's own item and its merge wait can never end.
-  effort: 1
-  effortWhy: One reader function and its tests.
-  verdict: "A small bug with a wait that never ends behind it; fix it in the next plan that touches the plan reader."
-  seen:
-    status: shaped
-    blockers: []
 a-superseded-pull-request-run-is-cancelled:
   band: A
   value: 5
