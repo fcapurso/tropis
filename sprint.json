@@ -325,6 +325,9 @@
     ],
     "update-check-runs-the-projects-own-checks": [
       "Update check never runs end-to-end or deploy; this repository's /release may push a vX.Y.Z-rc.N candidate tag (FW-093); try-candidate.mjs not yet run against GitHub."
+    ],
+    "a-superseded-pull-request-run-is-cancelled": [
+      "The cancel block lives in the caller, so a project turns it off in its own file; only a push to an open pull request cancels; the gate still runs in a cancelled run; cancelled-create recreates a cut-short environment (FW-094). Projects set up earlier add the block by hand on update."
     ]
   }
 }
