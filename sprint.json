@@ -265,6 +265,9 @@
     },
     "billed-ci-minutes-per-merged-pull-request": {
       "state": "planning"
+    },
+    "deciding-and-framework-checks-share-one-job": {
+      "state": "planning"
     }
   },
   "notes": {}
