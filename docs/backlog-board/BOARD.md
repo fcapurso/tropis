@@ -4,7 +4,7 @@
 
 32 open, 175 shipped. Next: A project's own workflows start only when they may have work (`a-workflow-starts-only-when-it-may-have-work`).
 
-24 of 845 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 821 are gaps.
+27 of 811 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 784 are gaps.
 
 ## In flight
 
@@ -141,10 +141,10 @@ The developer can trust the sprint status to say who needs them. A team member w
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | For each team member it shows as building or merging, the sprint status says how long ago that team member last moved, from its branch's last push or its last mark, whichever is later. | gap |
-| 2 | A team member that has not moved for longer than a stated threshold is shown apart from those at work, with the time since it last moved. | gap |
+| 1 | For each team member it shows as building or merging, the sprint status says how long ago that team member last moved, from its branch's last push or its last mark, whichever is later. | unit |
+| 2 | A team member that has not moved for longer than a stated threshold is shown apart from those at work, with the time since it last moved. | unit |
 | 3 | Where the tool can say whether a team member's session is running, the sprint session asks it before reporting that team member as at work, and reports a session that is not running as idle. | gap |
-| 4 | A team member that is working and pushing is shown as before. | gap |
+| 4 | A team member that is working and pushing is shown as before. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-05-sprint-status-shows-an-idle-team-member.md`
 
