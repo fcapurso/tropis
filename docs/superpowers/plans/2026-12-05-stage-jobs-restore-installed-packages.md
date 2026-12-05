@@ -688,3 +688,30 @@ A project that installs in `pipeline/install.sh` now has every shipped job that 
 scripts restore the install under an exact key of its lock files, install script, kept
 tools, runner and Node version, and skip the install on a hit; without `install.sh`
 nothing changes. The guards hold each part and go red when one is removed.
+
+### Rebase before merge
+
+Rebased by the reviewing session on `origin/main` after the four plans this one merges
+after had shipped. Conflicts and how they were resolved:
+
+- `templates/github/tropis-pipeline.yml`, the comment above `jobs:`: both kept.
+- `guards/pipeline.test.js`: the `cancelled-create` cases and `isProjectRun`, both
+  additions, both kept.
+- `scripts/pipeline.mjs`, `commandList()`: the `keep` lines kept above the framework
+  lines as they now read on `main`.
+- `framework/DECISIONS.md`: FW-090 to FW-094 had landed, so this item's record is
+  FW-095.
+- `docs/backlog-board/bands.yaml` and `BOARD.md`: `main` now keeps a shipped item's band
+  block with `seen: shipped`, so the block stays with that status instead of being
+  removed, and the board is rebuilt.
+
+One change beyond the conflicts, as the plan's *Traps* says for a reshaped job set:
+`deciding-and-framework-checks-share-one-job` moved the framework stage into `plan`, so
+`plan` now runs a project script and gets the three steps after its setup-node step, and
+that plan's step-order case lists them. The resolution is mechanical; it is reviewed by
+the required check on the rebased commit.
+
+The restore in `plan` runs even on a push where the plan skips the framework stage, on
+the job every run waits for. Whether to restore there only when the framework stage runs
+is a design question, captured as a backlog idea of its own
+(`plan-job-restores-packages-only-for-the-framework-stage`), not a change to this item.
