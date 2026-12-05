@@ -61,7 +61,7 @@ merge.
 5. **The try runs at Stage 5, after the version is confirmed and before the notes
    commit**, on `origin/main`'s commit. The tagged release commit then differs from the
    candidate only by `RELEASES.md` and `docs/verification-log.md`.
-6. **A decision record, FW-090**, in `framework/DECISIONS.md`.
+6. **A decision record, FW-093**, in `framework/DECISIONS.md`.
 
 ## Delivers
 
@@ -102,7 +102,7 @@ merge.
 | `.github/scripts/try-candidate.mjs` | new: tags, tries and logs a release candidate |
 | `guards/release.test.js` | tests for `try-candidate.mjs` and for the `/release` block (Task 4) |
 | `.claude/commands/release.md` | the `notes-file` block only (Task 5) |
-| `framework/DECISIONS.md` | FW-090 appended |
+| `framework/DECISIONS.md` | FW-093 appended |
 | `RELEASES.md` | one bullet under `## [Unreleased]` |
 | `feature-catalog.yaml` | the backlog item moves to `shipped` (the specifying session, at merge) |
 | `docs/superpowers/plans/2026-12-05-update-check-runs-the-projects-own-checks.md` | this plan; the handover report |
@@ -328,7 +328,7 @@ columns like the rest; keep its two-space continuation indent), these sentences 
 
 ## Task 6 — decision, notes, verification, then the handover report
 
-**FW-090**, appended to `framework/DECISIONS.md` after FW-089, in its shape (Date line
+**FW-093**, appended to `framework/DECISIONS.md` after FW-089, in its shape (Date line
 `**Date:** 2026-12-05 · **Status:** Accepted.`, then Decision, Context, Alternatives
 considered, Consequences). Title: `The update check runs the project's own stages, and a
 release is tried on this repository first`. Decision: the five decisions numbered 1–5
@@ -396,7 +396,7 @@ that commit, recording the second run too.
   writes into a tracked file or leaves an untracked unignored file would otherwise make
   the take refuse a dirty tree.
 - **`framework-integrity`** fails the self-check on a backticked path under `docs/`,
-  `scripts/` or `.claude/` in a framework document that does not exist. FW-090 is in a
+  `scripts/` or `.claude/` in a framework document that does not exist. FW-093 is in a
   framework document: every such path it names must exist.
 - **A colon followed by a space inside an unquoted backlog value breaks the YAML** — not
   yours to edit here, but do not copy criterion text into YAML anywhere.
@@ -413,7 +413,7 @@ that commit, recording the second run too.
   `guards/release.test.js` (`d0c683b`).
 - **Task 5** — done, the `notes-file` block of `.claude/commands/release.md` only,
   verbatim (`d11d89d`).
-- **Task 6** — FW-090 and the release-notes bullet (`862e887`), the checks below, and
+- **Task 6** — FW-093 and the release-notes bullet (`862e887`), the checks below, and
   this report.
 
 ### Verification results
@@ -629,9 +629,13 @@ session ids and other projects; found none. The scratch commit's identity is
   `FRAMEWORK_ROOT` and be run on the full copy. It was missed twice now, in this plan and
   absorb-flush's. Routed at review to the *Gotchas* in `AGENTS.md`, which `CLAUDE.md`
   imports, in this pull request.
-- No other durable change: FW-090 records the decisions.
+- No other durable change: FW-093 records the decisions.
 
 ### Merged because
 
 Every criterion has a test that runs in the self-check, and the reviewer's fixes are small,
 declared above and covered by the release guard.
+
+**At rebase:** FW-090 to FW-092 had landed meanwhile, so the decision is FW-093, and the
+plan's references say so. The `RELEASES.md` bullet sits with the other plans' bullets
+under `## [Unreleased]`. The board was rebuilt at each conflicting step.
