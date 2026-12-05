@@ -510,3 +510,59 @@ untouched.
   use.
 - Criterion 6 is covered by the release notes, not a test, so the board shows it as a
   gap.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux
+x86_64), after rebasing on `origin/main` at `a9df821`.
+
+- `bash scripts/check-blueprint.sh`: `Self-check passed`. `npm --prefix .tropis test`:
+  14 suites, 247 tests passed.
+- `git diff --stat origin/main...HEAD`: the files of *File Structure*, the backlog and
+  the board included.
+- The red run before the change is the executor's, in its handover: 7 new cases failed
+  against a stub export.
+
+### Found
+
+Public exposure: read the whole diff for people's, customers' and projects' names, home
+paths and hostnames; nothing found.
+
+The callers, the plan step, `cancelledCreateDecision` and the command match the plan;
+the gate keeps `always()`. The executor's two unplanned choices are sound: the warning
+names `actions: read` on any failure to ask, and a project without a filled branch slot
+asks GitHub nothing.
+
+Fixed on review, mechanically, in the rebase onto the main branch, which had taken the
+plans this one merged after:
+
+- FW-090, FW-091 and FW-092 had been taken meanwhile, so this plan's record is
+  **FW-093**, and the release note, the amendment under FW-079 and the comment on
+  `createDecision` say so. The plan's text above still says FW-090; it is the plan as
+  dispatched.
+- `scripts/pipeline.mjs`: the plan command now takes `event` from `planOpts`
+  (deciding-and-framework-checks-share-one-job); the destructuring keeps that and adds
+  `cancelled-create`.
+- `guards/pipeline.test.js`: the workflow test carries both backlog items' tags on one
+  `// covers unit:` line.
+- `RELEASES.md`: this item's by-hand step and bullet sit above the bullets already under
+  `## [Unreleased]`, under a `### What you can now do` heading.
+- The board was rebuilt from the backlog rather than merged.
+
+### Outstanding disposition
+
+- The backlog item moves to `shipped` in this pull request (FW-089): done.
+- Criterion 6 has no test: the release notes carry the by-hand step, which is how this
+  criterion is met.
+
+### Learnings routed
+
+No durable change. The plan's open question — whether a block in the called workflow
+governs the caller's run — was avoided rather than answered, and FW-093 says so.
+
+### Merged because
+
+Criteria 1 to 5 each have a guard case tagged to it, the cases went red without the
+change, and criterion 6 is the release notes' by-hand step.
