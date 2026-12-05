@@ -28,6 +28,7 @@ For the full development history, see the git log.
   per merged pull request between two dates, by workflow and by job, and
   `--compare <from> <to>` puts a second window beside it, so you can see whether a
   change made it cheaper.
+- Before you take an update, its check now also runs your own pipeline stages (`pipeline/framework.sh`, `sanity.sh`, `unit.sh`, `integration.sh`) on your current version and on the new one. It says "not now" when the new release makes one of them fail.
 
 ### Smaller corrections
 

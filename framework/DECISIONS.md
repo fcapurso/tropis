@@ -3124,3 +3124,46 @@ the cost of landing work, the runs of pull requests that never merged included.
 change. On a public repository the figures are what the runs would bill on a private
 one, and the output says so. A window of many days with many runs asks GitHub once per
 day and once per run, up to eight runs at a time.
+
+## FW-093: The update check runs the project's own stages, and a release is tried on this repository first
+
+**Date:** 2026-12-05 · **Status:** Accepted.
+
+**Decision:** The update check runs the project's own pipeline stage scripts that need
+no running instance: `pipeline/framework.sh`, then `sanity.sh`, `unit.sh` and
+`integration.sh`, whichever exist, each with `bash` from the scratch copy's root, once on
+the version the project holds and once with the release taken. It never runs end-to-end
+or deploy, and says so where an end-to-end script exists. It runs the scripts directly
+rather than through the pipeline's own runner, so the same command runs on both sides
+whatever the held release's runner offers. The take is committed in the scratch copy
+before anything runs on it, since a stage may read committed content only; that commit
+is the scratch copy's alone, and the project is never written. A stage counts against
+the release only when it passed on the held version, or did not exist there: one already
+failing is reported and not counted, as the suite's already-failing tests are. In this
+repository, `/release` tags the commit about to be released `vX.Y.Z-rc.N`, pushes the
+tag, runs that tag's update check against this repository at the same commit, and writes
+the result to the verification log, before the notes commit. A candidate tag is not a
+release, since the framework ignores every tag that is not `vX.Y.Z`, so the agent makes
+it; each try takes the next free number, and the tag stays as the record of what was
+tried.
+
+**Context:** On 2026-10-25, taking v0.4.2 into this repository, the update check said
+safe because the installed checks passed in its scratch copy, and this repository's own
+self-check then failed on the result: the check ran only the installed suite, and the
+failure came from lines the take wrote into `.gitattributes`. On 2026-11-03 the update
+check was tried from a scratch clone tagged `v0.9.0-rc.1` against this repository: it
+took the tag on its `HEAD`, gave a verdict and ran 159 checks, with no code change.
+
+**Alternatives considered:** running the stages through the pipeline's runner (rejected:
+the framework stage would run the installed suite a second time, and the held release's
+runner would decide what runs); running end-to-end too (rejected: it needs a running
+instance and may write to a deployed one); an untagged try (rejected on 2026-11-03: it
+needs a code change, and leaves no lasting name for the commit tried); a sandbox project
+deployed from `main`, or an environment per pull request (rejected while shaping: both
+are synthetic and need someone to keep them up, and a real adopter beats them).
+
+**Consequences:** A release that breaks a project's own checks is caught by the update
+check, which now takes as long as those stages take in CI. Every release of Tropis has
+first been through that check on this repository, and the release commit differs from
+the candidate tried only by the notes and the verification log. Each try leaves a
+`v*-rc.N` tag that cannot be deleted here.
