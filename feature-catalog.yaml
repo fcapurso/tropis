@@ -8145,7 +8145,7 @@
 # to 30 minutes, the same as the stale time.
 - id: token-holder-waiting-for-main-is-not-stale
   title: A token holder waiting for the main branch's run is not called stale
-  status: shaped
+  status: building
   type: bug
   layer: product
   value: Sessions waiting for the merge token keep waiting while its holder is doing
@@ -8162,7 +8162,8 @@
     - Where the host cannot be asked about runs, the token is judged as it is today,
       and the decision record says so.
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-05-token-holder-waiting-for-main-is-not-stale.md
 
 # Raised from a project's flush. Nothing ties a backlog item raised from a GitHub issue
 # to that issue, so the issue stays open after the work ships unless someone remembers
