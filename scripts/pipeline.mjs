@@ -242,14 +242,16 @@ export function pullRequestProse(root, { base, head }) {
  * `proseBefore` are `pullRequestProse` answers for the head now and for the
  * head before a push; `null` is unknown. A prose pull request creates none; a
  * push creates it only when the pull request was prose (or cannot be told, as
- * after a force push) before it, since otherwise the environment exists.
- * @param {{ branch: string, action: string, prose: boolean | null, proseBefore?: boolean | null }} input
+ * after a force push) before it, since otherwise the environment exists. A push
+ * also creates it when `cancelledCreate` says an earlier run's creation may have
+ * been cancelled (FW-090).
+ * @param {{ branch: string, action: string, prose: boolean | null, proseBefore?: boolean | null, cancelledCreate?: boolean }} input
  * @returns {'run' | 'skipped'}
  */
-export function createDecision({ branch, action, prose, proseBefore = null }) {
+export function createDecision({ branch, action, prose, proseBefore = null, cancelledCreate = false }) {
   if (branch !== 'filled' || prose === true) return 'skipped';
   if (action === 'opened' || action === 'reopened') return 'run';
-  if (action === 'synchronize') return proseBefore === false ? 'skipped' : 'run';
+  if (action === 'synchronize') return proseBefore !== false || cancelledCreate ? 'run' : 'skipped';
   return 'skipped';
 }
 
@@ -492,6 +494,10 @@ function parsePlanArgs(argv) {
   const opts = {};
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
+    if (arg === '--cancelled-create') {
+      opts['cancelled-create'] = true;
+      continue;
+    }
     if (!['--base', '--head', '--passed', '--event', '--action', '--before'].includes(arg)) {
       return { error: `plan: unknown argument ${arg}` };
     }
@@ -511,6 +517,9 @@ function parsePlanArgs(argv) {
   }
   if (opts.before !== undefined && opts.action !== 'synchronize') {
     return { error: 'plan: --before is for --action synchronize' };
+  }
+  if (opts['cancelled-create'] && opts.action !== 'synchronize') {
+    return { error: 'plan: --cancelled-create is for --action synchronize' };
   }
   return { opts };
 }
@@ -1683,6 +1692,126 @@ function passedCommand(argv) {
   return 0;
 }
 
+/** Whether a run's jobs show the environment created: `branch-create` (or `… / branch-create`) concluded `success`. */
+function createdEnvironment(jobs) {
+  return jobs.some((job) => (job.name === 'branch-create' || String(job.name).endsWith('/ branch-create'))
+    && job.conclusion === 'success');
+}
+
+/**
+ * Whether an earlier run's creation of the environment may have been cut short
+ * by a cancel. `runs` are this branch's earlier pull request runs, newest first,
+ * the current run excluded. A run that created the environment answers no; a run
+ * cancelled or not completed says nothing, and the next older one is asked; any
+ * other completed run answers no, since the rule `createDecision` applies held
+ * from it on. No run left answers yes. `jobsOf(run)` returns `{ jobs }` or
+ * `{ error, permission? }`; an error ends the walk, carrying the permission.
+ * @returns {{ cancelled: boolean, line: string } | { error: string, permission?: string }}
+ */
+export function cancelledCreateDecision(runs, jobsOf) {
+  for (const run of runs) {
+    const answer = jobsOf(run);
+    if (answer.error) return { error: answer.error, permission: answer.permission };
+    if (createdEnvironment(answer.jobs)) {
+      return { cancelled: false, line: `cancelled-create: run ${run.id} created the environment` };
+    }
+    if (run.conclusion === 'cancelled' || run.status !== 'completed') continue;
+    return {
+      cancelled: false,
+      line: `cancelled-create: run ${run.id} finished without a cancel, so the push decides as before`,
+    };
+  }
+  return {
+    cancelled: true,
+    line: 'cancelled-create: no earlier run shows the environment created and none finished without a cancel, so this run creates it',
+  };
+}
+
+const CANCELLED_CREATE_USAGE = 'cancelled-create: use --branch <ref> --repository <owner/name> [--summary <file>]';
+
+function parseCancelledCreateArgs(argv) {
+  const opts = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    const arg = argv[i];
+    const value = argv[i + 1];
+    if (!['--branch', '--repository', '--summary'].includes(arg)
+      || value === undefined || value === '') return { error: CANCELLED_CREATE_USAGE };
+    opts[arg.slice(2)] = value;
+  }
+  if (opts.branch === undefined || opts.repository === undefined) return { error: CANCELLED_CREATE_USAGE };
+  return { opts };
+}
+
+function cancelledCreateWarning(permission) {
+  return 'The pipeline could not ask GitHub whether an earlier run\'s creation of the environment '
+    + 'was cancelled, so this run creates the environment again. The job\'s token needs '
+    + `\`${permission}\`: grant it in the workflow that calls the pipeline, as `
+    + '`.tropis/templates/pipeline-caller.yml` does. '
+    + '`node .tropis/scripts/pipeline.mjs permissions` says what to add.';
+}
+
+/**
+ * Asks GitHub whether an earlier run of this pull request's branch may have had
+ * its creation of the environment cancelled. Never throws: `{ yes, line }`, with
+ * `warning` when GitHub could not answer, which answers yes.
+ * @returns {{ yes: boolean, line: string, warning?: string }}
+ */
+function findCancelledCreate(opts, env) {
+  const no = (why) => ({ yes: false, line: `cancelled-create: ${why}` });
+  const failed = (error, permission = PASSED_ACTIONS) => ({
+    yes: true,
+    line: `cancelled-create: ${error}; the environment is created again`,
+    warning: cancelledCreateWarning(permission),
+  });
+  const repo = env.GITHUB_REPOSITORY;
+  if (env.GITHUB_ACTIONS !== 'true') return no('not in GitHub Actions, so nothing is asked');
+  if (!repo) return no('GITHUB_REPOSITORY is not set, so nothing is asked');
+  if (!env.GITHUB_RUN_ID) return no('GITHUB_RUN_ID is not set, so nothing is asked');
+  const root = projectRoot();
+  if (!root) return no('not a git repository, so nothing is asked');
+  const slot = branchSlot(root);
+  if (slot.slot !== 'filled') return no('pipeline/branch/ is not filled, so there is no environment to ask about');
+  const ask = (path) => {
+    const answer = askGitHub(['api', path]);
+    return answer.error ? { error: answer.error, permission: PASSED_ACTIONS } : answer;
+  };
+  const own = ask(`repos/${repo}/actions/runs/${env.GITHUB_RUN_ID}`);
+  if (own.error) return failed(own.error, own.permission);
+  const workflow = own.value?.workflow_id;
+  if (workflow === undefined) return failed('this run has no workflow_id');
+  const listed = ask(`repos/${repo}/actions/workflows/${workflow}/runs?event=pull_request&branch=${encodeURIComponent(opts.branch)}&per_page=10`);
+  if (listed.error) return failed(listed.error, listed.permission);
+  if (!Array.isArray(listed.value?.workflow_runs)) return failed('the list of runs had an unexpected shape');
+  const runs = runsFromRepository(listed.value.workflow_runs, opts.repository)
+    .filter((run) => String(run.id) !== String(env.GITHUB_RUN_ID));
+  const jobsOf = (run) => {
+    const answer = ask(`repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`);
+    if (answer.error) return answer;
+    if (!Array.isArray(answer.value?.jobs)) return { error: 'the list of jobs had an unexpected shape' };
+    return { jobs: answer.value.jobs };
+  };
+  const decided = cancelledCreateDecision(runs, jobsOf);
+  if (decided.error) return failed(decided.error, decided.permission);
+  return { yes: decided.cancelled, line: decided.line };
+}
+
+function cancelledCreateCommand(argv) {
+  const parsed = parseCancelledCreateArgs(argv);
+  if (parsed.error) {
+    process.stderr.write(`${parsed.error}\n`);
+    return 2;
+  }
+  const result = findCancelledCreate(parsed.opts, process.env);
+  process.stderr.write(`${result.line}\n`);
+  if (result.warning) process.stderr.write(`${result.warning}\n`);
+  if (parsed.opts.summary) {
+    const alert = result.warning ? `> [!WARNING]\n> ${result.warning}\n\n` : '';
+    appendFileSync(parsed.opts.summary, `${result.line}\n\n${alert}`);
+  }
+  if (result.yes) process.stdout.write('yes\n');
+  return 0;
+}
+
 const PIPELINE_PERMISSIONS = Object.freeze(['actions', 'contents', 'pull-requests']);
 
 /**
@@ -1871,7 +2000,7 @@ if (ranDirectly) {
             process.stderr.write(`${slot.error}\n`);
             process.exitCode = 1;
           } else {
-            const { action, before, ...planOpts } = parsed.opts;
+            const { action, before, 'cancelled-create': cancelledCreate = false, ...planOpts } = parsed.opts;
             const { event } = planOpts;
             const outcome = planStages(root, planOpts);
             outcome.branch = slot.slot;
@@ -1884,7 +2013,9 @@ if (ranDirectly) {
               const proseBefore = before === undefined ? null
                 : pullRequestProse(root, { base: revisions.base, head: before });
               outcome.prose = prose === true;
-              outcome.create = createDecision({ branch: slot.slot, action, prose, proseBefore });
+              outcome.create = createDecision({
+                branch: slot.slot, action, prose, proseBefore, cancelledCreate,
+              });
             }
             writePlan(outcome);
           }
@@ -1941,6 +2072,8 @@ if (ranDirectly) {
     }
   } else if (command === 'passed') {
     process.exitCode = passedCommand(args);
+  } else if (command === 'cancelled-create') {
+    process.exitCode = cancelledCreateCommand(args);
   } else if (command === 'permissions') {
     const root = args.length > 0 ? '' : projectRoot();
     if (root === null) {
