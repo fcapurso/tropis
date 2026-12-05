@@ -315,6 +315,9 @@
     ],
     "a-plan-delivers-the-id-it-names-in-backticks": [
       "Only the overlap check stops on a bad Delivers entry; the backlog report and catalog-drift check still skip one."
+    ],
+    "token-holder-waiting-for-main-is-not-stale": [
+      "Unreadable host: merged pull request not counted, judged as before; an unlisted run counts as running for 30 min after the merge (FW-091)."
     ]
   }
 }
