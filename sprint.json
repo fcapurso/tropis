@@ -287,7 +287,8 @@
   },
   "notes": {
     "deciding-and-framework-checks-share-one-job": [
-      "Framework checks are skipped only on a push to main whose files are identical to those that passed; a pull request always runs them (FW-090). A main-only framework failure now shows on the next pull request instead."
+      "Framework checks are skipped only on a push to main whose files are identical to those that passed; a pull request always runs them (FW-090). A main-only framework failure now shows on the next pull request instead.",
+      "The gate stays its own job, keeping the required check name."
     ]
   }
 }
