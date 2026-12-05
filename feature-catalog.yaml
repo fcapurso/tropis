@@ -3756,9 +3756,12 @@
 # Rejected: a sandbox project deployed from main (synthetic, and someone keeps it up;
 # a real adopter beats it), and an environment per pull request for Tropis (a sandbox
 # per pull request, checked again on main anyway).
+# Shaped 2026-12-05: criteria 1 to 3 added for the update half, which the first two
+# did not cover. Stages run are those that need no running instance; the take is
+# committed in the scratch copy because a stage may read committed content only.
 - id: update-check-runs-the-projects-own-checks
   title: The update check runs the project's own checks, and a release is checked on this repository first
-  status: idea
+  status: building
   value: Before an update writes anything, the check says whether the project's own
     checks still pass with the new release, not only Tropis's installed ones, so a
     release that breaks a project's CI is caught at "not now" rather than after the
@@ -3766,6 +3769,18 @@
     Before a release, the same check runs on this repository against the candidate,
     so the release notes can say truthfully whether the candidate was checked.
   acceptanceCriteria:
+    - Before an update writes anything, its check runs each of the project's own
+      pipeline stage scripts that needs no running instance (pipeline/framework.sh,
+      sanity.sh, unit.sh and integration.sh, whichever exist) in its scratch copy, once
+      on the version the project holds and once with the release taken and committed
+      there, and leaves the project's own files as they were.
+    - A stage that passes on the held version and fails with the release makes the
+      verdict "not now" and is named with the end of its output; a stage that already
+      failed on the held version is reported as already failing and not counted
+      against the release.
+    - Where the project has an end-to-end stage script, the report says it was not run
+      because it needs a running instance, and the check never runs it or the deploy
+      stage.
     - Before a release, /release tags the candidate commit vX.Y.Z-rc.N and the check
       runs on that tag, with no step left for the developer to remember.
     - The result of each try, pass or fail, is written to docs/verification-log.md
@@ -3773,7 +3788,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-05-update-check-runs-the-projects-own-checks.md
 # Evidence, 2026-10-25: taking v0.4.2 into this repository added the 12 export-ignore
 # lines again without the leading slash. set-up-project.sh's append_once skips a line
 # only when the identical line is present, and this repository's lines are anchored
