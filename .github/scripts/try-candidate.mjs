@@ -126,9 +126,17 @@ export function main(argv) {
       }
     }
     // A local lightweight tag on HEAD: check-version takes the tag it sits on as the target.
-    sh('git', ['-C', tropis, 'checkout', '-q', '--detach', commit]);
-    sh('git', ['-C', tropis, 'tag', tag, commit]);
-    sh('git', ['-C', project, 'checkout', '-q', '-B', 'main', commit]);
+    for (const args of [
+      [tropis, 'checkout', '-q', '--detach', commit],
+      [tropis, 'tag', tag, commit],
+      [project, 'checkout', '-q', '-B', 'main', commit],
+    ]) {
+      const done = sh('git', ['-C', ...args]);
+      if (done.status !== 0) {
+        console.error(`try-candidate: could not prepare the scratch copies: ${firstLine(done)}`);
+        return 1;
+      }
+    }
 
     const checked = sh('node', [join(tropis, 'scripts/check-version.mjs'), project], { cwd: tmp });
     const output = `${checked.stdout ?? ''}${checked.stderr ?? ''}`;
