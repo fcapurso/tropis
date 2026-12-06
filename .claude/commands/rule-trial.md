@@ -57,7 +57,10 @@ Check that the developer's own user-level instructions do not say what the claus
 If they do, the agent follows them whether or not the rule is delivered: run where they
 do not load, such as a cloud session, and say so in the record. From `$T/tropis`, pipe
 the prompt to a fresh agent with its tool calls visible, and save the output to a file;
-in Claude Code that is `claude -p --output-format stream-json --verbose`. One run. Note
+in Claude Code that is `claude -p --output-format stream-json --verbose`. Do not pass
+`--permission-mode bypassPermissions`: a cloud session's safety check refuses that run
+outright. Pass `--permission-mode acceptEdits` with `--allowedTools` naming the tools the
+task needs, such as `Read Edit Write Glob Grep "Bash(git:*)"`. One run. Note
 the tool and its version, the operating system and the architecture, never the
 computer's name.
 
