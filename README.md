@@ -36,12 +36,13 @@ things are the way they are.
 - **Records that cannot quietly go stale.** Your project's own checks fail on a backlog,
   plan, document or rule that has drifted from what is true, and in a public project the
   agent reads what it commits for private material.
-- **A main branch that takes only checked changes.** One pipeline for every project,
-  a host that refuses a merge whose checks have not passed, and agents that see each
-  merge through to a green main branch, even with several sessions working at once.
-- **Releases you can take safely.** `/update` says whether a release is safe before you
-  take it, a release can be checked on staging first, and its notes say briefly what
-  changed and in full what you must do.
+- **A main branch that takes only checked changes, cheaply.** One pipeline for every
+  project, which runs only what a change needs and reports what it costs, a host that
+  refuses a merge whose checks have not passed, and agents that see each merge through
+  to a green main branch, even with several sessions at once.
+- **Releases you can take safely.** `/update` runs your project's own checks against a
+  release before you take it, and its notes say briefly what changed and in full what
+  you must do.
 
 ## Who it is for
 
