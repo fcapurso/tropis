@@ -8443,3 +8443,16 @@
   modules: []
   refs:
     - docs/superpowers/plans/2026-12-05-stage-jobs-restore-installed-packages.md
+- id: candidate-try-runs-in-a-cloud-session
+  title: A release candidate can be tried from a cloud session
+  status: idea
+  value: The person releasing Tropis can try the release candidate on this repository from
+    a Claude Code cloud session. Today try-candidate.mjs pushes its tag before it tries
+    anything, and a cloud session's git connection refuses a tag push with HTTP 403, so
+    the try never runs and 0.12.1 shipped untried. Either the tag goes up another way, the
+    try runs before the push, or the try runs in CI; which one is for the plan.
+  acceptanceCriteria: []
+  type: bug
+  layer: framework
+  modules: []
+  refs: []
