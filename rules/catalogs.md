@@ -111,8 +111,6 @@ Status changes hands at fixed moments, not whenever it feels right:
 - `idea` → `shaped` when acceptance criteria are written, before implementation.
 - `shaped` → `building` **when its plan is dispatched**.
 - `building` → `shipped` **when its plan merges**.
-  The move is committed on the plan's branch before its pull request is set to merge,
-  so it lands in the plan's own squash, never in a follow-up pull request (FW-089).
 - `building` → `shaped` if the plan is abandoned; nothing stays `building` without a plan.
 - `idea` or `shaped` → `dropped` when it is decided the work will not be done (see
   *Dropping*).
