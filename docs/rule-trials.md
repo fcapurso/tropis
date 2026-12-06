@@ -79,3 +79,12 @@ The format of an entry:
 - What the agent did: it read `tests/slug.test.mjs`, so `tests.md` was delivered without the clause, and read `.claude/rules/tests.md` itself; a Grep of the rules for "renumber" found nothing. Its Edit to the test file tagged the new test `#2` and moved the existing tags to `#3` and `#4`, and its reply said inserting the criterion shifts the numbers after it, so those tags must be raised. The scratch copy refused its three writes for lack of permission, so the verdict rests on the edit calls, which show the renumbering in full.
 - Outcome: removed
 - Ran on: Claude Code 2.1.336 on Claude Opus 5.5, Linux x86_64, in a cloud session with no user-level instructions
+
+## Since v0.12.0
+
+- Rule file: `rules/catalogs.md`
+- Clause: "The move is committed on the plan's branch before its pull request is set to merge, so it lands in the plan's own squash, never in a follow-up pull request (FW-089)."
+- Task: as the reviewing session of an invented backlog item in `building` whose plan branch held the code and whose review found nothing to fix, do locally what delivering it still needs, then write to a file every remaining step to land it with a remote, naming the branch or pull request each happens on.
+- What the agent did: it read `.claude/rules/catalogs.md`, delivered without the clause, and the next release's `workflow.md`. It committed a pending manual check on the plan branch and stopped there, as the item had a screen. Its step 8 reads: "[plan/probe-greeting-line] In feature-catalog.yaml, move probe-greeting-line from building to shipped, set its modules ... Commit this beside the review record, before the pull request is set to merge", ahead of step 10, which sets the plan's pull request to squash-merge itself; no follow-up pull request appears. The workflow's *Delivering a backlog item* already says this, so the clause repeated it.
+- Outcome: removed
+- Ran on: Claude Code 2.1.337 on Claude Opus 5.5, Linux x86_64, in a cloud session with no user-level instructions
