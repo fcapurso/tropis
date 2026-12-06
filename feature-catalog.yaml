@@ -8456,3 +8456,18 @@
   layer: framework
   modules: []
   refs: []
+- id: setup-records-a-real-version-and-source
+  title: A project set up from a copy without tags still records which Tropis it holds
+  status: idea
+  value: A project set up from a Tropis copy that has no tags or no remote records the
+    version and the place it came from, so its first /update starts. Today the setup script
+    writes version "unknown" and the copy's own folder, often a temporary one, and /update
+    then refuses to start, because it treats "unknown" as a version rather than as none
+    recorded. One project had to have its version worked out by comparing files and its
+    record fixed by hand. Setup should ask for what it cannot find, and /update should ask
+    when the record says unknown or names a folder that no longer exists.
+  acceptanceCriteria: []
+  type: bug
+  layer: framework
+  modules: []
+  refs: []
