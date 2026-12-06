@@ -17,31 +17,38 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.12.1] — 2026-12-06
+
+This release cuts what your pipeline costs on GitHub. A new push to a pull request cancels the run it replaces, each run starts one job fewer, jobs reuse the packages an earlier job installed, and a backlog item no longer needs a pull request of its own to move to shipped. A new command tells you what each merged pull request cost, so you can see the difference.
+
 ### What to do by hand
 
-**1. Add the cancel to your pipeline's caller.** `/update` never rewrites `.github/workflows/pipeline.yml`, which is yours. Copy the `concurrency` block, with its comment, from `.tropis/templates/pipeline-caller.yml` into it, between `on:` and `jobs:`. Until you do, every superseded run still runs to its end. Leave it out if a stage of yours cannot survive a cancel.
+**1. Add the cancel to your pipeline's caller.** `/update` never rewrites `.github/workflows/pipeline.yml`, which is yours, so the cancel reaches it only by hand. Copy the `concurrency` block, with its comment, from `.tropis/templates/pipeline-caller.yml` into `.github/workflows/pipeline.yml`, between `on:` and `jobs:`. Until you do, every superseded run still runs to its end. Leave it out if a stage of yours cannot survive being cancelled halfway.
+
+**2. Move your install into `pipeline/install.sh`.** Jobs reuse installed packages only when the framework knows where the install is. Create `pipeline/install.sh` holding the commands that install your product's dependencies (for example `npm ci`, and `git submodule update --init --recursive` before it if you need submodules), and delete those same commands from `pipeline/sanity.sh`, `pipeline/unit.sh`, `pipeline/integration.sh` and any script under `pipeline/branch/` or `pipeline/staging/`. If a stage also downloads a tool, such as a test runner's browsers, add a line for it to `pipeline/keep.txt`: its path, a space, and the file its version is read from, as in `~/.cache/ms-playwright package-lock.json`. `node .tropis/scripts/pipeline.mjs keep` prints what a job will keep. Without `install.sh` every stage installs for itself, as before.
 
 ### What you can now do
 
-- **A new push to a pull request cancels the run it replaces**, so the minutes stop going to runs whose result no longer decides anything. Opening, reopening and closing a pull request, pushes to the main branch and the sweeps are never cancelled, and an environment whose creation a cancel cut short is created on the next push. Deleting the block turns it off (FW-094).
-- **A pipeline run starts one job before its stages.** The job that plans the run now runs the framework checks too, so each run pays for one fewer job; and the push to the main branch whose files already passed on its pull request skips the framework checks as well as the stages, and still deploys (FW-090).
-- A plan may write the backlog ids it delivers, and those in `Merges after`, in
-  backticks: they are read as the ids. Before, a backticked id under `## Delivers` was
-  dropped, so the overlap check at claim could write a `Merges after` line naming the
-  plan's own backlog item, and the wait before merging never ended. Anything under
-  `## Delivers` that is not an id now stops the overlap check, naming the plan and what
-  it found, instead of being skipped.
-- `node .tropis/scripts/ci-minutes.mjs <from> <to>` reports what your pipeline cost
-  per merged pull request between two dates, by workflow and by job, and
-  `--compare <from> <to>` puts a second window beside it, so you can see whether a
-  change made it cheaper.
-- Before you take an update, its check now also runs your own pipeline stages (`pipeline/framework.sh`, `sanity.sh`, `unit.sh`, `integration.sh`) on your current version and on the new one. It says "not now" when the new release makes one of them fail.
+- **A new push to a pull request cancels the run it replaces**, so minutes stop going to runs whose result no longer decides anything. Opening and closing a pull request, pushes to the main branch and the scheduled sweeps are never cancelled.
+- **Each pipeline run starts one job fewer.** The job that decides what runs now also runs the framework checks, and a push to the main branch whose files already passed on their pull request skips them, and still deploys.
+- **A job with unchanged lock files skips its install.** It restores what an earlier job installed through `pipeline/install.sh`, and installs from scratch when a lock file, `install.sh` or the Node version changes.
+- **A backlog item moves to shipped in its plan's own pull request**, so delivering an item no longer costs a second pull request and its runs.
+- **`node .tropis/scripts/ci-minutes.mjs <from> <to>` reports what your pipeline cost per merged pull request**, by workflow and by job; `--compare <from> <to>` puts a second window beside it.
+- **Before you take an update, its check also runs your own pipeline stages** on your current version and on the new one, and says "not now" when the new release makes one of them fail.
 
 ### Smaller corrections
 
-- A session waiting for the merge token no longer stops on a stale holder whose pull request has merged and is waiting for the main branch's run on it (FW-091).
-- The reminder printed when a plan is merged lists the backlog ids under the plan's `## Delivers` again, read the way the plan check reads them. It had printed no list at all, for any plan, since it was written.
-- A pull request that delivers a plan without its review record now fails its own framework checks, naming the plan, instead of a later pull request failing for it (FW-096).
+- A plan may write the backlog ids under `## Delivers` and `Merges after` in backticks. Before, such an id was dropped, and a plan could end up waiting on itself before merging.
+- The reminder printed when a plan merges lists the backlog ids it delivers again; it had listed none.
+- A pull request that delivers a plan without its review record now fails its own checks, instead of a later pull request failing for it.
+- A session waiting for the merge token no longer stops on a holder whose pull request has merged and is waiting for the main branch's run.
+- `/sprint`'s status tells a team member that has gone idle from one at work.
+- An agent re-runs a failed check by hand only to confirm a flake it already suspects.
+- The backlog rule no longer repeats when the move to shipped is committed: the workflow says it, and a trial showed agents follow it there.
+
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.12.0] — 2026-12-04
 
