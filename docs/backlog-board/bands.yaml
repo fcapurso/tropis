@@ -42,6 +42,17 @@ adopt-into-a-project-with-its-own-framework:
   seen:
     status: idea
     blockers: []
+ask-github-reads-large-answers:
+  band: A
+  value: 4
+  valueWhy: Past about fifty closed pull requests the branch sweep removes nothing, and only a continue-on-error job says so.
+  effort: 1
+  effortWhy: A maxBuffer on one spawnSync call, narrower fields and one test.
+  verdict: "Do now: every project crosses fifty closed pull requests, and the fix is a few lines."
+  evidence: "2026-12-09 — scripts/pipeline.mjs:1498 askGitHub calls spawnSync('gh', args, { encoding }) with no maxBuffer; the tag archive call at line 652 notes the 1 MiB default."
+  seen:
+    status: shaped
+    blockers: []
 billed-ci-minutes-per-merged-pull-request:
   band: A
   value: 4
@@ -51,6 +62,17 @@ billed-ci-minutes-per-merged-pull-request:
   verdict: "Do now, beside the CI savings, so their effect is measured with one method."
   seen:
     status: shipped
+    blockers: []
+branch-environment-net-cannot-fail-silently:
+  band: B
+  value: 4
+  valueWhy: Environments left on a test site cost money and confuse, and today one failed removal or a missing list.sh leaves them with only a log line.
+  effort: 4
+  effortWhy: A retry, a list.sh template, a setup prompt, a summary line, an install step in the sweep and an update notice.
+  verdict: "Worth doing next; several small parts, each worth having, none urgent while environments can be removed by hand."
+  evidence: "2026-12-09 — scripts/pipeline.mjs:987 prints that nothing is swept without pipeline/branch/list.sh and exits 0; nothing under templates/ ships a list.sh."
+  seen:
+    status: shaped
     blockers: []
 capture-at-merge-reads-delivers:
   band: A
@@ -135,6 +157,28 @@ document-rule-reaches-a-new-document:
   seen:
     status: idea
     blockers: []
+draft-pull-request-takes-the-token-when-ready:
+  band: B
+  value: 3
+  valueWhy: A draft proving one test holds the merge token and blocks every other session, and marking it ready starts no run.
+  effort: 3
+  effortWhy: A workflow paragraph, one trigger in the caller template, and the skip for passed code extended to ready_for_review, with a test.
+  verdict: "Worth doing next: it unblocks sessions that wait behind a draft, but a draft can be opened without the token meanwhile."
+  evidence: "2026-12-09 — templates/pipeline-caller.yml:13 lists opened, synchronize, reopened and closed; scripts/pipeline.mjs:254 skips passed code only on synchronize."
+  seen:
+    status: shaped
+    blockers: []
+end-to-end-evidence-on-every-run:
+  band: B
+  value: 2
+  valueWhy: Gives screenshots for look-only manual checks a home on passing runs.
+  effort: 2
+  effortWhy: One upload condition in the pipeline template and a paragraph in the stage contract.
+  verdict: "Worth doing next, alongside the look-only manual checks it serves; small and self-contained."
+  evidence: "2026-12-09 — templates/github/tropis-pipeline.yml:436 uploads end-to-end-evidence only if: failure()."
+  seen:
+    status: shaped
+    blockers: []
 framework-calls-itself-one-thing:
   band: C
   value: 2
@@ -172,18 +216,26 @@ living-documents-stay-current:
   seen:
     status: idea
     blockers: []
+merges-after-skips-later-items:
+  band: A
+  value: 4
+  valueWhy: A plan made to wait for an item ordered after it waits forever, and a sprint stalls until someone parks the later item.
+  effort: 2
+  effortWhy: The claim reads the after chain before writing Merges after, the sprint holds a claim back, and tests for both.
+  verdict: "Do now: it deadlocked a real sprint, and every sprint with ordered items can hit it."
+  evidence: "2026-12-09 — scripts/plan-overlap.mjs writes Merges after from every building item sharing a file, without reading after."
+  seen:
+    status: shaped
+    blockers: []
 one-end-to-end-spec-runs-on-a-deployed-environment:
   band: B
-  value: 2
-  valueWhy: It shortens chasing one failing spec on the host, for projects that deploy
-    an environment per pull request.
+  value: 3
+  valueWhy: Each attempt at one browser test costs a whole pipeline run today, and a stage stopped at its first failure to save minutes hid later ones.
   effort: 3
-  effortWhy: A new workflow a person starts, sharing the environment's name and
-    concurrency group with the pipeline, and a way to tell the stage which spec.
-  verdict: "Worth doing, with no deadline: a convenience for one kind of debugging,
-    with a whole pipeline run as the route meanwhile."
+  effortWhy: A workflow a person starts, a deploy only when the environment is missing or stale, and a documented test selection for the stage.
+  verdict: "Worth doing next, after the stage lock it relies on to keep it from running beside the pipeline's own end-to-end job."
   seen:
-    status: idea
+    status: shaped
     blockers: []
 plan-folder-names-no-plugin:
   band: C
@@ -251,6 +303,17 @@ release-notes-stay-a-readable-size:
   evidence: "2026-10-30 — RELEASES.md is 649 lines with 12 second-level headings."
   seen:
     status: idea
+    blockers: []
+release-tags-cannot-move:
+  band: B
+  value: 3
+  valueWhy: A moved release tag puts other code under a version production ran, and set-up projects have nothing that stops it.
+  effort: 2
+  effortWhy: A ruleset file setup applies, a paragraph on why creation and deletion stay open, and a line in the host check.
+  verdict: "Worth doing next: Tropis already protects its own tags this way, so the design is known."
+  evidence: "2026-12-09 — scripts/set-up-project.sh:101 ships only main-branch-ruleset.json."
+  seen:
+    status: shaped
     blockers: []
 review-record-check-fails-on-the-pull-request:
   band: A
@@ -320,6 +383,17 @@ sprint-status-shows-an-idle-team-member:
   seen:
     status: shipped
     blockers: []
+stage-failures-are-annotated:
+  band: B
+  value: 3
+  valueWhy: A cloud session that cannot read Actions logs can still tell why a stage failed.
+  effort: 2
+  effortWhy: Annotations for pipeline.mjs's own failures and a clause each in the stage contract and the tests rule.
+  verdict: "Worth doing next: small, and it shortens every red run a cloud session has to diagnose."
+  evidence: "2026-12-09 — scripts/pipeline.mjs writes no ::error workflow command."
+  seen:
+    status: shaped
+    blockers: []
 stage-jobs-restore-installed-packages:
   band: A
   value: 4
@@ -329,6 +403,16 @@ stage-jobs-restore-installed-packages:
   verdict: "Do now with the other CI savings; how a project names a further tool is for the plan."
   seen:
     status: shipped
+    blockers: []
+stage-lock-for-shared-resources:
+  band: B
+  value: 4
+  valueWhy: Stages sharing one test account or site fail at random when two pull requests run together, and a concurrency group cancels instead of queueing.
+  effort: 4
+  effortWhy: A lock on origin with heartbeat, breaking, a give-up list and re-runs, its tests and the pipeline documentation.
+  verdict: "Worth doing next; the one-test workflow waits on it, and one project already runs this design."
+  seen:
+    status: shaped
     blockers: []
 token-holder-waiting-for-main-is-not-stale:
   band: B
