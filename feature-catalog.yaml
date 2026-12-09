@@ -8614,3 +8614,28 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-09).
+- id: stage-lock-for-shared-resources
+  title: Stages that share one resource take turns, and a wait bills no runner
+  status: shaped
+  value: A pipeline stage that uses something every run shares, such as one test account
+    or one site, takes turns with other runs instead of failing at random when two pull
+    requests run at once, and its wait does not hold a billed runner. A concurrency group
+    does not do it, since GitHub keeps one pending job per group and cancels the older
+    one. One project built a lock on the merge token's pattern and later stopped billing
+    the wait.
+  acceptanceCriteria:
+    - Tropis ships a stage helper, or a pipeline.mjs option, for a lock on origin, a
+      branch changed only by git push --force-with-lease, with a heartbeat every minute,
+      broken by a waiter once the heartbeat is five minutes old, since a cancelled job's
+      scripts never hear the cancel.
+    - A run that waits longer than a set time gives up and is listed on the lock, and
+      whoever releases the lock re-runs the failed jobs of the listed runs, which needs
+      actions write.
+    - The pipeline's documentation says when a stage needs the lock, why a concurrency
+      group does not do it, and that the caller grants contents write.
+  type: feature
+  layer: product
+  modules: []
+  refs: []
