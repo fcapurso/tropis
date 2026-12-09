@@ -8471,3 +8471,22 @@
   layer: framework
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-09).
+- id: merges-after-skips-later-items
+  title: A plan never merges after a backlog item ordered after its own
+  status: shaped
+  value: Claiming a plan never makes it wait at merge for a backlog item that is itself
+    ordered after the plan's item, so its wait cannot last forever. In one sprint a later
+    item was claimed while the earlier one was building; the overlap check wrote the later
+    item into the earlier plan's Merges after, and the later item had to be parked back
+    to shaped before the earlier one could merge.
+  acceptanceCriteria:
+    - The overlap check's claim does not name in Merges after an item that is after the
+      plan's own item, directly or through others, and says why it left it out.
+    - A sprint does not claim an item before every item it is after has shipped.
+    - Tests cover both.
+  type: bug
+  layer: product
+  modules: []
+  refs: []
