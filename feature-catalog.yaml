@@ -8471,3 +8471,28 @@
   layer: framework
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-09). Amends FW-048 and FW-090.
+- id: draft-pull-request-takes-the-token-when-ready
+  title: A draft pull request takes the merge token when it is marked ready
+  status: shaped
+  value: A pull request opened as a draft to prove a test on its environment holds no
+    merge token, and marking it ready starts the run that can merge it, without repeating
+    the stages a draft run already passed on that code. Today the workflow has every pull
+    request open under the token, so a draft whose tests are being proven alone blocks
+    every other session; the caller template lists no ready_for_review, so marking a draft
+    ready starts no run; and the check for code that already passed reads only
+    synchronize, so a ready_for_review run repeats sanity, unit, integration and the
+    deploy.
+  acceptanceCriteria:
+    - The workflow says the merge token is for a pull request about to merge, and that a
+      draft takes it when it is marked ready (rebase, push, wait for that run, mark ready,
+      set it to merge itself, wait for the main branch).
+    - The pipeline caller template starts a run on ready_for_review.
+    - A ready_for_review run skips the stages that already passed on the same head commit,
+      as a synchronize run does.
+    - A test shows that a draft then marked ready runs only the stages that had not passed.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
