@@ -56,6 +56,18 @@ script, a read path that had never worked, a control that opened the wrong thing
 those was visible to a green suite. For changes with no user-visible surface, say so in the
 review record and skip them.
 
+**A manual check asks only what a person alone can judge: how a screen looks and reads.**
+The developer does it signed in as themselves and at most one other plain account, with a
+screenshot for each step. Every other step — signing in as other accounts, reading
+platform logs or accessible names, waiting for emails or timers, checking that nothing
+else changed — is an end-to-end test on the deployed build, written by the plan's
+executor, and a plan may not hand it to the developer. A unit or render test does not
+stand in for it: in one project a pull request's accessible names were empty on the
+rendered page while its render tests passed. Those tests cost CI minutes, so a pipeline
+runs the ones a push touched and all of them once before merge, and never holds a runner
+while it waits for a shared site. Found where one sprint's morning came to about 25 such
+steps over four pull requests, which the developer could not sustain.
+
 **The developer is not a second reviewer.** They use the thing. Findings come back as
 symptoms — "this looks wrong", "my triggers are gone" — and diagnosing them is the
 reviewing session's job, not theirs.
