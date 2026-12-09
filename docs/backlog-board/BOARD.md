@@ -78,21 +78,24 @@ No acceptance criteria yet.
 </details>
 
 <details>
-<summary><b>One end-to-end spec runs against a pull request's environment without a pipeline run</b> · <code>one-end-to-end-spec-runs-on-a-deployed-environment</code> · idea · product · 2/3</summary>
+<summary><b>One end-to-end test runs alone on a pull request's environment</b> · <code>one-end-to-end-spec-runs-on-a-deployed-environment</code> · shaped · product · 2/3</summary>
 
 Worth doing, with no deadline: a convenience for one kind of debugging, with a whole pipeline run as the route meanwhile.
 
 Value 2: It shortens chasing one failing spec on the host, for projects that deploy an environment per pull request. Effort 3: A new workflow a person starts, sharing the environment's name and concurrency group with the pipeline, and a way to tell the stage which spec.
 
-Someone chasing one failing end-to-end spec checks a fix in minutes against the environment the pull request already has, with nothing deployed and no other stage run. Today the only way to run that stage on the host is a whole pipeline run.
+After `stage-lock-for-shared-resources`.
+
+Someone writing or fixing a browser test runs just that test on the pull request's environment, which is deployed only when it is missing or not on the branch's head, instead of paying a whole pipeline run per attempt. In one project each attempt cost a full run, and a stage made to stop at its first failure to save minutes then hid every later failure.
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A workflow a person starts runs the end-to-end stage for one named spec against the environment of a named branch's pull request. It deploys nothing and runs no other stage. | — |
-| 2 | It names the environment as the pipeline does and joins that environment's concurrency group, so it never runs beside the pipeline's own end-to-end job. | — |
-| 3 | The project's end-to-end stage is told which spec was chosen, and a stage that ignores it runs its whole suite. | — |
-| 4 | It leaves nothing behind on the host, whether the spec passes or fails. | — |
-| 5 | Asked for a branch with no environment, it stops and says so. | — |
+| 1 | Tropis ships a workflow template, started by hand on a branch, with inputs for one test file and an optional pattern of test titles. | — |
+| 2 | It deploys the branch's environment only when none exists or it is not on the branch's head, and runs no sanity, unit, integration or other end-to-end test. | — |
+| 3 | The end-to-end stage honours a documented selection (one file, optional titles) and runs under the stage's own lock where the project has one; a stage that ignores the selection runs its whole suite. | — |
+| 4 | A run started by hand never cancels a pull request's pending deploy; it does not join the environment's concurrency group. | — |
+| 5 | It leaves nothing behind on the host, whether the test passes or fails. | — |
+| 6 | The template's documentation says a workflow started by hand is offered only once its file is on the default branch. | — |
 
 </details>
 
