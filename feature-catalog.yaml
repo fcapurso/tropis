@@ -8549,3 +8549,28 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-09). Builds on FW-087 and FW-088.
+- id: branch-environment-net-cannot-fail-silently
+  title: A branch environment's removal is retried, and its sweep cannot do nothing silently
+  status: shaped
+  value: A pull request's environment does not stay behind on a test site because one
+    removal failed or the sweep meant to catch it quietly did nothing. In one project
+    three environments stayed, one from a pull request closed in conflict and one whose
+    removal failed once on a network fault, and the sweep removed none, saying so only in
+    a log line, because the project had no list.sh, which setup neither asks for nor ships.
+  acceptanceCriteria:
+    - A failed removal is retried, as an install already is (three times, 30 seconds
+      apart), either by pipeline.mjs or by the remove contract saying so; a removal that
+      still fails says so on the run's summary.
+    - A project that fills pipeline/branch/ is told at setup and on each run's summary
+      while it has no list.sh, and Tropis ships a list.sh template stating the contract,
+      names on stdout only, everything else on stderr, never a permanent name.
+    - The branch sweep installs the project's tools through pipeline/install.sh before it
+      runs list.sh, as every other script call does.
+    - The update command tells a project set up before the sweep that its caller lacks the
+      schedule and workflow_dispatch triggers.
+  type: bug
+  layer: product
+  modules: []
+  refs: []
