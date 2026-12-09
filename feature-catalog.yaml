@@ -8593,3 +8593,24 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-09).
+- id: release-tags-cannot-move
+  title: A set-up project's release tags cannot be moved
+  status: shaped
+  value: In a project that ships releases, a vX.Y.Z tag cannot be pointed at other code
+    once the promote pipeline made it. The ruleset setup creates covers only the main
+    branch, so anyone with write access, or a workflow run holding contents write, can
+    move a release tag; Tropis protects its own tags, set-up projects do not.
+  acceptanceCriteria:
+    - Setup creates a tag ruleset on refs/tags/v* that blocks update, with the repository
+      admin role as the only bypass.
+    - It blocks neither creation nor deletion, since the promote pipeline creates the tag
+      and its rollback deletes it with the Actions token, and a bypass for Actions would
+      let every pull request run through; the setup's documentation says so.
+    - The pipeline's host check reports a releasing project without the tag ruleset, as
+      it reports a main branch without its ruleset.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
