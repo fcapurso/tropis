@@ -8471,3 +8471,21 @@
   layer: framework
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-09).
+- id: stage-failures-are-annotated
+  title: A stage's failure can be read without the job's log
+  status: shaped
+  value: A session that may not read Actions logs, as a Claude Code cloud session may not,
+    still sees why a stage failed. Its proxy refuses the log routes while check runs and
+    their annotations stay readable; one project diagnosed a lint failure only once its
+    stage emitted an annotation.
+  acceptanceCriteria:
+    - The stage contract says a stage script also emits its findings as workflow
+      annotations (an error command with a title, newlines encoded as %0A), and the tests
+      rule says a test runner in CI uses a reporter that annotates failures.
+    - pipeline.mjs emits an annotation for each failure of its own.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
