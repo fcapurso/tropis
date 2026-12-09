@@ -8507,3 +8507,26 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-09). Extends FW-074.
+- id: end-to-end-evidence-on-every-run
+  title: The end-to-end stage's evidence is kept on passing runs too
+  status: shaped
+  value: A stage that makes something for a person to look at on a passing run, such as
+    screenshots of each changed screen beside the main branch's, has a place the run keeps
+    and links from its summary. FW-074 keeps end-to-end evidence only on failure, which
+    fits evidence meant for troubleshooting; look-only manual checks are the new case, in
+    one project screenshots needed exactly when the run passes, which had to borrow the
+    coverage folder.
+  acceptanceCriteria:
+    - The end-to-end job uploads the stage's evidence folder on every run, not only on
+      failure, and a failing run keeps it as today.
+    - The stage contract documents that folder and how a stage lists its files on the
+      run's summary.
+    - An empty evidence folder uploads nothing, retention stays 7 days, and the stage
+      contract says evidence kept on passing runs counts against the repository's Actions
+      storage, so a stage writes there only what a person will look at.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
