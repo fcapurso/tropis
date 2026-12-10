@@ -3,7 +3,7 @@
 /**
  * The stage lock: a stage that uses something every pipeline run shares, one test account
  * or one site, runs the commands that use it under a lock on `origin`, so two runs take
- * turns (decision FW-097; templates/README.md, *The pipeline*).
+ * turns (decision FW-098; templates/README.md, *The pipeline*).
  *
  * The lock for <name> is the branch tropis/stage-lock/<name>. Its last commit sits on the
  * empty tree and its message carries the state:

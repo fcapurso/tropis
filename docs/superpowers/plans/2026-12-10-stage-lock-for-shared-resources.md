@@ -609,3 +609,7 @@ merge token; routed as the backlog item above. Nothing else generalises.
 
 Every acceptance criterion has its evidence: the guard covers criteria 1 and 2 and went
 red with the lease removed, and the operator guide carries criterion 3.
+
+Fixed in review, after the rebase onto `origin/main`: the draft-pull-request plan took
+FW-097 first, so this decision is FW-098 and the script's and guard's references say so;
+the operator guide keeps both plans' paragraphs, the draft paragraph first.

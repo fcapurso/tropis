@@ -1,7 +1,7 @@
 // Level: unit
 /**
  * The stage lock: a stage runs the commands that use a shared resource under a branch on
- * origin, so two pipeline runs take turns (decision FW-097).
+ * origin, so two pipeline runs take turns (decision FW-098).
  *
  * The pure functions are imported. The command-line cases run the shipped script in a
  * clone of a local bare repository, as a stage would, so every lease push is real,
