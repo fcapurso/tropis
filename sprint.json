@@ -333,6 +333,9 @@
     ],
     "one-end-to-end-spec-runs-on-a-deployed-environment": [
       "FW-100; a project copies the one-test caller and adds pipeline/branch/deployed.sh to use it"
+    ],
+    "a-changed-test-says-why": [
+      "FW-099; the plan guard enforces marks only on claimed plans so older plans stay green; projects add testPatterns in .tropis/project.json"
     ]
   }
 }
