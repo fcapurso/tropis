@@ -193,7 +193,7 @@ pipeline-runs-when-a-pull-request-is-ready:
   effortWhy: Builds on the ready_for_review run FW-097 just shipped; shaping must settle how an agent signals ready and how it asks for one run while working.
   verdict: "Do now: the biggest CI saving in the backlog, and the draft-then-ready route it needs has just shipped."
   seen:
-    status: idea
+    status: shipped
     blockers: []
 plan-folder-names-no-plugin:
   band: C

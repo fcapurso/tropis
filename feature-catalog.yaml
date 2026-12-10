@@ -8886,9 +8886,15 @@
     - scripts/pipeline.mjs
   refs:
     - docs/superpowers/plans/2026-12-10-paperwork-pull-request-runs-one-job.md
+# Shipped by docs/superpowers/plans/2026-12-10-pipeline-runs-when-a-pull-request-is-ready.md.
+# Criterion 1: guards/pipeline.test.js, "starts no job on a draft pull request, and runs
+# once it is marked ready". Criterion 2: the ready_for_review rows of createDecision and
+# "plan --action ready_for_review creates unless a green run had code". Criteria 3 and 4:
+# framework/workflow.md (The merge token) and templates/README.md, checked by a
+# fresh agent at review.
 - id: pipeline-runs-when-a-pull-request-is-ready
   title: A pull request runs the pipeline once it is ready, not on every push while it is worked on
-  status: building
+  status: shipped
   value: Pushes an agent makes while it is still working on a pull request cost nothing,
     and the pipeline runs when the pull request is ready for its checks. Today every push
     starts a full run, and runs before a branch's last one were about half of all
@@ -8908,7 +8914,12 @@
       leaves to the sweep.
   type: feature
   layer: framework
-  modules: []
+  modules:
+    - templates/github/tropis-pipeline.yml
+    - scripts/pipeline.mjs
+    - framework/workflow.md
+    - templates/README.md
+    - guards/pipeline.test.js
   refs:
     - docs/superpowers/plans/2026-12-10-pipeline-runs-when-a-pull-request-is-ready.md
 # Criteria 1 to 3: guards/runner-choice.test.js holds every job of the four shipped
