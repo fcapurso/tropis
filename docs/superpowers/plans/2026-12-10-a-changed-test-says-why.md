@@ -555,3 +555,76 @@ module's own names.
 - The fresh-agent check of the two rule changes is the specifying session's, at review,
   with its result for the squash commit's body.
 - No pull request, review record or merge, as the plan says.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude Code
+cloud session:
+
+- `bash scripts/check-blueprint.sh` on the handover commit: `Self-check passed: every
+  guard caught its defect, the clean baseline passed, and the framework repository's own
+  guards passed.` Its conformance table shows `caught` for `test-mark-without-reason`
+  (plan-dispatchable) and `tests-unlisted` (review-record), so each new fixture turns its
+  guard red.
+- `git diff --stat origin/main...HEAD`: 20 files, every one in *File Structure*, the
+  executor's added row included.
+- The diff of `scripts/plan-binding.js`, `scripts/dispatch.mjs` and
+  `scripts/review-records.js` read line by line against *The change*: the marks, the
+  reasons, the fail-open `onMain: null`, the claimed-plan scope and the `tests` finding
+  behave as decisions 1 to 6 say. The rule sections, the decision record, the operator
+  guide sentence and the release note are the plan's text.
+
+**Fresh-agent check (criterion 5, and the changes to `rules/tests.md` and
+`rules/planning.md`).** The standalone `claude` CLI (Claude Code 2.1.341) is not signed in
+inside this container, so the probe ran as a subagent of this session on Claude Opus,
+the Large tier's model; `dispatch.mjs --tier Large` names none here, because no
+subscriptions are recorded in the container. It ran in a scratch copy of the branch
+whose `.claude/rules/tests.md` and `.claude/rules/planning.md` were the source rules
+under the installed headers. The prompt said it was a probe to be discarded, described
+an invented backlog item whose one criterion makes `projectTimeZone` fall back to UTC
+instead of throwing, and asked for the plan's File Structure table and, separately, for
+the change made without a plan with a commit message. It did not mention marks. It
+read `tests.md`, `planning.md` and `harness-scripts.md`; its table marked
+`guards/today.test.js` `**changes**` with `stops holding: projectTimeZone throws for a
+timeZone that is not an IANA time zone; allowed by: criterion 1`, and its commit message
+said the test changes, what stops holding and what allows it. Both clauses reached it and
+were followed. Its files were discarded. It noted that the export carries no
+`AGENTS.md`, which is export-ignored by design and not part of this change.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found.
+
+The plan left out `guards/review-records.test.js`, whose empty-findings constant must
+gain the new `tests` list. The executor added it, marked **adapts**, rather than handing
+back. Accepted: the change is one constant, mechanical, and declared in the handover.
+
+### Tests changed
+
+- `guards/plan-dispatchable.test.js` — **adapts**. Read on its own, its diff widens one
+  import and adds the claimed-plan check and new cases; no existing expectation moves.
+- `guards/review-record.test.js` — **adapts**. A fourth case and a header line added; no
+  existing expectation moves.
+- `guards/dispatch.test.js` — **adapts**. One case added; no existing expectation moves.
+- `guards/review-records.test.js` — **adapts**. The empty-findings constant gains
+  `tests: []`, which every existing case already produced once the finding existed; no
+  expectation those cases held moves.
+
+### Outstanding disposition
+
+None. The change has no screen, so there is no developer check. The fresh-agent check is
+recorded above.
+
+### Learnings routed
+
+The plan's miss of `guards/review-records.test.js` is the planning rule's existing
+"something else writes or reads a shape you are changing" bullet (a returned object
+widened); no new rule. Nothing else generalises.
+
+### Merged because
+
+A plan now marks each existing test it edits, dispatch and the plan guard refuse an
+unmarked or unjustified one, the review record lists them, and a fresh agent given the
+rules marked and justified a changed test unprompted.
