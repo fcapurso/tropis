@@ -332,3 +332,47 @@ Commit after each task, then:
 - **`check-blueprint.sh --guard` reads committed `HEAD`:** commit before running it.
 - **Line 1 of a header field is all the installed dispatch script reads**; do not wrap
   this plan's header fields if you touch them.
+
+## Handover report
+
+### Task completion
+
+- Task 1 (callers and plan step), Task 2 (workflow text), Task 3 (guard) and Task 4
+  (documents) done as written, one commit each, plus one small follow-up commit on the
+  guard (below).
+
+### Verification results
+
+- Red run before Task 1 (its commit reverted on top of the guard): `--guard pipeline`
+  failed 4 tests, the three changed assertions' tests and the new one:
+  `gives each stage its own job…`, `the caller starts the pipeline daily and by hand…`,
+  `plans from a passed commit only on a push to a pull request, a draft marked ready…`
+  and `a draft marked ready runs only what had not passed`. The revert was then dropped.
+- `git diff --stat origin/main...HEAD`: only the files in *File Structure*, plus
+  `docs/backlog-board/BOARD.md` from the specifying session's claim commit.
+- `--guard pipeline` passes (265 tests); `--guard framework-integrity` passes;
+  `bash scripts/check-blueprint.sh` passes; `npm --prefix .tropis test` passes (253 tests).
+  Checks 2 and 4 were run again on the handover commit.
+
+### Scope
+
+Only the files in *File Structure* were changed. No source named; the code is written
+against this repository's own names.
+
+### Judgment calls
+
+- The plan step prints its progress on stderr (`passed: run 3 passed at …`), so the new
+  test asserts only exit status 0, not an empty stderr.
+- Assertions changed: both `caller.on.pull_request.types` expectations (now including
+  `ready_for_review`); `OPEN_ACTIONS`; the `synchronize` regex in the passed-commit test
+  (now the two-action condition), with the test renamed. One assertion added, on
+  `.github/workflows/pipeline.yml` types. `symlinkSync` added to the file's `node:fs` import.
+
+### What the plan got wrong
+
+- It expected an empty stderr from the plan step; the step reports progress there.
+
+### Outstanding
+
+- Fresh-agent check of `framework/workflow.md` is the specifying session's, at review.
+- `feature-catalog.yaml` and the board are untouched, as instructed.
