@@ -275,6 +275,10 @@
     "pipeline-runs-when-a-pull-request-is-ready",
     "project-chooses-where-its-jobs-run"
   ],
-  "marks": {},
+  "marks": {
+    "pipeline-runs-when-a-pull-request-is-ready": {
+      "state": "planning"
+    }
+  },
   "notes": {}
 }
