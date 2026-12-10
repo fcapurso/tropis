@@ -3624,3 +3624,28 @@ it; a session that needs it there sooner lands it. A push to the queue while its
 request is open starts another run of that pull request. A project on an older release
 keeps its sessions' batches until it updates; the queue and a session's own batch never
 meet, since both land prose by rebase.
+
+## FW-106: A repository variable chooses where the shipped workflows' jobs run
+
+**Context:** Every job in the four workflows Tropis ships named `ubuntu-latest`, and
+those files are replaced on update. A private project whose GitHub-hosted minutes
+cost money could move its jobs to a runner of its own only by owning the whole
+pipeline, and with it every later fix to it.
+
+**Decision:** Every job's `runs-on` reads the repository variable `TROPIS_RUNS_ON`: a
+label, or a JSON list or object parsed with `fromJSON` when it starts with `[` or `{`.
+Unset or empty, it is `ubuntu-latest`. It is ignored when the event says the
+repository is public, and the plan job then warns. One value serves every job.
+
+**Alternatives considered:** a `workflow_call` input set in the project's own
+`pipeline.yml`, which is reviewable but locks a gated project out when its runner is
+off, since the pull request that moves the jobs back waits for that runner, and which
+would need threading through the staging and one-test callers too; a field in
+`.tropis/project.json`, which `runs-on` cannot read before a checkout; one variable
+per job, which nothing asks for yet.
+
+**Consequences:** The choice lives in the repository's settings, not in a reviewed
+file, so it shows in no diff; the guide says where to look. A self-hosted runner must
+carry bash, git, curl, tar and `gh`. A fork's pull request in a public repository never
+reaches a project's own machine through these workflows. Built by the backlog item
+`project-chooses-where-its-jobs-run`.
