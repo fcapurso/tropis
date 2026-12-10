@@ -11,7 +11,8 @@
     "merges-after-skips-later-items",
     "one-end-to-end-spec-runs-on-a-deployed-environment",
     "a-workflow-starts-only-when-it-may-have-work",
-    "a-changed-test-says-why"
+    "a-changed-test-says-why",
+    "closing-a-pull-request-without-an-environment-starts-no-job"
   ],
   "entries": [
     {
