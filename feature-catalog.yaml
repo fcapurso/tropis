@@ -8546,9 +8546,13 @@
   refs: []
 
 # Raised by adopter-053214's upstream flush (2026-12-09).
+# Shipped by docs/superpowers/plans/2026-12-10-ask-github-reads-large-answers.md.
+# Criteria 1 and 3: guards/pipeline.test.js, "decides on a listing of closed pull
+# requests larger than 1 MiB"; criterion 2: "asks GitHub only for the fields the sweep
+# reads".
 - id: ask-github-reads-large-answers
   title: The branch sweep reads GitHub's answer however many pull requests closed
-  status: building
+  status: shipped
   value: The branch sweep lists the closed pull requests of a repository with more than
     about fifty of them, instead of failing with ENOBUFS and removing nothing. askGitHub
     in pipeline.mjs runs gh through spawnSync with the default 1 MiB maxBuffer, and in one
