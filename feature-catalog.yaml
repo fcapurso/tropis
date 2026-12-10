@@ -8498,17 +8498,22 @@
 # the ref "is at <sha> but expected <sha>"; stage-lock.mjs reads that as a lost lease.
 - id: merge-token-reads-a-raced-lease-as-lost
   title: Two sessions taking the merge token at once never stop one of them with an error
-  status: idea
+  status: building
   value: When two sessions take the merge token at the same moment, the one that loses reads
     the token again and waits its turn. Today merge-token.mjs counts a lost lease only by
     three phrases, and the remote's refusal of a raced ref update matches none of them, so
     the loser exits 2 as though the token could not be reached. The stage lock already
     counts that refusal as a lost lease.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - A take whose lease push the remote refuses as is at <sha> but expected <sha> reads
+      the token again and waits its turn, never exiting 2.
+    - A test reproduces the refusal against a real repository.
   type: bug
   layer: framework
-  modules: []
-  refs: []
+  modules:
+    - scripts/merge-token.mjs
+  refs:
+    - docs/superpowers/plans/2026-12-10-merge-token-reads-a-raced-lease-as-lost.md
 - id: setup-records-a-real-version-and-source
   title: A project set up from a copy without tags still records which Tropis it holds
   status: idea
