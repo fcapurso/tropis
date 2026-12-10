@@ -38,3 +38,11 @@ second run failed the same six cases.
 The levels were derived from first-adopter's fix history: no break came from a vendor
 changing on its own, and the largest groups were its own changes showing only past a
 mocked boundary.
+
+## A workflow that started after every pipeline run
+
+The day after a review of its CI cost, first-adopter added a workflow on `workflow_run`.
+It started after every pipeline run, and its own job condition skipped it on 9 of its
+first 15. The same day, counting what its workflows billed, it found that a re-run
+attempt lists copies of the jobs it did not run again, so counting every job listed
+counted those runners twice.
