@@ -20,16 +20,6 @@ a-changed-test-is-replayed:
   seen:
     status: shaped
     blockers: []
-a-workflow-starts-only-when-it-may-have-work:
-  band: B
-  value: 3
-  valueWhy: Stops a project paying for workflows it adds that start and do nothing.
-  effort: 3
-  effortWhy: A rule, a record of triggers and a check of the workflow files against it.
-  verdict: "Worth doing next; it guards against the next workflow_run rather than saving minutes today."
-  seen:
-    status: building
-    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3
@@ -41,17 +31,6 @@ adopt-into-a-project-with-its-own-framework:
     anyone builds."
   seen:
     status: idea
-    blockers: []
-ask-github-reads-large-answers:
-  band: A
-  value: 4
-  valueWhy: Past about fifty closed pull requests the branch sweep removes nothing, and only a continue-on-error job says so.
-  effort: 1
-  effortWhy: A maxBuffer on one spawnSync call, narrower fields and one test.
-  verdict: "Do now: every project crosses fifty closed pull requests, and the fix is a few lines."
-  evidence: "2026-12-09 — scripts/pipeline.mjs:1498 askGitHub calls spawnSync('gh', args, { encoding }) with no maxBuffer; the tag archive call at line 652 notes the 1 MiB default."
-  seen:
-    status: shipped
     blockers: []
 branch-environment-net-cannot-fail-silently:
   band: B
@@ -74,16 +53,6 @@ candidate-try-runs-in-a-cloud-session:
   evidence: "2026-12-08: .github/scripts/try-candidate.mjs pushes the candidate tag before the try and stops if the push fails."
   seen:
     status: idea
-    blockers: []
-closing-a-pull-request-without-an-environment-starts-no-job:
-  band: A
-  value: 3
-  valueWhy: A minute on most closing pull requests, prose ones included, and the pipeline's own branch-remove job breaks the trigger rule a-workflow-starts-only-when-it-may-have-work adds.
-  effort: 2
-  effortWhy: Small once the deciding signal is known, and a probe at shaping settles that.
-  verdict: "Do now, in the CI-savings sprint: the open question is a probe the team member runs while shaping, not a decision for the developer. Raised again by the team member building the trigger rule."
-  seen:
-    status: shipped
     blockers: []
 commands-reach-cursor:
   band: D
@@ -186,26 +155,45 @@ living-documents-stay-current:
   seen:
     status: idea
     blockers: []
-merges-after-skips-later-items:
-  band: A
-  value: 4
-  valueWhy: A plan made to wait for an item ordered after it waits forever, and a sprint stalls until someone parks the later item.
-  effort: 2
-  effortWhy: The claim reads the after chain before writing Merges after, the sprint holds a claim back, and tests for both.
-  verdict: "Do now: it deadlocked a real sprint, and every sprint with ordered items can hit it."
-  evidence: "2026-12-09 — scripts/plan-overlap.mjs writes Merges after from every building item sharing a file, without reading after."
-  seen:
-    status: shipped
-    blockers: []
-one-end-to-end-spec-runs-on-a-deployed-environment:
+merge-token-reads-a-raced-lease-as-lost:
   band: B
   value: 3
-  valueWhy: Each attempt at one browser test costs a whole pipeline run today, and a stage stopped at its first failure to save minutes hid later ones.
-  effort: 3
-  effortWhy: A workflow a person starts, a deploy only when the environment is missing or stale, and a documented test selection for the stage.
-  verdict: "Worth doing next, after the stage lock it relies on to keep it from running beside the pipeline's own end-to-end job."
+  valueWhy: A session that loses a simultaneous take exits as though the token were unreachable and goes on without it.
+  effort: 1
+  effortWhy: Add the remote's raced-update refusal to the phrases merge-token.mjs counts as a lost lease, as stage-lock.mjs already does, with a test.
+  verdict: "Do next: a small bug fix; it costs no CI minutes but sprints with many sessions will hit it."
   seen:
-    status: building
+    status: idea
+    blockers: []
+paperwork-lands-once-a-day-unless-work-waits:
+  band: A
+  value: 4
+  valueWhy: Paperwork pipeline runs were a quarter of one project's billed minutes; landing it about once a day cuts the number of runs, not only their cost.
+  effort: 4
+  effortWhy: Changes how every session lands prose, plus a way for dispatch and sprint add to land the queue at once; shaping picks between agent judgement and commands landing it.
+  verdict: "Do now, after paperwork-pull-request-runs-one-job: the two multiply, fewer paperwork runs each billed one minute."
+  seen:
+    status: idea
+    blockers: []
+paperwork-pull-request-runs-one-job:
+  band: A
+  value: 4
+  valueWhy: Cuts a paperwork pull request from about three billed minutes to one; 159 such runs cost 447 minutes in 4 days in one project.
+  effort: 3
+  effortWhy: Fold plan, framework checks and gate into one job when the plan says prose, keeping the required check name the ruleset reads.
+  verdict: "Do now: a large, measured saving on the most frequent kind of pull request, with the gate unchanged."
+  seen:
+    status: idea
+    blockers: []
+pipeline-runs-when-a-pull-request-is-ready:
+  band: A
+  value: 5
+  valueWhy: Runs before a branch's last one were about half of all pull-request minutes in two projects, 1,027 in 4 days, the largest saving measured so far.
+  effort: 3
+  effortWhy: Builds on the ready_for_review run FW-097 just shipped; shaping must settle how an agent signals ready and how it asks for one run while working.
+  verdict: "Do now: the biggest CI saving in the backlog, and the draft-then-ready route it needs has just shipped."
+  seen:
+    status: idea
     blockers: []
 plan-folder-names-no-plugin:
   band: C
@@ -218,16 +206,6 @@ plan-folder-names-no-plugin:
     name and whether take-version moves it before building."
   seen:
     status: idea
-    blockers: []
-plan-job-restores-packages-only-for-the-framework-stage:
-  band: B
-  value: 2
-  valueWhy: Saves the restore time at the start of every run in a project with pipeline/install.sh, in the one job every run waits for.
-  effort: 1
-  effortWhy: A condition on the plan job's restore step, tied to the framework stage running and pipeline/framework.sh existing.
-  verdict: "Worth doing next as a small CI saving; nothing is broken without it."
-  seen:
-    status: shipped
     blockers: []
 plan-tier-is-chosen-against-the-tiers:
   band: C
@@ -257,6 +235,16 @@ project-chooses-its-repository-host:
     commands/next.md:13 runs gh pr list."
   seen:
     status: shaped
+    blockers: []
+project-chooses-where-its-jobs-run:
+  band: B
+  value: 4
+  valueWhy: A project with its own runner stops counting its private repository's jobs against GitHub's billed minutes.
+  effort: 3
+  effortWhy: A runner setting the shipped workflows read in every job, defaulting to GitHub's machines, with a guard that no job names a runner directly.
+  verdict: "Do next: it saves only once a project sets up a runner of its own, and the other savings cut minutes for everyone first."
+  seen:
+    status: idea
     blockers: []
 project-settings-are-listed-and-held-once:
   band: C
@@ -364,16 +352,6 @@ stage-failures-are-annotated:
   evidence: "2026-12-09 — scripts/pipeline.mjs writes no ::error workflow command."
   seen:
     status: shaped
-    blockers: []
-stage-lock-for-shared-resources:
-  band: B
-  value: 4
-  valueWhy: Stages sharing one test account or site fail at random when two pull requests run together, and a concurrency group cancels instead of queueing.
-  effort: 4
-  effortWhy: A lock on origin with heartbeat, breaking, a give-up list and re-runs, its tests and the pipeline documentation.
-  verdict: "Worth doing next; the one-test workflow waits on it, and one project already runs this design."
-  seen:
-    status: shipped
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
