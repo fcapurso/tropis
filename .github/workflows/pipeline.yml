@@ -8,9 +8,10 @@ name: Pipeline
 on:
   push:
     branches: [main]
-  # closed is what removes a branch's environment.
+  # closed is what removes a branch's environment. ready_for_review re-checks a
+  # draft once it is marked ready, skipping what already passed on its code.
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [opened, synchronize, reopened, ready_for_review, closed]
 
 # A push to an open pull request cancels that pull request's run still in progress
 # for an earlier push. Every other event gets a group of its own, so it is never

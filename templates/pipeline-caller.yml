@@ -8,9 +8,10 @@ name: Pipeline
 on:
   push:
     branches: [main]
-  # closed is what removes a branch's environment.
+  # closed is what removes a branch's environment. ready_for_review re-checks a
+  # draft once it is marked ready, skipping what already passed on its code.
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [opened, synchronize, reopened, ready_for_review, closed]
   # A daily sweep, and one by hand, removes the environments of closed pull
   # requests whose close started no run. Only with pipeline/branch/list.sh.
   schedule:
