@@ -300,6 +300,9 @@
     },
     "candidate-try-runs-in-a-cloud-session": {
       "state": "planning"
+    },
+    "stage-lock-survives-a-racing-run": {
+      "state": "planning"
     }
   },
   "notes": {}
