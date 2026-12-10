@@ -376,16 +376,21 @@ It is taken and released by git pushes alone, so it works where `gh` cannot writ
   it. Then rebase once on `origin/main`, re-run the merge criteria, push, open the pull
   request, set it to merge itself, and run `main-status.mjs --pull-request <N>`
   (*Merge and clean up*).
-- **A draft takes it when it is marked ready.** A pull request opened as a draft, to
-  prove a test on its own environment before the work is ready, holds no token while it
-  is a draft, so other sessions merge meanwhile. When it is ready: take the token, rebase
+- **A pull request opened before its work is ready is a draft, and takes the token when
+  it is marked ready.** Open it as a draft (`gh pr create --draft`, or `-F draft=true`
+  to `gh api -X POST 'repos/{owner}/{repo}/pulls'` where `gh pr` is refused). The
+  pipeline starts no job on a draft, so the pushes made while it is worked on cost
+  nothing, and it holds no token, so other sessions merge meanwhile. To have one run
+  while still working, mark it ready and, once the run has started, convert it back to
+  a draft (`gh pr ready <N>` and `gh pr ready <N> --undo`, or where `gh pr` is refused,
+  the session's own route): converting starts nothing, and the run goes on. To prove a
+  test on its own environment, do that once, so the run creates the environment, then
+  run the one-test workflow as often as needed. When it is ready: take the token, rebase
   once on `origin/main`, re-run the merge criteria, commit what belongs in the merge (a
-  backlog item's move to `shipped`, a review record), push with `--force-with-lease`, and
-  wait for the run that push started to finish green (`gh run list --branch <branch>
-  --limit 1` names it, `gh run watch <id> --exit-status` waits on it). Then mark it ready
-  (`gh pr ready <N>`, or where `gh pr` is refused, the session's own route), set it to
-  merge itself, and run `main-status.mjs --pull-request <N>`. The run that marking it
-  ready starts skips the stages that already passed on that commit, as a push's run does.
+  backlog item's move to `shipped`, a review record), push with `--force-with-lease`,
+  mark it ready, set it to merge itself, and run `main-status.mjs --pull-request <N>`.
+  The run that marking it ready starts is the one that merges it, and it skips the
+  stages that already passed on that code, as a push's run does.
 - **Release it once that command has reported**, green or red: `node
   .tropis/scripts/merge-token.mjs release`. Keep it instead for a follow-up pull request
   straight after, where one is needed, and release it after the last one. A backlog

@@ -3483,3 +3483,51 @@ removed by the sweep (`pipeline/branch/list.sh`), not by the close. The label st
 pull request after its environment is removed; a reopen re-adds it harmlessly, and a second
 close only removes again, which `remove.sh` must already survive. Built by the backlog item
 `closing-a-pull-request-without-an-environment-starts-no-job`.
+
+## FW-103: A draft pull request starts no pipeline job, and marking it ready starts the run
+
+**Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
+`pipeline-runs-when-a-pull-request-is-ready`. Amends FW-097, whose draft proved a test
+through its own runs.
+
+**Context:** Every push to an open pull request started a full pipeline run. In two
+projects the runs before a branch's last one were about half of all pull-request minutes,
+1,027 of them in 4 days (Dec 6 to 10, 2026). Some of those earlier runs found real
+failures, so an agent still needs a way to ask for one run while it works. GitHub already
+has the signal: a draft. Marking it ready is `ready_for_review`, which the caller template
+already starts a run on (FW-097); converting it back is `converted_to_draft`, which no
+caller lists, so it starts nothing.
+
+**Decision:** In `templates/github/tropis-pipeline.yml`, the `plan` and `gate` jobs start
+only when the pull request is not a draft (`github.event.pull_request.draft != true`; on a
+push there is no pull request and the test holds). Every other job that runs on an open
+pull request needs `plan` and is false without it; `branch-remove` and `branch-sweep` are
+untouched, so closing a draft still removes an environment it has. Marking a pull request
+ready creates its environment unless a green run of it already had code: `plan --action
+ready_for_review --passed <commit>` computes whether the pull request was prose at the
+passed commit, and `createDecision` returns `run` for `ready_for_review` unless that is
+known to be false. An unknown answer creates again, which `create.sh` must already
+survive. An agent opens a pull request as a draft while its work is unready; to have one
+run while working, it marks the pull request ready and converts it back to a draft once
+the run has started (the run goes on, as its jobs read the payload of the event that
+started it); to prove a test on its own environment it does that once, so the run creates
+the environment, and then runs the one-test workflow as often as needed. When the work is
+ready, FW-097's sequence applies, less its wait for a push's run, since a draft's push
+starts none.
+
+**Alternatives considered:** a label or a commit-message marker for work in progress
+(people and agents forget it, and a label event would have to be a trigger); filtering in
+the caller (a caller cannot filter `on:` by draft, and callers are the project's, so every
+project would edit its own by hand); running only the framework checks on a draft (still a
+billed job per push, the cost this removes); a `workflow_dispatch` input to ask for one
+run (the caller is the project's, and a run started by hand is not a pull request run, so
+its gate is not the pull request's check).
+
+**Consequences:** The required check on a draft is skipped, which is safe: a draft cannot
+merge, and marking it ready starts a run whose gate is the newest check on the head
+commit. `firstGreenRun` counts only a run whose gate concluded `success`, so a draft's
+skipped gate never counts as code that already passed. A project that wants every push to
+a draft checked opens it ready instead. The one-test workflow on a draft that was never
+marked ready creates an environment no label marks, which the close does not remove; the
+sweep does, where the project has `pipeline/branch/list.sh`. The change is in the file
+`/update` replaces, so projects get it with no step by hand.
