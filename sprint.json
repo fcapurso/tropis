@@ -287,6 +287,9 @@
     },
     "project-chooses-where-its-jobs-run": {
       "state": "planning"
+    },
+    "merge-token-reads-a-raced-lease-as-lost": {
+      "state": "planning"
     }
   },
   "notes": {}
