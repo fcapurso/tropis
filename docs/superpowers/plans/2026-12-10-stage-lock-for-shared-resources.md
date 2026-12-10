@@ -429,3 +429,187 @@ Make *3* and *4*. Commit.
 4. `git push -u origin plan/stage-lock-for-shared-resources`. **Do not open a pull
    request**, write a review record, set auto-merge or merge. Leave the worktree in
    place.
+
+## Handover report
+
+### Task completion
+
+- **Task 0** done: `npm --prefix .tropis ci` exit 0, `git status --porcelain` printed
+  nothing, the self-check's last line was `Self-check passed: every guard caught its
+  defect, the clean baseline passed, and the framework repository's own guards passed.`
+  Run with git 2.43.0, Node v22.23.5, on Linux x86_64, in a Claude Code cloud session.
+- **Task 1** done: the guard committed alone; `--guard stage-lock` failed with
+  `Cannot find module '../scripts/stage-lock.mjs'` and `Tests:       0 total`.
+- **Task 2** done: `scripts/stage-lock.mjs`, executable. Its first runs showed two
+  defects of mine, fixed before the commit that landed (the working commits were squashed
+  into it): `jest.setTimeout` is undefined under ES modules, so each case takes its
+  timeout as `it`'s third argument; and case 2 failed with exit 2 (see *Judgment calls*,
+  the remote's ref race). Red check done in a throwaway commit, dropped.
+- **Task 3** done: `stage-lock.mjs` after `merge-token.mjs` in
+  `scripts/installed-scripts.txt`. No guard asked for another file.
+- **Task 4** done: the two paragraphs verbatim in `templates/README.md`, *The pipeline*,
+  after the paragraph on cancelling a pull request's run; FW-097 (still free on
+  `origin/main` at `b64d46f`) appended verbatim to `framework/DECISIONS.md`.
+- **Task 5** done: below. Branch pushed; no pull request, review record, auto-merge or
+  merge token.
+
+### Verification results
+
+All with git 2.43.0, Node v22.23.5, Jest from the self-check's `templates/package-lock.json`,
+on Linux x86_64.
+
+- `bash scripts/check-blueprint.sh --guard stage-lock`, three runs on the script's commit:
+  `Tests:       16 passed, 16 total` each time (and five earlier runs of the same code,
+  each `16 passed`, about 18 s a run).
+- Red check, `--force-with-lease=...` replaced with `--force` in `pushLock` (every write,
+  the take's included), throwaway commit: `Tests:       2 failed, 14 passed, 16 total`.
+  Failing: `7. a waiter that lists itself does not stop the holder, whose release re-runs it`
+  (the holder's forced heartbeat erased the waiter's `gave-up` line) and
+  `8. stops its command and exits 4 when the lock is broken under it` (the forced
+  heartbeat overwrote the breaker's marker, so the holder never noticed). Case 2 did not
+  catch it: its two runs rarely read the free lock in the same instant.
+- Self-check after Task 3: `Self-check passed: every guard caught its defect, the clean
+  baseline passed, and the framework repository's own guards passed.`
+- After Task 4, `npm --prefix .tropis test`: `Test Suites: 14 passed, 14 total`,
+  `Tests:       254 passed, 254 total`.
+- After Task 4, `bash scripts/check-blueprint.sh`: exit 0, last line `Self-check passed:
+  every guard caught its defect, the clean baseline passed, and the framework repository's
+  own guards passed.`
+- The self-check runs again on this report's commit; its result is in the reply to the
+  dispatching session, since this report cannot contain the run of its own commit.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` before this report:
+
+```
+ docs/backlog-board/BOARD.md   |   6 +-
+ framework/DECISIONS.md        |  28 +++
+ guards/stage-lock.test.js     | 435 ++++++++++++++++++++++++++++++++++++++++
+ scripts/installed-scripts.txt |   1 +
+ scripts/stage-lock.mjs        | 452 ++++++++++++++++++++++++++++++++++++++++++
+ templates/README.md           |  20 ++
+ 6 files changed, 939 insertions(+), 3 deletions(-)
+```
+
+plus this plan file. Every file is in *File Structure* except
+`docs/backlog-board/BOARD.md`: the installed pre-commit hook rebuilt it on the Task 1
+commit, because the guard's `covers unit: stage-lock-for-shared-resources#1` / `#2` tags
+(required by the tests rule) turn criteria 1 and 2 from `gap` to `unit`. The board guard
+(`.tropis/guards/board-file.test.js`) requires the board current, so reverting it would
+turn `npm --prefix .tropis test` red. It is the generated board the workflow lists among
+the files every plan touches. Worktree used: `../tropis-stage-lock`, branch
+`plan/stage-lock-for-shared-resources`, from `origin/main` at `465a6f5`.
+
+### Judgment calls
+
+- **A push that loses the race on the remote's ref update is a lost lease.** Two runs
+  that both passed the client-side lease check race in the receiving repository, and the
+  loser's push fails with `remote: error: cannot lock ref '<ref>': is at <sha> but
+  expected <sha>`. `merge-token.mjs`'s pattern (`stale info|already exists|fetch first`)
+  does not match it, so case 2 failed with exit 2 in three runs out of three until
+  `pushLock` also matched `is at <sha> but expected`. The same gap exists in
+  `merge-token.mjs` `pushMarker`, which would report a lost race as an error; not changed
+  here (outside the table).
+- Commit identity `Tropis stage lock` / `stage-lock@example.com`: an address at
+  `example.invalid`, the plan's example, is refused by `guards/private-material.test.js`
+  (its allowlist is `example.com|org|net|test` and `*.example`).
+- Every message of `run` goes to stderr, so the command's stdout stays its own; `status`
+  prints on stdout.
+- A lock with no heartbeat (a message naming no holder) is broken with
+  `broke the lock held by (unknown), which records no heartbeat.`, and `status` says
+  `held by (unknown) since an unknown time, no heartbeat, stale.`
+- A lock broken under its holder is not released and its list is not re-run: it belongs
+  to the breaker.
+- A give-up whose lease is lost reads again from the top of the take loop, so a lock that
+  freed meanwhile is taken rather than given up on. A give-up push refused for another
+  reason exits 2 with the `contents: write` line.
+- On a release whose lease is lost, entries a waiter added are kept listed, not re-run
+  (the plan's "merging"); they are re-run at the next release.
+- Heartbeat failures: from the third in a row, each is reported on stderr; the command
+  goes on. A command that cannot be started exits 127 after the release.
+- `--stale` is accepted by `status` too, for tests; `--holder` must be one non-empty line.
+- Extra cases beyond the plan's ten: the message round-trip, a no-holder marker broken
+  (4b), and refusal outside a repository and without `origin` (9b).
+- Written from `scripts/merge-token.mjs` (this repository's own), whose helpers
+  (`readMarker`, `pushMarker`, `firstLine`, `isoSeconds`, the entry-point check) were
+  copied and adapted; no other source.
+
+### What the plan got wrong
+
+- *File Structure* omits `docs/backlog-board/BOARD.md`, which the pre-commit hook rebuilds
+  once the guard carries coverage tags (see *Scope*).
+- `example.invalid` is refused by the private-material guard, as the plan allowed for.
+- The lease-loss pattern the plan pointed to (`merge-token.mjs`) misses the remote's
+  ref-update race; following it exactly made case 2 fail every time.
+- The red check's "Case 2 (or another)": case 2 does not catch a forced take; cases 7 and
+  8 do.
+
+### Outstanding
+
+- The change has no screen, so there is no developer check.
+- The lock on a real pipeline run, its re-run with `actions: write`, and `GITHUB_TOKEN`
+  reaching the stage through `TROPIS_SECRETS` are observed only after a release carrying
+  this is installed in a project that locks a stage.
+- Whether GitHub's remote reports a lost ref-update race in the same words as local git
+  (`is at <sha> but expected <sha>`) is not observed; a different wording there would
+  read as an error (exit 2) for the run that lost the race.
+- `merge-token.mjs` `pushMarker` has the same unmatched race (see *Judgment calls*); a
+  candidate backlog item for the reviewing session.
+
+## Review record
+
+### Checks re-run
+
+All with git 2.43.0 and Node v22.23.5 on Linux x86_64, in a Claude Code cloud session,
+on `49959f7`.
+
+- `bash scripts/check-blueprint.sh --guard stage-lock`: `Tests:       16 passed, 16 total`.
+- Red check, in a throwaway commit dropped after: the lock pushed with `--force` instead
+  of the lease. `Tests:       3 failed, 13 passed, 16 total`.
+- The full self-check and `npm --prefix .tropis test` are re-run after the rebase onto
+  `origin/main`, before the pull request opens; the host's required check runs the
+  self-check again on the merge.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found. The commit
+identity is `Tropis stage lock` with an `example.com` address, which names nobody.
+
+- Read `scripts/stage-lock.mjs` against *Decided* 2-12: the take, break, give-up, heartbeat,
+  release and re-run paths match; a broken holder neither releases nor re-runs, which
+  is right, since the lock is no longer its own.
+- The executor's diagnosis of the extra lost-lease wording is plausible and its
+  evidence is the case 2 failure it reports; it is the wording local git prints when
+  two lease pushes race on the remote's ref update. Whether GitHub words it the same
+  way is not known: see below.
+- `docs/backlog-board/BOARD.md` is outside *File Structure*. The installed board hook
+  rebuilt it from the guard's covers tags; it is the generated board every plan
+  touches, and keeping it current is what `board-file` requires. Accepted.
+
+### Outstanding disposition
+
+- `merge-token.mjs` `pushMarker` reads the same remote ref-update race as an error rather
+  than a lost lease: a new backlog item, `merge-token-reads-a-raced-lease-as-lost`, to be
+  captured with `/idea` after this merges, since the backlog edit belongs to its own
+  pull request.
+- GitHub's wording of a lost race, the lock on a real pipeline run, the re-run with
+  `actions: write`, and `GITHUB_TOKEN` reaching the stage through `TROPIS_SECRETS`: observed
+  only once a release carrying this is installed in a project that locks a stage. The
+  developer of that project observes them; until then a raced push on GitHub that is
+  worded otherwise exits 2, which fails the stage visibly rather than silently.
+- No screen, so no developer check.
+
+### Learnings routed
+
+The race between two lease pushes that both pass the client's check generalises to the
+merge token; routed as the backlog item above. Nothing else generalises.
+
+### Merged because
+
+Every acceptance criterion has its evidence: the guard covers criteria 1 and 2 and went
+red with the lease removed, and the operator guide carries criterion 3.
+
+Fixed in review, after the rebase onto `origin/main`: the draft-pull-request plan took
+FW-097 first, so this decision is FW-098 and the script's and guard's references say so;
+the operator guide keeps both plans' paragraphs, the draft paragraph first.

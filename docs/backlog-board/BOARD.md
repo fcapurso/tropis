@@ -4,7 +4,7 @@
 
 32 open, 189 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-73 of 884 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 811 are gaps.
+75 of 884 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 809 are gaps.
 
 ## In flight
 
@@ -165,8 +165,8 @@ A pipeline stage that uses something every run shares, such as one test account 
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | Tropis ships a stage helper, or a pipeline.mjs option, for a lock on origin, a branch changed only by git push --force-with-lease, with a heartbeat every minute, broken by a waiter once the heartbeat is five minutes old, since a cancelled job's scripts never hear the cancel. | gap |
-| 2 | A run that waits longer than a set time gives up and is listed on the lock, and whoever releases the lock re-runs the failed jobs of the listed runs, which needs actions write. | gap |
+| 1 | Tropis ships a stage helper, or a pipeline.mjs option, for a lock on origin, a branch changed only by git push --force-with-lease, with a heartbeat every minute, broken by a waiter once the heartbeat is five minutes old, since a cancelled job's scripts never hear the cancel. | unit |
+| 2 | A run that waits longer than a set time gives up and is listed on the lock, and whoever releases the lock re-runs the failed jobs of the listed runs, which needs actions write. | unit |
 | 3 | The pipeline's documentation says when a stage needs the lock, why a concurrency group does not do it, and that the caller grants contents write. | gap |
 
 Refs: `docs/superpowers/plans/2026-12-10-stage-lock-for-shared-resources.md`

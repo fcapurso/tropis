@@ -3319,3 +3319,31 @@ and a rule for `ready_for_review` in `createDecision`, whose existing answer of
 **Consequences:** The caller is the project's and `/update` never rewrites it, so a
 project set up before this adds `ready_for_review` to its caller's `types` by hand; the
 release notes say so. Until it does, marking a draft ready starts no run.
+
+## FW-098: A stage that shares a resource takes turns under a lock on origin
+
+**Context:** A stage that uses something every run shares, one test account or one site,
+fails at random when two pull requests run at once. A job `concurrency` group does not
+serialize them: GitHub keeps one running and one pending job per group and cancels the
+older pending one, so a third run cancels the second's job. One project built a lock on
+the merge token's pattern and later stopped billing the wait.
+
+**Decision:** `stage-lock.mjs run <name> -- <command>` runs the command under the branch
+`tropis/stage-lock/<name>` on `origin`, written only by lease pushes of commits on the
+empty tree, as the merge token is. The holder records a heartbeat every minute, and a
+waiter breaks a lock whose heartbeat is five minutes old, because a cancelled job's
+scripts are killed without cleanup. A run that cannot have the lock within a set wait,
+two minutes by default, fails and lists its run on the lock, and the release re-runs the
+failed jobs of the listed runs. A wrapper rather than take and release commands, so the
+heartbeat lives exactly as long as the command. The shipped workflows grant nothing
+more: a project that locks a stage grants `contents: write` and `actions: write` itself.
+
+**Rejected:** a `concurrency` group, which cancels instead of queueing; waiting on the
+runner until the lock frees, which bills every minute of the wait; a lock that expires
+after a fixed time, which a long test outlives; granting write permissions in the
+shipped caller, which every stage of every project would then hold.
+
+**Consequences:** A run that gives up pays one job's setup again when re-run. A re-run
+GitHub refuses, because the listed run is still in progress or the token lacks
+`actions: write`, stays listed for the next release, so a run can wait for the next use
+of the lock. A holder that dies leaves the lock for up to five minutes.
