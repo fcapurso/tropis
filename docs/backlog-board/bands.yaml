@@ -52,7 +52,7 @@ candidate-try-runs-in-a-cloud-session:
   verdict: "Do now, before the next release: releases are cut from cloud sessions, and each one until this lands ships without its rehearsal."
   evidence: "2026-12-08: .github/scripts/try-candidate.mjs pushes the candidate tag before the try and stops if the push fails."
   seen:
-    status: idea
+    status: shipped
     blockers: []
 commands-reach-cursor:
   band: D

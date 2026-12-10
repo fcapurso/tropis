@@ -21,7 +21,7 @@ import { dirname, join, resolve } from 'node:path';
 import YAML from 'yaml';
 import { checkReleased, nextVersion, promote } from '../.github/scripts/release.mjs';
 import {
-  insertEntry, nextCandidate, passed as candidatePassed,
+  entry as candidateEntry, insertEntry, nextCandidate, passed as candidatePassed, recordEntry,
 } from '../.github/scripts/try-candidate.mjs';
 import { blocks, fillIns } from '../scripts/installed-files.js';
 
@@ -860,6 +860,29 @@ describe('try-candidate', () => {
     expect(() => insertEntry('# A log\n\nNo heading.\n', 'x')).toThrow('the log has no "## Entries" heading');
   });
 
+  const ENTRY_ARGS = {
+    date: '2026-01-03', tag: 'v0.2.0-rc.1', commit: 'a'.repeat(40), output: 'check-version: p is safe.\n', passed: true,
+  };
+
+  // covers unit: candidate-try-runs-in-a-cloud-session#3
+  it('names the run at the end of the entry\'s Change line when it is given one', () => {
+    const change = (text) => text.split('\n').find((line) => line.startsWith('- **Change:**'));
+    expect(change(candidateEntry({ ...ENTRY_ARGS, run: 'https://example.invalid/runs/1' })))
+      .toMatch(/by `\.github\/scripts\/try-candidate\.mjs`, in https:\/\/example\.invalid\/runs\/1$/);
+    expect(change(candidateEntry(ENTRY_ARGS))).toMatch(/by `\.github\/scripts\/try-candidate\.mjs`$/);
+  });
+
+  // covers unit: candidate-try-runs-in-a-cloud-session#3
+  it('records an entry first under Entries and says whether it passed, and refuses text that is not one', () => {
+    const passing = recordEntry(`${LOG_HEAD}${OLD}`, candidateEntry(ENTRY_ARGS));
+    expect(passing).toMatchObject({ tag: 'v0.2.0-rc.1', passed: true });
+    expect(passing.log).toBe(insertEntry(`${LOG_HEAD}${OLD}`, candidateEntry(ENTRY_ARGS)));
+    const failing = recordEntry(`${LOG_HEAD}${OLD}`, candidateEntry({ ...ENTRY_ARGS, output: 'check-version: p is not now.\n', passed: false }));
+    expect(failing).toMatchObject({ tag: 'v0.2.0-rc.1', passed: false });
+    expect(() => recordEntry(LOG_HEAD, '### 2026-01-03 — Something else (Setup)\n\n- **Result:** pass\n')).toThrow('not a release candidate entry');
+    expect(() => recordEntry(LOG_HEAD, 'no heading\n')).toThrow('not a release candidate entry');
+  });
+
   // covers unit: update-check-runs-the-projects-own-checks#4, update-check-runs-the-projects-own-checks#5
   it('tags origin/main with the next candidate, pushes it, runs that tag\'s check against a clone and logs the result', () => {
     const tmp = mkdtempSync(join(tmpdir(), 'try-candidate-test-'));
@@ -944,6 +967,106 @@ console.log('check-version: ' + process.argv[2] + ' holds v0.1.0; taking v0.2.0-
       rmSync(tmp, { recursive: true, force: true });
     }
   }, SLOW);
+
+  // covers integration: candidate-try-runs-in-a-cloud-session#3
+  it('tags the commit it is given, writes the entry to a file naming the run, and records an entry from a file', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'try-candidate-test-'));
+    try {
+      const gitIn = (cwd, ...args) => {
+        const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' });
+        if (r.status !== 0) throw new Error(r.stderr || args.join(' '));
+        return r.stdout;
+      };
+      const origin = join(tmp, 'origin.git');
+      const repo = join(tmp, 'repo');
+      gitIn(tmp, 'init', '-q', '--bare', origin);
+      mkdirSync(join(repo, 'docs'), { recursive: true });
+      mkdirSync(join(repo, 'scripts'), { recursive: true });
+      mkdirSync(join(repo, '.github/scripts'), { recursive: true });
+      writeFileSync(join(repo, 'docs/verification-log.md'), `${LOG_HEAD}### 2026-01-01 — An earlier check (Setup)\n\n- **Result:** pass\n`);
+      writeFileSync(
+        join(repo, 'scripts/check-version.mjs'),
+        "console.log('check-version: ' + process.argv[2] + ' holds v0.1.0; taking v0.2.0-rc.1 is safe.');\n",
+      );
+      copyFileSync(join(repoRoot, '.github/scripts/try-candidate.mjs'), join(repo, '.github/scripts/try-candidate.mjs'));
+      gitIn(repo, 'init', '-q', '-b', 'main');
+      gitIn(repo, 'add', '-A');
+      gitIn(repo, 'commit', '-qm', 'start');
+      const earlier = gitIn(repo, 'rev-parse', 'HEAD').trim();
+      writeFileSync(join(repo, 'later.txt'), 'later\n');
+      gitIn(repo, 'add', '-A');
+      gitIn(repo, 'commit', '-qm', 'later');
+      gitIn(repo, 'remote', 'add', 'origin', origin);
+      gitIn(repo, 'push', '-q', 'origin', 'main');
+      gitIn(repo, 'checkout', '-q', '-b', 'side');
+      writeFileSync(join(repo, 'side.txt'), 'side\n');
+      gitIn(repo, 'add', '-A');
+      gitIn(repo, 'commit', '-qm', 'not on main');
+      const offMain = gitIn(repo, 'rev-parse', 'HEAD').trim();
+      gitIn(repo, 'checkout', '-q', 'main');
+      const globalConfig = join(tmp, 'gitconfig');
+      writeFileSync(globalConfig, '[user]\n\tname = t\n\temail = t@t\n');
+      const run = (...args) => spawnSync('node', ['.github/scripts/try-candidate.mjs', ...args], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: { ...process.env, GIT_CONFIG_GLOBAL: globalConfig, TMPDIR: tmp },
+        timeout: SLOW - 10000,
+      });
+      const remoteTags = () => gitIn(repo, 'ls-remote', '--tags', 'origin');
+      const entryFile = join(tmp, 'candidate-entry.md');
+      const url = 'https://example.invalid/runs/1';
+
+      const off = run('0.2.0', '--commit', offMain);
+      expect(off.status).toBe(1);
+      expect(off.stderr).toContain(`${offMain} is not on origin/main.`);
+      expect(remoteTags()).toBe('');
+
+      const r = run('0.2.0', '--commit', earlier, '--entry', entryFile, '--run', url);
+      expect(r.stderr).toBe('');
+      expect(r.status).toBe(0);
+      expect(remoteTags()).toContain(`${earlier}\trefs/tags/v0.2.0-rc.1^{}`);
+      const written = readFileSync(entryFile, 'utf8');
+      const log = readFileSync(join(repo, 'docs/verification-log.md'), 'utf8');
+      expect(log.slice(log.indexOf('## Entries')).startsWith(`## Entries\n\n${written}`)).toBe(true);
+      expect(written).toContain(`, in ${url}`);
+
+      // Record into a fresh copy of the log: the entry first, and the exit says the result.
+      writeFileSync(join(repo, 'docs/verification-log.md'), `${LOG_HEAD}${OLD}`);
+      const recorded = run('record', entryFile);
+      expect(recorded.status).toBe(0);
+      expect(recorded.stdout).toContain('try-candidate: recorded v0.2.0-rc.1, which passed on this repository');
+      expect(readFileSync(join(repo, 'docs/verification-log.md'), 'utf8')).toBe(insertEntry(`${LOG_HEAD}${OLD}`, written));
+      const failed = join(tmp, 'failed-entry.md');
+      writeFileSync(failed, candidateEntry({ ...ENTRY_ARGS, output: 'check-version: p is not now.\n', passed: false }));
+      expect(run('record', failed).status).toBe(1);
+      const other = join(tmp, 'other.md');
+      writeFileSync(other, 'not an entry\n');
+      const refused = run('record', other);
+      expect(refused.status).toBe(2);
+      expect(refused.stderr).toContain('not a release candidate entry');
+      expect(run('record', join(tmp, 'missing.md')).status).toBe(2);
+      expect(run('0.2.0', '--commit', 'abc').status).toBe(2);
+      expect(run('0.2.0', '--entry').status).toBe(2);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, SLOW);
+
+  // covers unit: candidate-try-runs-in-a-cloud-session#1
+  it('has a workflow started by hand only, that tries the commit with its own token and publishes the entry', () => {
+    const workflow = YAML.parse(readFileSync(join(repoRoot, '.github/workflows/try-candidate.yml'), 'utf8'));
+    expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch']);
+    expect(Object.keys(workflow.on.workflow_dispatch.inputs).sort()).toEqual(['commit', 'version']);
+    expect(workflow['run-name']).toBe('Try v${{ inputs.version }} on ${{ inputs.commit }}');
+    const job = Object.values(workflow.jobs)[0];
+    expect(job.permissions).toEqual({ contents: 'write' });
+    const run = job.steps.map((step) => step.run ?? '').find((text) => text.includes('.github/scripts/try-candidate.mjs'));
+    expect(run).toBeDefined();
+    for (const option of ['--commit', '--entry', '--run']) expect(run).toContain(option);
+    const upload = job.steps.find((step) => String(step.uses ?? '').startsWith('actions/upload-artifact@'));
+    expect(upload.with.name).toBe('candidate-entry');
+    expect(upload.if).toBe('always()');
+  });
 });
 
 // The command is export-ignored, so this describe skips in the export; the self-check runs
@@ -957,7 +1080,7 @@ const describeIf = existsSync(releaseCommand) && existsSync(join(releaseRoot, '.
   : describe.skip;
 
 describeIf('this repository\'s /release', () => {
-  // covers unit: update-check-runs-the-projects-own-checks#4
+  // covers unit: update-check-runs-the-projects-own-checks#4, candidate-try-runs-in-a-cloud-session#2
   it('tries the candidate on this repository in its notes-file block, and the script exists', () => {
     const block = fillIns(readFileSync(releaseCommand, 'utf8')).find((f) => f.name === 'notes-file');
     expect(block).toBeDefined();
@@ -965,6 +1088,10 @@ describeIf('this repository\'s /release', () => {
     expect(text).toContain('.github/scripts/try-candidate.mjs');
     expect(text).toContain('docs/verification-log.md');
     expect(text).toContain('Tried on this repository');
+    expect(text).toContain('try-candidate.yml');
+    expect(text).toContain('try-candidate.mjs record');
+    expect(text).toContain('whose title is `Try v<version> on <hash>`');
+    expect(existsSync(resolve(dirname(releaseCommand), '../../.github/workflows/try-candidate.yml'))).toBe(true);
     expect(existsSync(resolve(dirname(releaseCommand), '../../.github/scripts/try-candidate.mjs'))).toBe(true);
   });
 });

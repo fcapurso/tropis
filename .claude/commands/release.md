@@ -46,27 +46,35 @@ an empty one adds nothing.
   `node .github/scripts/release.mjs promote RELEASES.md <version> <today, YYYY-MM-DD, UTC>`
   before committing. The release job only tags.
   Before the promote, once the version is worked out, try the candidate on this
-  repository: `node .github/scripts/try-candidate.mjs <version>`, in the background,
-  since it runs the self-check twice. Take the hold first
-  (`node .tropis/scripts/merge-token.mjs take --hold`, unless Stage 1b already holds
-  it), so nothing merges between the commit tried and the notes. Run it in the
-  checkout where Stage 5 makes the
-  notes commit (its worktree, where the main branch is gated), before writing the notes
-  there: it refuses a dirty tree and writes the log entry into that checkout. It tags
-  `origin/main`'s commit `v<version>-rc.<N>` and pushes that tag: the one tag this
-  command makes, an exception to "you never tag" above, because it marks what was tried
-  and is never a release. It runs that tag's
-  `scripts/check-version.mjs` against this repository at the same commit, and writes the
-  result to `docs/verification-log.md` naming the tag. On exit 0, add the line
+  repository. Take the hold first (`node .tropis/scripts/merge-token.mjs take --hold`,
+  unless Stage 1b already holds it), so nothing merges between the commit tried and the
+  notes. Then start the try, which runs in CI because it pushes a tag and a cloud
+  session's git connection refuses one:
+  `gh workflow run try-candidate.yml --ref main -f version=<version> -f commit=<origin/main's full hash>`
+  (where `gh workflow` is refused, `gh api -X POST repos/{owner}/{repo}/actions/workflows/try-candidate.yml/dispatches -f ref=main -f 'inputs[version]=<version>' -f 'inputs[commit]=<hash>'`).
+  Starting it is the one trigger this command runs, an exception to "you never run a
+  trigger" above: it tags the commit `v<version>-rc.<N>`, which marks what was tried
+  and is never a release. Find its run: the one in
+  `gh run list --workflow try-candidate.yml --event workflow_dispatch --limit 10 --json databaseId,url,displayTitle,createdAt`
+  whose title is `Try v<version> on <hash>`, the newest if several. Wait for it, since it
+  runs the self-check twice and takes 10 to 20 minutes: in the background with
+  `gh run watch <id>`, or, where a session may not last, by reading
+  `gh run view <id> --json status,conclusion` on a wake every 10 minutes. Then
+  `gh run download <id> -n candidate-entry -D <a new temporary folder>`. In the
+  checkout where Stage 5 makes the notes commit (its worktree, where the main branch is
+  gated), before writing the notes there, run
+  `node .github/scripts/try-candidate.mjs record <that folder>/candidate-entry.md`: it
+  writes the run's entry to `docs/verification-log.md`. On exit 0, add the line
   `Tried on this repository: v<version>-rc.<N>, passed` directly above the
   `Checked on staging` line, and commit the log entry with the notes: it is the one
   file besides the notes file that commit carries, and Stage 5's stop on any other file
-  lets it through. On exit 1, show
-  its report, commit the log entry alone with the subject
+  lets it through. On exit 1, show the entry's report, commit the log entry alone with
+  the subject
   `docs(verification): candidate v<version>-rc.<N> failed on this repository`, land it
   as Stage 1b lands a README commit, give the hold back, and stop: the release waits for
-  a fix, and the next try takes the next number. On any other exit, show its line and
-  stop.
+  a fix, and the next try takes the next number. When the run has no artifact, or
+  `record` exits otherwise, show the run's address and its failed step, give the hold
+  back, and stop.
 <!-- project-owned: end -->
 <!-- project-owned: begin readers — who the notes are for, in their words. -->
 - Readers: people who set up and run projects with the framework.

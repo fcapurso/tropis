@@ -1,0 +1,63 @@
+# This repository's try of a release candidate, which /release starts before its notes
+# commit. It runs here rather than in the releasing session because it pushes a tag, and
+# a Claude Code cloud session's git connection refuses a tag push. It tags the commit it
+# is given v<version>-rc.<N> with this workflow's token, runs that tag's check-version
+# against this repository at that commit, and publishes the verification-log entry as
+# the artifact candidate-entry; /release records it with
+# `node .github/scripts/try-candidate.mjs record <file>`. Started on main only:
+#   gh workflow run try-candidate.yml --ref main -f version=<X.Y.Z> -f commit=<full hash>
+name: Try a release candidate
+# The run's title names the commit, so /release finds its own run among others.
+run-name: Try v${{ inputs.version }} on ${{ inputs.commit }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version the release will take, X.Y.Z
+        type: string
+        required: true
+      commit:
+        description: The full hash of the commit on main to try
+        type: string
+        required: true
+
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Candidates are tried from main only
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "Started on $GITHUB_REF. Start the try on main."
+          exit 1
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Tag the commit, try it on this repository, and write the entry
+        env:
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node .github/scripts/try-candidate.mjs "$VERSION" --commit "$COMMIT" \
+            --entry "$RUNNER_TEMP/candidate-entry.md" \
+            --run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+      - name: Show the entry
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/candidate-entry.md" ]; then
+            cat "$RUNNER_TEMP/candidate-entry.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: candidate-entry
+          path: ${{ runner.temp }}/candidate-entry.md
+          if-no-files-found: ignore

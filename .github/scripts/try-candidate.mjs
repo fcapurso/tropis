@@ -1,6 +1,9 @@
-// This repository's own try of a release candidate, which /release runs before its notes
-// commit: tag origin/main's commit vX.Y.Z-rc.N, run that tag's check-version against this
-// repository, and log the result. Tested by guards/release.test.js. Not shipped to projects.
+// This repository's own try of a release candidate, which /release starts before its notes
+// commit: tag a commit of origin/main vX.Y.Z-rc.N, run that tag's check-version against this
+// repository, and log the result. It is run by .github/workflows/try-candidate.yml, because
+// it pushes a tag and a Claude Code cloud session's git connection refuses one; `record`
+// then puts the run's entry, downloaded from the run, into the releasing checkout's log.
+// Tested by guards/release.test.js. Not shipped to projects.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +12,10 @@ import { pathToFileURL } from 'node:url';
 
 const LOG = 'docs/verification-log.md';
 const ENTRIES = '## Entries';
-const USAGE = 'usage: node .github/scripts/try-candidate.mjs <X.Y.Z>';
+const USAGE = [
+  'usage: node .github/scripts/try-candidate.mjs <X.Y.Z> [--commit <hash>] [--entry <file>] [--run <url>]',
+  '       node .github/scripts/try-candidate.mjs record <entry file>',
+].join('\n');
 
 /**
  * The next candidate tag for `version`: one past the highest `v<version>-rc.<N>` in `tags`.
@@ -35,7 +41,7 @@ export function passed(output, status) {
 
 /** The verification-log entry for one try. */
 export function entry({
-  date, tag, commit, output, passed: ok,
+  date, tag, commit, output, passed: ok, run,
 }) {
   const report = String(output ?? '').trim();
   const first = report.split('\n')[0];
@@ -43,7 +49,7 @@ export function entry({
   return [
     `### ${date} — Release candidate ${tag} taken by this repository (Setup)`,
     '',
-    `- **Change:** \`${tag}\` at \`${commit.slice(0, 7)}\`, tried with \`scripts/check-version.mjs\` from the tag against this repository at the same commit, by \`.github/scripts/try-candidate.mjs\``,
+    `- **Change:** \`${tag}\` at \`${commit.slice(0, 7)}\`, tried with \`scripts/check-version.mjs\` from the tag against this repository at the same commit, by \`.github/scripts/try-candidate.mjs\`${run ? `, in ${run}` : ''}`,
     `- **Result:** ${result}`,
     '- **Notes:** the check\'s report, as printed:',
     '',
@@ -67,16 +73,72 @@ export function insertEntry(logText, entryText) {
   return rest === '' ? added : `${added}\n${rest}`;
 }
 
+/**
+ * `logText` with the entry in `entryText` inserted, and what the entry says.
+ * @returns {{log: string, tag: string, passed: boolean}}
+ * @throws {Error} when `entryText` has no candidate heading or no result line
+ */
+export function recordEntry(logText, entryText) {
+  const heading = /^### .* Release candidate (v\d+\.\d+\.\d+-rc\.\d+) /m.exec(entryText);
+  const result = /^- \*\*Result:\*\* (\S+)/m.exec(entryText);
+  if (!heading || !result) throw new Error('the file is not a release candidate entry');
+  return { log: insertEntry(logText, entryText), tag: heading[1], passed: result[1] === 'pass' };
+}
+
 const sh = (command, args, options = {}) => spawnSync(command, args, { encoding: 'utf8', maxBuffer: 1 << 28, ...options });
 const firstLine = (r) => `${r.stderr || r.stdout || ''}`.trim().split('\n')[0];
 
+function record(file) {
+  try {
+    const top = sh('git', ['rev-parse', '--show-toplevel']);
+    if (top.status !== 0) throw new Error(`not in a git checkout: ${firstLine(top)}`);
+    const logPath = join(top.stdout.trim(), LOG);
+    let entryText;
+    try {
+      entryText = readFileSync(file, 'utf8');
+    } catch {
+      throw new Error(`could not read ${file}`);
+    }
+    const { log, tag, passed: ok } = recordEntry(readFileSync(logPath, 'utf8'), entryText);
+    writeFileSync(logPath, log);
+    console.log(`try-candidate: recorded ${tag}, which ${ok ? 'passed' : 'failed'} on this repository; the entry is in ${LOG}`);
+    return ok ? 0 : 1;
+  } catch (error) {
+    console.error(`try-candidate: ${error.message}`);
+    return 2;
+  }
+}
+
+/** Reads `<X.Y.Z> [--commit h] [--entry f] [--run u]`; null when it is not that. */
+function parse(argv) {
+  const [version, ...rest] = argv;
+  if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) return null;
+  const options = { version };
+  const names = { '--commit': 'commit', '--entry': 'entry', '--run': 'run' };
+  for (let i = 0; i < rest.length; i += 2) {
+    const name = names[rest[i]];
+    if (!name || rest[i + 1] === undefined || name in options) return null;
+    options[name] = rest[i + 1];
+  }
+  if (options.commit !== undefined && !/^[0-9a-f]{40}$/.test(options.commit)) return null;
+  return options;
+}
+
 /** @returns {number} the exit status */
 export function main(argv) {
-  const [version] = argv;
-  if (argv.length !== 1 || !/^\d+\.\d+\.\d+$/.test(version)) {
+  if (argv[0] === 'record') {
+    if (argv.length !== 2) {
+      console.error(USAGE);
+      return 2;
+    }
+    return record(argv[1]);
+  }
+  const options = parse(argv);
+  if (!options) {
     console.error(USAGE);
     return 2;
   }
+  const { version } = options;
   const top = sh('git', ['rev-parse', '--show-toplevel']);
   if (top.status !== 0) {
     console.error(`try-candidate: not in a git checkout: ${firstLine(top)}`);
@@ -98,7 +160,14 @@ export function main(argv) {
     console.error(`try-candidate: could not read origin/main: ${firstLine(head)}`);
     return 1;
   }
-  const commit = head.stdout.trim();
+  let commit = head.stdout.trim();
+  if (options.commit) {
+    if (git('merge-base', '--is-ancestor', options.commit, 'origin/main').status !== 0) {
+      console.error(`try-candidate: ${options.commit} is not on origin/main.`);
+      return 1;
+    }
+    commit = options.commit;
+  }
   const tag = nextCandidate(git('tag', '--list').stdout.split('\n').filter(Boolean), version);
 
   // The tag goes up before the try, so it names what was tried even if the try dies.
@@ -144,9 +213,13 @@ export function main(argv) {
     const ok = passed(output, checked.status);
     const date = new Date().toISOString().slice(0, 10);
     const logPath = join(root, LOG);
-    writeFileSync(logPath, insertEntry(readFileSync(logPath, 'utf8'), entry({
-      date, tag, commit, output, passed: ok,
-    })));
+    const text = entry({
+      date, tag, commit, output, passed: ok, run: options.run,
+    });
+    // The entry file first: it is what the workflow publishes, so it must not depend on
+    // the log being readable.
+    if (options.entry) writeFileSync(options.entry, text);
+    writeFileSync(logPath, insertEntry(readFileSync(logPath, 'utf8'), text));
     console.log(`try-candidate: ${tag} ${ok ? 'passed' : 'failed'} on this repository; the entry is in ${LOG}`);
     return ok ? 0 : 1;
   } finally {
