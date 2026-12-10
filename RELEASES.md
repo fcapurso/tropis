@@ -27,6 +27,7 @@ For the full development history, see the git log.
 
 ### What you can now do
 
+- **A pull request of prose and framework files only is checked in one job**: the plan job decides its gate too, so such a run bills about one minute instead of two, and the required check `pipeline / gate` passes as the skipped gate job's (FW-104).
 - **Closing a pull request that never had an environment starts no job**, so a prose pull request, and every pull request of a project without environments, no longer bills a minute when it closes (FW-102).
 - **A draft pull request costs nothing until it is ready.** The pipeline starts no job on a draft's pushes, and marking it ready starts the run that checks it, creating its environment where none was made and skipping the stages that already passed on that code. A draft holds no merge token, so other sessions keep merging; to have one run while still working, mark it ready and convert it back to a draft (FW-097, FW-103).
 - **A plan now says what it does to each existing test it edits.** Its File Structure marks each one **adapts**, **changes** or **deletes**, and a changes or deletes row says what stops holding and what allows it; dispatch refuses a plan that does not, and the review record lists those tests in a Tests changed section. If your tests live where the usual names do not show it, list their globs under `testPatterns` in `.tropis/project.json`. A plan already in `building` when you update must add the marks before its checks pass.

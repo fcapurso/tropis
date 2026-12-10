@@ -220,7 +220,7 @@ framework files changed since that pull request's last green run, and so does th
 to the main branch when its tree is what the merged pull request's green run tested;
 that push still deploys. Framework checks run in the job that plans, before the
 stages, every time except on that push to the main branch when its files are exactly
-the ones the green run checked; deploy to staging runs every stage. This reads the
+the ones the green run checked; deploy to staging runs every stage. When the plan starts no stage job and deploys nothing, as for a pull request of prose and framework files, the plan job also decides the gate and the run is one job: the gate job is skipped, which the required check `pipeline / gate` counts as passing, and it runs as before whenever the plan job did not pass its gate. This reads the
 repository's runs and pull requests, so the workflow that calls the pipeline grants
 `actions: read`, `contents: read` and `pull-requests: write`, as
 `.tropis/templates/pipeline-caller.yml` does (the write is for the label described
