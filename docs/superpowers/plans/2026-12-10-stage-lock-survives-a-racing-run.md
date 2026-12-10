@@ -216,3 +216,88 @@ branch. Stop.
   `GITHUB_REPOSITORY`, writes a line to stderr.
 - Do not change case 2 or any other case. Case 2 is where the race showed; it now passes
   however its two runs interleave, and the new case is what pins the read path.
+
+## Handover report
+
+### Task completion
+
+- Task 1 (the script): done. `READ_ATTEMPTS = 5` added after `FAILURES_BEFORE_REPORT`;
+  `readLock` replaced with the plan's text, JSDoc included. The original JSDoc was a single
+  line, so the replacement removed one line and added the three-line block from the plan.
+- Task 2 (the test): done. Case `11.` added at the end of `describe('stage-lock.mjs run')`,
+  after case `9b`, before the `status` describe, with its two `covers unit` tags. No other
+  case edited.
+- Task 3 (verification and handover): done. Commands and results are in the next section.
+  The re-break was done in a throwaway commit and dropped afterwards.
+
+### Verification results
+
+Tools that ran them: git 2.43.0, Node v22.23.5, Linux x86_64.
+
+1. Isolation: `cd <main checkout> && bash .tropis/scripts/isolate-for-plan.sh
+   docs/superpowers/plans/2026-12-10-stage-lock-survives-a-racing-run.md` printed
+   `Main branch: green — the pipeline passed on 0edc653 ...` and
+   `isolated in <main checkout>: git worktree add ../tropis-stage-lock-race -b
+   plan/stage-lock-survives-a-racing-run origin/main`, exit 0. The worktree was then
+   confirmed on branch `plan/stage-lock-survives-a-racing-run`, clean, at `0edc653`.
+2. `npm --prefix .tropis ci`: installed. npm printed its usual `npm audit` advisory
+   (`To address all issues, run: npm audit fix`), which this plan does not address.
+3. Fix commit `444e383`, then `bash scripts/check-blueprint.sh --guard stage-lock`:
+   `Tests: 17 passed, 17 total`, `Time: 17.76 s`,
+   `Guard stage-lock passed against a clean composed project.`, exit 0.
+4. Re-break: a throwaway commit `cfb0663` deleted only the `cat-file -e` line, then
+   `bash scripts/check-blueprint.sh --guard stage-lock` gave `Tests: 1 failed, 16 passed,
+   17 total` with `FAIL` on `stage-lock.mjs run › 11. reads the lock again when another run
+   moves it between the listing and the fetch`. Expected `status: 0`, received
+   `"status": 2`, and stderr `Stage lock test-account: could not reach the lock: fatal:
+   bad object 7068211f6be69ac241e7a17f43b7393b68b24019. A stage that takes a lock needs
+   contents: write from the workflow that calls the pipeline.` The commit was then dropped
+   with `git reset -q --hard HEAD~1`; `git log` showed `444e383` on top again and
+   `grep -c cat-file scripts/stage-lock.mjs` printed `1`.
+5. Full self-check on `444e383`: `bash scripts/check-blueprint.sh`, exit 0, last line
+   `Self-check passed: every guard caught its defect, the clean baseline passed, and the
+   framework repository's own guards passed.` The planted defects were all caught, the
+   `--guard` checks printed `ok`, and `private-material` passed on the full copy.
+
+Verification of the report commit is in the re-run line that follows the commit.
+
+### Scope
+
+- `git diff --stat origin/main...HEAD` at the fix commit:
+  ```
+  docs/backlog-board/BOARD.md |  6 +++---
+  guards/stage-lock.test.js   | 37 +++++++++++++++++++++++++++++++++++++
+  scripts/stage-lock.mjs      | 31 ++++++++++++++++++++-----------
+  3 files changed, 60 insertions(+), 14 deletions(-)
+  ```
+  All three are in the File Structure table or are the file the commit hook regenerates,
+  `docs/backlog-board/BOARD.md`, which the plan allows.
+- Worktree: `../tropis-stage-lock-race` (a sibling of the main checkout), branch
+  `plan/stage-lock-survives-a-racing-run`.
+
+### Judgment calls
+
+- Commit trailer. The task message gave `Co-Authored-By: Claude Opus 5.5`, and the harness
+  attribution reminder named Haiku 5.5. I used the trailer the task gave, Opus 5.5, as the
+  user's explicit instruction. The session trailer is the one the task gave.
+- Source worked from: none. The change is the plan's text, written against this
+  repository's own names (`git`, `parseLock`, `noStop`, `firstLine`, `FREE`, `lock`,
+  `makeOrigin`, `makeClone`, `plant`). No external example was consulted.
+- The commit message says what became true in one sentence, with the plan and backlog ids.
+
+### What the plan got wrong
+
+- The plan's instruction to replace "the whole of `readLock`, its JSDoc included" does not
+  say the existing JSDoc is one line. The first edit attempt, which assumed a three-line
+  JSDoc, failed with `String to replace not found`; a second attempt with the one-line
+  JSDoc applied. No effect on the result.
+- Nothing else in the plan was wrong on the checks it names. Case 11, the guard, the
+  re-break and the self-check all behaved as the plan describes.
+
+### Outstanding
+
+- The `npm audit` advisory from `npm --prefix .tropis ci` was not looked at. It is outside
+  this plan's scope.
+- Nothing in this plan needs a developer decision. Merge is the specifying session's, per
+  `Merge authority` in this plan. No pull request was opened, no catalog edit made, and no
+  merge done, as the plan requires.
