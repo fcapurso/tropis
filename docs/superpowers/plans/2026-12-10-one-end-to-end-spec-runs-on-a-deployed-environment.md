@@ -565,3 +565,59 @@ checks 1 and 3 again on that commit, and push the branch. Do not open a pull req
   environment runs.
 - **Another sprint item may have taken FW-097** by the time you rebase. If so, take the
   next free number and say so in the handover.
+
+## Handover report
+
+### Task completion
+
+Tasks 1 to 6 are done. `scripts/pipeline.mjs` gains `run end-to-end --file/--titles`
+(Task 1) and `branch ready` (Task 2, a `readyCommand` function called from
+`branchCommand`), the `commandList` lines and the header sentence. The two workflow
+files, the `set-up-project.sh` copy, `SHIPPED_PATHS`, the guard cases A, B and C, the
+operator-guide paragraph, FW-097 (the number was free) and the `RELEASES.md` entry are in.
+
+### Verification results
+
+Tools: node v22.23.5, git 2.43, Linux x86_64 (a Claude Code cloud container).
+
+1. `bash scripts/check-blueprint.sh --guard pipeline`: 290 passed. With `cache: npm`
+   added under setup-node (throwaway commit, dropped): C failed at
+   `expect(setup.with.cache).toBeUndefined()`. With a `concurrency` key on the job
+   (throwaway, dropped): C failed at `expect(job.concurrency).toBeUndefined()`.
+2. `--guard installed-files` and `--guard set-up-project`: both passed.
+3. `bash scripts/check-blueprint.sh`: "Self-check passed: every guard caught its defect,
+   the clean baseline passed, and the framework repository's own guards passed."
+4. `npm --prefix .tropis test`: 14 suites, 256 tests passed.
+5. `git diff --stat origin/main...HEAD`: every file is in the File Structure table, plus
+   `docs/backlog-board/BOARD.md` (see What the plan got wrong).
+
+### Scope
+
+Worktree `../tropis-one-test-exec`, branch
+`plan/one-end-to-end-spec-runs-on-a-deployed-environment`, from `origin/main` at `1c3500f`.
+Existing assertion changed: the `branch: action must be create, deploy, remove or sweep`
+message in `guards/pipeline.test.js` now reads `... remove, ready or sweep`. Named
+source: none; written against this repository's own code.
+
+### Judgment calls
+
+- `--summary` with no file exits 2 `branch: --summary needs a file`, and a repeated
+  argument after it `branch: unknown argument <arg>`; the plan was silent.
+- `--if-open` given to `ready` gets the plan's `--if-open is for create only` message.
+- The caller guard joins the wrapped `# ` comment lines before matching the sentence
+  "only once its file is on the default branch".
+- Repeated `--branch` is now also `run: unknown argument --branch`.
+
+### What the plan got wrong
+
+`docs/backlog-board/BOARD.md` is not left unchanged: the self-check's coverage count
+rebuilds it once the new `covers` tags exist (criteria 1 to 6 move from gap to unit), so
+the file changes in this branch although the plan assigns it to the specifying session.
+The plan's guard C quotes the sentence "only once its file is on the default branch" as
+one line, but the caller wraps it across two comment lines.
+
+### Outstanding
+
+Nothing for the executor. The specifying session reviews, opens the pull request, moves
+the backlog item to `shipped` and merges. The plan's `Merges after` items may still be
+building; rebase and re-run the merge criteria then.
