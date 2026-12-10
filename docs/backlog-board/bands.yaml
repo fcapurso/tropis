@@ -157,7 +157,7 @@ draft-pull-request-takes-the-token-when-ready:
   verdict: "Worth doing next: it unblocks sessions that wait behind a draft, but a draft can be opened without the token meanwhile."
   evidence: "2026-12-09 — templates/pipeline-caller.yml:13 lists opened, synchronize, reopened and closed; scripts/pipeline.mjs:254 skips passed code only on synchronize."
   seen:
-    status: shaped
+    status: building
     blockers: []
 end-to-end-evidence-on-every-run:
   band: B

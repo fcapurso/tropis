@@ -4,11 +4,12 @@
 
 36 open, 185 shipped. Next: A test changed with the code it checks says why (`a-changed-test-says-why`).
 
-61 of 861 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 800 are gaps.
+61 of 865 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 804 are gaps.
 
 ## In flight
 
 - The plan job restores installed packages only when its framework stage needs them (`plan-job-restores-packages-only-for-the-framework-stage`)
+- A draft pull request takes the merge token when it is marked ready (`draft-pull-request-takes-the-token-when-ready`)
 - The branch sweep reads GitHub's answer however many pull requests closed (`ask-github-reads-large-answers`)
 - A plan never merges after a backlog item ordered after its own (`merges-after-skips-later-items`)
 
@@ -168,6 +169,28 @@ Evidence: 2026-12-09 — scripts/pipeline.mjs writes no ::error workflow command
 </details>
 
 <details>
+<summary><b>A draft pull request takes the merge token when it is marked ready</b> · <code>draft-pull-request-takes-the-token-when-ready</code> · building · product · 3/3</summary>
+
+Worth doing next: it unblocks sessions that wait behind a draft, but a draft can be opened without the token meanwhile.
+
+Value 3: A draft proving one test holds the merge token and blocks every other session, and marking it ready starts no run. Effort 3: A workflow paragraph, one trigger in the caller template, and the skip for passed code extended to ready_for_review, with a test.
+
+A pull request opened as a draft to prove a test on its environment holds no merge token, and marking it ready starts the run that can merge it, without repeating the stages a draft run already passed on that code. Today the workflow has every pull request open under the token, so a draft whose tests are being proven alone blocks every other session; the caller template lists no ready_for_review, so marking a draft ready starts no run; and the check for code that already passed reads only synchronize, so a ready_for_review run repeats sanity, unit, integration and the deploy.
+
+Evidence: 2026-12-09 — templates/pipeline-caller.yml:13 lists opened, synchronize, reopened and closed; scripts/pipeline.mjs:254 skips passed code only on synchronize.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | The workflow says the merge token is for a pull request about to merge, and that a draft takes it when it is marked ready (rebase, push, wait for that run, mark ready, set it to merge itself, wait for the main branch). | gap |
+| 2 | The pipeline caller template starts a run on ready_for_review. | gap |
+| 3 | A ready_for_review run skips the stages that already passed on the same head commit, as a synchronize run does. | gap |
+| 4 | A test shows that a draft then marked ready runs only the stages that had not passed. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-10-draft-pull-request-takes-the-token-when-ready.md`
+
+</details>
+
+<details>
 <summary><b>A changed test expectation is proved by running the old test</b> · <code>a-changed-test-is-replayed</code> · shaped · product · 3/3</summary>
 
 Do next, after a-changed-test-says-why, which it builds on; it adds a unit-stage run per changed test, so it costs a little CI.
@@ -246,26 +269,6 @@ Evidence: 2026-11-05 — nothing in scripts/, guards/ or commands/ reads a depen
 | 5 | Development-only dependencies are out of scope, and the check says so. | — |
 | 6 | Nothing in the check or the generator names a product; a project adopts it by writing its allowed list. | — |
 | 7 | Adding a licence or an exception to the allowed list is the developer's decision, and the rule that carries the check says an agent never makes it. | — |
-
-</details>
-
-<details>
-<summary><b>A draft pull request takes the merge token when it is marked ready</b> · <code>draft-pull-request-takes-the-token-when-ready</code> · shaped · product · 3/3</summary>
-
-Worth doing next: it unblocks sessions that wait behind a draft, but a draft can be opened without the token meanwhile.
-
-Value 3: A draft proving one test holds the merge token and blocks every other session, and marking it ready starts no run. Effort 3: A workflow paragraph, one trigger in the caller template, and the skip for passed code extended to ready_for_review, with a test.
-
-A pull request opened as a draft to prove a test on its environment holds no merge token, and marking it ready starts the run that can merge it, without repeating the stages a draft run already passed on that code. Today the workflow has every pull request open under the token, so a draft whose tests are being proven alone blocks every other session; the caller template lists no ready_for_review, so marking a draft ready starts no run; and the check for code that already passed reads only synchronize, so a ready_for_review run repeats sanity, unit, integration and the deploy.
-
-Evidence: 2026-12-09 — templates/pipeline-caller.yml:13 lists opened, synchronize, reopened and closed; scripts/pipeline.mjs:254 skips passed code only on synchronize.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | The workflow says the merge token is for a pull request about to merge, and that a draft takes it when it is marked ready (rebase, push, wait for that run, mark ready, set it to merge itself, wait for the main branch). | — |
-| 2 | The pipeline caller template starts a run on ready_for_review. | — |
-| 3 | A ready_for_review run skips the stages that already passed on the same head commit, as a synchronize run does. | — |
-| 4 | A test shows that a draft then marked ready runs only the stages that had not passed. | — |
 
 </details>
 
