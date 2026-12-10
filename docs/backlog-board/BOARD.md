@@ -4,7 +4,7 @@
 
 36 open, 185 shipped. Next: A test changed with the code it checks says why (`a-changed-test-says-why`).
 
-61 of 865 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 804 are gaps.
+61 of 868 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 807 are gaps.
 
 ## In flight
 
@@ -12,6 +12,7 @@
 - A draft pull request takes the merge token when it is marked ready (`draft-pull-request-takes-the-token-when-ready`)
 - The branch sweep reads GitHub's answer however many pull requests closed (`ask-github-reads-large-answers`)
 - A plan never merges after a backlog item ordered after its own (`merges-after-skips-later-items`)
+- Stages that share one resource take turns, and a wait bills no runner (`stage-lock-for-shared-resources`)
 
 ## A — Do now
 
@@ -191,6 +192,25 @@ Refs: `docs/superpowers/plans/2026-12-10-draft-pull-request-takes-the-token-when
 </details>
 
 <details>
+<summary><b>Stages that share one resource take turns, and a wait bills no runner</b> · <code>stage-lock-for-shared-resources</code> · building · product · 4/4</summary>
+
+Worth doing next; the one-test workflow waits on it, and one project already runs this design.
+
+Value 4: Stages sharing one test account or site fail at random when two pull requests run together, and a concurrency group cancels instead of queueing. Effort 4: A lock on origin with heartbeat, breaking, a give-up list and re-runs, its tests and the pipeline documentation.
+
+A pipeline stage that uses something every run shares, such as one test account or one site, takes turns with other runs instead of failing at random when two pull requests run at once, and its wait does not hold a billed runner. A concurrency group does not do it, since GitHub keeps one pending job per group and cancels the older one. One project built a lock on the merge token's pattern and later stopped billing the wait.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | Tropis ships a stage helper, or a pipeline.mjs option, for a lock on origin, a branch changed only by git push --force-with-lease, with a heartbeat every minute, broken by a waiter once the heartbeat is five minutes old, since a cancelled job's scripts never hear the cancel. | gap |
+| 2 | A run that waits longer than a set time gives up and is listed on the lock, and whoever releases the lock re-runs the failed jobs of the listed runs, which needs actions write. | gap |
+| 3 | The pipeline's documentation says when a stage needs the lock, why a concurrency group does not do it, and that the caller grants contents write. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-10-stage-lock-for-shared-resources.md`
+
+</details>
+
+<details>
 <summary><b>A changed test expectation is proved by running the old test</b> · <code>a-changed-test-is-replayed</code> · shaped · product · 3/3</summary>
 
 Do next, after a-changed-test-says-why, which it builds on; it adds a unit-stage run per changed test, so it costs a little CI.
@@ -325,23 +345,6 @@ Blocked by `rule-is-measured-with-and-without`.
 Every sentence in a rule file is read by every session working in its area, and the files only grow, while the trial before each release removes at most one sentence on one run's evidence. Here each rule file gets a word budget a release cannot exceed. When a file is over it, a fresh agent proposes deletions and merges across the whole file, such as repeated sentences, stories that belong in the incident records and wordy passages, which the developer accepts or refuses as one pull request. A deletion that changes what an agent is told, rather than removing a repeat, is tested first with a fresh agent where no plugins load, three times.
 
 No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>Stages that share one resource take turns, and a wait bills no runner</b> · <code>stage-lock-for-shared-resources</code> · shaped · product · 4/4</summary>
-
-Worth doing next; the one-test workflow waits on it, and one project already runs this design.
-
-Value 4: Stages sharing one test account or site fail at random when two pull requests run together, and a concurrency group cancels instead of queueing. Effort 4: A lock on origin with heartbeat, breaking, a give-up list and re-runs, its tests and the pipeline documentation.
-
-A pipeline stage that uses something every run shares, such as one test account or one site, takes turns with other runs instead of failing at random when two pull requests run at once, and its wait does not hold a billed runner. A concurrency group does not do it, since GitHub keeps one pending job per group and cancels the older one. One project built a lock on the merge token's pattern and later stopped billing the wait.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | Tropis ships a stage helper, or a pipeline.mjs option, for a lock on origin, a branch changed only by git push --force-with-lease, with a heartbeat every minute, broken by a waiter once the heartbeat is five minutes old, since a cancelled job's scripts never hear the cancel. | — |
-| 2 | A run that waits longer than a set time gives up and is listed on the lock, and whoever releases the lock re-runs the failed jobs of the listed runs, which needs actions write. | — |
-| 3 | The pipeline's documentation says when a stage needs the lock, why a concurrency group does not do it, and that the caller grants contents write. | — |
 
 </details>
 
