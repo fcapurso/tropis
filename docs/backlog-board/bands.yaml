@@ -394,7 +394,7 @@ stage-lock-for-shared-resources:
   effortWhy: A lock on origin with heartbeat, breaking, a give-up list and re-runs, its tests and the pipeline documentation.
   verdict: "Worth doing next; the one-test workflow waits on it, and one project already runs this design."
   seen:
-    status: shaped
+    status: building
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
