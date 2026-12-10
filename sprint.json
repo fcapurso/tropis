@@ -284,6 +284,9 @@
     },
     "paperwork-lands-once-a-day-unless-work-waits": {
       "state": "planning"
+    },
+    "project-chooses-where-its-jobs-run": {
+      "state": "planning"
     }
   },
   "notes": {}
