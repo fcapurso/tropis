@@ -290,6 +290,9 @@
     },
     "merge-token-reads-a-raced-lease-as-lost": {
       "state": "planning"
+    },
+    "setup-records-a-real-version-and-source": {
+      "state": "planning"
     }
   },
   "notes": {}
