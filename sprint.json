@@ -293,6 +293,9 @@
     },
     "setup-records-a-real-version-and-source": {
       "state": "planning"
+    },
+    "candidate-try-runs-in-a-cloud-session": {
+      "state": "planning"
     }
   },
   "notes": {}
