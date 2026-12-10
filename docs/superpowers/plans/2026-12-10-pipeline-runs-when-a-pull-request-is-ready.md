@@ -409,6 +409,13 @@ Fresh-agent check, the review record, the move to `shipped` and the merge, all t
 - The whole self-check and `npm --prefix .tropis test` are left to the pull request's
   required check, which runs both on the same commit.
 
+### Tests changed
+
+- `guards/pipeline.test.js`: **adapts**, as the plan's File Structure says. Its diff,
+  read on its own, adds rows and cases and gives `holds()` a `draft` parameter that
+  defaults to `false`; no expectation it held moves. Added after the merge, when the
+  release candidate's review-record check found the section missing.
+
 ### Found
 
 Public exposure: the diff was read for names, paths and hosts; nothing.
