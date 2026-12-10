@@ -292,6 +292,9 @@
     },
     "one-end-to-end-spec-runs-on-a-deployed-environment": {
       "state": "planning"
+    },
+    "plan-job-restores-packages-only-for-the-framework-stage": {
+      "state": "planning"
     }
   },
   "notes": {}
