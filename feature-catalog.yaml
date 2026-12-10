@@ -8480,9 +8480,13 @@
   refs:
     - docs/superpowers/plans/2026-12-05-stage-jobs-restore-installed-packages.md
     - docs/superpowers/plans/2026-12-10-plan-job-restores-packages-only-for-the-framework-stage.md
+# Shipped by docs/superpowers/plans/2026-12-10-candidate-try-runs-in-a-cloud-session.md.
+# Criterion 1: .github/workflows/try-candidate.yml; criterion 2: the notes-file fill-in of
+# .claude/commands/release.md and try-candidate.mjs record; criterion 3: guards/release.test.js.
+# The workflow's first live run is the next release's try.
 - id: candidate-try-runs-in-a-cloud-session
   title: A release candidate can be tried from a cloud session
-  status: building
+  status: shipped
   value: The person releasing Tropis can try the release candidate on this repository from
     a Claude Code cloud session. Today try-candidate.mjs pushes its tag before it tries
     anything, and a cloud session's git connection refuses a tag push with HTTP 403, so
