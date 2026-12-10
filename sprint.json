@@ -283,6 +283,9 @@
     },
     "ask-github-reads-large-answers": {
       "state": "planning"
+    },
+    "draft-pull-request-takes-the-token-when-ready": {
+      "state": "planning"
     }
   },
   "notes": {}
