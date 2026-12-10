@@ -339,6 +339,9 @@
     ],
     "a-workflow-starts-only-when-it-may-have-work": [
       "FW-101; existing projects copy the trigger record into .github/ by hand or their checks fail; the daily sweep schedule stays"
+    ],
+    "closing-a-pull-request-without-an-environment-starts-no-job": [
+      "FW-102; the closing job runs only on PRs labelled tropis-environment; projects with pipeline/branch/ must add pull-requests: write"
     ]
   }
 }
