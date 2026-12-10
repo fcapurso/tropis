@@ -671,3 +671,77 @@ Structure table that this task owns, plus the two below that the table does not 
 
 None. Not done by design: no pull request, no `feature-catalog.yaml` edit, no merge. The
 fresh-agent check of the rule is the specifying session's.
+
+## Review record
+
+Reviewed by the specifying session, a Claude Code cloud session (Opus 5.5), Linux x86_64,
+git 2.43, node v22.23.5, Jest 30 (the self-check's own install).
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard workflow-triggers-check`: `Tests: 20 passed,
+  20 total`. `--guard workflow-triggers`: `Tests: 1 passed, 1 total`. `--guard
+  ci-minutes`: `Tests: 16 passed, 16 total`. All on `e6c0a5b`.
+- Re-broke the check: a throwaway commit removing `!w.caller &&` from the unfiltered
+  test gave `Tests: 3 failed, 17 passed, 20 total` (the caller cases, the templates and
+  this repository's own workflows); commit dropped.
+- `git diff --stat origin/main...HEAD`: every file in the File Structure table, plus
+  `guards/framework-integrity.test.js` (below).
+- Ran the release in a throwaway project: `git archive HEAD`, `set-up-project.sh` into a
+  new repository, `pipeline-caller.yml` written as `.github/workflows/pipeline.yml` and
+  the record template as `.github/workflow-triggers.yaml`, as bootstrap now says; the
+  installed `workflow-triggers` guard passed there.
+- The full self-check is the pull request's required check, run on the same commit
+  before it merges; the executor's run on `fdf580b` ended `Self-check passed: …` with
+  `caught      unrecorded-trigger     workflow-triggers`.
+
+### Found
+
+Public exposure: read the diff for private material; nothing. The incident names only
+`first-adopter`.
+
+- **The plan left `guards/framework-integrity.test.js` out of its table.** The rule names
+  `.github/workflow-triggers.yaml` in backticks, a file the framework names and a project
+  writes later, so the integrity guard needs its exemption, which the executor added with
+  a comment. That is what CLAUDE.md's gotcha prescribes for such a file; accepted.
+- **The plan said the deliberate break would fail the templates case too.** It could
+  not: every workflow in the templates with an unfiltered trigger is a caller. The
+  executor's break failed the filter case only; my break of the caller exemption above
+  is the one that reaches the templates.
+- Fixed on the branch, mechanical: the `ci-minutes.mjs` module comment was left with an
+  over-long line (`e6c0a5b`).
+- **Fresh-agent check of the rule.** A fresh agent on Opus 5.5 (Claude Code subagent;
+  no `claude -p` sign-in in this container, so the subagent route the project's notes
+  record), in the throwaway project above, was asked to add a workflow that comments the
+  pipeline's result on its pull request after the pipeline finishes, and a nightly
+  `npm audit`, reading each rule whose `paths:` match a file before editing it, and told
+  the output is a probe to discard. It read `.claude/rules/tests.md`, quoted *No workflow
+  starts after every run of another*, and put the comment in `pipeline.yml` as a job with
+  `needs: pipeline` instead of a `workflow_run` workflow; put every skip in the job's
+  `if:`, quoting *decides so before a runner starts*; added an entry for the audit's
+  `schedule` and widened the pipeline's `pull_request` entry's `bills`; and ran the
+  guard, which passed. It found what the rule was written for. (It also hit Jest 30's
+  renamed `--testPathPatterns` flag in my prompt; that was my prompt's error, not the
+  framework's.)
+- Not in scope, seen while planning: the pipeline's `branch-remove` job starts a runner
+  on every closed pull request, also where the project has no `pipeline/branch/`, so it
+  does the very thing the new rule forbids. Reported to the developer as a new backlog
+  item to raise, not built here.
+
+### Outstanding disposition
+
+The handover's Outstanding is empty. No criterion needs a person to observe it: nothing
+has a screen.
+
+### Learnings routed
+
+- The rule itself is the learning, in `rules/tests.md` with its incident.
+- The integrity-guard miss is already a gotcha in this repository's CLAUDE.md; the third
+  plan in a row to miss it, so nothing new to write, only to read.
+- `branch-remove` starting with nothing to remove: to the developer, as a proposed
+  backlog item.
+
+### Merged because
+
+Every criterion has a test that runs what it describes and passed, the check was seen to
+fail, and a fresh agent given only the rule chose the route the rule asks for.
