@@ -738,6 +738,10 @@ Public exposure: the diff was read for names, paths and hosts; nothing.
 - Catalog and board moves: done by the reviewer in the merge.
 - No manual check: nothing has a screen.
 
+- On the pull request's runner case 2 failed: its git printed the author date as `Z`
+  where git 2.43 prints `+00:00`. **Fixed by the reviewer** in `test(paperwork): compare
+  a queued step's author date as an instant`; test-only and mechanical, the script
+  compares dates from one git and parses them with `Date.parse`.
 - At the merge's rebase FW-103 and FW-104 had been taken by sibling plans, so the
   decision is FW-105; its references in the decision record, the script header, the
   release notes and the catalog comment were renumbered. This plan's text keeps FW-103.
