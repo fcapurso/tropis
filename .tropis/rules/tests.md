@@ -126,3 +126,41 @@ them — on the line above the test case, not at the top of the file. Tag only a
 runs the sequence the criterion describes: an untagged criterion shows on the board as a
 gap, which is true, and a tag on a test of one side of it hides that gap. A criterion
 checked by hand is counted from its entry in the verification log, never from a tag.
+
+## A test changed with the code it checks
+
+**A test edited in the same change as the code it checks proves nothing about that
+change.** It passes because it was edited to, so a regression can pass review by
+quietly loosening the test that would have caught it. Before you edit an existing test,
+in a plan or not, say which of two things you are doing: the test **adapts** to the
+code — a rename, a moved import, a new case — and nothing it expected moves; or the test
+**changes** — an expectation it held stops holding, because a criterion or a decision
+says the behaviour should now differ. Say it where the change is reviewed: in a plan,
+the File Structure row's mark; otherwise, the commit body. When you cannot name what
+allows a changed expectation, the code is what is wrong, not the test.
+
+## What may start a workflow
+
+GitHub bills every job that gets a runner, rounded up to a whole minute, also a job whose
+only step finds nothing to do. So in a project's own workflows:
+
+- **No workflow starts after every run of another.** A `workflow_run` trigger cannot
+  filter on how the finished run ended, so a workflow chained after the pipeline starts
+  after each of its runs. Put the work in the workflow it follows, as a job that needs
+  the one it waits on. (Incident:
+  `.tropis/rules/incidents/tests.md#a-workflow-that-started-after-every-pipeline-run`)
+- **A plan that adds an automatic trigger, or widens one, says how often it starts and
+  what it bills for each merged pull request**, and the project records it in
+  `.github/workflow-triggers.yaml`: every event but `workflow_dispatch` and
+  `workflow_call`, with how often it starts, what it bills and why.
+  `.tropis/guards/workflow-triggers.test.js` fails, naming the workflow and the event,
+  on a trigger with no entry, an entry with no trigger, any `workflow_run`, and a `push`
+  or pull request trigger with no branch, path or tag filter outside the workflow that
+  calls the pipeline. An entry lets one of the last two through only with an
+  `exception` saying why.
+- **The check reads files, so it cannot see a job that starts a runner and exits at
+  once.** Only measuring finds that. Measure billed minutes for each merged pull request
+  from the jobs of each run, as `node .tropis/scripts/ci-minutes.mjs <from> <to>` does:
+  each job rounded up to a whole minute, counting each runner once by the job's name,
+  start, end and runner, because a re-run attempt lists copies of the jobs it did not
+  run again.

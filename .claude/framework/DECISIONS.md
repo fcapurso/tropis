@@ -1575,6 +1575,8 @@ after a release is installed.
 
 **Amended 2026-11-15** — the lookup's jobs state the permissions they need, and a refused lookup warns; FW-077.
 
+**Amended 2026-12-05** — the framework checks run in the plan job, and a push whose files passed skips them; FW-090.
+
 ## FW-049: The merge token is a ref outside branches and tags, taken through the API
 
 **Date:** 2026-11-02 · **Status:** Accepted.
@@ -2502,6 +2504,7 @@ judging its own directory.
 **Date:** 2026-11-15 · **Status:** Accepted; built by the backlog item
 `a-sessions-prose-lands-as-one-pull-request`.
 **Amended 2026-12-02** — a flushed group is merged outright by REST, not by `gh pr merge --rebase`; FW-083.
+**Amended 2026-12-10** — the session's batch and the developer's word give way to one queue for every session; FW-105.
 
 **Decision:** On a gated main branch, a session collects its prose steps on one branch
 of its own, one commit and one push per step, and lands them through one pull request,
@@ -2629,6 +2632,8 @@ project that owns its pipeline keeps its copy and changes nothing.
 
 **Amended 2026-11-15** — the closing job also decides whether the pull request was prose alone, and removes nothing for one; FW-079.
 
+**Amended 2026-12-05** — the framework checks run in the plan job, and a push whose files passed skips them; FW-090.
+
 ## FW-079: A pull request of prose alone gets no environment
 
 **Date:** 2026-11-15 · **Status:** Accepted; built by the backlog item
@@ -2672,6 +2677,8 @@ A pull request force-pushed from code to prose alone keeps its environment when 
 `branch-create` asks GitHub but declares no permissions, because it runs `create.sh`;
 it reads the pull request with the `pull-requests: read` the caller grants for `plan`
 (FW-077), and a caller that withholds it fails the job, saying why.
+
+**Amended 2026-12-05** — a push also creates the environment when GitHub does not show an earlier run's creation finishing; FW-094.
 
 ## FW-080: Design feedback on a backlog item that passed its criteria is a new backlog item
 
@@ -2971,3 +2978,674 @@ too, which cost one job a day or one asked for.
 
 **Consequences:** On a push the sweep starts once `plan` has finished, not beside it. A
 project that adds `list.sh` sweeps from the first push that carries it.
+
+## FW-089: A backlog item's move to shipped lands in its plan's own pull request
+
+**Date:** 2026-12-04 · **Status:** Accepted. Raised by first-adopter's upstream flush.
+
+**Decision:** The reviewing session commits the backlog item's move to `shipped`, with
+its `modules`, on the plan's branch beside the review record, before it sets the pull
+request to merge. The move lands in the squash, and the token is released once the wait
+for the main branch has reported on the plan's pull request. A move that has to wait for
+something only the main branch can show goes in the session's prose batch, or, with
+nobody to give the word, in a pull request of its own as before.
+
+**Context:** The workflow kept the merge token for "a follow-up pull request straight
+after, such as a move to shipped". On a gated main branch each such pull request starts
+its own pipeline runs, when it opens, when it merges and on the push to the main branch,
+and adds a wait for the main branch, for a change of a few lines. Measured in one gated
+project: a prose pull request billed about 7 to 11 CI minutes of short jobs, plus the
+wait.
+
+**Alternatives considered:** the follow-up pull request, kept for the separation it
+gives between the merge and the move: it costs its own runs and its own wait, and
+between the two merges the backlog on the main branch says the item is still building
+after its code has landed.
+
+**Consequences:** The merge and the move become true together, which is what "building
+to shipped when its plan merges" asks, and a pull request that never merges moved
+nothing. Waits that read the backlog on the main branch, the merges-after wait and the
+sprint status, see the item ship at the merge itself. The status-transition line in the
+catalogs rule says where the move is committed.
+
+## FW-090: The plan job runs the framework checks, and a merge that already passed skips them
+
+**Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
+deciding-and-framework-checks-share-one-job. Amends FW-048 and FW-078.
+
+**Decision:** The pipeline's `framework` job goes. Its two commands, `npm --prefix
+.tropis ci` and `pipeline.mjs run framework`, become one step of the `plan` job, between
+planning and asking the host, run when the plan says `framework=run`. The plan job
+exposes that step's outcome as `framework-result`, and keys its npm cache on
+`.tropis/package-lock.json`. The stages, `end-to-end-deployed` and the gate need `plan`
+alone, and a stage starts when `framework-result` is `success` or the plan says
+`framework=skipped`. `pipeline.mjs plan --event push --passed <commit>` also plans
+`framework` as skipped when the two-dot diff from `<commit>` to the head is empty: the
+tree is exactly the one the green run tested, framework files and prose included. A
+non-empty diff, even of prose alone, runs the framework checks, and on a pull request
+event they always run. Deploy to staging keeps its own `framework` job calling
+`tropis-framework-checks.yml`, unchanged. The gate keeps its name, its job and its
+meaning: it is the required check `pipeline / gate`.
+
+**Evidence:** GitHub bills each job rounded up to a minute, and the decision and the
+framework checks cost two billed minutes and two runner starts before any stage, though
+the plan job already had a full-history checkout and Node. Jobs a run starts, before and
+after, for a project that fills all five stages and no branch slot, counted from the
+template's conditions, not from runs:
+
+| Run | Before | After |
+|---|---|---|
+| A push to a pull request changing only prose and framework files | 3 — plan, framework, gate | 2 — plan, gate |
+| A push to a pull request changing code | 7 — plan, framework, sanity, unit, integration, end-to-end, gate | 6 — the same without framework |
+| A push to a pull request whose code already passed | 3 — plan, framework, gate | 2 — plan, gate |
+| A push to the main branch changing code that did not pass on a pull request | 8 — the seven above and deploy | 7 — the same without framework |
+| A push to the main branch whose files passed on its pull request | 4 — plan, framework, gate, deploy | 3 — plan without the framework checks, gate, deploy |
+| A closing pull request | 1 — branch-remove | 1 — branch-remove |
+| Deploy to staging | 6 — framework, four stages, deploy | 6 — unchanged |
+
+**Rejected:** Folding the gate into the plan job on a push (the ruleset requires
+`pipeline / gate` on pull requests, and `pipeline.mjs passed` finds a green run by a job
+named `gate`; a push run without one would change what `main-status.mjs` and the passed
+lookup read). Skipping the framework checks on the push for a diff of prose alone (they
+read prose, so a prose difference can turn them red). Skipping them on a pull request
+whose tree already passed (their plan and review-record checks read `origin/main`, which
+may have moved since the green run). Running them as a separate step in each stage job
+(that pays for them four times).
+
+**Consequences:** A framework check that can fail only once the change is on the main
+branch, as the review-record check found a plan merged without its record, no longer
+turns the push run red when the tree is identical to the green pull request head; it
+shows on the next run that checks the framework, on any pull request. The plan job runs
+longer by the framework checks, and a host that is not gated and a failing framework
+check now both show as the plan job failing, each named in its step. A project that owns
+its pipeline keeps its copy and changes nothing. Whether this holds on GitHub shows only
+in real runs once a release is installed.
+
+## FW-091: A holder waiting for the main branch's run on its merge is not stale
+
+**Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
+`token-holder-waiting-for-main-is-not-stale`. Amends FW-049.
+
+**Decision:** Where `origin` is on GitHub and a branch holder would otherwise be
+stale, the token asks whether a pull request from that branch merged at or after the
+take and the push run of the pipeline on its merge commit has not completed. If so,
+the holder is not stale. A merge whose run is not listed yet counts as pending for 30
+minutes after the merge. Where `origin` is not on GitHub, or either read fails, the
+holder is judged as before.
+
+**Context:** The merge sequence has the holder keep the token until the wait for the
+main branch has reported. By then the repository has deleted the merged branch, so
+the holder showed no open pull request and no push, and after 30 minutes every
+waiting session stopped on a stale line that only the developer could clear.
+
+**Alternatives considered:** a longer stale time, which delays finding a holder that
+really was abandoned and fits no particular pipeline; releasing at merge, which lets
+the next pull request merge onto a main branch about to turn red; and counting a
+failed read as pending, under which a holder whose runs cannot be read never turns
+stale.
+
+**Consequences:** Only the 100 most recently updated closed pull requests are read,
+enough for a merge within the stale time. A run re-run by hand on the merge commit is
+pending again while it runs.
+
+## FW-092: Pipeline cost is measured per merged pull request by one command
+
+**Date:** 2026-12-05 · **Status:** Accepted. Raised by first-adopter's upstream flush.
+
+**Decision:** `ci-minutes.mjs <from> <to>` counts the billed minutes of every workflow
+run created in a window of dates, each job rounded up to a whole minute, and divides
+them by the pull requests into the default branch whose `merged_at` falls in the same
+window, split by workflow and by job. Every run counts: pull request runs, pushes to
+the main branch, closes, schedules and runs started by hand. `--compare` puts a second
+window beside the first. It reads GitHub's REST lists page by page through `gh`, runs
+one day at a time, and tries each call three times.
+
+**Context:** Every saving argued for the pipeline so far (FW-076, FW-078, FW-088,
+FW-089 and four flush entries) rested on minutes someone counted by hand, each time
+re-deriving how GitHub rounds and what to count. FW-078's evidence was that in
+first-adopter 60 runs over two days billed 651 minutes, 169 of them on jobs that ran
+20 seconds or less. Dividing the window's minutes by the pull requests merged in it is
+the cost of landing work, the runs of pull requests that never merged included.
+
+**Alternatives considered:**
+
+- Attributing each run to a pull request, by the run's `pull_requests`, its head
+  branch or its merge commit. A run from a fork carries no `pull_requests`, a push run
+  on the main branch names a commit rather than a pull request, a branch name can be
+  reused, and a scheduled run belongs to none: each rule would need its own exception
+  and would still leave runs unattributed.
+- GitHub's billing endpoints. They need an owner's admin scope that an agent's `gh`
+  usually lacks, report a whole account rather than a repository, and give nothing on
+  a public repository, the one case the output must label.
+- The search API for merged pull requests. It is limited to 30 requests a minute and
+  1,000 results; the pulls list read page by page has neither limit.
+- Applying the runner multipliers, 2 for Windows and 10 for macOS. Each job's time is
+  counted rounded up, as on a Linux runner, and the output and the operator guide say
+  so; a project on other runners can ask for them as a backlog item.
+
+**Consequences:** A saving can be argued from one command's output, before and after a
+change. On a public repository the figures are what the runs would bill on a private
+one, and the output says so. A window of many days with many runs asks GitHub once per
+day and once per run, up to eight runs at a time.
+
+## FW-093: The update check runs the project's own stages, and a release is tried on this repository first
+
+**Date:** 2026-12-05 · **Status:** Accepted.
+
+**Decision:** The update check runs the project's own pipeline stage scripts that need
+no running instance: `pipeline/framework.sh`, then `sanity.sh`, `unit.sh` and
+`integration.sh`, whichever exist, each with `bash` from the scratch copy's root, once on
+the version the project holds and once with the release taken. It never runs end-to-end
+or deploy, and says so where an end-to-end script exists. It runs the scripts directly
+rather than through the pipeline's own runner, so the same command runs on both sides
+whatever the held release's runner offers. The take is committed in the scratch copy
+before anything runs on it, since a stage may read committed content only; that commit
+is the scratch copy's alone, and the project is never written. A stage counts against
+the release only when it passed on the held version, or did not exist there: one already
+failing is reported and not counted, as the suite's already-failing tests are. In this
+repository, `/release` tags the commit about to be released `vX.Y.Z-rc.N`, pushes the
+tag, runs that tag's update check against this repository at the same commit, and writes
+the result to the verification log, before the notes commit. A candidate tag is not a
+release, since the framework ignores every tag that is not `vX.Y.Z`, so the agent makes
+it; each try takes the next free number, and the tag stays as the record of what was
+tried.
+
+**Context:** On 2026-10-25, taking v0.4.2 into this repository, the update check said
+safe because the installed checks passed in its scratch copy, and this repository's own
+self-check then failed on the result: the check ran only the installed suite, and the
+failure came from lines the take wrote into `.gitattributes`. On 2026-11-03 the update
+check was tried from a scratch clone tagged `v0.9.0-rc.1` against this repository: it
+took the tag on its `HEAD`, gave a verdict and ran 159 checks, with no code change.
+
+**Alternatives considered:** running the stages through the pipeline's runner (rejected:
+the framework stage would run the installed suite a second time, and the held release's
+runner would decide what runs); running end-to-end too (rejected: it needs a running
+instance and may write to a deployed one); an untagged try (rejected on 2026-11-03: it
+needs a code change, and leaves no lasting name for the commit tried); a sandbox project
+deployed from `main`, or an environment per pull request (rejected while shaping: both
+are synthetic and need someone to keep them up, and a real adopter beats them).
+
+**Consequences:** A release that breaks a project's own checks is caught by the update
+check, which now takes as long as those stages take in CI. Every release of Tropis has
+first been through that check on this repository, and the release commit differs from
+the candidate tried only by the notes and the verification log. Each try leaves a
+`v*-rc.N` tag that cannot be deleted here.
+
+## FW-094: A push to a pull request cancels the run it replaces
+
+**Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
+a-superseded-pull-request-run-is-cancelled. Amends FW-079: a push also creates the
+environment when an earlier run's creation may have been cancelled.
+
+**Decision:** The pipeline's caller, `templates/pipeline-caller.yml` and so each
+project's `.github/workflows/pipeline.yml`, carries a workflow-level `concurrency`
+block. A pull request's `synchronize` event joins the group
+`<workflow>-pull-request-<number>` with `cancel-in-progress: true`, so it cancels that
+pull request's run in progress for an earlier push, and only that. Every other event
+(opening, reopening and closing a pull request, a push to the main branch, the schedule
+and a run by hand) gets a group keyed on `github.run_id`, which no other run shares, so
+it is never cancelled, never waits and cancels nothing: two runs in one group replace
+each other while pending whatever `cancel-in-progress` says, and a group of one cannot.
+Deleting the block turns the cancel off, and its comment says so and points at the
+tests rule's bullet on keeping a suite's record of what it wrote off the runner. The
+gate keeps `always()`: a cancelled run's gate fails on a commit that is no longer the
+pull request's head, and holds nothing.
+
+A cancel can cut short the creation of the environment, during `plan` or during
+`branch-create`, and FW-079's rule would then never create it, since the pull request
+was not prose before the next push. So `pipeline.mjs cancelled-create --branch <ref>
+--repository <owner/name>` walks the branch's earlier pull request runs of the same
+workflow, newest first, the current run excluded: a run whose `branch-create`
+succeeded answers no; a run cancelled or not completed says nothing and the next older
+one is asked; any other completed run answers no; no run left answers yes. Where GitHub
+cannot answer it answers yes and warns, naming `actions: read`, since `create.sh` must
+succeed when run again. On `synchronize` the plan step passes `plan
+--cancelled-create` on yes, and `createDecision` then creates the environment.
+
+**Context:** Every push to an open pull request starts a full run, and the run for the
+push before it carried on to the end, end-to-end stage included, though its result no
+longer decides anything: the host's required check is read on the pull request's head
+commit, which only the newest run tests. On a busy pull request most of the minutes
+went to superseded runs. The first adopter built a cancel in its own caller on
+2026-11-09; a second project set up from Tropis ran every superseded run to its end.
+
+**Alternatives considered:** A `concurrency` block in the called workflow,
+`tropis-pipeline.yml`: it would reach every project on update, but the switch would sit
+in a file the project does not own, so a project whose stage cannot survive a cancel
+would have to copy the whole pipeline to turn it off; and whether a workflow-level block
+in a called workflow governs the caller's run was not settled. One group for every
+event of a pull request, cancelling only on `synchronize`: closing would wait behind a
+running push's run, and a pending opening or closing run would be replaced by a newer
+one. The gate on `!cancelled()`: it would skip the gate in a run cancelled by hand on
+the newest commit, and GitHub reports a skipped required job as passing, so auto-merge
+would merge untested code. Creating the environment on every push of a pull request
+that is not prose: one job per push, undoing FW-079's saving. Looking only at the
+previous run's `branch-create`: a run cancelled during `plan` has no `branch-create`
+result, and its successor would still skip.
+
+**Consequences:** The caller is the project's, and `/update` never rewrites an existing
+one: a project set up before this adds the block by hand, as the release notes say, and
+new projects get it from the template. A cancelled run still runs its gate, for about a
+minute. A stage cancelled mid-run gets no teardown, which the tests rule already
+covers. Hosts other than GitHub get no cancel.
+
+## FW-095: A job restores what pipeline/install.sh installed and skips the install
+
+**Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
+`stage-jobs-restore-installed-packages`.
+
+**Decision:** A project puts its install in `pipeline/install.sh`. `pipeline.mjs` runs it
+once per job, before the first project script, unless `TROPIS_PACKAGES_READY` is
+`true`. Each job of the shipped workflows that runs a project script restores, with
+`actions/cache` and no restore keys, the `node_modules` beside each committed npm lock
+file outside `.tropis/` and each path in `pipeline/keep.txt`, under a key of the runner,
+the image, the exact Node version and a hash of `install.sh`, the lock files, `keep.txt`
+and the version files it names; an exact hit sets `TROPIS_PACKAGES_READY`.
+
+**Context:** The npm download cache (`stage-jobs-restore-npm-from-a-cache`) saves the
+fetch but not the install, which still takes most of a minute in each stage job of each
+code run. The install was the stage scripts' own business, and a stage that runs
+`npm ci` deletes `node_modules` first, so restoring it alone would save nothing: the
+framework has to know where the install is, to skip it.
+
+**Alternatives considered:** a variable the stage scripts read to decide whether to
+install, which leaves every project to write the same condition into every script and
+runs the install inside the stage's own time; restoring with restore keys and running the
+install anyway, which `npm ci` turns back into a full install; a separate install step in
+each job, which the developer's local run of a stage would not have; keeping
+`node_modules` without `install.sh` in the key, which would keep a stale install when the
+commands change but the lock files do not.
+
+**Consequences:** A project gains nothing until it moves its install into
+`pipeline/install.sh`, and a project that does not runs as before. Locally, a stage runs
+`install.sh` first. A failed job saves nothing, and concurrent jobs that miss each
+install and race to save one entry, of which the first wins. The image is in the key,
+so a runner image upgrade installs once more.
+
+## FW-096: On a pull request the review-record check exempts no plan
+
+**Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
+`review-record-check-fails-on-the-pull-request`. Amends FW-090's consequences.
+
+**Decision:** When the framework checks run on a pull request event
+(`GITHUB_EVENT_NAME=pull_request`), the review-record check requires a review record
+of every plan that carries a handover report, including one executed on that pull
+request's branch. Run anywhere else, it exempts a plan whose handover is not on
+`origin/main`, as before. The check's logic lives in `.tropis/scripts/review-records.js`.
+
+**Context:** The exemption keeps an executor's suite green between its handover and
+the reviewer's record. It meant a missing record could fail only once the plan was on
+the main branch, and FW-090 stopped the push to the main branch running the
+framework checks on a tree that already passed, so the first run to fail was a later,
+unrelated pull request.
+
+**Alternatives considered:** checking only the plans the pull request changes, which
+gives the same outcome at the cost of a diff; a flag on `pipeline.mjs run framework`,
+which would reach the guard only as an environment variable GitHub already sets; and
+running the framework checks again on the push to the main branch, which undoes
+FW-090 and still blames the change only after it landed.
+
+**Consequences:** Under parent review a pull request opened before its review record
+is written shows this check red until the record lands, with a line naming the plan.
+A host other than GitHub Actions that does not set `GITHUB_EVENT_NAME` keeps the old
+behaviour.
+
+## FW-097: A draft pull request takes the merge token when it is marked ready
+
+**Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
+`draft-pull-request-takes-the-token-when-ready`.
+
+**Decision:** The merge token is for a pull request about to merge. A pull request
+opened as a draft holds none while it is a draft; when it is ready, the session takes
+the token, rebases once on `origin/main`, re-runs the merge criteria, pushes, waits for
+the run that push started to finish green, marks it ready, sets it to merge itself and
+waits for the main branch. The caller template starts a run on `ready_for_review`, and
+that run asks for code that already passed as a push's run does, so it skips sanity,
+unit, integration, the end-to-end stage and the deploy when the head commit passed
+already. The framework checks still run, as on every pull request run.
+
+**Context:** A pull request opened as a draft to prove a test on its own environment
+held the token for as long as the proving took, and every other session waited. The
+caller listed no `ready_for_review`, so marking a draft ready started no run, and the
+check for code that already passed read only `synchronize`, so such a run would have
+repeated sanity, unit, integration and the deploy.
+
+**Alternatives considered:** starting no run on `ready_for_review` and letting the
+draft's last green run stand as the required check, which would let a project whose
+caller skips stages on drafts merge them unchecked; giving `ready_for_review` the
+concurrency group of a push, though it is not a push and replaces nothing in progress;
+and a rule for `ready_for_review` in `createDecision`, whose existing answer of
+`skipped` for any action other than opening, reopening and a push is already right.
+
+**Consequences:** The caller is the project's and `/update` never rewrites it, so a
+project set up before this adds `ready_for_review` to its caller's `types` by hand; the
+release notes say so. Until it does, marking a draft ready starts no run.
+
+## FW-098: A stage that shares a resource takes turns under a lock on origin
+
+**Context:** A stage that uses something every run shares, one test account or one site,
+fails at random when two pull requests run at once. A job `concurrency` group does not
+serialize them: GitHub keeps one running and one pending job per group and cancels the
+older pending one, so a third run cancels the second's job. One project built a lock on
+the merge token's pattern and later stopped billing the wait.
+
+**Decision:** `stage-lock.mjs run <name> -- <command>` runs the command under the branch
+`tropis/stage-lock/<name>` on `origin`, written only by lease pushes of commits on the
+empty tree, as the merge token is. The holder records a heartbeat every minute, and a
+waiter breaks a lock whose heartbeat is five minutes old, because a cancelled job's
+scripts are killed without cleanup. A run that cannot have the lock within a set wait,
+two minutes by default, fails and lists its run on the lock, and the release re-runs the
+failed jobs of the listed runs. A wrapper rather than take and release commands, so the
+heartbeat lives exactly as long as the command. The shipped workflows grant nothing
+more: a project that locks a stage grants `contents: write` and `actions: write` itself.
+
+**Rejected:** a `concurrency` group, which cancels instead of queueing; waiting on the
+runner until the lock frees, which bills every minute of the wait; a lock that expires
+after a fixed time, which a long test outlives; granting write permissions in the
+shipped caller, which every stage of every project would then hold.
+
+**Consequences:** A run that gives up pays one job's setup again when re-run. A re-run
+GitHub refuses, because the listed run is still in progress or the token lacks
+`actions: write`, stays listed for the next release, so a run can wait for the next use
+of the lock. A holder that dies leaves the lock for up to five minutes.
+
+## FW-099: A test a plan edits is marked, and the check holds claimed plans
+
+**Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
+`a-changed-test-says-why`.
+
+**Decision:** A plan marks each existing test it edits in the first thing of its File
+Structure row's Change cell, in bold: `**adapts**`, `**changes**` or `**deletes**`. Which
+paths exist is read from `git ls-tree -r --name-only origin/main` in the project root;
+where that fails, the unmarked check is skipped and the reasons of marked rows are still
+checked. `dispatch.mjs` refuses on any test-mark error for any plan, and
+`plan-dispatchable.test.js` checks test marks only on a plan a `building` item lists in
+its `refs`.
+
+**Context:** A test edited in the same diff as the code it checks passes because it was
+edited to, so a regression can pass review by loosening the test that would have caught
+it. Nothing made a plan say which tests it touches or why an expectation may move.
+
+**Alternatives considered:** a plain-word mark, which older plans' Change cells already
+begin with in prose ("changes the check"); refusing when the main branch cannot be read,
+which turns red every plan that creates a test in an export; and the guard checking every
+unexecuted plan, which would turn red abandoned plans and an adopter's old unexecuted
+plans on update, none of which anyone will run.
+
+**Consequences:** A plan already in `building` when a project updates must add the marks
+before its checks pass. In an export without git the unmarked check does not run and the
+pure cases carry it. A project whose tests live where the usual names do not show it
+lists their globs under `testPatterns` in `.tropis/project.json`.
+
+## FW-100: One end-to-end test runs by hand on a pull request's environment
+
+**Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
+one-end-to-end-spec-runs-on-a-deployed-environment.
+
+**Decision:** Tropis ships `tropis-one-test.yml`, called by the project's
+`one-test.yml`, which a person starts on a branch with a test file and an optional
+pattern of titles. `pipeline.mjs branch ready` refuses a branch with no open pull request
+or one of prose alone, asks the slot's new optional `deployed.sh` which commit the
+environment runs, and creates and deploys, deploys, or does nothing. `pipeline.mjs run
+end-to-end --file <path> [--titles <pattern>]` then runs the stage script with
+`TROPIS_TEST_FILE` and `TROPIS_TEST_TITLES`. The run joins no concurrency group, saves no
+cache and uploads nothing.
+
+**Evidence:** adopter-053214 paid a whole pipeline run for each attempt at one browser
+test, and made its stage stop at its first failure to save minutes, which hid every later
+failure. Raised in its upstream flush of 2026-12-09.
+
+**Rejected:** Joining the environment's concurrency group, because GitHub keeps one
+pending job per group and would cancel a pull request's pending deploy; the stage lock
+keeps two end-to-end runs apart instead. Deploying on every run, which spends the minutes
+the run exists to save. Reading what the environment runs from the pipeline's runs, which
+do not see a deploy made by hand. Creating an environment for a branch without a pull
+request, which nothing would remove (FW-029).
+
+**Consequences:** A project adds `deployed.sh` and copies the caller before it can use the
+run; without `deployed.sh` the run refuses, naming the file. An end-to-end stage that
+ignores the two variables runs its whole suite.
+
+## FW-101: A project records what starts its own workflows, and its checks hold it to the record
+
+**Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
+`a-workflow-starts-only-when-it-may-have-work`, raised by first-adopter's upstream
+flush from its queue entry of 2026-11-15.
+
+**Decision:** A project records every automatic trigger of its own workflows (every
+event but `workflow_dispatch` and `workflow_call`) in `.github/workflow-triggers.yaml`,
+one entry for each workflow and event saying how often it starts, what it bills and
+why. The record sits beside the workflows, not inside `.github/workflows/`, where
+GitHub reads every YAML file as a workflow. The check is an installed guard,
+`.tropis/guards/workflow-triggers.test.js`, calling `.tropis/scripts/workflow-triggers.js`,
+so it runs in every project's `npm --prefix .tropis test` and in the framework stage of
+its pipeline. It fails on a trigger with no entry, an entry with no trigger, any
+`workflow_run`, and a `push` or pull request trigger with no branch, path or tag filter
+outside the workflow that calls the pipeline; an entry's `exception` lets the last two
+through. The pipeline's caller is checked like any workflow except for that filter, and
+`templates/workflow-triggers.yaml` ships the entries for its triggers. `ci-minutes.mjs`
+keeps a job once by its name, start, end and runner, no longer by its id.
+
+**Context:** GitHub bills every job that gets a runner, rounded up to a whole minute,
+also a job whose only step finds nothing to do. Nothing told a project what may start
+its own workflows. first-adopter added a workflow on `workflow_run` the day after a
+review of its CI cost; it started a run after every pipeline run and was skipped by its
+own job condition on 9 of its first 15. A `workflow_run` trigger cannot filter on how
+the finished run ended, so a workflow chained after the pipeline starts after every run.
+A check of the workflow files against a record of their triggers is the one thing that
+sees a new automatic trigger before it bills. The same day first-adopter learned that a
+re-run attempt's job list holds copies of the jobs the attempt did not run again, so
+counting every job listed counts those runners twice.
+
+**Alternatives considered:** exempting Tropis's own workflows by name, which is not
+needed because the installed `tropis-*.yml` start only on `workflow_call`; removing the
+caller's daily `schedule`, which a criterion of the shipped backlog item
+`sweep-closed-pull-request-environments` asserts, so the shipped record says what it
+bills and to delete it without `pipeline/branch/list.sh`; flagging an exception that
+excuses nothing, which was not asked for; and, for the record, a Markdown table, whose
+cells are parsed by convention, in place of YAML, which needs no parser of its own.
+
+**Consequences:** Every project's check fails until it records its caller's triggers,
+so the release notes carry a step to do by hand: copy the shipped record and add an
+entry for each other trigger. A trigger a project adds later is seen before it bills.
+The check reads files, so it cannot see a job that starts a runner and exits at once;
+the tests rule says to measure that with `ci-minutes.mjs`.
+
+## FW-102: A pull request is labelled before its environment is created, and only a labelled one starts the closing job
+
+**Context:** Every closing pull request started `branch-remove`, which checks out, installs
+Node, restores packages and plans, only to find in most cases nothing to remove: a prose
+pull request never got an environment, and a project with no `pipeline/branch/` has none
+at all. In a second project 46 of 80 closing jobs in its first days ran under 20 seconds;
+in the first adopter, 28 of 37. Each is a billed minute. FW-078 made the close start that
+one job alone, and a decision taken in another job would cost the same minute, so it must
+come from what a job's `if` can read without a runner: the event payload or the
+repository's settings.
+
+**Decision:** `branch create --if-open <number>`, once GitHub says the pull request is open
+and before it runs `create.sh`, adds the label `tropis-environment` to the pull request,
+and exits 1 creating nothing when it cannot. The closed event's payload carries the
+labels, so `branch-remove` starts only when
+`contains(github.event.pull_request.labels.*.name, 'tropis-environment')`. The label is
+added before the environment, so a creation cut short by a cancel still leaves the marker.
+
+**Alternatives considered:** a repository variable saying the project has environments,
+which needs an admin and cannot tell a prose pull request from another; a skip-marker on
+pull requests with no environment, which would label every pull request of a project
+without environments and make the plan job, which never writes, need write; the pull
+request's body or title as the marker, which people edit; leaving `branch-remove` as it is
+and making it cheaper, which still bills a minute.
+
+**Consequences:** The caller template grants `pull-requests: write`, and a project with
+`pipeline/branch/` whose own caller grants read sees its environment's creation fail,
+naming the permission, until it changes one word; the release notes say so as a step by
+hand. An environment whose label was removed by a person, or made before this release, is
+removed by the sweep (`pipeline/branch/list.sh`), not by the close. The label stays on a
+pull request after its environment is removed; a reopen re-adds it harmlessly, and a second
+close only removes again, which `remove.sh` must already survive. Built by the backlog item
+`closing-a-pull-request-without-an-environment-starts-no-job`.
+
+## FW-103: A draft pull request starts no pipeline job, and marking it ready starts the run
+
+**Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
+`pipeline-runs-when-a-pull-request-is-ready`. Amends FW-097, whose draft proved a test
+through its own runs.
+
+**Context:** Every push to an open pull request started a full pipeline run. In two
+projects the runs before a branch's last one were about half of all pull-request minutes,
+1,027 of them in 4 days (Dec 6 to 10, 2026). Some of those earlier runs found real
+failures, so an agent still needs a way to ask for one run while it works. GitHub already
+has the signal: a draft. Marking it ready is `ready_for_review`, which the caller template
+already starts a run on (FW-097); converting it back is `converted_to_draft`, which no
+caller lists, so it starts nothing.
+
+**Decision:** In `templates/github/tropis-pipeline.yml`, the `plan` and `gate` jobs start
+only when the pull request is not a draft (`github.event.pull_request.draft != true`; on a
+push there is no pull request and the test holds). Every other job that runs on an open
+pull request needs `plan` and is false without it; `branch-remove` and `branch-sweep` are
+untouched, so closing a draft still removes an environment it has. Marking a pull request
+ready creates its environment unless a green run of it already had code: `plan --action
+ready_for_review --passed <commit>` computes whether the pull request was prose at the
+passed commit, and `createDecision` returns `run` for `ready_for_review` unless that is
+known to be false. An unknown answer creates again, which `create.sh` must already
+survive. An agent opens a pull request as a draft while its work is unready; to have one
+run while working, it marks the pull request ready and converts it back to a draft once
+the run has started (the run goes on, as its jobs read the payload of the event that
+started it); to prove a test on its own environment it does that once, so the run creates
+the environment, and then runs the one-test workflow as often as needed. When the work is
+ready, FW-097's sequence applies, less its wait for a push's run, since a draft's push
+starts none.
+
+**Alternatives considered:** a label or a commit-message marker for work in progress
+(people and agents forget it, and a label event would have to be a trigger); filtering in
+the caller (a caller cannot filter `on:` by draft, and callers are the project's, so every
+project would edit its own by hand); running only the framework checks on a draft (still a
+billed job per push, the cost this removes); a `workflow_dispatch` input to ask for one
+run (the caller is the project's, and a run started by hand is not a pull request run, so
+its gate is not the pull request's check).
+
+**Consequences:** The required check on a draft is skipped, which is safe: a draft cannot
+merge, and marking it ready starts a run whose gate is the newest check on the head
+commit. `firstGreenRun` counts only a run whose gate concluded `success`, so a draft's
+skipped gate never counts as code that already passed. A project that wants every push to
+a draft checked opens it ready instead. The one-test workflow on a draft that was never
+marked ready creates an environment no label marks, which the close does not remove; the
+sweep does, where the project has `pipeline/branch/list.sh`. The change is in the file
+`/update` replaces, so projects get it with no step by hand.
+
+## FW-104: The plan job decides the gate when the plan starts no stage job
+
+**Context:** A run whose plan says `framework=run` or `skipped` and every other stage
+`skipped` or `empty` started two jobs, `plan` and `gate`, and the gate job did seconds of
+work: checkout, Node, one call of `pipeline.mjs gate`. GitHub bills each job rounded up to
+a whole minute. In one adopter, 159 such runs cost 447 minutes in 4 days (Dec 6 to 10,
+2026), when they were still three jobs. FW-090 rejected folding the gate into the plan job
+because the ruleset requires the check `pipeline / gate` and `pipeline.mjs passed` finds a
+green run by a job named `gate`.
+
+**Decision:** The plan job has a step `gate`, after `framework` and before `host`. It runs
+when the plan starts no stage job (`sanity`, `unit`, `integration`, `end-to-end` not `run`,
+`end-to-end-on` not `environment`), planning wrote a branch value and the framework step
+did not fail. It calls `pipeline.mjs gate` as the gate job does, every other stage
+`skipped`, and writes `gated=yes` only when the gate passed and its decision is not
+`deploy=run`. The gate job's `if` gains `&& needs.plan.outputs.gated != 'yes'`, so it is
+skipped then and runs as before otherwise. `gateIsGreen` also accepts a job named `plan`,
+or ending in `/ plan`, whose step `gate` concluded `success`.
+
+**Evidence:** GitHub's documentation, *Troubleshooting required status checks*, says
+"Successful check statuses are `success`, `skipped`, and `neutral`", and a job skipped by a
+conditional reports success. The 447 minutes above. Jobs a run starts, for a project that
+fills all five stages and no branch slot:
+
+| Run | Before | After |
+|---|---|---|
+| A push to a pull request of prose and framework files only | 2 (plan, gate) | 1 (plan) |
+| A push to the main branch whose files passed on its pull request and deploys nothing | 2 | 1 |
+| A push to a pull request changing code | unchanged | unchanged |
+| A push to the main branch that deploys | unchanged | unchanged |
+
+**Alternatives considered:** deciding eligibility in `pipeline.mjs plan` as a new plan
+line, which would change the plan's printed output, pinned by many tests, for nothing the
+workflow cannot already read; letting the deploy job read the plan job's decision, which
+would add one inline path that deploys, when a deploying run already has stage work or a
+branch slot; running the inline gate after a failed framework step, which would only hold
+a second time what the gate job then holds anyway.
+
+**Consequences:** The merge is exactly as strict, because only a gate step that passed can
+skip the gate job; a plan job that fails, is cut short or never writes `gated` leaves the
+gate job to run under `always()` and hold. A project that owns its pipeline keeps its
+copy. A run with one job shows its gate in the plan job's summary. This holds on GitHub
+only once a release carrying it is installed, and this repository's own runs show it then.
+Built by the backlog item `paperwork-pull-request-runs-one-job`, amending FW-090's
+rejection of folding the gate into the plan job.
+
+## FW-105: Paperwork waits in one queue on origin and lands about once a day, or at once when work waits on it
+
+**Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
+`paperwork-lands-once-a-day-unless-work-waits`. Amends FW-076.
+
+**Decision:** On a gated main branch every session's paperwork waits in one queue: the
+branch `tropis/paperwork` on `origin`, its steps the commits on top of a main-branch
+commit, one per step. A session makes each step in a worktree of its own and adds it with
+`paperwork.mjs add`, which refuses a step that is not prose by the pipeline's plan,
+cherry-picks the session's new steps onto the queue and pushes with a lease, retrying
+when another session got there first; a sprint's team member adds to it as any session
+does. A step is known by its author email, author date and subject, which a cherry-pick
+and a rebase merge keep, so a step already queued or already landed is not added twice.
+Commands decide when the queue lands, not an agent's sense of urgency: at once before
+anything that needs a queued step on the main branch (a dispatch, a claim, adding an
+item to a running sprint, a release, a step another session must read there), when
+`add`, `status` or `/next` says it is due because its oldest step is a day old, and when
+the developer says so; nothing asks the developer's word. Landing is a merge under the
+merge token: `paperwork.mjs land` rebases the queue on `origin/main`, pushes it, opens its
+pull request or finds the open one, and sets it to merge itself by rebase through
+`auto-merge.mjs`, which refuses a pull request that is not prose; the session waits with
+`main-status.mjs --pull-request` and runs `land` again when the branch falls behind. A
+claim enters the queue only under the merge token and lands at once, so the overlap
+check still sees every earlier claim on the main branch.
+
+**Evidence:** in first-adopter, one session batch per sitting and one pull request per
+step for each sprint team member came to about 60 paperwork pull requests in 4 days, and
+their pipeline runs were a quarter of its billed minutes (Dec 6 to 10, 2026). Each pull
+request costs a run when it opens, one when it merges and one on the push to the main
+branch.
+
+**Rejected:** An agent judging urgency: a rule tied to the commands that read the main
+branch is checkable, a judgement is not. A scheduled workflow opening the pull request:
+a pull request opened with the workflow's own token starts no workflow run on GitHub, so
+its checks would never start. Keeping one batch per session and dropping only the
+developer's word: each session would still open its own pull request, and a sprint runs
+several sessions at once. Rebasing the session's own branch onto the queue: a branch
+started from a newer main-branch commit than the queue's would replay main-branch
+commits onto the queue.
+
+**Consequences:** Paperwork sits on `origin` for up to a day before the main branch has
+it; a session that needs it there sooner lands it. A push to the queue while its pull
+request is open starts another run of that pull request. A project on an older release
+keeps its sessions' batches until it updates; the queue and a session's own batch never
+meet, since both land prose by rebase.
+
+## FW-106: A repository variable chooses where the shipped workflows' jobs run
+
+**Context:** Every job in the four workflows Tropis ships named `ubuntu-latest`, and
+those files are replaced on update. A private project whose GitHub-hosted minutes
+cost money could move its jobs to a runner of its own only by owning the whole
+pipeline, and with it every later fix to it.
+
+**Decision:** Every job's `runs-on` reads the repository variable `TROPIS_RUNS_ON`: a
+label, or a JSON list or object parsed with `fromJSON` when it starts with `[` or `{`.
+Unset or empty, it is `ubuntu-latest`. It is ignored when the event says the
+repository is public, and the plan job then warns. One value serves every job.
+
+**Alternatives considered:** a `workflow_call` input set in the project's own
+`pipeline.yml`, which is reviewable but locks a gated project out when its runner is
+off, since the pull request that moves the jobs back waits for that runner, and which
+would need threading through the staging and one-test callers too; a field in
+`.tropis/project.json`, which `runs-on` cannot read before a checkout; one variable
+per job, which nothing asks for yet.
+
+**Consequences:** The choice lives in the repository's settings, not in a reviewed
+file, so it shows in no diff; the guide says where to look. A self-hosted runner must
+carry bash, git, curl, tar and `gh`. A fork's pull request in a public repository never
+reaches a project's own machine through these workflows. Built by the backlog item
+`project-chooses-where-its-jobs-run`.

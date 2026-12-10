@@ -36,6 +36,11 @@ looks right" but "on page 2 the footer's third line is present, on both engines"
 each step from what the change could plausibly break, and for a change to something
 shared, include what the procedure lists as fragile.
 
+A step asks only how a screen looks or reads, done signed in as the developer and at
+most one other plain account, with a screenshot. A step that needs anything else —
+another account, a log, developer tools, an email, a timer — is an end-to-end test the
+plan's executor writes, not a step here (the workflow, *The handovers*).
+
 State the pre-conditions: where it runs, which commit must be there, what data must
 already exist. Offer the cheapest route that is faithful enough — a local harness instead
 of a paid service, a simulator instead of a device — and say when it is not.

@@ -32,8 +32,8 @@
  *       alone, or a bundle's first) is archived; exit 1 unless the sprint archives, all it
  *       carried shipped on main and none is parked or stopped
  *   sprint.mjs wait <id> [--interval <seconds>] | [--once]  exit 0 when what the entry is
- *       blocked by has shipped, 3 (`PARKED: depends on <id>`) when a blocker was dropped,
- *       parked or stopped, 1 for an id not in the backlog. No time limit; works with no
+ *       blocked by or after has shipped, 3 (`PARKED: depends on <id>`) when a blocker
+ *       was dropped, parked or stopped, 1 for an id not in the backlog. No time limit; works with no
  *       sprint. With --once it checks one time and, where the wait would go on, exits 5
  *       with `Still waiting: ...`, for a session that wakes itself on a schedule.
  *   sprint.mjs brief <id>     the team member's brief; for a bundle, named by its first
@@ -51,7 +51,12 @@
  *   sprint.mjs watch [--interval <seconds>]      exit 0 with the line of the first ended
  *       command-line team member not yet reported, 1 when none is running or unreported.
  *   sprint.mjs status | report | end             where it stands, the report, the report
- *                                                and then the sprint ended
+ *                                                and then the sprint ended. status gives
+ *       each team member shown as building or merging the time since it last moved (its
+ *       last mark or the last push of an origin branch whose name holds its id, whichever
+ *       is later, else the sprint's start), and shows apart those idle over IDLE_MINUTES
+ *       (60), after the stopped and parked ones. `mark` and `launch` record the time in
+ *       the record's `moved: { <id>: <ISO time> }`; `drop` removes it.
  *
  * The team folder `<git common dir>/tropis/team/` holds, per launched entry, `<id>.brief.md`
  * (the prompt), `<id>.log` (the run's output, stream-json) and `<id>.json` (the result:
@@ -84,6 +89,8 @@ import {
 } from './team-member-cli.mjs';
 
 const DEFAULT_BUDGET = 20;
+// A team member shown as building or merging that has not moved for longer is shown as idle.
+const IDLE_MINUTES = 60;
 const WAYS = ['session', 'here', 'claude', 'cursor'];
 const TEAM_TIER = 'Large';
 const COMMANDS = ['propose', 'start', 'add', 'drop', 'mark', 'note', 'archive', 'wait', 'brief', 'launch', 'run', 'watch',
@@ -99,6 +106,12 @@ const firstLine = (text) => String(text ?? '').split('\n').map((l) => l.trim()).
 const isoSeconds = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
 const hours = (ms) => (ms / 3600000).toFixed(1);
+/** An age: whole minutes under an hour, hours to one decimal from an hour up; never negative. */
+const ago = (ms) => {
+  const age = Math.max(ms, 0);
+  const minutes = Math.floor(age / 60000);
+  return minutes < 60 ? `${minutes} min` : `${hours(age)} h`;
+};
 
 function clock(env) {
   const fake = env.TROPIS_SPRINT_NOW ? Date.parse(env.TROPIS_SPRINT_NOW) : NaN;
@@ -426,8 +439,8 @@ const COMMAND_LINE_NOTE = (name) => [
   `You were started in ${name}'s command line, in print mode, and nobody is watching this`,
   'run. A background command does not wake you here: run every wait in the foreground,',
   'and run it again whenever the tool stops it, until it ends. Everything this entry is',
-  'blocked by has shipped already, so skip the wait for it. When a command you need is',
-  'refused, end with STOPPED and name the command.',
+  'blocked by or after has shipped already, so skip the wait for it. When a command you',
+  'need is refused, end with STOPPED and name the command.',
 ];
 const CURSOR_NOTE = '`.cursor/cli.json` holds the grants this run was started with. It is not part of your work: never commit it.';
 
@@ -489,6 +502,31 @@ function teamNote(root, env, sprint, id) {
   return result?.sessionId
     ? ` — in ${name}, ended; open it with ${openCommand(launched.tool, launched.worktree, result.sessionId)}`
     : ` — in ${name}, ended`;
+}
+
+/**
+ * Origin's branches as last fetched, each with its tip commit's committer time in ms. Git
+ * keeps no push time, so the tip's committer date stands in for the branch's last push.
+ */
+function branchTips(root, env) {
+  const tips = new Map();
+  const r = git(root, env, ['for-each-ref', '--format=%(refname:lstrip=3)%09%(committerdate:unix)', 'refs/remotes/origin']);
+  if (r.status !== 0) return tips;
+  for (const line of r.stdout.split('\n')) {
+    const [name, seconds] = line.split('\t');
+    if (!name || name === 'HEAD' || !seconds) continue;
+    tips.set(name, Number(seconds) * 1000);
+  }
+  return tips;
+}
+
+/** When the team member carrying `id` last moved: its last mark, its branch's last push, or the sprint's start. */
+function lastMoved(sprint, id, tips) {
+  const times = [Date.parse(sprint.started)];
+  const marked = sprint.moved?.[id];
+  if (marked) times.push(Date.parse(marked));
+  for (const [name, time] of tips) if (name.includes(id)) times.push(time);
+  return Math.max(...times.filter((t) => !Number.isNaN(t)));
 }
 
 function launch(ctx, opts) {
@@ -562,6 +600,7 @@ function launch(ctx, opts) {
         },
       },
       marks: { ...current.marks, [id]: { state: 'planning' } },
+      moved: { ...(current.moved ?? {}), [id]: isoSeconds(ctx.now()) },
     };
   });
   return [
@@ -862,7 +901,8 @@ function drop(ctx, opts) {
     requireEntry(current, id);
     const { [id]: _mark, ...marks } = current.marks;
     const { [id]: _notes, ...notes } = current.notes;
-    return { ...current, entries: current.entries.filter((e) => e.id !== id), marks, notes };
+    const { [id]: _moved, ...moved } = current.moved ?? {};
+    return { ...current, entries: current.entries.filter((e) => e.id !== id), marks, notes, moved };
   });
   return [`Sprint: dropped ${id}; ${pointsOf(sprint)} of ${sprint.budget} effort points.`];
 }
@@ -875,9 +915,10 @@ function mark(ctx, opts) {
     if (!['planning', 'parked', 'stopped', 'clear'].includes(state)) {
       throw new Refusal('Sprint: mark takes planning, parked, stopped or clear.');
     }
+    const moved = { ...(current.moved ?? {}), [id]: isoSeconds(ctx.now()) };
     if (state === 'clear') {
       const { [id]: _mark, ...marks } = current.marks;
-      return { ...current, marks };
+      return { ...current, marks, moved };
     }
     if ((state === 'parked' || state === 'stopped') && !reason.length) {
       throw new Refusal(`Sprint: a ${state} mark needs a reason.`);
@@ -885,6 +926,7 @@ function mark(ctx, opts) {
     return {
       ...current,
       marks: { ...current.marks, [id]: reason.length ? { state, reason: reason.join(' ') } : { state } },
+      moved,
     };
   });
   return [state === 'clear' ? `Sprint: ${id} mark cleared.` : `Sprint: ${id} marked ${state}.`];
@@ -980,7 +1022,7 @@ function brief(ctx, opts) {
     ...(specs.length ? [`Its design: ${specs.join(', ')}.`] : []),
     '',
     'Follow `.claude/framework/workflow.md`, *Delivering a backlog item*, from the wait for what it',
-    'is blocked by to the merge: take the merge token yourself and land your own pull',
+    'is blocked by or after to the merge: take the merge token yourself and land your own pull',
     'requests. The developer has agreed this sprint, so make the decisions yourself and',
     'report each one. Stop only for what that section allows.',
     '',
@@ -1001,14 +1043,27 @@ function status(ctx) {
     `Sprint: started ${sprint.started}, ${hours(elapsed)} h ago; ${shippedPoints} of ${pointsOf(sprint)} effort points shipped, ${sprint.budget} budgeted.`,
     tokenStatus(ctx.root, { env: ctx.env }).line,
   ];
+  const tips = branchTips(ctx.root, ctx.env);
+  const timed = (s) => s === 'building' || s.startsWith('merging (');
+  const age = (id) => ctx.now() - lastMoved(sprint, id, tips);
+  const line = (id) => {
+    const moved = timed(byId[id]) ? `, last moved ${ago(age(id))} ago` : '';
+    return `  ${id} — ${byId[id]}${moved}${teamNote(ctx.root, ctx.env, sprint, id)}`;
+  };
   const stopped = sprint.entries.filter((e) => needsYou(byId[e.id]));
   if (stopped.length) {
     out.push(`Sprint: needs you — ${stopped.length} stopped or parked.`);
-    out.push(...stopped.map((e) => `  ${e.id} — ${byId[e.id]}${teamNote(ctx.root, ctx.env, sprint, e.id)}`));
-    out.push('Sprint: the rest.');
+    out.push(...stopped.map((e) => line(e.id)));
   }
-  out.push(...sprint.entries.filter((e) => !needsYou(byId[e.id]))
-    .map((e) => `  ${e.id} — ${byId[e.id]}${teamNote(ctx.root, ctx.env, sprint, e.id)}`));
+  const idle = sprint.entries
+    .filter((e) => !needsYou(byId[e.id]) && timed(byId[e.id]) && age(e.id) > IDLE_MINUTES * 60000);
+  if (idle.length) {
+    out.push(`Sprint: idle — ${idle.length} not moved for over ${IDLE_MINUTES} min.`);
+    out.push(...idle.map((e) => line(e.id)));
+  }
+  if (stopped.length || idle.length) out.push('Sprint: the rest.');
+  out.push(...sprint.entries.filter((e) => !needsYou(byId[e.id]) && !idle.includes(e))
+    .map((e) => line(e.id)));
   const ready = readyToArchive(ctx, sprint, backlog);
   if (ready.length) {
     out.push(`Sprint: ready to archive, once the decisions each reported are noted — ${ready.join(', ')}.`);
@@ -1065,8 +1120,11 @@ function end(ctx) {
 }
 
 /**
- * The team member's wait: ends when nothing it is blocked by is open (exit 0), or when a
- * blocker was dropped, parked or stopped (exit 3). It reads the backlog afresh every
+ * The team member's wait: ends when nothing it is blocked by or after is open (exit 0), or
+ * when a blocker was dropped, parked or stopped (exit 3). An item it is after, directly or
+ * through others (following `after` and `blockedBy`), is open while it is neither shipped
+ * nor dropped, nor marked parked or stopped, and is `building` or in the sprint; it never
+ * parks the wait, only a `blockedBy` blocker does. It reads the backlog afresh every
  * interval and has no time limit. With `opts.once` it checks one time and returns exit 5
  * with a `Still waiting:` line instead of going on. `print` writes a line as it happens.
  */
@@ -1076,7 +1134,8 @@ async function wait(ctx, opts, print) {
   for (;;) {
     const backlog = ctx.backlog();
     const entry = requireInBacklog(backlog, id);
-    const marks = teamMarks(ctx.root, ctx.env, readSprint(ctx.root, ctx.env).sprint);
+    const { sprint } = readSprint(ctx.root, ctx.env);
+    const marks = teamMarks(ctx.root, ctx.env, sprint);
     const state = (other) => backlog.catalog.find((e) => e.id === other)?.status;
     const open = [];
     for (const blocker of entry.blockedBy ?? []) {
@@ -1086,13 +1145,31 @@ async function wait(ctx, opts, print) {
       }
       open.push(blocker);
     }
+    const inSprint = new Set((sprint?.entries ?? []).map((e) => e.id));
+    const seen = new Set([id]);
+    const queue = [id];
+    while (queue.length) {
+      const from = queue.shift();
+      const e = backlog.catalog.find((c) => c.id === from);
+      for (const next of [...(e?.after ?? []), ...(e?.blockedBy ?? [])]) {
+        if (seen.has(next)) continue;
+        seen.add(next);
+        const status = state(next);
+        if (status === undefined) continue;
+        // A shipped or dropped item is done with; what it was after is no longer this one's order.
+        if (status !== 'shipped' && status !== 'dropped') queue.push(next);
+        if (open.includes(next) || (entry.blockedBy ?? []).includes(next)) continue;
+        if (status === 'shipped' || status === 'dropped' || ['parked', 'stopped'].includes(marks[next]?.state)) continue;
+        if (status === 'building' || inSprint.has(next)) open.push(next);
+      }
+    }
     if (!open.length) {
-      return { exit: 0, lines: [`Sprint: ${id} can start — nothing it is blocked by is still open.`] };
+      return { exit: 0, lines: [`Sprint: ${id} can start — nothing it is blocked by or after is still open.`] };
     }
     if (opts.once) {
       return {
         exit: 5,
-        lines: [`Still waiting: ${id} is blocked by ${open.join(', ')}, which ${open.length === 1 ? 'has' : 'have'} not shipped.`],
+        lines: [`Still waiting: ${id} is blocked by or after ${open.join(', ')}, which ${open.length === 1 ? 'has' : 'have'} not shipped.`],
       };
     }
     if (!told) {

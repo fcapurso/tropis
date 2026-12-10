@@ -16,6 +16,11 @@ on:
 
 # npm cache: as in tropis-pipeline.yml, keyed on the project's lock files, and only
 # when one exists.
+# Installed packages: as in tropis-pipeline.yml.
+# Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
+# label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
+# is unset or empty, or the repository is public, where a runner of your own would
+# run any fork's code. The operator guide's pipeline section says how to choose.
 jobs:
   framework:
     uses: ./.github/workflows/tropis-framework-checks.yml
@@ -28,7 +33,7 @@ jobs:
   # deploy back when any stage failed.
   stages:
     needs: framework
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -46,13 +51,23 @@ jobs:
             **/npm-shrinkwrap.json
             !.tropis/**
             !**/node_modules/**
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - run: node .tropis/scripts/pipeline.mjs run ${{ matrix.stage }}
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
 
   deploy:
     needs: stages
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
     concurrency:
       group: tropis-staging-${{ github.repository }}
       cancel-in-progress: false
@@ -70,6 +85,16 @@ jobs:
             **/npm-shrinkwrap.json
             !.tropis/**
             !**/node_modules/**
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - run: node .tropis/scripts/pipeline.mjs staging deploy --summary "$GITHUB_STEP_SUMMARY"
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}

@@ -55,56 +55,40 @@ branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
 plans_dir="$project_root/docs/superpowers/plans"
 
 if [ -d "$plans_dir" ] && [[ "$branch" == plan/* ]]; then
-  node --input-type=module -e '
+  # Installed, plan-binding.js is in .tropis/scripts/, beside this hook's .tropis/hooks/;
+  # in the framework's source both are in scripts/.
+  binding="$script_dir/../scripts/plan-binding.js"
+  [ -f "$binding" ] || binding="$script_dir/plan-binding.js"
+  # A quoted heredoc reaches node byte for byte. The program used to sit in single
+  # quotes with every backslash doubled, which made it a syntax error that 2>/dev/null
+  # hid, so no Delivers list was ever printed.
+  node --input-type=module - "$branch" "$plans_dir" "$binding" <<'JS' 2>/dev/null || true
 import { readFileSync, readdirSync } from "node:fs";
-import { join, basename } from "node:path";
-const branch = process.argv[1];
-const plansDir = process.argv[2];
-function extractSection(markdown, heading) {
-  const re = new RegExp("^## " + heading + "\\s*$", "m");
-  const m = re.exec(markdown);
-  if (!m) return null;
-  const start = m.index + m[0].length;
-  const rest = markdown.slice(start);
-  const next = /^## /m.exec(rest);
-  return (next ? rest.slice(0, next.index) : rest).trim();
-}
-function deliveredIds(markdown) {
-  const section = extractSection(markdown, "Delivers");
-  if (section == null) return null;
-  const body = section.replace(/<!--[\\s\\S]*?-->/g, "").trim();
-  if (body === "None.") return [];
-  const ids = [];
-  for (const line of body.split("\\n")) {
-    for (const part of line.split(",")) {
-      const tok = part.trim().replace(/^[-*]\\s*/, "");
-      if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tok)) ids.push(tok);
-    }
-  }
-  return ids;
-}
-function findPlanForBranch(plansDir, branchName) {
-  const suffix = branchName.replace(/^plan\\//, "");
-  const matches = readdirSync(plansDir)
-    .filter((f) => f.endsWith(".md"))
-    .filter((f) => basename(f).slice(11) === suffix + ".md" || basename(f) === suffix + ".md" || basename(f).endsWith("-" + suffix + ".md"));
-  // dated YYYY-MM-DD-suffix.md
-  const dated = readdirSync(plansDir).filter((f) => f.endsWith(".md") && f.slice(11) === suffix + ".md");
-  const files = dated.length ? dated : matches;
-  if (files.length !== 1) throw new Error(files.length === 0 ? "not found" : "ambiguous");
-  return join(plansDir, files[0]);
-}
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+const [branch, plansDir, binding] = process.argv.slice(2);
 try {
-  const plan = findPlanForBranch(plansDir, branch);
-  const ids = deliveredIds(readFileSync(plan, "utf8"));
-  process.stdout.write("\\nDelivers (promote before merge):\\n");
-  if (ids == null) process.stdout.write("- (missing ## Delivers heading)\\n");
-  else if (ids.length === 0) process.stdout.write("- None.\\n");
-  else for (const id of ids) process.stdout.write("- " + id + " — is it shipped?\\n");
+  // The reader the plan check uses, so the two cannot disagree about a plan.
+  const { extractSection, deliversIds } = await import(pathToFileURL(binding).href);
+  // The branch plan/<slug> carries docs/superpowers/plans/<yyyy-mm-dd>-<slug>.md.
+  const suffix = branch.replace(/^plan\//, "");
+  const files = readdirSync(plansDir).filter((f) => f.slice(11) === suffix + ".md");
+  if (files.length !== 1) {
+    throw new Error(files.length === 0
+      ? "no plan is named after the branch"
+      : "more than one plan is named after the branch");
+  }
+  const markdown = readFileSync(join(plansDir, files[0]), "utf8");
+  const missing = extractSection(markdown.replace(/<!--[\s\S]*?-->/g, ""), "Delivers") == null;
+  const ids = deliversIds(markdown, files[0]);
+  process.stdout.write("\nDelivers (promote before merge):\n");
+  if (missing) process.stdout.write("- (missing ## Delivers heading)\n");
+  else if (ids.length === 0) process.stdout.write("- None.\n");
+  else for (const id of ids) process.stdout.write("- " + id + " — is it shipped?\n");
 } catch (e) {
-  process.stdout.write("\\nDelivers: could not resolve plan for " + branch + " (" + e.message + ")\\n");
+  process.stdout.write("\nDelivers: could not read the plan for " + branch + " (" + e.message + ")\n");
 }
-' "$branch" "$plans_dir" 2>/dev/null || true
+JS
 fi
 
 exit 0

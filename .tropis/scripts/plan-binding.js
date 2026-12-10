@@ -28,19 +28,152 @@ export function extractSection(markdown, heading) {
 }
 
 /**
- * Every path a plan's File Structure section claims it will touch: each backticked span
- * in the first cell of each table row under that heading, so a row may list several
- * files. Prose and bullets there are not claims — a plan may name a file it deliberately
- * leaves alone — and nothing after the first cell is read.
+ * The table rows of a plan's File Structure section whose first cell holds a backticked
+ * span: `paths` is every such span (a row may list several files), `change` the second
+ * cell trimmed, '' when the row has none. Prose and bullets there are not claims — a plan
+ * may name a file it deliberately leaves alone.
  * @param {string} markdown
- * @returns {string[]}
+ * @returns {Array<{paths: string[], change: string}>}
  */
-export function fileStructurePaths(markdown) {
+export function fileStructureRows(markdown) {
   const section = extractSection(markdown, 'File Structure');
   if (section == null) return [];
   return section.split('\n')
     .filter((line) => /^\|\s*`/.test(line))
-    .flatMap((line) => [...line.split('|')[1].matchAll(/`([^`]+)`/g)].map((m) => m[1]));
+    .map((line) => {
+      const cells = line.split('|');
+      return {
+        paths: [...cells[1].matchAll(/`([^`]+)`/g)].map((m) => m[1]),
+        change: (cells[2] ?? '').trim(),
+      };
+    });
+}
+
+/**
+ * Every path a plan's File Structure section claims it will touch: each backticked span
+ * in the first cell of each table row under that heading, so a row may list several
+ * files. Nothing after the first cell is read.
+ * @param {string} markdown
+ * @returns {string[]}
+ */
+export function fileStructurePaths(markdown) {
+  return fileStructureRows(markdown).flatMap((row) => row.paths);
+}
+
+/** What counts as a test path unless the project adds its own globs (`testPatterns`). */
+export const TEST_PATTERNS = [
+  '**/__tests__/**', '**/test/**', '**/tests/**', '**/*.test.*', '**/*.spec.*',
+  '**/*_test.*', '**/test_*.py',
+];
+
+/**
+ * Whether `path` matches the glob. `*` stays within a path segment, `**` crosses
+ * segments, a leading `**\/` matches any number of directories including none; every
+ * other character is literal. Same semantics as `globToRegExp` in pipeline.mjs, which this
+ * module does not import so that it stays small.
+ * @param {string} pattern
+ * @param {string} path
+ * @returns {boolean}
+ */
+export function globMatches(pattern, path) {
+  let source = '';
+  let i = 0;
+  while (i < pattern.length) {
+    if (pattern.startsWith('**/', i)) {
+      source += '(?:.*/)?';
+      i += 3;
+    } else if (pattern.startsWith('**', i)) {
+      source += '.*';
+      i += 2;
+    } else if (pattern[i] === '*') {
+      source += '[^/]*';
+      i += 1;
+    } else {
+      source += '\\^$+?()[]{}|.'.includes(pattern[i]) ? `\\${pattern[i]}` : pattern[i];
+      i += 1;
+    }
+  }
+  return new RegExp(`^${source}$`).test(path);
+}
+
+/**
+ * Whether a path looks like a test: it matches a default pattern or one of `extra`.
+ * @param {string} path
+ * @param {string[]} [extra] The project's own globs.
+ * @returns {boolean}
+ */
+export function looksLikeTest(path, extra = []) {
+  return [...TEST_PATTERNS, ...extra].some((pattern) => globMatches(pattern, path));
+}
+
+/**
+ * The project's own test globs: the string entries of `testPatterns` in the parsed
+ * `.tropis/project.json`. Anything else, including null, adds nothing.
+ * @param {unknown} settings
+ * @returns {string[]}
+ */
+export function testPatternsFrom(settings) {
+  const list = settings && typeof settings === 'object' ? settings.testPatterns : null;
+  return Array.isArray(list) ? list.filter((p) => typeof p === 'string') : [];
+}
+
+/**
+ * The mark a File Structure Change cell starts with, in bold: adapts, changes or deletes.
+ * Bold because older plans start a cell with the plain word "changes" in prose.
+ * @param {string} change
+ * @returns {'adapts'|'changes'|'deletes'|null}
+ */
+export function testMark(change) {
+  const m = /^\*\*(adapts|changes|deletes)\*\*/i.exec(change.trim());
+  return m ? m[1].toLowerCase() : null;
+}
+
+/**
+ * Each path in a marked File Structure row that looks like a test, with its mark.
+ * @param {string} markdown
+ * @param {string[]} [extra] The project's own test globs.
+ * @returns {Array<{path: string, mark: 'adapts'|'changes'|'deletes'}>}
+ */
+export function markedTests(markdown, extra = []) {
+  return fileStructureRows(markdown).flatMap(({ paths, change }) => {
+    const mark = testMark(change);
+    return mark ? paths.filter((p) => looksLikeTest(p, extra)).map((path) => ({ path, mark })) : [];
+  });
+}
+
+/**
+ * Every refusal a plan's test marks earn, in row order. An unmarked row naming a test that
+ * exists on the main branch is refused; a changes or deletes row must say what stops
+ * holding and what allows it, by criterion, decision number or decision id.
+ * @param {string} markdown
+ * @param {{onMain: Set<string>|null, extra?: string[]}} where `onMain` is the paths on the
+ *   main branch, or null where that cannot be read, which skips the unmarked check only.
+ * @returns {string[]}
+ */
+export function testMarkErrors(markdown, { onMain, extra = [] }) {
+  const errors = [];
+  for (const { paths, change } of fileStructureRows(markdown)) {
+    const mark = testMark(change);
+    if (!mark) {
+      if (!(onMain instanceof Set)) continue;
+      for (const path of paths) {
+        if (looksLikeTest(path, extra) && onMain.has(path)) {
+          errors.push(`File Structure: \`${path}\` is a test on the main branch; start its Change cell with **adapts**, **changes** or **deletes**`);
+        }
+      }
+      continue;
+    }
+    if (mark === 'adapts' || !paths.some((p) => looksLikeTest(p, extra))) continue;
+    const first = paths.find((p) => looksLikeTest(p, extra));
+    const old = /stops holding:\s*(.*?)\s*(?:;|allowed by:|$)/i.exec(change);
+    if (!old || !old[1]) {
+      errors.push(`File Structure: \`${first}\` is marked ${mark} but does not say what stops holding (write "stops holding: <the old expectation>")`);
+    }
+    if (!/allowed by:\s*(?:(?:[Cc]riterion|[Dd]ecision) \d+|[A-Z][A-Z0-9]*-\d+)/.test(change)) {
+      errors.push(`File Structure: \`${first}\` is marked ${mark} but names no criterion or decision that allows it (write "allowed by: criterion <n>", "decision <n>" or a decision id)`);
+    }
+  }
+  return errors;
 }
 
 /**
@@ -232,30 +365,45 @@ export function headerFields(markdown) {
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** The token with one pair of enclosing backticks removed: `` `an-id` `` reads `an-id`. */
+function unquoted(token) {
+  const m = /^`([^`]*)`$/.exec(token);
+  return m ? m[1] : token;
+}
+
 /**
- * The entry ids in the plan's `Merges after` field, in order, without duplicates.
+ * The entry ids in the plan's `Merges after` field, in order, without duplicates. An id
+ * may be written in backticks.
  * @param {string} markdown
  * @returns {string[]}
  */
 export function mergesAfterIds(markdown) {
   const { value } = headerFields(markdown).mergesAfter;
-  return [...new Set(value.split(/[\s,]+/).filter((t) => ID.test(t)))];
+  return [...new Set(value.split(/[\s,]+/).map(unquoted).filter((t) => ID.test(t)))];
 }
 
 /**
  * The catalog ids under `## Delivers`: one per line or comma separated, an optional
- * leading `-` or `*`, comments ignored, `None.` for no ids.
+ * leading `-` or `*`, each bare or in backticks, comments ignored, `None.` for no ids.
+ * Any other token throws, naming `plan` and the token: a token left out would make the
+ * overlap check take the plan's own entry for another plan's.
  * @param {string} markdown
+ * @param {string} [plan] the plan's path, for the message
  * @returns {string[]}
  */
-export function deliversIds(markdown) {
+export function deliversIds(markdown, plan = 'the plan') {
   const section = extractSection(markdown.replace(/<!--[\s\S]*?-->/g, ''), 'Delivers');
   if (section == null || section === 'None.') return [];
   const ids = [];
   for (const line of section.split('\n')) {
     for (const part of line.split(',')) {
-      const token = part.trim().replace(/^[-*]\s*/, '');
-      if (ID.test(token)) ids.push(token);
+      const raw = part.trim().replace(/^[-*]\s*/, '');
+      if (raw === '') continue;
+      const token = unquoted(raw);
+      if (!ID.test(token)) {
+        throw new Error(`${plan}: "${raw}" under Delivers is not a backlog id; write one id per line or comma separated, or None.`);
+      }
+      ids.push(token);
     }
   }
   return ids;
