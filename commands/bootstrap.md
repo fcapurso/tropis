@@ -68,7 +68,8 @@ before drafting. On no, write nothing: a project whose `.tropis/project.json` ho
 not public.
 
 **GitHub.** Offer to write `.github/workflows/pipeline.yml` from
-`.tropis/templates/pipeline-caller.yml`, and to create `pipeline/` holding a
+`.tropis/templates/pipeline-caller.yml` and `.github/workflow-triggers.yaml` from
+`.tropis/templates/workflow-triggers.yaml`, and to create `pipeline/` holding a
 `prose.txt` that lists `README.md` and `docs/`. Every other stage starts empty.
 A stage is filled by `pipeline/<stage>.sh`, run with `bash` from the project
 root. `pipeline/framework.sh` is the project's own checks of framework files,

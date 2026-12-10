@@ -128,6 +128,15 @@ runner. On a public repository nothing is billed, and it says the figures are wh
 the runs would cost. It asks GitHub through `gh`, page by page, and tries each call
 three times before it says it could not tell.
 
+`.github/workflow-triggers.yaml` records every automatic trigger of your own
+workflows (every event but `workflow_dispatch` and `workflow_call`): how often it
+starts, what it bills for each merged pull request, and why. The framework checks
+fail, naming the workflow and the event, on a trigger it does not record, an entry
+for a trigger that is gone, any `workflow_run`, and a `push` or pull request trigger
+with no branch, path or tag filter outside `pipeline.yml`; an entry's `exception`
+lets one of the last two through, saying why. `.tropis/templates/workflow-triggers.yaml`
+holds the entries for the pipeline's own triggers.
+
 When two plans are built at once, `node .tropis/scripts/plan-overlap.mjs --claim <plan>`
 runs as a backlog item moves to `building`: where the plan shares a file with a plan
 already in `building` it writes `Merges after` into the plan's header, and `node

@@ -21,11 +21,15 @@ For the full development history, see the git log.
 
 **1. Let marking a draft ready start your pipeline.** `/update` never rewrites `.github/workflows/pipeline.yml`, which is yours. Add `ready_for_review` to its `pull_request` `types`, as in `.tropis/templates/pipeline-caller.yml`. Until you do, marking a draft ready starts no run.
 
+**2. Record what starts your workflows.** The framework checks now fail on an automatic trigger of your own workflows that `.github/workflow-triggers.yaml` does not record. Copy `.tropis/templates/workflow-triggers.yaml` to `.github/workflow-triggers.yaml`, keep the entries for the triggers your `.github/workflows/pipeline.yml` has, and add one for each other trigger the check names, saying how often it starts, what it bills for each merged pull request and why. Run `npm --prefix .tropis test` until it passes. A `workflow_run`, or a `push` or pull request trigger with no branch, path or tag filter outside `pipeline.yml`, also fails: filter it, move its work into the workflow it follows, or give its entry an `exception` saying why.
+
 ### What you can now do
 
 - **A draft pull request no longer holds the merge token.** Open a pull request as a draft to prove a test on its environment while other sessions keep merging; it takes the token when it is marked ready, and the run that starts skips the stages that already passed on that code (FW-097).
 - **A plan now says what it does to each existing test it edits.** Its File Structure marks each one **adapts**, **changes** or **deletes**, and a changes or deletes row says what stops holding and what allows it; dispatch refuses a plan that does not, and the review record lists those tests in a Tests changed section. If your tests live where the usual names do not show it, list their globs under `testPatterns` in `.tropis/project.json`. A plan already in `building` when you update must add the marks before its checks pass.
 - **Run one end-to-end test file on a pull request's environment without a pipeline run.** Copy `.tropis/templates/one-test-caller.yml` to `.github/workflows/one-test.yml`, merge it, add `pipeline/branch/deployed.sh`, and have `pipeline/end-to-end.sh` pass `TROPIS_TEST_FILE` and `TROPIS_TEST_TITLES` to your test tool. The run deploys only when the environment is missing or behind the branch, and runs nothing else. The operator guide's pipeline section says how.
+- **Every workflow trigger is on record with what it bills**, so a trigger added later is seen before it bills, and the tests rule says how to keep a job that may have nothing to do from starting a runner.
+- **`ci-minutes.mjs` counts a job that a re-run attempt lists again only once.**
 
 ### Smaller corrections
 

@@ -3404,3 +3404,48 @@ request, which nothing would remove (FW-029).
 **Consequences:** A project adds `deployed.sh` and copies the caller before it can use the
 run; without `deployed.sh` the run refuses, naming the file. An end-to-end stage that
 ignores the two variables runs its whole suite.
+
+## FW-101: A project records what starts its own workflows, and its checks hold it to the record
+
+**Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
+`a-workflow-starts-only-when-it-may-have-work`, raised by first-adopter's upstream
+flush from its queue entry of 2026-11-15.
+
+**Decision:** A project records every automatic trigger of its own workflows (every
+event but `workflow_dispatch` and `workflow_call`) in `.github/workflow-triggers.yaml`,
+one entry for each workflow and event saying how often it starts, what it bills and
+why. The record sits beside the workflows, not inside `.github/workflows/`, where
+GitHub reads every YAML file as a workflow. The check is an installed guard,
+`.tropis/guards/workflow-triggers.test.js`, calling `.tropis/scripts/workflow-triggers.js`,
+so it runs in every project's `npm --prefix .tropis test` and in the framework stage of
+its pipeline. It fails on a trigger with no entry, an entry with no trigger, any
+`workflow_run`, and a `push` or pull request trigger with no branch, path or tag filter
+outside the workflow that calls the pipeline; an entry's `exception` lets the last two
+through. The pipeline's caller is checked like any workflow except for that filter, and
+`templates/workflow-triggers.yaml` ships the entries for its triggers. `ci-minutes.mjs`
+keeps a job once by its name, start, end and runner, no longer by its id.
+
+**Context:** GitHub bills every job that gets a runner, rounded up to a whole minute,
+also a job whose only step finds nothing to do. Nothing told a project what may start
+its own workflows. first-adopter added a workflow on `workflow_run` the day after a
+review of its CI cost; it started a run after every pipeline run and was skipped by its
+own job condition on 9 of its first 15. A `workflow_run` trigger cannot filter on how
+the finished run ended, so a workflow chained after the pipeline starts after every run.
+A check of the workflow files against a record of their triggers is the one thing that
+sees a new automatic trigger before it bills. The same day first-adopter learned that a
+re-run attempt's job list holds copies of the jobs the attempt did not run again, so
+counting every job listed counts those runners twice.
+
+**Alternatives considered:** exempting Tropis's own workflows by name, which is not
+needed because the installed `tropis-*.yml` start only on `workflow_call`; removing the
+caller's daily `schedule`, which a criterion of the shipped backlog item
+`sweep-closed-pull-request-environments` asserts, so the shipped record says what it
+bills and to delete it without `pipeline/branch/list.sh`; flagging an exception that
+excuses nothing, which was not asked for; and, for the record, a Markdown table, whose
+cells are parsed by convention, in place of YAML, which needs no parser of its own.
+
+**Consequences:** Every project's check fails until it records its caller's triggers,
+so the release notes carry a step to do by hand: copy the shipped record and add an
+entry for each other trigger. A trigger a project adds later is seen before it bills.
+The check reads files, so it cannot see a job that starts a runner and exits at once;
+the tests rule says to measure that with `ci-minutes.mjs`.
