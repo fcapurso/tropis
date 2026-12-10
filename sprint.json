@@ -6,7 +6,8 @@
   "archived": [
     "ask-github-reads-large-answers",
     "stage-lock-for-shared-resources",
-    "draft-pull-request-takes-the-token-when-ready"
+    "draft-pull-request-takes-the-token-when-ready",
+    "plan-job-restores-packages-only-for-the-framework-stage"
   ],
   "entries": [
     {
