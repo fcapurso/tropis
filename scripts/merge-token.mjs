@@ -201,8 +201,8 @@ function emptyTree(ctx) {
 
 /**
  * Pushes a new marker commit with the lease on `expected` (the commit that was read, or
- * empty for no branch). 'pushed' | 'lost' when another session moved the branch first, before or during the push |
- * { error }.
+ * empty for no branch). 'pushed' | 'lost' when another session moved the branch first,
+ * before or during the push | { error }.
  */
 function pushMarker(ctx, message, expected) {
   const found = emptyTree(ctx);
