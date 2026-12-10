@@ -68,9 +68,9 @@ A project can run its pipeline on a runner of its own, such as a computer that i
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | In a private repository whose variable TROPIS_RUNS_ON holds a runner label, or a JSON list or object of labels, every job of the pipeline, the deploy to staging and the one-test run asks for that runner. | gap |
-| 2 | With TROPIS_RUNS_ON unset or empty, every job runs on ubuntu-latest as before. | gap |
-| 3 | In a public repository TROPIS_RUNS_ON is ignored, every job runs on ubuntu-latest, and the plan job warns that it was ignored. | gap |
+| 1 | In a private repository whose variable TROPIS_RUNS_ON holds a runner label, or a JSON list or object of labels, every job of the pipeline, the deploy to staging and the one-test run asks for that runner. | unit |
+| 2 | With TROPIS_RUNS_ON unset or empty, every job runs on ubuntu-latest as before. | unit |
+| 3 | In a public repository TROPIS_RUNS_ON is ignored, every job runs on ubuntu-latest, and the plan job warns that it was ignored. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-10-project-chooses-where-its-jobs-run.md`
 

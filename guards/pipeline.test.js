@@ -3712,7 +3712,8 @@ describe('GitHub workflow', () => {
     const kinds = steps.map((step) => step.id ?? step.name ?? String(step.uses).replace(/@.*$/, ''));
     // keep, kept and the unnamed TROPIS_PACKAGES_READY step restore installed packages:
     // framework-checks-workflow.test.js holds them.
-    expect(kinds).toEqual(['actions/checkout', 'sweep', 'actions/setup-node', 'plan', 'keep', 'kept', 'undefined', 'framework', 'gate', 'host']);
+    // runner warns when TROPIS_RUNS_ON is ignored: runner-choice.test.js holds it.
+    expect(kinds).toEqual(['actions/checkout', 'sweep', 'actions/setup-node', 'plan', 'keep', 'kept', 'undefined', 'framework', 'gate', 'runner', 'host']);
     expect(steps[0].with['fetch-depth']).toBe(0);
     const framework = steps.find((step) => step.id === 'framework');
     expect(framework.if).toBe("${{ steps.plan.outputs.framework == 'run' }}");
