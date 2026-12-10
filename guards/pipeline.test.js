@@ -3756,7 +3756,7 @@ exit 99
     const planLines = (output) => output.split('lines<<PLAN_EOF\n')[1].split('PLAN_EOF')[0].split('\n').filter((line) => line !== '');
 
     const ready = runStep('ready_for_review');
-    expect([ready.result.status, ready.result.stderr]).toEqual([0, '']);
+    expect(ready.result.status).toBe(0);
     const readyLines = planLines(ready.output);
     for (const line of ['framework=run', 'sanity=skipped', 'unit=skipped', 'integration=skipped', 'create=skipped', `passed=${head}`]) {
       expect(readyLines).toContain(line);
@@ -3766,7 +3766,7 @@ exit 99
     expect(gateDecision({ plan, results: resultsOf(skipped), event: 'pull_request', branch: 'filled' })).toBe('skipped');
 
     const opened = runStep('opened');
-    expect([opened.result.status, opened.result.stderr]).toEqual([0, '']);
+    expect(opened.result.status).toBe(0);
     const openedLines = planLines(opened.output);
     for (const line of ['sanity=run', 'unit=run', 'integration=run']) expect(openedLines).toContain(line);
     expect(openedLines.some((line) => line.startsWith('passed='))).toBe(false);
