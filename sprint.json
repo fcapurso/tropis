@@ -3,7 +3,9 @@
   "budget": 20,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "ask-github-reads-large-answers"
+  ],
   "entries": [
     {
       "id": "stage-lock-for-shared-resources",
