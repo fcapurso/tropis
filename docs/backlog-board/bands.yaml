@@ -183,7 +183,7 @@ paperwork-pull-request-runs-one-job:
   effortWhy: Fold plan, framework checks and gate into one job when the plan says prose, keeping the required check name the ruleset reads.
   verdict: "Do now: a large, measured saving on the most frequent kind of pull request, with the gate unchanged."
   seen:
-    status: idea
+    status: shipped
     blockers: []
 pipeline-runs-when-a-pull-request-is-ready:
   band: A

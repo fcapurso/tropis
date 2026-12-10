@@ -3531,3 +3531,49 @@ a draft checked opens it ready instead. The one-test workflow on a draft that wa
 marked ready creates an environment no label marks, which the close does not remove; the
 sweep does, where the project has `pipeline/branch/list.sh`. The change is in the file
 `/update` replaces, so projects get it with no step by hand.
+
+## FW-104: The plan job decides the gate when the plan starts no stage job
+
+**Context:** A run whose plan says `framework=run` or `skipped` and every other stage
+`skipped` or `empty` started two jobs, `plan` and `gate`, and the gate job did seconds of
+work: checkout, Node, one call of `pipeline.mjs gate`. GitHub bills each job rounded up to
+a whole minute. In one adopter, 159 such runs cost 447 minutes in 4 days (Dec 6 to 10,
+2026), when they were still three jobs. FW-090 rejected folding the gate into the plan job
+because the ruleset requires the check `pipeline / gate` and `pipeline.mjs passed` finds a
+green run by a job named `gate`.
+
+**Decision:** The plan job has a step `gate`, after `framework` and before `host`. It runs
+when the plan starts no stage job (`sanity`, `unit`, `integration`, `end-to-end` not `run`,
+`end-to-end-on` not `environment`), planning wrote a branch value and the framework step
+did not fail. It calls `pipeline.mjs gate` as the gate job does, every other stage
+`skipped`, and writes `gated=yes` only when the gate passed and its decision is not
+`deploy=run`. The gate job's `if` gains `&& needs.plan.outputs.gated != 'yes'`, so it is
+skipped then and runs as before otherwise. `gateIsGreen` also accepts a job named `plan`,
+or ending in `/ plan`, whose step `gate` concluded `success`.
+
+**Evidence:** GitHub's documentation, *Troubleshooting required status checks*, says
+"Successful check statuses are `success`, `skipped`, and `neutral`", and a job skipped by a
+conditional reports success. The 447 minutes above. Jobs a run starts, for a project that
+fills all five stages and no branch slot:
+
+| Run | Before | After |
+|---|---|---|
+| A push to a pull request of prose and framework files only | 2 (plan, gate) | 1 (plan) |
+| A push to the main branch whose files passed on its pull request and deploys nothing | 2 | 1 |
+| A push to a pull request changing code | unchanged | unchanged |
+| A push to the main branch that deploys | unchanged | unchanged |
+
+**Alternatives considered:** deciding eligibility in `pipeline.mjs plan` as a new plan
+line, which would change the plan's printed output, pinned by many tests, for nothing the
+workflow cannot already read; letting the deploy job read the plan job's decision, which
+would add one inline path that deploys, when a deploying run already has stage work or a
+branch slot; running the inline gate after a failed framework step, which would only hold
+a second time what the gate job then holds anyway.
+
+**Consequences:** The merge is exactly as strict, because only a gate step that passed can
+skip the gate job; a plan job that fails, is cut short or never writes `gated` leaves the
+gate job to run under `always()` and hold. A project that owns its pipeline keeps its
+copy. A run with one job shows its gate in the plan job's summary. This holds on GitHub
+only once a release carrying it is installed, and this repository's own runs show it then.
+Built by the backlog item `paperwork-pull-request-runs-one-job`, amending FW-090's
+rejection of folding the gate into the plan job.

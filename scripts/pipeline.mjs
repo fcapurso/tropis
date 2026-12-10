@@ -1870,14 +1870,18 @@ function promoteCommand(root, args) {
 /**
  * Whether a run's jobs show a green gate: a job named `gate`, or ending in
  * `/ gate` (a called workflow's jobs are named `<caller job> / <job>`), that
- * concluded `success`. The run's own conclusion is not used: a closed pull
- * request's run is `success` with every stage skipped.
- * @param {{ name?: string, conclusion?: string }[]} jobs
+ * concluded `success`; or a job named `plan`, or ending in `/ plan`, whose step
+ * `gate` concluded `success`. The plan job decides the gate when the plan starts
+ * no stage job and nothing deploys, and the gate job is then skipped. The run's
+ * own conclusion is not used: a closed pull request's run is `success` with
+ * every stage skipped.
+ * @param {{ name?: string, conclusion?: string, steps?: { name?: string, conclusion?: string }[] }[]} jobs
  * @returns {boolean}
  */
 export function gateIsGreen(jobs) {
-  return jobs.some((job) => (job.name === 'gate' || String(job.name).endsWith('/ gate'))
-    && job.conclusion === 'success');
+  const named = (job, name) => job.name === name || String(job.name).endsWith(`/ ${name}`);
+  return jobs.some((job) => (named(job, 'gate') && job.conclusion === 'success')
+    || (named(job, 'plan') && (job.steps ?? []).some((step) => step.name === 'gate' && step.conclusion === 'success')));
 }
 
 /** Runs whose head commit came from `repository` (owner/name). */
