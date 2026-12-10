@@ -278,6 +278,9 @@
   "marks": {
     "pipeline-runs-when-a-pull-request-is-ready": {
       "state": "planning"
+    },
+    "paperwork-pull-request-runs-one-job": {
+      "state": "planning"
     }
   },
   "notes": {}
