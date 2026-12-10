@@ -405,6 +405,43 @@ describe('stage-lock.mjs run', () => {
     expect(n.status).toBe(2);
     expect(n.stderr).toContain('no remote named origin');
   }, TIMEOUT);
+
+  // covers unit: stage-lock-survives-a-racing-run#1
+  // covers unit: stage-lock-survives-a-racing-run#2
+  it('11. reads the lock again when another run moves it between the listing and the fetch', () => {
+    const origin = makeOrigin();
+    const clone = makeClone(origin, 'a');
+    // Made after the clone, so the clone has neither lock commit.
+    plant(origin.bare, { holder: 'none', gaveUp: ['99'] });
+    const empty = git(origin.bare, ['hash-object', '-t', 'tree', '-w', '--stdin']);
+    const next = git(origin.bare, ['commit-tree', empty, '-m', lock.lockMessage({ name: NAME, holder: 'none' })]);
+    // A git first on PATH that, after the first ls-remote only, moves the lock as a racing
+    // run's push would.
+    const realGit = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+    const shim = join(origin.dir, 'shim');
+    const once = join(origin.dir, 'move-once');
+    mkdirSync(shim);
+    writeFileSync(once, '');
+    writeFileSync(join(shim, 'git'), [
+      '#!/bin/sh',
+      `"${realGit}" "$@"; status=$?`,
+      `if [ "$1" = ls-remote ] && [ -e "${once}" ]; then`,
+      `  rm -f "${once}"`,
+      `  "${realGit}" --git-dir="${origin.bare}" update-ref ${REF} ${next}`,
+      'fi',
+      'exit $status',
+      '',
+    ].join('\n'));
+    chmodSync(join(shim, 'git'), 0o755);
+    const env = envFor(origin);
+    env.PATH = `${shim}:${env.PATH}`;
+
+    const result = run(clone, ['run', NAME, ...FAST, '--', 'node', '-e', 'process.exit(0)'], env);
+
+    expect(existsSync(once)).toBe(false);
+    expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
+    expect(current(origin.bare)).toMatchObject({ holder: 'none', gaveUp: [] });
+  }, TIMEOUT);
 });
 
 describe('stage-lock.mjs status', () => {

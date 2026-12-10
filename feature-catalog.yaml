@@ -8971,9 +8971,11 @@
 # "Stage lock test-account: could not reach the lock: fatal: bad object e5f5028…".
 # Run 2: the full self-check at 397c03c, no script changed, passed. A check that passes
 # on a rerun with nothing changed is a bug (workflow, Merging).
+# Shipped by docs/superpowers/plans/2026-12-10-stage-lock-survives-a-racing-run.md.
+# Criteria 1-2: guards/stage-lock.test.js, case 11.
 - id: stage-lock-survives-a-racing-run
   title: Two stage-lock runs started together never fail to reach the lock
-  status: building
+  status: shipped
   value: The stage lock's own guard passes every time, and a real pipeline run that starts
     beside another never exits as though the lock were unreachable. Today two runs taking
     the lock together can make one of them fail with "could not reach the lock" and a git
