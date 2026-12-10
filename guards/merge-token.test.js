@@ -177,6 +177,37 @@ describe('against a local origin', () => {
     }
   }, 60000);
 
+  // covers integration: merge-token-reads-a-raced-lease-as-lost#1
+  // covers integration: merge-token-reads-a-raced-lease-as-lost#2
+  it('reads a ref update the remote refused mid-race as a lost lease, and waits its turn', () => {
+    const origin = makeOrigin();
+    const a = makeClone(origin, 'a');
+    const b = makeClone(origin, 'b');
+    expect(run(a, ['take', '--holder', 'a']).status).toBe(0);
+    expect(run(a, ['release', '--holder', 'a']).status).toBe(0);
+    const identity = {
+      ...ENV,
+      GIT_AUTHOR_NAME: 'Seed', GIT_AUTHOR_EMAIL: 'seed@example.com',
+      GIT_COMMITTER_NAME: 'Seed', GIT_COMMITTER_EMAIL: 'seed@example.com',
+    };
+    const taken = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const text = token.markerMessage({ holder: 'other', kind: 'branch', taken, waiting: [] });
+    const tree = git(origin.bare, ['rev-parse', 'main^{tree}']);
+    const other = git(origin.bare, ['commit-tree', tree, '-m', text], identity);
+    // The hook moves the token branch while the push is in flight, so the push passes
+    // the client's lease check and the remote refuses it at the ref update. Git refuses
+    // ref updates inside the push's quarantine, hence the unset variable.
+    const hook = join(origin.bare, 'hooks/pre-receive');
+    writeFileSync(hook, `#!/bin/sh\nrm -f "$0"\nenv -u GIT_QUARANTINE_PATH git update-ref ${REF} ${other}\n`);
+    chmodSync(hook, 0o755);
+
+    const result = run(b, ['take', '--holder', 'b', '--once']);
+    expect(result.status).toBe(5);
+    expect(result.stdout).toMatch(/^Still waiting:/);
+    expect(result.stdout).not.toContain('could not take');
+    expect(marker(origin.bare)).toContain('holder: other');
+  });
+
   it('gets the token when the holder releases while it waits', async () => {
     const origin = makeOrigin();
     const a = makeClone(origin, 'a');

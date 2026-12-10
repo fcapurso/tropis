@@ -4,7 +4,7 @@
 
 32 open, 194 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-86 of 912 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 826 are gaps.
+88 of 912 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 824 are gaps.
 
 ## In flight
 
@@ -139,8 +139,8 @@ When two sessions take the merge token at the same moment, the one that loses re
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A take whose lease push the remote refuses as is at &lt;sha&gt; but expected &lt;sha&gt; reads the token again and waits its turn, never exiting 2. | gap |
-| 2 | A test reproduces the refusal against a real repository. | gap |
+| 1 | A take whose lease push the remote refuses as is at &lt;sha&gt; but expected &lt;sha&gt; reads the token again and waits its turn, never exiting 2. | integration |
+| 2 | A test reproduces the refusal against a real repository. | integration |
 
 Refs: `docs/superpowers/plans/2026-12-10-merge-token-reads-a-raced-lease-as-lost.md`
 
