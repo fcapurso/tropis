@@ -285,6 +285,13 @@ teardown: if one of yours writes to a shared service, keep its record of what it
 wrote off the runner, as the tests rule says, or delete the block to turn the cancel
 off.
 
+A pull request opened as a draft runs like any other, so a draft can prove a test on
+its own environment before the work is ready. Marking it ready starts one more run,
+which skips sanity, unit, integration, the end-to-end stage and the deploy when the
+code is the code a run of that pull request already passed on, and runs the
+framework checks. While it is a draft it holds no merge token: it takes the token
+when it is marked ready, as `.claude/framework/workflow.md` says.
+
 When the branch slot is filled and `pipeline/end-to-end.sh` exists, a pull request's
 end-to-end stage tests that pull request's own code in its environment. It starts
 once sanity, unit and integration have passed or were empty and the environment

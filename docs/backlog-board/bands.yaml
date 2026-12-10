@@ -148,17 +148,6 @@ document-rule-reaches-a-new-document:
   seen:
     status: idea
     blockers: []
-draft-pull-request-takes-the-token-when-ready:
-  band: B
-  value: 3
-  valueWhy: A draft proving one test holds the merge token and blocks every other session, and marking it ready starts no run.
-  effort: 3
-  effortWhy: A workflow paragraph, one trigger in the caller template, and the skip for passed code extended to ready_for_review, with a test.
-  verdict: "Worth doing next: it unblocks sessions that wait behind a draft, but a draft can be opened without the token meanwhile."
-  evidence: "2026-12-09 — templates/pipeline-caller.yml:13 lists opened, synchronize, reopened and closed; scripts/pipeline.mjs:254 skips passed code only on synchronize."
-  seen:
-    status: building
-    blockers: []
 end-to-end-evidence-on-every-run:
   band: B
   value: 2

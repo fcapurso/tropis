@@ -96,10 +96,11 @@ jobs:
             head="$PUSH_SHA"
           fi
           # A commit whose code already passed lets the plan skip the four stages.
-          # Only a push to an open pull request (not its opening or reopening, which
-          # follow a closed run that removed the environment) and the push to main.
+          # Only a push to an open pull request, a draft marked ready (not its
+          # opening or reopening, which follow a closed run that removed the
+          # environment) and the push to main.
           passed=""
-          if [ "$EVENT_NAME" = "pull_request" ] && [ "$ACTION" = "synchronize" ]; then
+          if [ "$EVENT_NAME" = "pull_request" ] && { [ "$ACTION" = "synchronize" ] || [ "$ACTION" = "ready_for_review" ]; }; then
             passed=$(node .tropis/scripts/pipeline.mjs passed --branch "$HEAD_REF" --repository "$HEAD_REPO" --summary "$GITHUB_STEP_SUMMARY")
           elif [ "$EVENT_NAME" = "push" ]; then
             passed=$(node .tropis/scripts/pipeline.mjs passed --merged "$PUSH_SHA" --summary "$GITHUB_STEP_SUMMARY")

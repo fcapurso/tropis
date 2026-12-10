@@ -332,3 +332,95 @@ Commit after each task, then:
 - **`check-blueprint.sh --guard` reads committed `HEAD`:** commit before running it.
 - **Line 1 of a header field is all the installed dispatch script reads**; do not wrap
   this plan's header fields if you touch them.
+
+## Handover report
+
+### Task completion
+
+- Task 1 (callers and plan step), Task 2 (workflow text), Task 3 (guard) and Task 4
+  (documents) done as written, one commit each, plus one small follow-up commit on the
+  guard (below).
+
+### Verification results
+
+- Red run before Task 1 (its commit reverted on top of the guard): `--guard pipeline`
+  failed 4 tests, the three changed assertions' tests and the new one:
+  `gives each stage its own job…`, `the caller starts the pipeline daily and by hand…`,
+  `plans from a passed commit only on a push to a pull request, a draft marked ready…`
+  and `a draft marked ready runs only what had not passed`. The revert was then dropped.
+- `git diff --stat origin/main...HEAD`: only the files in *File Structure*, plus
+  `docs/backlog-board/BOARD.md` from the specifying session's claim commit.
+- `--guard pipeline` passes (265 tests); `--guard framework-integrity` passes;
+  `bash scripts/check-blueprint.sh` passes; `npm --prefix .tropis test` passes (253 tests).
+  Checks 2 and 4 were run again on the handover commit.
+
+### Scope
+
+Only the files in *File Structure* were changed. No source named; the code is written
+against this repository's own names.
+
+### Judgment calls
+
+- The plan step prints its progress on stderr (`passed: run 3 passed at …`), so the new
+  test asserts only exit status 0, not an empty stderr.
+- Assertions changed: both `caller.on.pull_request.types` expectations (now including
+  `ready_for_review`); `OPEN_ACTIONS`; the `synchronize` regex in the passed-commit test
+  (now the two-action condition), with the test renamed. One assertion added, on
+  `.github/workflows/pipeline.yml` types. `symlinkSync` added to the file's `node:fs` import.
+
+### What the plan got wrong
+
+- It expected an empty stderr from the plan step; the step reports progress there.
+
+### Outstanding
+
+- Fresh-agent check of `framework/workflow.md` is the specifying session's, at review.
+- `feature-catalog.yaml` and the board are untouched, as instructed.
+
+## Review record
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard pipeline` at `439a453`: `Tests: 265 passed,
+  265 total` (git 2.43, node v22, Linux x86_64, a Claude Code cloud session).
+- Re-broken: a throwaway commit putting back `[ "$ACTION" = "synchronize" ]` alone in the
+  template's plan step: `Tests: 2 failed, 263 passed, 265 total` (the condition's regex
+  and `a draft marked ready runs only what had not passed`); the commit was dropped.
+- Scope: `git diff --stat origin/main...HEAD` lists the files of *File Structure*.
+  `docs/backlog-board/BOARD.md` changed in the guard commit, not the claim commit as the
+  handover says: the board's coverage column rebuilt itself when the new `covers` tags
+  landed (criteria 2 to 4 now `unit`). It is in the table.
+- The whole self-check and `npm --prefix .tropis test` are left to the pull request's
+  required check, which runs both on the same commit.
+
+### Found
+
+Public exposure: the diff was read for names, paths and hosts; nothing.
+
+- The handover's *What the plan got wrong* item is not quite that: the plan did not ask
+  for an empty stderr. Harmless.
+- Fresh-agent check of the new workflow bullet (a general-purpose subagent of Claude
+  Code, Opus 5.5, the session model, since `dispatch.mjs --tier Large` names no pick in
+  this container; Linux x86_64; given only a `git archive` export and an invented draft
+  pull request whose work was done). It found the bullet, said the draft held no token,
+  and listed the steps in the bullet's order. It found two gaps: where a backlog item's
+  move to `shipped` goes for a pull request opened long before, and that the push after
+  the rebase must be forced. **Fixed by the reviewer** in `docs(workflow): a draft
+  commits its move to shipped before the push that precedes ready`: one clause, understood
+  and mechanical, no behaviour changed.
+
+### Outstanding disposition
+
+- Fresh-agent check: done, above.
+- Catalog and board moves: done by the reviewer in the merge.
+- No manual check: nothing has a screen.
+
+### Learnings routed
+
+None beyond the workflow fix above, which is itself the routing: the gap was in the
+clause this plan wrote.
+
+### Merged because
+
+Every criterion has its text or its test, the new test goes red without the change, and
+the fresh-agent check followed the new clause once its two gaps were closed.
