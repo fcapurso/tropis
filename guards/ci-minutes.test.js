@@ -210,6 +210,27 @@ describe('CI minutes per merged pull request', () => {
     expect(log()).not.toContain(jobsPath(5, 3));
   });
 
+  // covers unit: a-workflow-starts-only-when-it-may-have-work#5
+  it("counts a re-run attempt's copy of a job once, whatever id it lists it under", () => {
+    runs('2026-11-01', [runOf(6, 'Pipeline', { run_attempt: 2 })]);
+    jobs(6, [
+      jobOf(61, 'pipeline / plan', 90, { runner_name: 'GitHub Actions 1' }),
+      jobOf(62, 'pipeline / plan', 90, { run_attempt: 2, runner_name: 'GitHub Actions 1' }),
+      jobOf(63, 'pipeline / unit', 45, {
+        run_attempt: 2,
+        runner_name: 'GitHub Actions 2',
+        started_at: '2026-11-01T10:05:00Z',
+        completed_at: '2026-11-01T10:05:45Z',
+      }),
+    ]);
+    pulls([pullOf(1, '2026-11-01T12:00:00Z')]);
+    const r = cli('2026-11-01', '2026-11-01');
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/\n {2}pipeline \/ plan +2 +2\.0\n/);
+    expect(r.stdout).toMatch(/\n {2}pipeline \/ unit +1 +1\.0\n/);
+    expect(r.stdout).toContain('3 billed minutes over 1 run');
+  });
+
   // covers unit: billed-ci-minutes-per-merged-pull-request#3
   it('repeats a failed call and gets the figures right', () => {
     twoDays();
