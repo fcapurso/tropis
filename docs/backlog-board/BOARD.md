@@ -4,13 +4,14 @@
 
 32 open, 194 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-86 of 897 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 811 are gaps.
+86 of 901 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 815 are gaps.
 
 ## In flight
 
 - A release candidate can be tried from a cloud session (`candidate-try-runs-in-a-cloud-session`)
 - Two sessions taking the merge token at once never stop one of them with an error (`merge-token-reads-a-raced-lease-as-lost`)
 - A project set up from a copy without tags still records which Tropis it holds (`setup-records-a-real-version-and-source`)
+- A pull request runs the pipeline once it is ready, not on every push while it is worked on (`pipeline-runs-when-a-pull-request-is-ready`)
 
 ## A — Do now
 
@@ -40,15 +41,22 @@ Refs: `docs/superpowers/plans/2026-12-10-setup-records-a-real-version-and-source
 </details>
 
 <details>
-<summary><b>A pull request runs the pipeline once it is ready, not on every push while it is worked on</b> · <code>pipeline-runs-when-a-pull-request-is-ready</code> · idea · framework · 5/3</summary>
+<summary><b>A pull request runs the pipeline once it is ready, not on every push while it is worked on</b> · <code>pipeline-runs-when-a-pull-request-is-ready</code> · building · framework · 5/3</summary>
 
 Do now: the biggest CI saving in the backlog, and the draft-then-ready route it needs has just shipped.
 
 Value 5: Runs before a branch's last one were about half of all pull-request minutes in two projects, 1,027 in 4 days, the largest saving measured so far. Effort 3: Builds on the ready_for_review run FW-097 just shipped; shaping must settle how an agent signals ready and how it asks for one run while working.
 
-Pushes an agent makes while it is still working on a pull request cost nothing, and the pipeline runs when the pull request is ready for its checks. Today every push starts a full run, and runs before a branch's last one were about half of all pull-request minutes in two projects, 1,027 of them in 4 days (Dec 6 to 10, 2026). Some of those earlier runs found real failures, so how an agent signals ready, and whether it can still ask for one run while working, is for shaping.
+Pushes an agent makes while it is still working on a pull request cost nothing, and the pipeline runs when the pull request is ready for its checks. Today every push starts a full run, and runs before a branch's last one were about half of all pull-request minutes in two projects, 1,027 of them in 4 days (Dec 6 to 10, 2026). Some of those earlier runs found real failures, so an agent can still ask for one run while it works, by marking the draft ready and converting it back.
 
-No acceptance criteria yet.
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | On a pull request that is a draft, opening, reopening or pushing starts no pipeline job, and closing a draft still removes an environment it has. | gap |
+| 2 | Marking a pull request ready starts the run that checks it, and that run creates the pull request's environment unless a green run of that pull request already had code. | gap |
+| 3 | The workflow says a pull request opened before its work is ready is opened as a draft, how to have one run while it is a draft, and that marking it ready starts the run that merges it. | gap |
+| 4 | The operator guide says a draft starts no job, how to have one run or prove one test on a draft, and what an environment the one-test run creates on a never-ready draft leaves to the sweep. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-10-pipeline-runs-when-a-pull-request-is-ready.md`
 
 </details>
 
