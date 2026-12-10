@@ -549,6 +549,13 @@ function originBranches(root) {
   return names;
 }
 
+/**
+ * The label `branch create --if-open` puts on a pull request before it creates the
+ * environment. The closing event's payload carries it, so the workflow starts the
+ * job that removes an environment only for a pull request that has one.
+ */
+export const ENVIRONMENT_LABEL = 'tropis-environment';
+
 const BRANCH_ACTIONS = ['create', 'deploy', 'remove'];
 const STAGING_SCRIPTS = ['reset.sh', 'deploy.sh'];
 
@@ -1193,7 +1200,9 @@ function readyCommand(root, branch, rest) {
  * any script runs. An empty slot prints one line and exits 0. `create
  * <branch> --if-open <number>` first asks GitHub whether that pull request is
  * still open and creates nothing, exiting 0, when it is not; when GitHub
- * cannot say it exits 1. `sweep` takes no branch: see sweepCommand.
+ * cannot say it exits 1. It then labels the pull request `tropis-environment`
+ * before `create.sh` and exits 1, creating nothing, when it cannot. `sweep`
+ * takes no branch: see sweepCommand.
  * @param {string} root
  * @param {string | undefined} action
  * @param {string | undefined} branch
@@ -1261,6 +1270,18 @@ function branchCommand(root, action, branch, rest = []) {
       process.stdout.write(`branch: pull request #${openNumber} is ${state}, so its environment is not created\n`);
       return 0;
     }
+    const labelled = askGitHub([
+      'api', '-X', 'POST', `repos/${repository}/issues/${openNumber}/labels`,
+      '-f', `labels[]=${ENVIRONMENT_LABEL}`,
+    ]);
+    if (labelled.error) {
+      process.stderr.write(
+        `branch: could not label pull request #${openNumber} ${ENVIRONMENT_LABEL}, so its environment is not created: ${labelled.error}\n` +
+          'The label is what starts the job that removes the environment when the pull request closes. Grant pull-requests: write to the job that calls the pipeline, as .tropis/templates/pipeline-caller.yml does.\n',
+      );
+      return 1;
+    }
+    process.stdout.write(`branch: labelled pull request #${openNumber} ${ENVIRONMENT_LABEL}\n`);
   }
   const env = stageEnv();
   if (!env) return 1;
@@ -2213,7 +2234,7 @@ function commandList() {
       + 'integration="$INTEGRATION" end-to-end="$END_TO_END" end-to-end-deployed="$END_TO_END_DEPLOYED"',
     '# When the gate prints deploy=run on a push. That deploys the shared environment.',
     'node .tropis/scripts/pipeline.mjs run deploy',
-    '# When the plan says create=run: a pull request that is not prose opens or reopens, or a push first gives it other changes.',
+    '# When the plan says create=run: a pull request that is not prose opens or reopens, or a push first gives it other changes. It labels the pull request tropis-environment first.',
     'node .tropis/scripts/pipeline.mjs branch create "$BRANCH" --if-open "$NUMBER"',
     '# On a pull request whose plan says end-to-end-on=environment, in one job holding the environment: deploy, then test.',
     'node .tropis/scripts/pipeline.mjs branch deploy "$BRANCH"',
@@ -2223,7 +2244,7 @@ function commandList() {
     'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$BRANCH" --file "$FILE" --titles "$TITLES"',
     '# When the gate prints deploy=run for a pull request.',
     'node .tropis/scripts/pipeline.mjs branch deploy "$BRANCH"',
-    '# When a pull request closes, the plan says branch=filled and it does not say prose=yes.',
+    '# When a pull request labelled tropis-environment closes, the plan says branch=filled and it does not say prose=yes.',
     'node .tropis/scripts/pipeline.mjs branch remove "$BRANCH"',
     '# On a push to the main branch, daily and by hand. Removes the environments pipeline/branch/list.sh prints whose pull request closed without a run.',
     'node .tropis/scripts/pipeline.mjs branch sweep',

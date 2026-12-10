@@ -222,9 +222,10 @@ that push still deploys. Framework checks run in the job that plans, before the
 stages, every time except on that push to the main branch when its files are exactly
 the ones the green run checked; deploy to staging runs every stage. This reads the
 repository's runs and pull requests, so the workflow that calls the pipeline grants
-`actions: read`, `contents: read` and `pull-requests: read`, as
-`.tropis/templates/pipeline-caller.yml` does; `node .tropis/scripts/pipeline.mjs
-permissions` says what yours withholds. Where the check cannot ask, nothing is skipped
+`actions: read`, `contents: read` and `pull-requests: write`, as
+`.tropis/templates/pipeline-caller.yml` does (the write is for the label described
+below; read is enough for a project without `pipeline/branch/`);
+`node .tropis/scripts/pipeline.mjs permissions` says what yours withholds. Where the check cannot ask, nothing is skipped
 and the plan job's summary warns, naming the permission.
 
 Each stage starts from a shallow checkout of the commit, with no submodules and no ref
@@ -276,9 +277,19 @@ less than an hour ago, which that pull request's own run removes.
 it needs `GITHUB_REPOSITORY` and a signed-in `gh`. A failed sweep on a push does not
 turn the main branch red, and shows on the run.
 
+Creating a pull request's environment first labels the pull request
+`tropis-environment`, and only a closing pull request with that label starts the
+job that removes an environment, so a pull request that never had one costs nothing
+when it closes. Labelling needs `pull-requests: write` in the workflow that calls
+the pipeline, as `.tropis/templates/pipeline-caller.yml` grants; without it, the
+environment is not created and the job says why. An environment whose pull request
+lost the label, because someone removed it or it was created before the label
+existed, is left to the sweep, so a project with `pipeline/branch/` wants
+`list.sh`.
+
 A pull request whose files are all prose or framework, counting every commit on it
 and not only its net diff, gets no environment: no job creates one, and closing it
-removes nothing. The first push that gives it other changes creates the environment,
+starts no job. The first push that gives it other changes creates the environment,
 once GitHub says the pull request is still open; that reads the pull request with the
 `pull-requests: read` the calling workflow grants. Where the pipeline cannot tell,
 because a commit it needs cannot be fetched, it creates and removes as before, which

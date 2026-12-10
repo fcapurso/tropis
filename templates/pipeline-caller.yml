@@ -33,10 +33,12 @@ jobs:
     # What the pipeline's token may do. The pipeline reads its own runs and pull
     # requests to skip code that already passed. A stage or deploy script that needs
     # more, such as packages: read or id-token: write, adds it here: a job that lists
-    # permissions has only those.
+    # permissions has only those. The pull request write is for the label that branch
+    # create puts on a pull request whose environment it creates, so that closing it
+    # removes the environment.
     permissions:
       actions: read
       contents: read
-      pull-requests: read
+      pull-requests: write
     uses: ./.github/workflows/tropis-pipeline.yml
     secrets: inherit

@@ -321,3 +321,122 @@ pipeline` (see *Traps*).
   the workflow comments too if they sit inside a value: keep the new text in comments.
 - **Another plan may take the next FW number before you merge.** Take the next free
   number at rebase.
+
+## Handover report
+
+### Task completion
+
+Tasks 1 to 4 done as specified (script, workflows, guards, documents); FW-102 is the
+decision number (the next free one after FW-098 on `origin/main`). Task 5 below.
+
+### Verification results
+
+Claude Code cloud session, Linux x86_64, node v22, git 2.43.
+
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Guard pipeline passed against a clean composed project.` (271 tests)
+- `bash scripts/check-blueprint.sh --guard framework-checks-workflow`: `Guard framework-checks-workflow passed against a clean composed project.`
+- `bash scripts/check-blueprint.sh`: `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- `git diff --stat origin/main...HEAD`: only files in *File Structure*, plus this plan.
+
+### Scope
+
+Files: `scripts/pipeline.mjs`, `templates/github/tropis-pipeline.yml`,
+`templates/pipeline-caller.yml`, `guards/pipeline.test.js`, `templates/README.md`,
+`framework/DECISIONS.md`, `RELEASES.md`, and this plan. Nothing under `.claude/`,
+`.tropis/` or `.github/`. Named source: none; written against this repository's own
+`askGitHub`, which sends the POST unchanged.
+
+Existing assertions changed: the first `branch create --if-open` test (log is now the
+pulls GET then the label POST); the `remove.if` expectation; the command-list line for a
+closing pull request; the `NO_PERMISSIONS` regex (accepts `read` or `write`); the
+comparison of `templates/pipeline-caller.yml` with this repository's own
+`.github/workflows/pipeline.yml` (see below).
+
+### Judgment calls
+
+- `holds()` was extended with an optional `labels` argument that evaluates the
+  `contains(...labels...)` expression, so `branch-remove` is shown to hold only with the
+  label on a closed event.
+- The caller template's explanation of the write sits at the end of the comment, as its own
+  sentences, so the existing lines keep their wrapping.
+
+### What the plan got wrong
+
+- A guard (`GitHub workflow › declares token permissions…`) asserts that this
+  repository's own `.github/workflows/pipeline.yml` equals the caller template apart from
+  the sweep triggers. The plan said to leave `.github/` unchanged and did not list that
+  guard, so the template change turned it red. Fixed in the guard: it now strips the
+  new explanatory sentences and reads `write` as `read` in the template before comparing,
+  and asserts the template does differ. Remove that normalisation once a release carrying
+  this is installed here.
+- Two other guards read the old wording (the command list's closing line, and the
+  `NO_PERMISSIONS` regex ending in `pull-requests: read`); both are listed above.
+
+### Outstanding
+
+- Nothing was observed on a real GitHub run: the label on a live pull request, and the
+  closing job not starting, are for after a release carrying this is installed in a project
+  with `pipeline/branch/`, as the plan says.
+- The guard's normalisation of this repository's own caller (above) should be dropped
+  when this release is installed here.
+
+## Review record
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard pipeline` on `02c64e4` (after the review's
+  rewrap commit): `Guard pipeline passed against a clean composed project.` 271 tests.
+  Claude Code cloud session, node v22, git 2.43.0, Linux x86_64.
+- Re-broke the guard: a throwaway commit putting `branch-remove`'s `if` back to
+  `${{ github.event.action == 'closed' }}` gave `Tests: 2 failed, 269 passed, 271
+  total`; the commit was dropped.
+- `git diff --stat origin/main...HEAD`: the eight files of *File Structure* (the plan,
+  `RELEASES.md`, `framework/DECISIONS.md`, `guards/pipeline.test.js`,
+  `scripts/pipeline.mjs`, `templates/README.md`, `templates/github/tropis-pipeline.yml`,
+  `templates/pipeline-caller.yml`). The whole self-check is left to the pull request's
+  required check, which runs it on the same commit.
+
+### Found
+
+Public exposure: read the diff for names, paths and hostnames; nothing.
+
+- The plan was wrong that `.github/workflows/pipeline.yml` could stay untouched with no
+  guard noticing: a guard compares it with the caller template. The executor normalised
+  the comparison as the guard already does for the sweep triggers, which is the
+  existing pattern for a caller change this repository takes only on install. Kept.
+- Three comment lines ran past their file's width (the workflow, the doc comment of
+  `branchCommand`, the README). Fixed on the branch by the reviewer, mechanically, in
+  `02c64e4`.
+- A pull request from a fork gets a read-only token, so its label, and with it its
+  environment's creation, fails with the message naming the permission. Before this
+  its creation ran without the stage's secrets. No change: the message says why.
+
+- At the rebase onto the items this plan merged after: the decision became FW-102
+  (FW-099 to FW-101 had landed), its release-notes step became 3, and
+  `templates/workflow-triggers.yaml`, shipped meanwhile by
+  `a-workflow-starts-only-when-it-may-have-work`, said every closing pull request
+  bills a `branch-remove` job; its entry now says only one labelled
+  `tropis-environment` does. A file outside *File Structure*, changed by the reviewer
+  because it did not exist when the plan was written. The backlog item moved to
+  `shipped` in this pull request.
+
+### Outstanding disposition
+
+- The label on a real pull request and the closing job not starting are observed only
+  after a release carrying this is installed in a project with `pipeline/branch/`: the
+  release notes' by-hand step names the permission, and the developer sees it on the
+  first adopter's next pull request. No backlog item.
+- The guard's normalisation of the caller comparison is dropped when a release carrying
+  this is installed here, as the sweep-trigger one is: it fails then on its own
+  `not.toBe` assertion, so it cannot be forgotten. No backlog item.
+
+### Learnings routed
+
+- A plan that changes `templates/pipeline-caller.yml` must list `guards/pipeline.test.js`
+  for the comparison with this repository's own caller: saved to project memory for the
+  sessions planning here; not a rule, since the guard names it on the first run.
+
+### Merged because
+
+Every criterion is met by the label added before creation and the job's `if`, each
+pinned by a guard that goes red without it, and the self-check is green.

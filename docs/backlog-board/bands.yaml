@@ -83,7 +83,7 @@ closing-a-pull-request-without-an-environment-starts-no-job:
   effortWhy: Small once the deciding signal is known, and a probe at shaping settles that.
   verdict: "Do now, in the CI-savings sprint: the open question is a probe the team member runs while shaping, not a decision for the developer. Raised again by the team member building the trigger rule."
   seen:
-    status: idea
+    status: shipped
     blockers: []
 commands-reach-cursor:
   band: D

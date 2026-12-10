@@ -345,11 +345,12 @@ jobs:
 
   # Opening or reopening a pull request that is not prose creates the environment,
   # and so does the first push that gives a prose pull request other changes, once
-  # GitHub says the pull request is still open. A pull request of prose alone gets
-  # none. It does not wait for the stages. One group per branch (the shared
-  # environment on a push), so the closing job can name it before anything has
-  # run: at most one of these jobs runs, a new pending job replaces an older
-  # pending one, and a running job is not cancelled.
+  # GitHub says the pull request is still open. It labels the pull request
+  # tropis-environment before it creates anything, which needs pull-requests: write.
+  # A pull request of prose alone gets none. It does not wait for the stages. One
+  # group per branch (the shared environment on a push), so the closing job can
+  # name it before anything has run: at most one of these jobs runs, a new pending
+  # job replaces an older pending one, and a running job is not cancelled.
   # https://docs.github.com/en/actions/using-jobs/using-concurrency
   branch-create:
     needs: plan
@@ -520,11 +521,15 @@ jobs:
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
 
-  # A closed pull request starts this job alone. It decides whether the branch slot
+  # A closed pull request labelled tropis-environment starts this job alone: branch
+  # create labels a pull request before it creates its environment, so a pull
+  # request that never had one, and every pull request of a project without
+  # environments, starts no job when it closes. It decides whether the branch slot
   # is filled and whether the pull request was prose alone, and removes the
-  # environment only when the slot is filled and it was not.
+  # environment only when the slot is filled and it was not. A label removed by
+  # hand, or an environment made before the label existed, is the sweep's.
   branch-remove:
-    if: ${{ github.event.action == 'closed' }}
+    if: ${{ github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'tropis-environment') }}
     runs-on: ubuntu-latest
     concurrency:
       group: tropis-env-${{ github.repository }}-${{ github.event.pull_request.head.ref || 'shared' }}
