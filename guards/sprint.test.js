@@ -398,7 +398,7 @@ describe('wait', () => {
     for (const id of ['down', 'loose']) {
       const r = run(clone, ['wait', id, '--interval', '1']);
       expect(r.status).toBe(0);
-      expect(r.stdout).toBe(`Sprint: ${id} can start — nothing it is blocked by is still open.\n`);
+      expect(r.stdout).toBe(`Sprint: ${id} can start — nothing it is blocked by or after is still open.\n`);
     }
     const missing = run(clone, ['wait', 'nope']);
     expect(missing.status).toBe(1);
@@ -420,7 +420,7 @@ describe('wait', () => {
     expect(waiting.exit).toBe(0);
     expect(waiting.stdout).toBe(
       'Sprint: down waits for up to ship.\n'
-      + 'Sprint: down can start — nothing it is blocked by is still open.\n',
+      + 'Sprint: down can start — nothing it is blocked by or after is still open.\n',
     );
   }, 30000);
 
@@ -461,12 +461,12 @@ describe('wait --once', () => {
     const clone = makeClone(world);
     const waiting = run(clone, ['wait', 'down', '--once']);
     expect(waiting.status).toBe(5);
-    expect(waiting.stdout).toBe('Still waiting: down is blocked by up, which has not shipped.\n');
+    expect(waiting.stdout).toBe('Still waiting: down is blocked by or after up, which has not shipped.\n');
 
     publish(world, { 'feature-catalog.yaml': YAML.stringify(catalog('shipped')) }, 'ship up');
     const done = run(clone, ['wait', 'down', '--once']);
     expect(done.status).toBe(0);
-    expect(done.stdout).toBe('Sprint: down can start — nothing it is blocked by is still open.\n');
+    expect(done.stdout).toBe('Sprint: down can start — nothing it is blocked by or after is still open.\n');
   });
 
   it('† exits 3 with PARKED when the blocker was parked', () => {
@@ -477,6 +477,60 @@ describe('wait --once', () => {
     const r = run(clone, ['wait', 'down', '--once']);
     expect(r.status).toBe(3);
     expect(r.stdout).toContain('PARKED: depends on up\n');
+  });
+});
+
+describe('wait for what the entry is after', () => {
+  const bands = {
+    first: row('A', 3, 3), next: row('A', 3, 3), mid: row('A', 3, 3),
+  };
+
+  // covers integration: merges-after-skips-later-items#2
+  it('† waits for an item it is after while that is building, and starts once it has shipped', () => {
+    const cat = (status) => [entry('first', { status }), entry('next', { after: ['first'] })];
+    const world = makeWorld(cat('building'), bands);
+    const clone = makeClone(world);
+    const waiting = run(clone, ['wait', 'next', '--once']);
+    expect(waiting.status).toBe(5);
+    expect(waiting.stdout).toBe('Still waiting: next is blocked by or after first, which has not shipped.\n');
+    publish(world, { 'feature-catalog.yaml': YAML.stringify(cat('shipped')) }, 'ship first');
+    const done = run(clone, ['wait', 'next', '--once']);
+    expect(done.status).toBe(0);
+    expect(done.stdout).toBe('Sprint: next can start — nothing it is blocked by or after is still open.\n');
+  });
+
+  // covers integration: merges-after-skips-later-items#2
+  it('† is not held by an item it is after that nobody is working on', () => {
+    const world = makeWorld([entry('first'), entry('next', { after: ['first'] })], bands);
+    const clone = makeClone(world);
+    const r = run(clone, ['wait', 'next', '--once']);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe('Sprint: next can start — nothing it is blocked by or after is still open.\n');
+  });
+
+  // covers integration: merges-after-skips-later-items#2
+  it('† waits for an item in the sprint, and is released, never parked, when it is marked parked', () => {
+    const world = makeWorld([entry('first'), entry('next', { after: ['first'] })], bands);
+    const clone = makeClone(world);
+    expect(run(clone, ['start', 'first', 'next']).status).toBe(0);
+    expect(run(clone, ['wait', 'next', '--once']).status).toBe(5);
+    expect(run(clone, ['mark', 'first', 'parked', 'needs', 'a', 'choice']).status).toBe(0);
+    const r = run(clone, ['wait', 'next', '--once']);
+    expect(r.status).toBe(0);
+    expect(r.stdout).not.toContain('PARKED');
+  });
+
+  // covers integration: merges-after-skips-later-items#2
+  it('† follows after and blockedBy through an item that is not itself being worked on', () => {
+    const world = makeWorld([
+      entry('first', { status: 'building' }),
+      entry('mid', { blockedBy: ['first'] }),
+      entry('next', { after: ['mid'] }),
+    ], bands);
+    const clone = makeClone(world);
+    const r = run(clone, ['wait', 'next', '--once']);
+    expect(r.status).toBe(5);
+    expect(r.stdout).toBe('Still waiting: next is blocked by or after first, which has not shipped.\n');
   });
 });
 
@@ -892,7 +946,7 @@ describe('brief', () => {
   const BRIEF = (id, title, design) => `Take the backlog item \`${id}\` (${title}) in \`feature-catalog.yaml\` to shipped.
 ${design ? `Its design: ${design}.\n` : ''}
 Follow \`.claude/framework/workflow.md\`, *Delivering a backlog item*, from the wait for what it
-is blocked by to the merge: take the merge token yourself and land your own pull
+is blocked by or after to the merge: take the merge token yourself and land your own pull
 requests. The developer has agreed this sprint, so make the decisions yourself and
 report each one. Stop only for what that section allows.
 

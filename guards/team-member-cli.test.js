@@ -214,8 +214,8 @@ const noteFakePids = (fakes) => fakes.records().forEach((r) => pids.add(r.pid));
 const CMD = (name) => `You were started in ${name}'s command line, in print mode, and nobody is watching this
 run. A background command does not wake you here: run every wait in the foreground,
 and run it again whenever the tool stops it, until it ends. Everything this entry is
-blocked by has shipped already, so skip the wait for it. When a command you need is
-refused, end with STOPPED and name the command.
+blocked by or after has shipped already, so skip the wait for it. When a command you
+need is refused, end with STOPPED and name the command.
 `;
 const CURSOR_ONLY = '`.cursor/cli.json` holds the grants this run was started with. It is not part of your work: never commit it.\n';
 

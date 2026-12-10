@@ -20,6 +20,7 @@ For the full development history, see the git log.
 ### Smaller corrections
 
 - **The pipeline's first job no longer restores your installed packages when it will not use them.** It restores them only when the framework checks run and the project has `pipeline/framework.sh`, so a run whose framework checks are skipped, or a project without that script, starts its stages sooner.
+- **A plan no longer waits at merge for a backlog item that is itself ordered after the plan's own.** The overlap check at claim leaves such an item out of `Merges after` and says why, and a sprint's team member now also waits for the items its backlog item is `after` while they are being worked on, not only for its blockers.
 
 ## [0.12.1] — 2026-12-06
 

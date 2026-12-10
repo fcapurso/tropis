@@ -334,9 +334,11 @@ items.
   `node .tropis/scripts/plan-overlap.mjs --claim <plan>`. It compares the plan's File
   Structure table with the plan of every backlog item already in `building` and, where
   they share a file, names the backlog item and the files and writes `**Merges after:**
-  <id>` into the plan's header. Land the claim with that line. Build either way: whoever
-  claimed second waits at merge. Claims land one at a time, so every earlier claim is
-  already on `main` when the check runs.
+  <id>` into the plan's header. It leaves out, and says so, a backlog item ordered after
+  the plan's own through `after` or `blockedBy`, directly or through others: that one
+  merges after this plan, never this plan after it. Land the claim with that line.
+  Build either way: whoever claimed second waits at merge. Claims land one at a time, so
+  every earlier claim is already on `main` when the check runs.
 - **It compares files, not lines.** Two plans touching one file in unrelated places
   still wait for each other; the one rebase settles it. It ignores the files every plan
   touches — the backlog, the bands file, the generated board, the release notes and the
@@ -609,11 +611,13 @@ Plan: <plan document path>
 A session that takes one backlog item to shipped — a team member a sprint started, or a
 session the developer started by hand — runs the whole of this document, in this order:
 
-0. If the backlog item is `blockedBy` one that has not shipped, run
+0. If the backlog item is `blockedBy` or `after` one that has not shipped, run
    `node .tropis/scripts/sprint.mjs wait <id>` as a background command (where a session
    may not last, with `--once`: *Waiting where a session may not last*) and do nothing
    else until it ends. It ends when everything the backlog item is blocked by has shipped,
-   and has no time limit. If it prints `PARKED: depends on <id>`, end with that line.
+   and every backlog item it is after, directly or through others, has shipped or is no
+   longer being worked on, and has no time limit. If it prints `PARKED: depends on <id>`,
+   end with that line.
 1. Shape the backlog item (`/feature`) and write its plan.
 2. Claim it: run the overlap check on the plan (*Plans that touch the same files*), then
    land the plan, the shaping and the move to `building` through one pull request, under

@@ -32,8 +32,8 @@
  *       alone, or a bundle's first) is archived; exit 1 unless the sprint archives, all it
  *       carried shipped on main and none is parked or stopped
  *   sprint.mjs wait <id> [--interval <seconds>] | [--once]  exit 0 when what the entry is
- *       blocked by has shipped, 3 (`PARKED: depends on <id>`) when a blocker was dropped,
- *       parked or stopped, 1 for an id not in the backlog. No time limit; works with no
+ *       blocked by or after has shipped, 3 (`PARKED: depends on <id>`) when a blocker
+ *       was dropped, parked or stopped, 1 for an id not in the backlog. No time limit; works with no
  *       sprint. With --once it checks one time and, where the wait would go on, exits 5
  *       with `Still waiting: ...`, for a session that wakes itself on a schedule.
  *   sprint.mjs brief <id>     the team member's brief; for a bundle, named by its first
@@ -439,8 +439,8 @@ const COMMAND_LINE_NOTE = (name) => [
   `You were started in ${name}'s command line, in print mode, and nobody is watching this`,
   'run. A background command does not wake you here: run every wait in the foreground,',
   'and run it again whenever the tool stops it, until it ends. Everything this entry is',
-  'blocked by has shipped already, so skip the wait for it. When a command you need is',
-  'refused, end with STOPPED and name the command.',
+  'blocked by or after has shipped already, so skip the wait for it. When a command you',
+  'need is refused, end with STOPPED and name the command.',
 ];
 const CURSOR_NOTE = '`.cursor/cli.json` holds the grants this run was started with. It is not part of your work: never commit it.';
 
@@ -1022,7 +1022,7 @@ function brief(ctx, opts) {
     ...(specs.length ? [`Its design: ${specs.join(', ')}.`] : []),
     '',
     'Follow `.claude/framework/workflow.md`, *Delivering a backlog item*, from the wait for what it',
-    'is blocked by to the merge: take the merge token yourself and land your own pull',
+    'is blocked by or after to the merge: take the merge token yourself and land your own pull',
     'requests. The developer has agreed this sprint, so make the decisions yourself and',
     'report each one. Stop only for what that section allows.',
     '',
@@ -1120,8 +1120,11 @@ function end(ctx) {
 }
 
 /**
- * The team member's wait: ends when nothing it is blocked by is open (exit 0), or when a
- * blocker was dropped, parked or stopped (exit 3). It reads the backlog afresh every
+ * The team member's wait: ends when nothing it is blocked by or after is open (exit 0), or
+ * when a blocker was dropped, parked or stopped (exit 3). An item it is after, directly or
+ * through others (following `after` and `blockedBy`), is open while it is neither shipped
+ * nor dropped, nor marked parked or stopped, and is `building` or in the sprint; it never
+ * parks the wait, only a `blockedBy` blocker does. It reads the backlog afresh every
  * interval and has no time limit. With `opts.once` it checks one time and returns exit 5
  * with a `Still waiting:` line instead of going on. `print` writes a line as it happens.
  */
@@ -1131,7 +1134,8 @@ async function wait(ctx, opts, print) {
   for (;;) {
     const backlog = ctx.backlog();
     const entry = requireInBacklog(backlog, id);
-    const marks = teamMarks(ctx.root, ctx.env, readSprint(ctx.root, ctx.env).sprint);
+    const { sprint } = readSprint(ctx.root, ctx.env);
+    const marks = teamMarks(ctx.root, ctx.env, sprint);
     const state = (other) => backlog.catalog.find((e) => e.id === other)?.status;
     const open = [];
     for (const blocker of entry.blockedBy ?? []) {
@@ -1141,13 +1145,31 @@ async function wait(ctx, opts, print) {
       }
       open.push(blocker);
     }
+    const inSprint = new Set((sprint?.entries ?? []).map((e) => e.id));
+    const seen = new Set([id]);
+    const queue = [id];
+    while (queue.length) {
+      const from = queue.shift();
+      const e = backlog.catalog.find((c) => c.id === from);
+      for (const next of [...(e?.after ?? []), ...(e?.blockedBy ?? [])]) {
+        if (seen.has(next)) continue;
+        seen.add(next);
+        const status = state(next);
+        if (status === undefined) continue;
+        // A shipped or dropped item is done with; what it was after is no longer this one's order.
+        if (status !== 'shipped' && status !== 'dropped') queue.push(next);
+        if (open.includes(next) || (entry.blockedBy ?? []).includes(next)) continue;
+        if (status === 'shipped' || status === 'dropped' || ['parked', 'stopped'].includes(marks[next]?.state)) continue;
+        if (status === 'building' || inSprint.has(next)) open.push(next);
+      }
+    }
     if (!open.length) {
-      return { exit: 0, lines: [`Sprint: ${id} can start — nothing it is blocked by is still open.`] };
+      return { exit: 0, lines: [`Sprint: ${id} can start — nothing it is blocked by or after is still open.`] };
     }
     if (opts.once) {
       return {
         exit: 5,
-        lines: [`Still waiting: ${id} is blocked by ${open.join(', ')}, which ${open.length === 1 ? 'has' : 'have'} not shipped.`],
+        lines: [`Still waiting: ${id} is blocked by or after ${open.join(', ')}, which ${open.length === 1 ? 'has' : 'have'} not shipped.`],
       };
     }
     if (!told) {
