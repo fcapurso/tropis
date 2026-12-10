@@ -356,3 +356,39 @@ Commit after each task, then:
 - **`check-blueprint.sh --guard` reads committed `HEAD`:** commit before running it.
 - **Line 1 of a header field is all the installed dispatch script reads**; do not wrap
   this plan's header fields if you touch them.
+
+## Handover report
+
+### Task completion
+
+- Task 1 (workflow template): done. `plan` and `gate` skip a draft; nothing else in the file changed.
+- Task 2 (`pipeline.mjs`): done. `createDecision` decides `ready_for_review`; the `plan` command computes `proseBefore` from `--passed` for that action, `null` without it.
+- Task 3 (guard): done, committed before Tasks 1 and 2. Red run observed: `bash scripts/check-blueprint.sh --guard pipeline` gave `Tests: 4 failed, 300 passed, 304 total` (the two new `createDecision` rows for `ready_for_review` creating, `plan --action ready_for_review creates unless a green run had code`, and `starts no job on a draft pull request, and runs once it is marked ready`). Green after Tasks 1 and 2: 304 passed.
+- Task 4 (workflow text), Task 5 (README paragraph, FW-103, release-notes bullet): done as given.
+- Task 6: checks below; branch pushed.
+
+### Verification results
+
+- `--guard pipeline`: 304 passed. `--guard framework-integrity`: passed.
+- `bash scripts/check-blueprint.sh`: passed.
+- `npm --prefix .tropis test`: 262 passed.
+- The existing test running the template's plan step with `ACTION=ready_for_review` passed unchanged (`create=skipped`).
+
+### Scope
+
+`git diff --stat origin/main...HEAD` lists the files in *File Structure* plus `docs/backlog-board/BOARD.md` (see below) and this plan.
+
+### Judgment calls
+
+- Changed existing assertions: none. `holds()` gained a sixth parameter (as specified); every existing call passes unchanged.
+- The `// covers unit:` comment for the `createDecision` rows sits above the loop's `it(` in the generated-test loop.
+- Fresh-agent check: not run by the executor; the specifying session runs it.
+- Named source: none; written against this repository's own helpers.
+
+### What the plan got wrong
+
+- `docs/backlog-board/BOARD.md` is not only the specifying session's: the guards regenerate its coverage counts from the `// covers unit:` lines, so criteria 1 and 2 changed from `gap` to `unit` and the totals from 86 to 88 covered. That change is committed in the test commit. Criteria 3 and 4 (workflow text, operator guide) have no test and stay `gap`; the plan asked for none.
+
+### Outstanding
+
+Fresh-agent check, the review record, the move to `shipped` and the merge, all the specifying session's.
