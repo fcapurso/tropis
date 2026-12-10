@@ -82,6 +82,7 @@ cp "$BP"/guards/catalog-entries.test.js "$BP"/guards/rule-areas.test.js \
    "$BP"/guards/plan-dispatchable.test.js "$BP"/guards/catalog-drift.test.js \
    "$BP"/guards/rule-claims.test.js "$BP"/guards/flush-drained.test.js \
    "$BP"/guards/board-file.test.js \
+   "$BP"/guards/workflow-triggers.test.js \
    "$PROJECT/.tropis/guards/"
 cp "$BP"/templates/project-layout.test.js "$PROJECT/.tropis/guards/"
 cp "$BP"/templates/framework-jest.config.js "$PROJECT/.tropis/jest.config.js"
@@ -98,6 +99,7 @@ fi
 cp "$BP"/templates/project-brief.md "$BP"/templates/readme-skeleton.md "$BP"/templates/readme-skeleton-closed.md \
    "$PROJECT/.tropis/templates/"
 cp "$BP"/templates/pipeline-caller.yml "$BP"/templates/staging-caller.yml "$BP"/templates/one-test-caller.yml \
+   "$BP"/templates/workflow-triggers.yaml \
    "$BP"/templates/github/main-branch-ruleset.json "$PROJECT/.tropis/templates/"
 cp "$BP"/templates/backlog-board.html "$BP"/templates/backlog-bands.yaml "$PROJECT/.tropis/templates/"
 mkdir -p "$PROJECT/docs/backlog-board"
