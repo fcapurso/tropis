@@ -25,16 +25,29 @@ wherever it writes one.
 ## Stage 2 — Set the framework up
 
 ```bash
-bash "$BP"/scripts/set-up-project.sh <project-root> "<display name>"
+bash "$BP"/scripts/set-up-project.sh <project-root> "<display name>" [--version vX.Y.Z] [--source <blueprint URL>]
 ```
+
+Pass `--source` with the blueprint URL Stage 1 asked for when it is a URL. Pass
+`--version` only when the developer told you which release the copy is.
 
 Refuse to continue if that exits non-zero. It writes `.claude/`, `.cursor/rules/`,
 `.tropis/`, the entry file and the backlog into the project, and appends to its
 `.gitignore` and `.gitattributes`. It does not commit. With the display name it also
 writes `.tropis/project.json`, a file of the project's own that an update never
 replaces, names the package after the name, and puts the name at the head of
-`.tropis/README.md`. Prune what the project does not need, delete the `_comment` key
-from `.claude/settings.json`, and confirm the file parses.
+`.tropis/README.md`.
+
+When setup prints `no version recorded` or `no source recorded` on stderr, it could not
+tell which release this copy is or where it comes from, and `/update` cannot work
+without both. Ask the developer which version this copy is, suggesting the one setup
+names, and where Tropis comes from. Then run
+`node .tropis/scripts/record-installed.mjs <version> <source>` from the project root
+**before pruning or editing anything**, because it fingerprints the installed files as
+they are. Do not invent either.
+
+Then prune what the project does not need, delete the `_comment` key from
+`.claude/settings.json`, and confirm the file parses.
 
 ## Stage 3 — Shape
 

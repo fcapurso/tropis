@@ -63,8 +63,11 @@ project's folder name when it is absent.
 ## Step 2 — Set the framework up in the project
 
 ```bash
-bash "$BP"/scripts/set-up-project.sh <project-root> "<display name>"
+bash "$BP"/scripts/set-up-project.sh <project-root> "<display name>" [--version vX.Y.Z] [--source <blueprint URL>]
 ```
+
+Pass `--source` with the blueprint URL Step 1 asked for when it is a URL, and `--version`
+only when the operator told you which release the copy is.
 
 Refuse to continue if that exits non-zero. It writes these, inside the project only.
 `.claude/rule-additions/` is the exception: setup leaves it absent.
@@ -88,6 +91,8 @@ Refuse to continue if that exits non-zero. It writes these, inside the project o
 | `.gitignore`, `.gitattributes` | lines appended once, never replacing yours: ignore `.tropis/node_modules/`, and keep the framework out of any exported copy |
 
 It does not commit. A project's additions to a framework document go in its own `AGENTS.md`, because each framework version replaces `.claude/framework/`.
+
+When setup prints `no version recorded` or `no source recorded` on stderr, it could not tell which release this copy is or where it comes from, and `/update` cannot work without both. Ask the operator which version this copy is, suggesting the one setup names, and where Tropis comes from. Then run `node .tropis/scripts/record-installed.mjs <version> <source>` from the project root **before pruning or editing anything**, because it fingerprints the installed files as they are. Do not invent either.
 
 ### Then prune what this project does not need
 

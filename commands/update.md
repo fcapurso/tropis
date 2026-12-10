@@ -36,15 +36,27 @@ the repository's top folder (`git rev-parse --show-toplevel`) as *the folder*.
 ## Stage 2 — Fetch
 
 ```bash
-node .tropis/scripts/update.mjs fetch [vX.Y.Z]
+node .tropis/scripts/update.mjs fetch [vX.Y.Z] [--source <url or path>] [--held vX.Y.Z]
 ```
 
 Pass the version only when the user named one. The helper prints one JSON object on
 stdout. Read `source`, `clone`, `held`, `target`, `breaking`, `steps` and `unread`.
 
-**Exit 2.** No source is recorded. Ask where this project's framework comes from, and
-suggest the URL they cloned Tropis from. Run the helper again with
-`--source <that url or path>`. Do not invent a source.
+**Exit 2.** There is no source to fetch from: none is recorded, or the recorded one is
+a folder that no longer exists (the helper's line says which). Ask where this project's
+framework comes from, and suggest the URL they cloned Tropis from. Run the helper again
+with `--source <that url or path>`. Do not invent a source.
+
+**Exit 3.** The record names no version the helper can use (`unknown`, or something that
+is not like vX.Y.Z). Ask the developer which Tropis version this project holds. If they
+do not know, suggest the newest `## [x.y.z]` heading of the release notes in the copy
+they set the project up from, when they still have it, and say that a copy taken between
+releases holds more than that release. Never guess a version by comparing files
+yourself. Run the helper again with `--held <that version>`, and with `--source` too if
+one was given.
+
+When the helper was run with `--held`, Stages 3 and 5 pass the same version to the check
+and the take as `--from <held>`.
 
 **`"target": null`.** Say the project is already up to date, naming `held`. Stop.
 Nothing was cloned.
@@ -55,8 +67,10 @@ printed, discard it first.
 ## Stage 3 — Check
 
 ```bash
-node <clone>/scripts/check-version.mjs .
+node <clone>/scripts/check-version.mjs . [--from <held>]
 ```
+
+Add `--from <held>` only when the helper was run with `--held`.
 
 Show the whole report, uncut. Its first line is the verdict: `safe`, `safe with these
 steps`, or `not now`.
@@ -100,8 +114,11 @@ Then ask, and go on only for the answer named here. Anything else is an abort
 git worktree add ../<the folder>-update-<target> -b update/<target> <the starting point>
 cd ../<the folder>-update-<target>
 npm --prefix .tropis ci
-node <clone>/scripts/take-version.mjs . [--accept-breaking]
+node <clone>/scripts/take-version.mjs . [--accept-breaking] [--from <held>]
 ```
+
+Add `--from <held>` only when the helper was run with `--held`: the record has no usable
+version, and the take uses the one the developer gave.
 
 The update gets a worktree of its own, beside this checkout, so a session working in
 this checkout is not moved onto `update/<target>`. **From here on, run every command
