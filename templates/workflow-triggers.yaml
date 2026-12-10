@@ -33,10 +33,11 @@ triggers:
       marked ready, and when it closes. A push cancels the run it replaces.
     bills: >-
       For each merged pull request, one run for each push to it, each the plan job, the
-      gate and the stages its files need, and the branch-remove job when it closes.
+      gate and the stages its files need, and, when one labelled tropis-environment
+      closes, the branch-remove job.
     why: >-
       The main branch takes a pull request only once its check passes, and the close
-      removes the pull request's environment.
+      removes the environment of a pull request that has one.
   - workflow: pipeline.yml
     event: schedule
     starts: Once a day.

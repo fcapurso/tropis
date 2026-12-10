@@ -8329,9 +8329,14 @@
 # job would cost the same minute, so the decision has to come from what a job's if can
 # read without a runner - the event payload or the repository's settings. To verify
 # which, by probe, at shaping.
+# Shipped by docs/superpowers/plans/2026-12-10-closing-a-pull-request-without-an-environment-starts-no-job.md.
+# Criteria 1 and 2: guards/pipeline.test.js, the branch-remove condition evaluated with and
+# without the tropis-environment label, and branch create --if-open labelling before
+# create.sh. Criterion 3: the existing branch sweep tests. Observed on a real run after a
+# release carrying this is installed in a project with pipeline/branch/.
 - id: closing-a-pull-request-without-an-environment-starts-no-job
   title: Closing a pull request that has no environment starts no job
-  status: building
+  status: shipped
   value: A project stops paying a minute each time a pull request with nothing to remove
     closes. Every closing pull request starts the job that removes its environment, also
     a prose pull request, which never got one, and also in a project that has no

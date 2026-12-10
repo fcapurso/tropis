@@ -14,6 +14,7 @@ import YAML from 'yaml';
 import {
   cancelledCreateDecision,
   createDecision,
+  ENVIRONMENT_LABEL,
   endToEndOn,
   stagingSlot,
   stagingSummary,
@@ -2177,6 +2178,11 @@ if [ "$*" = "api repos/acme/app/pulls/7" ]; then
   printf '%s' "$STUB_PULL"
   exit "\${STUB_EXIT:-0}"
 fi
+if [ "$*" = "api -X POST repos/acme/app/issues/7/labels -f labels[]=tropis-environment" ]; then
+  if [ -n "$STUB_LABEL_ERR" ]; then echo "$STUB_LABEL_ERR" >&2; fi
+  printf '[]'
+  exit "\${STUB_LABEL_EXIT:-0}"
+fi
 echo "stub gh: unexpected call: $*" >&2
 exit 99
 `);
@@ -2186,7 +2192,7 @@ exit 99
     return { root, bin, log, marker: join(root, 'created.marker') };
   }
 
-  function create(p, args, { state = 'open', exit = '0', err = '', repository: repo = 'acme/app', pull } = {}) {
+  function create(p, args, { state = 'open', exit = '0', err = '', repository: repo = 'acme/app', pull, labelExit = '0', labelErr = '' } = {}) {
     const env = {
       PATH: `${p.bin}:${process.env.PATH}`,
       GH_TOKEN: 'stub',
@@ -2194,6 +2200,8 @@ exit 99
       STUB_PULL: pull ?? JSON.stringify({ state }),
       STUB_EXIT: exit,
       STUB_ERR: err,
+      STUB_LABEL_EXIT: labelExit,
+      STUB_LABEL_ERR: labelErr,
     };
     env.GITHUB_REPOSITORY = repo;
     return runPipeline(p.root, ['branch', ...args], { env });
@@ -2204,7 +2212,35 @@ exit 99
     const result = create(p, ['create', 'feature/x', '--if-open', '7']);
     expect(result.status).toBe(0);
     expect(existsSync(p.marker)).toBe(true);
+    expect(readFileSync(p.log, 'utf8')).toBe(
+      'api repos/acme/app/pulls/7\n'
+        + 'api -X POST repos/acme/app/issues/7/labels -f labels[]=tropis-environment\n',
+    );
+    expect(result.stdout).toContain('labelled pull request #7 tropis-environment');
+  });
+
+  it('creates nothing and exits 1 naming the permission when the label cannot be added', () => {
+    const p = project();
+    const result = create(p, ['create', 'feature/x', '--if-open', '7'], { labelExit: '1', labelErr: 'HTTP 403' });
+    expect(result.status).toBe(1);
+    expect(existsSync(p.marker)).toBe(false);
+    expect(result.stderr).toContain('could not label pull request #7');
+    expect(result.stderr).toContain('HTTP 403');
+    expect(result.stderr).toContain('pull-requests: write');
+  });
+
+  it('makes no label call for a closed pull request', () => {
+    const p = project();
+    create(p, ['create', 'feature/x', '--if-open', '7'], { state: 'closed' });
     expect(readFileSync(p.log, 'utf8')).toBe('api repos/acme/app/pulls/7\n');
+  });
+
+  it('makes no gh call at all without --if-open, and runs create.sh', () => {
+    const p = project();
+    const result = create(p, ['create', 'feature/x']);
+    expect(result.status).toBe(0);
+    expect(existsSync(p.marker)).toBe(true);
+    expect(readFileSync(p.log, 'utf8')).toBe('');
   });
 
   it('creates nothing and exits 0 when the pull request is closed, saying so', () => {
@@ -2891,7 +2927,7 @@ describe('run, gate and commands', () => {
     expect(result.stdout).toContain('deploy=run');
     expect(result.stdout).toContain('branch create "$BRANCH" --if-open "$NUMBER"');
     expect(result.stdout).toContain('# When the plan says create=run:');
-    expect(result.stdout).toContain('# When a pull request closes, the plan says branch=filled and it does not say prose=yes.');
+    expect(result.stdout).toContain('# When a pull request labelled tropis-environment closes, the plan says branch=filled and it does not say prose=yes.');
     for (const action of ['create', 'deploy', 'remove']) {
       const command = `node .tropis/scripts/pipeline.mjs branch ${action}`;
       const at = result.stdout.indexOf(command);
@@ -3324,7 +3360,7 @@ describe('permissions', () => {
   describe('the command', () => {
     const run = (root, args = []) => runPipeline(root, ['permissions', ...args]);
     const callerText = readFileSync(join(blueprint, 'templates/pipeline-caller.yml'), 'utf8');
-    const NO_PERMISSIONS = callerText.replace(/ {4}# What the pipeline's token[\s\S]*?pull-requests: read\n/, '');
+    const NO_PERMISSIONS = callerText.replace(/ {4}# What the pipeline's token[\s\S]*?pull-requests: (?:read|write)\n/, '');
 
     it('says there is no caller when there is no workflow directory', () => {
       const result = run(repository());
@@ -3532,6 +3568,7 @@ describe('GitHub workflow', () => {
     const caller = YAML.parse(readFileSync(join(blueprint, 'templates/pipeline-caller.yml'), 'utf8'));
     expect(caller.on.pull_request.types).toEqual(['opened', 'synchronize', 'reopened', 'ready_for_review', 'closed']);
     expect(caller.on.push.branches).toEqual(['main']);
+    expect(caller.jobs.pipeline.permissions['pull-requests']).toBe('write');
     expect(readFileSync(join(blueprint, 'templates/pipeline-caller.yml'), 'utf8'))
       .toContain('closed is what removes a branch\'s environment');
     for (const stage of STAGES) {
@@ -3562,7 +3599,13 @@ describe('GitHub workflow', () => {
     const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
     const remove = jobs['branch-remove'];
     expect(remove.needs).toBeUndefined();
-    expect(remove.if).toBe("${{ github.event.action == 'closed' }}");
+    expect(remove.if).toBe(
+      "${{ github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'tropis-environment') }}",
+    );
+    // The label comes from the script, not from a workflow step.
+    const createStep = jobs['branch-create'].steps.find((step) => String(step.run).includes('branch create'));
+    expect(createStep.run).toBe('node .tropis/scripts/pipeline.mjs branch create "$HEAD_REF" --if-open "$PR_NUMBER"');
+    expect(jobs['branch-create'].steps.some((step) => /labels|label /.test(String(step.run)))).toBe(false);
     const planStep = remove.steps.find((step) => step.id === 'plan');
     expect(planStep.run).toContain('git fetch --no-tags --quiet origin "$PR_HEAD" || true');
     expect(planStep.run).toContain('plan --closed --base "$PR_BASE" --head "$PR_HEAD" >> "$GITHUB_OUTPUT"');
@@ -3596,8 +3639,10 @@ describe('GitHub workflow', () => {
    * use: github.event_name, github.event.action, always(), !cancelled(),
    * needs.plan.outputs.<name> (from `outputs`), ==, !=, && and ||.
    */
-  function holds(condition, event, action = '', outputs = {}) {
+  function holds(condition, event, action = '', outputs = {}, labels = []) {
     const expression = String(condition).replace(/^\$\{\{\s*|\s*\}\}$/g, '')
+      .replace(/contains\(github\.event\.pull_request\.labels\.\*\.name, '([\w-]+)'\)/g,
+        (_, name) => JSON.stringify(labels.includes(name)))
       .replaceAll('github.event_name', JSON.stringify(event))
       .replaceAll('github.event.action', JSON.stringify(action))
       .replaceAll('always()', 'true')
@@ -3609,6 +3654,16 @@ describe('GitHub workflow', () => {
     expect(expression).toMatch(/^[\s"'\w()|&!=]*$/);
     return Function(`return (${expression});`)();
   }
+
+  it('the closing job starts only for a pull request labelled tropis-environment', () => {
+    const remove = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs['branch-remove'];
+    expect(remove.if).toContain("github.event.action == 'closed'");
+    expect(remove.if).toContain(`contains(github.event.pull_request.labels.*.name, '${ENVIRONMENT_LABEL}')`);
+    expect(holds(remove.if, 'pull_request', 'closed', {}, [ENVIRONMENT_LABEL])).toBe(true);
+    expect(holds(remove.if, 'pull_request', 'closed', {}, ['bug'])).toBe(false);
+    expect(holds(remove.if, 'pull_request', 'closed')).toBe(false);
+    expect(holds(remove.if, 'pull_request', 'opened', {}, [ENVIRONMENT_LABEL])).toBe(false);
+  });
 
   const OPEN_ACTIONS = ['opened', 'synchronize', 'reopened', 'ready_for_review'];
 
@@ -3836,8 +3891,13 @@ describe('GitHub workflow', () => {
     // installed a release whose pipeline sweeps: an older one runs plan and gate for them.
     const withoutSweepTriggers = (t) => t.replace(/ {2}# A daily sweep[\s\S]*?\n {2}workflow_dispatch:\n/, '');
     expect(withoutSweepTriggers(text)).not.toBe(text);
+    // Nor does it grant the label's write, or say why, until a release that labels is installed.
+    const asInstalled = (t) => withoutSweepTriggers(t)
+      .replace(/ The pull request write is for the label[^\n]*\n\s*# create puts[^\n]*\n\s*# removes the environment\./, '')
+      .replace('pull-requests: write', 'pull-requests: read');
+    expect(asInstalled(text)).not.toBe(withoutSweepTriggers(text));
     expect(withoutSweepTriggers(readFileSync(join(blueprint, '.github/workflows/pipeline.yml'), 'utf8')))
-      .toBe(withoutSweepTriggers(text));
+      .toBe(asInstalled(text));
   });
 
   // covers unit: deciding-and-framework-checks-share-one-job#1

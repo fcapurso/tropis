@@ -3449,3 +3449,37 @@ so the release notes carry a step to do by hand: copy the shipped record and add
 entry for each other trigger. A trigger a project adds later is seen before it bills.
 The check reads files, so it cannot see a job that starts a runner and exits at once;
 the tests rule says to measure that with `ci-minutes.mjs`.
+
+## FW-102: A pull request is labelled before its environment is created, and only a labelled one starts the closing job
+
+**Context:** Every closing pull request started `branch-remove`, which checks out, installs
+Node, restores packages and plans, only to find in most cases nothing to remove: a prose
+pull request never got an environment, and a project with no `pipeline/branch/` has none
+at all. In a second project 46 of 80 closing jobs in its first days ran under 20 seconds;
+in the first adopter, 28 of 37. Each is a billed minute. FW-078 made the close start that
+one job alone, and a decision taken in another job would cost the same minute, so it must
+come from what a job's `if` can read without a runner: the event payload or the
+repository's settings.
+
+**Decision:** `branch create --if-open <number>`, once GitHub says the pull request is open
+and before it runs `create.sh`, adds the label `tropis-environment` to the pull request,
+and exits 1 creating nothing when it cannot. The closed event's payload carries the
+labels, so `branch-remove` starts only when
+`contains(github.event.pull_request.labels.*.name, 'tropis-environment')`. The label is
+added before the environment, so a creation cut short by a cancel still leaves the marker.
+
+**Alternatives considered:** a repository variable saying the project has environments,
+which needs an admin and cannot tell a prose pull request from another; a skip-marker on
+pull requests with no environment, which would label every pull request of a project
+without environments and make the plan job, which never writes, need write; the pull
+request's body or title as the marker, which people edit; leaving `branch-remove` as it is
+and making it cheaper, which still bills a minute.
+
+**Consequences:** The caller template grants `pull-requests: write`, and a project with
+`pipeline/branch/` whose own caller grants read sees its environment's creation fail,
+naming the permission, until it changes one word; the release notes say so as a step by
+hand. An environment whose label was removed by a person, or made before this release, is
+removed by the sweep (`pipeline/branch/list.sh`), not by the close. The label stays on a
+pull request after its environment is removed; a reopen re-adds it harmlessly, and a second
+close only removes again, which `remove.sh` must already survive. Built by the backlog item
+`closing-a-pull-request-without-an-environment-starts-no-job`.
