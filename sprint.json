@@ -286,6 +286,9 @@
     },
     "draft-pull-request-takes-the-token-when-ready": {
       "state": "planning"
+    },
+    "merges-after-skips-later-items": {
+      "state": "planning"
     }
   },
   "notes": {}
