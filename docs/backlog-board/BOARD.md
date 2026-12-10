@@ -4,7 +4,7 @@
 
 30 open, 192 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-81 of 887 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 806 are gaps.
+86 of 887 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 801 are gaps.
 
 ## In flight
 
@@ -116,11 +116,11 @@ A project on hosted runners does not pay for workflows it adds beside the pipeli
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | The rule delivered when a workflow file is edited says that a job which may have nothing to do decides so before a runner starts, in the trigger's filter or the job's condition and never in a step that exits early; that no workflow starts after every run of another; and that a plan adding or widening an automatic trigger says how often it starts and what it bills for each merged pull request. | gap |
-| 2 | A project records each automatic trigger of its own workflows (every event but manual dispatch and workflow call), with how often it starts, what it bills for each merged pull request, and why. | gap |
-| 3 | The project's checks fail, naming the workflow and the event, on a trigger with no record, a record with no trigger, any workflow_run, and a push or pull request trigger with no branch, path or tag filter outside the pipeline's caller; a record may let one through only as an exception that states its reason. | gap |
-| 4 | Tropis's own workflow templates pass the check, and the check runs in a project that has added no workflows of its own without failing. | gap |
-| 5 | The rule says the check reads files and cannot see a job that starts a runner and exits at once, and that billed minutes for each merged pull request are measured from the jobs of each run, counting each runner once by job name, start, end and runner, because a re-run attempt lists copies of the jobs it did not run again. | gap |
+| 1 | The rule delivered when a workflow file is edited says that a job which may have nothing to do decides so before a runner starts, in the trigger's filter or the job's condition and never in a step that exits early; that no workflow starts after every run of another; and that a plan adding or widening an automatic trigger says how often it starts and what it bills for each merged pull request. | unit |
+| 2 | A project records each automatic trigger of its own workflows (every event but manual dispatch and workflow call), with how often it starts, what it bills for each merged pull request, and why. | unit |
+| 3 | The project's checks fail, naming the workflow and the event, on a trigger with no record, a record with no trigger, any workflow_run, and a push or pull request trigger with no branch, path or tag filter outside the pipeline's caller; a record may let one through only as an exception that states its reason. | unit |
+| 4 | Tropis's own workflow templates pass the check, and the check runs in a project that has added no workflows of its own without failing. | unit |
+| 5 | The rule says the check reads files and cannot see a job that starts a runner and exits at once, and that billed minutes for each merged pull request are measured from the jobs of each run, counting each runner once by job name, start, end and runner, because a re-run attempt lists copies of the jobs it did not run again. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-10-a-workflow-starts-only-when-it-may-have-work.md`
 
