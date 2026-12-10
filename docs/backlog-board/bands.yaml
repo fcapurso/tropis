@@ -163,7 +163,7 @@ merge-token-reads-a-raced-lease-as-lost:
   effortWhy: Add the remote's raced-update refusal to the phrases merge-token.mjs counts as a lost lease, as stage-lock.mjs already does, with a test.
   verdict: "Do next: a small bug fix; it costs no CI minutes but sprints with many sessions will hit it."
   seen:
-    status: idea
+    status: shipped
     blockers: []
 paperwork-lands-once-a-day-unless-work-waits:
   band: A

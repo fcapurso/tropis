@@ -201,8 +201,8 @@ function emptyTree(ctx) {
 
 /**
  * Pushes a new marker commit with the lease on `expected` (the commit that was read, or
- * empty for no branch). 'pushed' | 'lost' when another session moved the branch first |
- * { error }.
+ * empty for no branch). 'pushed' | 'lost' when another session moved the branch first,
+ * before or during the push | { error }.
  */
 function pushMarker(ctx, message, expected) {
   const found = emptyTree(ctx);
@@ -212,7 +212,9 @@ function pushMarker(ctx, message, expected) {
   const sha = commit.stdout.trim();
   const pushed = git(ctx, ['push', '--porcelain', `--force-with-lease=${ctx.ref}:${expected}`, 'origin', `${sha}:${ctx.ref}`]);
   if (pushed.status === 0) return 'pushed';
-  if (/stale info|already exists|fetch first/i.test(`${pushed.stdout}${pushed.stderr}`)) return 'lost';
+  // Two pushes that both pass the lease check can still race on the remote's ref update,
+  // and the loser is told the ref `is at <sha> but expected <sha>`: a lost lease too.
+  if (/stale info|already exists|fetch first|is at [0-9a-f]+ but expected/i.test(`${pushed.stdout}${pushed.stderr}`)) return 'lost';
   return { error: noStop(firstLine(pushed.stderr) ?? 'git push failed') };
 }
 
