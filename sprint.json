@@ -10,7 +10,8 @@
     "plan-job-restores-packages-only-for-the-framework-stage",
     "merges-after-skips-later-items",
     "one-end-to-end-spec-runs-on-a-deployed-environment",
-    "a-workflow-starts-only-when-it-may-have-work"
+    "a-workflow-starts-only-when-it-may-have-work",
+    "a-changed-test-says-why"
   ],
   "entries": [
     {
