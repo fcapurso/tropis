@@ -19,7 +19,10 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { extractSection, validateDispatchable, missingProjections } from '../scripts/plan-binding.js';
+import {
+  extractSection, validateDispatchable, missingProjections, fileStructurePaths,
+  testMarkErrors, testMark, looksLikeTest, markedTests,
+} from '../scripts/plan-binding.js';
 
 /** Blank out fenced code blocks, preserving line count: a plan may quote a heading. */
 function stripFences(text) {
@@ -122,5 +125,79 @@ describe("the planning rule's example Repositories table", () => {
       '## Traps', 'None.',
     ].join('\n\n');
     expect(validateDispatchable(plan).errors).toEqual([]);
+  });
+});
+
+describe('test marks in a File Structure table', () => {
+  const rows = (...cells) => `## File Structure\n\n| File | Change |\n|---|---|\n${cells.map(([f, c]) => `| ${f} | ${c} |`).join('\n')}\n`;
+  const t = '`guards/x.test.js`';
+  const main = new Set(['guards/x.test.js', 'src/app.js', 'e2e/login.ts']);
+  const errors = (md, opts = {}) => testMarkErrors(md, { onMain: main, ...opts });
+
+  it('refuses an unmarked existing test, naming it, and accepts it once marked adapts', () => {
+    const out = errors(rows([t, 'a case added']));
+    expect(out).toHaveLength(1);
+    expect(out[0]).toContain('`guards/x.test.js`');
+    expect(out[0]).toContain('**adapts**');
+    expect(errors(rows([t, '**adapts** — a case added']))).toEqual([]);
+  });
+
+  it('asks nothing of a test that is not on the main branch yet', () => {
+    expect(errors(rows(['`guards/new.test.js`', 'new']))).toEqual([]);
+  });
+
+  it('skips the unmarked check where the main branch cannot be read', () => {
+    expect(testMarkErrors(rows([t, 'a case added']), { onMain: null })).toEqual([]);
+  });
+
+  it('asks nothing of an unmarked path that is not a test', () => {
+    expect(errors(rows(['`src/app.js`', 'edited']))).toEqual([]);
+  });
+
+  it("holds a path matching only the project's pattern when it is passed in", () => {
+    const md = rows(['`e2e/login.ts`', 'edited']);
+    expect(errors(md)).toEqual([]);
+    expect(errors(md, { extra: ['e2e/**'] })).toHaveLength(1);
+  });
+
+  it('matches each default pattern and nothing near them', () => {
+    for (const p of ['a/__tests__/b.js', 'test/x.sh', 'pkg/tests/y.py', 'a/b.test.ts', 'c.spec.js', 'd_test.go', 'test_e.py']) {
+      expect(looksLikeTest(p)).toBe(true);
+    }
+    for (const p of ['src/contest.js', 'docs/testing.md']) expect(looksLikeTest(p)).toBe(false);
+  });
+
+  it('holds a changes row to both labels', () => {
+    const both = errors(rows([t, '**changes** — the check moved']));
+    expect(both).toHaveLength(2);
+    expect(both[0]).toContain('does not say what stops holding');
+    expect(both[1]).toContain('names no criterion or decision');
+    const one = errors(rows([t, '**changes** — stops holding: a plan with no Delivers is refused']));
+    expect(one).toHaveLength(1);
+    expect(one[0]).toContain('names no criterion or decision');
+  });
+
+  it('accepts a criterion, a decision number or a decision id as the reason', () => {
+    for (const ref of ['criterion 2', 'decision 3', 'FW-012']) {
+      expect(errors(rows([t, `**changes** — stops holding: the old thing; allowed by: ${ref}`]))).toEqual([]);
+    }
+    expect(errors(rows([t, '**changes** — stops holding: the old thing; allowed by: the developer']))).toHaveLength(1);
+  });
+
+  it('holds a deletes row to the same', () => {
+    expect(errors(rows([t, '**deletes** — gone'])).length).toBe(2);
+    expect(errors(rows([t, '**deletes** — stops holding: the old thing; allowed by: criterion 1']))).toEqual([]);
+  });
+
+  it('does not read a mark into a plain word, and checks the reasons without the main branch', () => {
+    expect(testMark('changes the check')).toBeNull();
+    expect(testMark('**Adapts** — x')).toBe('adapts');
+    expect(testMarkErrors(rows([t, '**changes** — x']), { onMain: null })).toHaveLength(2);
+  });
+
+  it('lists the marked tests, and reads every path of a row', () => {
+    const md = rows([`${t}, \`src/app.js\``, '**adapts** — x'], ['`other.test.js`', 'unmarked']);
+    expect(markedTests(md)).toEqual([{ path: 'guards/x.test.js', mark: 'adapts' }]);
+    expect(fileStructurePaths(md)).toEqual(['guards/x.test.js', 'src/app.js', 'other.test.js']);
   });
 });
