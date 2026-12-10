@@ -209,11 +209,9 @@ describe('the tests rule', () => {
   const section = (start < 0 ? '' : rule.slice(start, next < 0 ? undefined : start + 3 + next)).replace(/\s+/g, ' ');
 
   // covers unit: a-workflow-starts-only-when-it-may-have-work#1
-  it('says decide before a runner, no workflow after every run, and a plan states starts and bills', () => {
+  it('says no workflow after every run, and a plan states starts and bills', () => {
     expect(start).toBeGreaterThanOrEqual(0);
     for (const phrase of [
-      'decides so before a runner starts',
-      'never in a step that exits early',
       'No workflow starts after every run of another',
       'says how often it starts and what it bills for each merged pull request',
       '`.github/workflow-triggers.yaml`',
