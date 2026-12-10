@@ -7273,9 +7273,10 @@
 # environment and stays out of its concurrency group, where GitHub would cancel the pull
 # request's pending deploy; the stage lock keeps it from running beside the pipeline's
 # own end-to-end job. Keeps to FW-074.
+# Shipped by docs/superpowers/plans/2026-12-10-one-end-to-end-spec-runs-on-a-deployed-environment.md.
 - id: one-end-to-end-spec-runs-on-a-deployed-environment
   title: One end-to-end test runs alone on a pull request's environment
-  status: building
+  status: shipped
   after:
     - stage-lock-for-shared-resources
   value: Someone writing or fixing a browser test runs just that test on the pull

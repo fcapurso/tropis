@@ -170,11 +170,11 @@ one-end-to-end-spec-runs-on-a-deployed-environment
 | `templates/one-test-caller.yml` | new: the project's caller |
 | `scripts/set-up-project.sh` | copies `one-test-caller.yml` into `.tropis/templates/` |
 | `scripts/installed-files.js` | `SHIPPED_PATHS` gains `.github/workflows/tropis-one-test.yml` |
-| `guards/pipeline.test.js` | the cases of Task 4 |
-| `guards/installed-files.test.js` | the shipped-workflows case lists the new workflow |
-| `guards/set-up-project.test.js` | the expected files list the new workflow and caller |
+| `guards/pipeline.test.js` | **changes** the cases of Task 4, and the unknown-action message; stops holding: `branch: action must be create, deploy, remove or sweep`; allowed by: decision FW-100 |
+| `guards/installed-files.test.js` | **adapts** the shipped-workflows case lists the new workflow |
+| `guards/set-up-project.test.js` | **adapts** the expected files list the new workflow and caller |
 | `templates/README.md` | the paragraphs of Task 5 |
-| `framework/DECISIONS.md` | FW-097 |
+| `framework/DECISIONS.md` | FW-100 (written as FW-097; renumbered at rebase, see the review record) |
 | `RELEASES.md` | the `## [Unreleased]` entry |
 | `feature-catalog.yaml` | the backlog item moves to `building`, then `shipped` (the specifying session) |
 | `docs/backlog-board/BOARD.md` | rebuilt with those moves (the specifying session) |
@@ -657,6 +657,31 @@ Nothing has a screen, so no manual check is owed.
 None generalises: the plan's one wrong claim (a phrase quoted on one line that the caller
 wraps over two) is the trap `planning.md` already names under *A check states what it
 prints*.
+
+### Rebase
+
+Rebased on `origin/main` once the five items it merges after had shipped. Conflicts, all
+resolved keeping both sides: `RELEASES.md` (this bullet added under the existing
+*What you can now do*), `framework/DECISIONS.md` (FW-097 to FW-099 were taken by the
+draft-token, stage-lock and changed-test items, so this record is FW-100),
+`guards/pipeline.test.js` (the two workflow cases placed before the stage-jobs case, whose
+`covers` line keeps draft-pull-request-takes-the-token-when-ready#2), and the generated
+board, rebuilt. The stage lock shipped as a helper the stage script calls
+(`stage-lock.mjs run <name> -- <command>`), as this plan assumed, so the one-test run takes
+it with no step of its own. The File Structure rows for existing tests gained the marks
+FW-099 now asks for.
+
+### Tests changed
+
+- `guards/pipeline.test.js` — **changes**: the expected message for an unknown `branch`
+  action, `branch: action must be create, deploy, remove or sweep`, stops holding because
+  `ready` is a new action (decision FW-100). The rest of its diff adds cases and moves no
+  other expectation; read on its own.
+- `guards/installed-files.test.js` — **adapts**: read on its own, it adds the new
+  workflow to the shipped list and moves no expectation about the others.
+- `guards/set-up-project.test.js` — **adapts**: read on its own, it adds the two new
+  files to the expected setup and asserts `one-test.yml` is not created; no expectation
+  moves.
 
 ### Merged because
 
