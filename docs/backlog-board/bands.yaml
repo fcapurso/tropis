@@ -10,15 +10,25 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
-a-superseded-pull-request-run-is-cancelled:
-  band: A
-  value: 5
-  valueWhy: Superseded runs were about 13% of a second project's minutes, end-to-end stage included.
-  effort: 2
-  effortWhy: A concurrency block in the caller template, a probe of whether it governs the called workflow, and a by-hand step in the release notes.
-  verdict: "Do now: the largest saving that needs no new design, already running in the first adopter."
+a-changed-test-is-replayed:
+  band: B
+  value: 3
+  valueWhy: Turns a plan's claim that a behaviour changed on purpose into something observed, by running the old test against the new code.
+  effort: 3
+  effortWhy: A script that runs main's version of each marked test through the project's own unit stage and restores the checkout, plus the planning rule and review section.
+  verdict: "Do next, after a-changed-test-says-why, which it builds on; it adds a unit-stage run per changed test, so it costs a little CI."
   seen:
-    status: building
+    status: shaped
+    blockers: []
+a-changed-test-says-why:
+  band: A
+  value: 4
+  valueWhy: Closes the easiest way for a regression to pass review, a test quietly changed with the code it checks, in every plan and every project.
+  effort: 3
+  effortWhy: Marks in the File Structure table checked by the plan check, a Tests changed section the review-record guard requires, and a line in the tests rule.
+  verdict: "Do now: raised by the developer and shaped, and it needs nothing of a project's language or tests."
+  seen:
+    status: shaped
     blockers: []
 a-workflow-starts-only-when-it-may-have-work:
   band: B
@@ -53,16 +63,6 @@ ask-github-reads-large-answers:
   seen:
     status: shaped
     blockers: []
-billed-ci-minutes-per-merged-pull-request:
-  band: A
-  value: 4
-  valueWhy: Every CI saving so far was argued from minutes counted by hand; this is how a project sees whether the others worked.
-  effort: 2
-  effortWhy: A read-only script over the jobs endpoint, page by page, with the counting method already written twice.
-  verdict: "Do now, beside the CI savings, so their effect is measured with one method."
-  seen:
-    status: shipped
-    blockers: []
 branch-environment-net-cannot-fail-silently:
   band: B
   value: 4
@@ -74,13 +74,14 @@ branch-environment-net-cannot-fail-silently:
   seen:
     status: shaped
     blockers: []
-capture-at-merge-reads-delivers:
+candidate-try-runs-in-a-cloud-session:
   band: A
-  value: 3
-  valueWhy: The reminder printed at merge is what prompts promoting each delivered id, and it misreads every Delivers section of more than one line or with bullets.
-  effort: 1
-  effortWhy: Fix the quoting of the reader in the merge hook and test it with a multi-line, bulleted Delivers section.
-  verdict: "Do now, beside a-plan-delivers-the-id-it-names-in-backticks, which found it in the same reader."
+  value: 4
+  valueWhy: The candidate try is the release's rehearsal, and from a cloud session it never runs; 0.12.1 shipped untried.
+  effort: 3
+  effortWhy: Three routes (another way to push the tag, try before the push, or try in CI), and the plan has to pick one and prove it from a cloud session.
+  verdict: "Do now, before the next release: releases are cut from cloud sessions, and each one until this lands ships without its rehearsal."
+  evidence: "2026-12-08: .github/scripts/try-candidate.mjs pushes the candidate tag before the try and stops if the push fails."
   seen:
     status: idea
     blockers: []
@@ -119,16 +120,6 @@ cursor-rules-return-after-summarize:
     rules-return-after-compaction's finding."
   seen:
     status: idea
-    blockers: []
-deciding-and-framework-checks-share-one-job:
-  band: A
-  value: 5
-  valueWhy: Plan, framework and gate billed 46% of a second project's minutes and a third of the first adopter's per merged pull request.
-  effort: 3
-  effortWhy: Reshapes the reusable workflow's first jobs and the push to main, amends FW-078, and keeps the staging workflow's framework checks.
-  verdict: "Do now: the biggest single cut, and the required check keeps its name."
-  seen:
-    status: shipped
     blockers: []
 dependency-licences-are-checked:
   band: B
@@ -249,6 +240,16 @@ plan-folder-names-no-plugin:
   seen:
     status: idea
     blockers: []
+plan-job-restores-packages-only-for-the-framework-stage:
+  band: B
+  value: 2
+  valueWhy: Saves the restore time at the start of every run in a project with pipeline/install.sh, in the one job every run waits for.
+  effort: 1
+  effortWhy: A condition on the plan job's restore step, tied to the framework stage running and pipeline/framework.sh existing.
+  verdict: "Worth doing next as a small CI saving; nothing is broken without it."
+  seen:
+    status: idea
+    blockers: []
 plan-tier-is-chosen-against-the-tiers:
   band: C
   value: 2
@@ -315,16 +316,6 @@ release-tags-cannot-move:
   seen:
     status: shaped
     blockers: []
-review-record-check-fails-on-the-pull-request:
-  band: A
-  value: 3
-  valueWhy: A plan merged without its review record turns an unrelated later pull request red, and its session has to trace the cause.
-  effort: 2
-  effortWhy: The check learns, on a pull request, which plan the branch delivers and checks its record as if merged.
-  verdict: "Do now, in the sprint that shipped FW-090: it closes the gap that change opened."
-  seen:
-    status: idea
-    blockers: []
 rule-is-measured-with-and-without:
   band: C
   value: 3
@@ -363,6 +354,17 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
+setup-records-a-real-version-and-source:
+  band: A
+  value: 4
+  valueWhy: Every project set up from a copy without tags or a remote is stuck at its first /update, and one adopter already had its record fixed by hand.
+  effort: 2
+  effortWhy: The set-up script asks for what it cannot find, and /update treats "unknown" or a vanished folder as no record, each with a test.
+  verdict: "Do now: it breaks the first update of exactly the projects set up the quick way, and the fix is small and contained."
+  evidence: "2026-12-08: scripts/set-up-project.sh falls back to version=unknown when git describe finds nothing, and to the copy's own path when it has no origin."
+  seen:
+    status: idea
+    blockers: []
 shipping-an-item-closes-its-issues:
   band: B
   value: 2
@@ -372,16 +374,6 @@ shipping-an-item-closes-its-issues:
   verdict: "Worth doing, no deadline."
   seen:
     status: shaped
-    blockers: []
-sprint-status-shows-an-idle-team-member:
-  band: B
-  value: 3
-  valueWhy: The developer cannot tell from the status that a team member is waiting on them.
-  effort: 2
-  effortWhy: The last push or mark per team member, and a threshold.
-  verdict: "Do next, before the next sprint of more than two team members."
-  seen:
-    status: shipped
     blockers: []
 stage-failures-are-annotated:
   band: B
@@ -394,16 +386,6 @@ stage-failures-are-annotated:
   seen:
     status: shaped
     blockers: []
-stage-jobs-restore-installed-packages:
-  band: A
-  value: 4
-  valueWhy: About three billed minutes per code push in the first adopter, in every stage job.
-  effort: 3
-  effortWhy: The reusable workflow restores the folder and tells the stage, and a project can name a further tool.
-  verdict: "Do now with the other CI savings; how a project names a further tool is for the plan."
-  seen:
-    status: shipped
-    blockers: []
 stage-lock-for-shared-resources:
   band: B
   value: 4
@@ -413,32 +395,6 @@ stage-lock-for-shared-resources:
   verdict: "Worth doing next; the one-test workflow waits on it, and one project already runs this design."
   seen:
     status: shaped
-    blockers: []
-token-holder-waiting-for-main-is-not-stale:
-  band: B
-  value: 3
-  valueWhy: A waiting team member stops on a stale line and needs the developer, though the holder is doing what it should.
-  effort: 2
-  effortWhy: Ask the host about the merge commit's run before calling a holder stale.
-  verdict: "Do next; it costs the developer an interruption each time a merge wait runs long."
-  seen:
-    status: shipped
-    blockers: []
-update-check-runs-the-projects-own-checks:
-  band: B
-  value: 4
-  valueWhy: Catches a release that breaks a project's own CI before the take.
-  effort: 4
-  effortWhy: Running the project's pipeline stages in the check, /release tagging
-    the candidate, and logging each try.
-  verdict: "Ready to plan now the candidate question is settled: /release tags the
-    candidate and the check runs on that tag. A plan of its own, apart from the
-    update-fixes bundle."
-  evidence: "2026-11-03 — in a scratch clone tagged v0.9.0-rc.1, scripts/check-version.mjs
-    took the tag against this repository on v0.8.0 and ran 159 checks with no code
-    change; it still runs only npm --prefix .tropis test."
-  seen:
-    status: building
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
