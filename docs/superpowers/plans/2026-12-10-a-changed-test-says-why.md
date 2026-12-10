@@ -601,6 +601,11 @@ The plan left out `guards/review-records.test.js`, whose empty-findings constant
 gain the new `tests` list. The executor added it, marked **adapts**, rather than handing
 back. Accepted: the change is one constant, mechanical, and declared in the handover.
 
+At the rebase before merge, `framework/DECISIONS.md` and `RELEASES.md` conflicted with
+sprint items that landed first. Both kept both sides: this plan's decision is FW-099, as
+FW-097 and FW-098 were taken, and its release note joined *What you can now do* under
+the section headings the release notes now carry. `BOARD.md` was rebuilt.
+
 ### Tests changed
 
 - `guards/plan-dispatchable.test.js` — **adapts**. Read on its own, its diff widens one
