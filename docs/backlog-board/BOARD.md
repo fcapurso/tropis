@@ -438,11 +438,21 @@ No acceptance criteria yet.
 </details>
 
 <details>
-<summary><b>A product's users read its documentation for the version they have installed</b> · <code>product-docs-are-published-per-release</code> · idea · product</summary>
+<summary><b>A product's users read its documentation for the version they have installed</b> · <code>product-docs-are-published-per-release</code> · shaped · product</summary>
 
-A project's customer-facing documentation lives as Markdown beside the code it describes, and each release publishes a frozen copy at its own address with a version picker, so a customer on an older version reads what that version does. Nothing in it assumes the platform the product runs on.
+A project's customer-facing documentation lives as Markdown beside the code it describes, and each release publishes a frozen copy at its own address with a version picker, so a customer on an older version reads what that version does. Nothing in it assumes the platform the product runs on. A project that takes it moves the user documentation it already has into it, so there is one way to deliver it, and publishing costs one short CI job per release and nothing per pull request.
 
-No acceptance criteria yet.
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | A project set up or updated with Tropis has a user documentation folder holding the shared skeleton - overview, getting started, install and licence, one guide per role, reference, troubleshooting, data and security, release notes - each page saying in a line what it carries, and no page names a platform. | — |
+| 2 | The doc closeout table has a row sending a change to what the product's users can do or are told to the user documentation, in the same plan. | — |
+| 3 | A release publishes the documentation once, at the address of its major.minor version on the host the project chose, points latest at it, and leaves every earlier version's pages unchanged. No pull request or push to main builds or publishes it. | — |
+| 4 | Every published page has a version picker listing each published version with the latest marked, a page of an older version says a newer one exists and links to it, and search finds pages of the version being read only. | — |
+| 5 | The release notes page is built from the project's release notes file and reads the same on every version. | — |
+| 6 | A developer can build and open the documentation on their own machine, as the next version, with one command and no CI. | — |
+| 7 | Taking the release that brings this, /update adds backlog items to the project's own backlog - one to move the user documentation it already has into the structure, and one to retire each other place that delivers the same documentation - each naming the files it found. | — |
+| 8 | The project records in one settings file which parts it opts out of - all of it, publishing, the migration items, the closeout row, or single skeleton sections - and /update, the closeout and the release each honour it and say which parts are off. | — |
+| 9 | The site generator and default host are recorded in DECISIONS.md with the alternatives weighed, and a project can name another static host. | — |
 
 </details>
 
