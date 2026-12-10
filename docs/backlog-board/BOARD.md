@@ -4,10 +4,11 @@
 
 36 open, 185 shipped. Next: A plan never merges after a backlog item ordered after its own (`merges-after-skips-later-items`).
 
-61 of 855 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 794 are gaps.
+61 of 858 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 797 are gaps.
 
 ## In flight
 
+- The plan job restores installed packages only when its framework stage needs them (`plan-job-restores-packages-only-for-the-framework-stage`)
 - The branch sweep reads GitHub's answer however many pull requests closed (`ask-github-reads-large-answers`)
 
 ## A — Do now
@@ -108,7 +109,7 @@ No acceptance criteria yet.
 Worth doing, no deadline.
 
 <details>
-<summary><b>The plan job restores installed packages only when its framework stage needs them</b> · <code>plan-job-restores-packages-only-for-the-framework-stage</code> · idea · product · 2/1</summary>
+<summary><b>The plan job restores installed packages only when its framework stage needs them</b> · <code>plan-job-restores-packages-only-for-the-framework-stage</code> · building · product · 2/1</summary>
 
 Worth doing next as a small CI saving; nothing is broken without it.
 
@@ -116,9 +117,13 @@ Value 2: Saves the restore time at the start of every run in a project with pipe
 
 A project with pipeline/install.sh stops waiting, at the start of every run, for the plan job to restore packages it will not use. The plan job is the one job every run waits for, and it restores them even when it skips the framework stage or the project has no pipeline/framework.sh.
 
-No acceptance criteria yet.
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | On a run whose plan skips the framework stage, the plan job restores no installed packages. | gap |
+| 2 | In a project with no pipeline/framework.sh, neither the plan job nor the framework checks job restores installed packages. | gap |
+| 3 | When the framework stage runs pipeline/framework.sh, the job restores the installed packages before it as today, and on an exact hit pipeline/install.sh does not run. | gap |
 
-Refs: `docs/superpowers/plans/2026-12-05-stage-jobs-restore-installed-packages.md`
+Refs: `docs/superpowers/plans/2026-12-05-stage-jobs-restore-installed-packages.md`, `docs/superpowers/plans/2026-12-10-plan-job-restores-packages-only-for-the-framework-stage.md`
 
 </details>
 

@@ -8443,17 +8443,28 @@
 # stage, and in a project with no pipeline/framework.sh, which never installs there.
 - id: plan-job-restores-packages-only-for-the-framework-stage
   title: The plan job restores installed packages only when its framework stage needs them
-  status: idea
+  status: building
   value: A project with pipeline/install.sh stops waiting, at the start of every run, for
     the plan job to restore packages it will not use. The plan job is the one job every
     run waits for, and it restores them even when it skips the framework stage or the
     project has no pipeline/framework.sh.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - On a run whose plan skips the framework stage, the plan job restores no
+      installed packages.
+    - In a project with no pipeline/framework.sh, neither the plan job nor the
+      framework checks job restores installed packages.
+    - When the framework stage runs pipeline/framework.sh, the job restores the
+      installed packages before it as today, and on an exact hit pipeline/install.sh
+      does not run.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - templates/github/tropis-pipeline.yml
+    - templates/github/tropis-framework-checks.yml
+    - guards/framework-checks-workflow.test.js
   refs:
     - docs/superpowers/plans/2026-12-05-stage-jobs-restore-installed-packages.md
+    - docs/superpowers/plans/2026-12-10-plan-job-restores-packages-only-for-the-framework-stage.md
 - id: candidate-try-runs-in-a-cloud-session
   title: A release candidate can be tried from a cloud session
   status: idea
