@@ -10,8 +10,8 @@
  * The first sets a squash, with the squash commit's subject and body: it runs
  * `gh pr merge <number> --auto --squash --subject … --body …`. The second sets a rebase
  * merge, which keeps each of the pull request's commits on the main branch, and only for a
- * pull request of prose alone (workflow.md, *A session's prose lands as one pull
- * request*): it reads the pull request, takes its base and head commits and asks
+ * pull request of prose alone (workflow.md, *Paperwork waits in one queue and lands about
+ * once a day*): it reads the pull request, takes its base and head commits and asks
  * `planStages` from ./pipeline.mjs, the function behind `pipeline.mjs plan`, so there is
  * no second definition of prose. A rebase sets no title or message because it writes no
  * commit of its own, so `--rebase` with `--subject` or `--body` is a command line it does

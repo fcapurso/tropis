@@ -19,7 +19,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const shipped = resolve(here, '../scripts');
 // What the report imports, copied beside it into .tropis/scripts/ in every staged project.
 const REPORT_FILES = ['next.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'main-status.mjs',
-  'merge-token.mjs'];
+  'merge-token.mjs', 'paperwork.mjs', 'auto-merge.mjs', 'pipeline.mjs'];
 
 const HEADER_ONLY_BANDS = `# Bands and verdicts, with no rows yet.
 # A header-only file is not a set of bands.
@@ -290,6 +290,7 @@ Last flushed: 2026-10-01
   // the main branch's status, which cannot be asked for in a staged project with no origin.
   const EXPECTED_WITHOUT_BANDS = `Main branch: could not tell — no remote named origin.
 Merge token: could not tell — no remote named origin.
+Paperwork: could not read the queue — no remote named origin.
 
 == Product work ==
 
@@ -885,8 +886,9 @@ case "$1 $2" in
 esac
 `);
       chmodSync(join(dir, 'bin/gh'), 0o755);
-      // The merge token is read through git alone, so a git shim first on PATH sends
-      // ls-remote to an empty local repository: no token branch, so the token is free.
+      // The merge token and the paperwork queue are read through git alone, so a git shim
+      // first on PATH sends ls-remote to an empty local repository: no token branch, so the
+      // token is free, and no queue, so nothing is queued.
       spawnSync('git', ['init', '-q', '--bare', join(dir, 'empty.git')]);
       const realGit = spawnSync('which', ['git'], { encoding: 'utf8' }).stdout.trim();
       writeFileSync(join(dir, 'bin/git'), `#!/bin/sh
@@ -902,9 +904,10 @@ exec "${realGit}" "$@"
         encoding: 'utf8',
       });
       expect(stderr).toBe('');
-      expect(stdout.split('\n').slice(0, 6)).toEqual([
+      expect(stdout.split('\n').slice(0, 7)).toEqual([
         'Main branch: red — the pipeline failed on bad0000 (break it). Run: https://github.com/acme/example/actions/runs/1',
         'Merge token: free.',
+        'Paperwork: nothing queued.',
         '',
         '== Product work ==',
         '',

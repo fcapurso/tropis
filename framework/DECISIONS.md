@@ -2504,6 +2504,7 @@ judging its own directory.
 **Date:** 2026-11-15 · **Status:** Accepted; built by the backlog item
 `a-sessions-prose-lands-as-one-pull-request`.
 **Amended 2026-12-02** — a flushed group is merged outright by REST, not by `gh pr merge --rebase`; FW-083.
+**Amended 2026-12-10** — the session's batch and the developer's word give way to one queue for every session; FW-105.
 
 **Decision:** On a gated main branch, a session collects its prose steps on one branch
 of its own, one commit and one push per step, and lands them through one pull request,
@@ -3577,3 +3578,49 @@ copy. A run with one job shows its gate in the plan job's summary. This holds on
 only once a release carrying it is installed, and this repository's own runs show it then.
 Built by the backlog item `paperwork-pull-request-runs-one-job`, amending FW-090's
 rejection of folding the gate into the plan job.
+
+## FW-105: Paperwork waits in one queue on origin and lands about once a day, or at once when work waits on it
+
+**Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
+`paperwork-lands-once-a-day-unless-work-waits`. Amends FW-076.
+
+**Decision:** On a gated main branch every session's paperwork waits in one queue: the
+branch `tropis/paperwork` on `origin`, its steps the commits on top of a main-branch
+commit, one per step. A session makes each step in a worktree of its own and adds it with
+`paperwork.mjs add`, which refuses a step that is not prose by the pipeline's plan,
+cherry-picks the session's new steps onto the queue and pushes with a lease, retrying
+when another session got there first; a sprint's team member adds to it as any session
+does. A step is known by its author email, author date and subject, which a cherry-pick
+and a rebase merge keep, so a step already queued or already landed is not added twice.
+Commands decide when the queue lands, not an agent's sense of urgency: at once before
+anything that needs a queued step on the main branch (a dispatch, a claim, adding an
+item to a running sprint, a release, a step another session must read there), when
+`add`, `status` or `/next` says it is due because its oldest step is a day old, and when
+the developer says so; nothing asks the developer's word. Landing is a merge under the
+merge token: `paperwork.mjs land` rebases the queue on `origin/main`, pushes it, opens its
+pull request or finds the open one, and sets it to merge itself by rebase through
+`auto-merge.mjs`, which refuses a pull request that is not prose; the session waits with
+`main-status.mjs --pull-request` and runs `land` again when the branch falls behind. A
+claim enters the queue only under the merge token and lands at once, so the overlap
+check still sees every earlier claim on the main branch.
+
+**Evidence:** in first-adopter, one session batch per sitting and one pull request per
+step for each sprint team member came to about 60 paperwork pull requests in 4 days, and
+their pipeline runs were a quarter of its billed minutes (Dec 6 to 10, 2026). Each pull
+request costs a run when it opens, one when it merges and one on the push to the main
+branch.
+
+**Rejected:** An agent judging urgency: a rule tied to the commands that read the main
+branch is checkable, a judgement is not. A scheduled workflow opening the pull request:
+a pull request opened with the workflow's own token starts no workflow run on GitHub, so
+its checks would never start. Keeping one batch per session and dropping only the
+developer's word: each session would still open its own pull request, and a sprint runs
+several sessions at once. Rebasing the session's own branch onto the queue: a branch
+started from a newer main-branch commit than the queue's would replay main-branch
+commits onto the queue.
+
+**Consequences:** Paperwork sits on `origin` for up to a day before the main branch has
+it; a session that needs it there sooner lands it. A push to the queue while its pull
+request is open starts another run of that pull request. A project on an older release
+keeps its sessions' batches until it updates; the queue and a session's own batch never
+meet, since both land prose by rebase.
