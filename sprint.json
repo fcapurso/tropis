@@ -4,7 +4,8 @@
   "way": "session",
   "archive": true,
   "archived": [
-    "ask-github-reads-large-answers"
+    "ask-github-reads-large-answers",
+    "stage-lock-for-shared-resources"
   ],
   "entries": [
     {
