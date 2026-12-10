@@ -4,7 +4,7 @@
 
 27 open, 200 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-103 of 914 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 811 are gaps.
+105 of 914 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 809 are gaps.
 
 ## In flight
 
@@ -28,8 +28,8 @@ Evidence: 2026-12-10: failed once at 411fc88 (bad object, exit 2), passed at 397
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A stage-lock run whose lock moves between listing its commit and fetching it reads the lock again and goes on, never exiting 2 as though the lock were unreachable. | gap |
-| 2 | A test moves the lock at that moment against a real repository. | gap |
+| 1 | A stage-lock run whose lock moves between listing its commit and fetching it reads the lock again and goes on, never exiting 2 as though the lock were unreachable. | unit |
+| 2 | A test moves the lock at that moment against a real repository. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-10-stage-lock-survives-a-racing-run.md`
 

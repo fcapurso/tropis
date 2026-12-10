@@ -59,6 +59,7 @@ const UNKNOWN = '(unknown)';
 const DEFAULT_INTERVAL_SECONDS = 15;
 const DEFAULT_WAIT_MINUTES = 2;
 const FAILURES_BEFORE_REPORT = 3;
+const READ_ATTEMPTS = 5;
 // A runner may have no git identity; the lock's commits name nobody.
 const IDENTITY = ['-c', 'user.name=Tropis stage lock', '-c', 'user.email=stage-lock@example.com'];
 const TIME_PATTERN = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
@@ -121,18 +122,26 @@ function open(name, env) {
   return ctx;
 }
 
-/** { sha, free, holder, taken, heartbeat, gaveUp } as origin has it now, or { error }. */
+/**
+ * { sha, free, holder, taken, heartbeat, gaveUp } as origin has it now, or { error }.
+ * Another run can move the branch between the listing and the fetch. A lock commit has no
+ * parent, so the listed one is then never fetched, and the read starts again.
+ */
 function readLock(ctx) {
-  const listed = git(ctx, ['ls-remote', '--exit-code', 'origin', ctx.ref]);
-  if (listed.status === 2) return { sha: '', free: true, holder: FREE, gaveUp: [] };
-  if (listed.status !== 0) return { error: noStop(firstLine(listed.stderr) ?? 'git ls-remote failed') };
-  const sha = listed.stdout.split(/\s+/)[0];
-  const fetched = git(ctx, ['fetch', '--quiet', '--no-write-fetch-head', 'origin', ctx.ref]);
-  if (fetched.status !== 0) return { error: noStop(firstLine(fetched.stderr) ?? 'git fetch failed') };
-  const logged = git(ctx, ['log', '-1', '--format=%B', sha]);
-  if (logged.status !== 0) return { error: noStop(firstLine(logged.stderr) ?? 'git log failed') };
-  const parsed = parseLock(logged.stdout);
-  return { sha, free: parsed.holder === FREE, ...parsed };
+  for (let attempt = 0; attempt < READ_ATTEMPTS; attempt += 1) {
+    const listed = git(ctx, ['ls-remote', '--exit-code', 'origin', ctx.ref]);
+    if (listed.status === 2) return { sha: '', free: true, holder: FREE, gaveUp: [] };
+    if (listed.status !== 0) return { error: noStop(firstLine(listed.stderr) ?? 'git ls-remote failed') };
+    const sha = listed.stdout.split(/\s+/)[0];
+    const fetched = git(ctx, ['fetch', '--quiet', '--no-write-fetch-head', 'origin', ctx.ref]);
+    if (fetched.status !== 0) return { error: noStop(firstLine(fetched.stderr) ?? 'git fetch failed') };
+    if (git(ctx, ['cat-file', '-e', `${sha}^{commit}`]).status !== 0) continue;
+    const logged = git(ctx, ['log', '-1', '--format=%B', sha]);
+    if (logged.status !== 0) return { error: noStop(firstLine(logged.stderr) ?? 'git log failed') };
+    const parsed = parseLock(logged.stdout);
+    return { sha, free: parsed.holder === FREE, ...parsed };
+  }
+  return { error: 'the lock kept moving while it was read' };
 }
 
 /**
