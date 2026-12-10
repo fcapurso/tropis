@@ -4,7 +4,7 @@
 
 35 open, 186 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-64 of 884 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 820 are gaps.
+67 of 884 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 817 are gaps.
 
 ## In flight
 
@@ -107,9 +107,9 @@ A project with pipeline/install.sh stops waiting, at the start of every run, for
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | On a run whose plan skips the framework stage, the plan job restores no installed packages. | gap |
-| 2 | In a project with no pipeline/framework.sh, neither the plan job nor the framework checks job restores installed packages. | gap |
-| 3 | When the framework stage runs pipeline/framework.sh, the job restores the installed packages before it as today, and on an exact hit pipeline/install.sh does not run. | gap |
+| 1 | On a run whose plan skips the framework stage, the plan job restores no installed packages. | unit |
+| 2 | In a project with no pipeline/framework.sh, neither the plan job nor the framework checks job restores installed packages. | unit |
+| 3 | When the framework stage runs pipeline/framework.sh, the job restores the installed packages before it as today, and on an exact hit pipeline/install.sh does not run. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-05-stage-jobs-restore-installed-packages.md`, `docs/superpowers/plans/2026-12-10-plan-job-restores-packages-only-for-the-framework-stage.md`
 

@@ -16,7 +16,8 @@
  *
  * Also: every job in the three shipped workflows that runs a project script restores the
  * installed packages right after setting up Node, and sets TROPIS_PACKAGES_READY only on
- * an exact hit; plan and gate do not.
+ * an exact hit; the gate does not, and plan and the framework checks restore them only
+ * when the framework stage will run pipeline/framework.sh.
  *
  * Checks the template in this repository, not a project: it is not installed.
  */
@@ -108,6 +109,17 @@ const KEEP_STEPS = [
     run: 'echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"',
   },
 ];
+// A job whose only project script is the framework stage restores the packages just
+// before that stage, and only when it will run pipeline/framework.sh, the one project
+// script run framework runs.
+const FRAMEWORK_STAGE = /pipeline\.mjs run framework\b/;
+const FRAMEWORK_KEEP = {
+  'tropis-pipeline.yml plan':
+    "${{ steps.plan.outputs.framework == 'run' && hashFiles('pipeline/framework.sh') != '' }}",
+  'tropis-framework-checks.yml checks': "${{ hashFiles('pipeline/framework.sh') != '' }}",
+};
+const onlyFrameworkStage = (steps) =>
+  steps.filter((s) => PROJECT_SCRIPT.test(String(s.run ?? ''))).every((s) => FRAMEWORK_STAGE.test(String(s.run)));
 const allJobs = () =>
   workflows.flatMap((name) =>
     Object.entries(parse(name).jobs).map(([job, body]) => ({ name, job, steps: body.steps ?? [] })),
@@ -117,10 +129,32 @@ describe('the installed packages in the shipped workflows', () => {
   it('are restored right after setup-node in every job that runs a project script', () => {
     const runners = allJobs().filter(({ steps }) => steps.some((s) => PROJECT_SCRIPT.test(String(s.run ?? ''))));
     expect([...new Set(runners.map((r) => r.name))].sort()).toEqual([...workflows].sort());
+    const frameworkOnly = runners.filter(({ steps }) => onlyFrameworkStage(steps)).map(({ name, job }) => `${name} ${job}`);
+    expect(frameworkOnly.sort()).toEqual(Object.keys(FRAMEWORK_KEEP).sort());
     for (const { name, job, steps } of runners) {
       const where = `${name} ${job}`;
+      if (FRAMEWORK_KEEP[where]) continue;
       const at = steps.findIndex((s) => /^actions\/setup-node@/.test(s.uses ?? ''));
       expect({ where, steps: steps.slice(at + 1, at + 4) }).toEqual({ where, steps: KEEP_STEPS });
+    }
+  });
+
+  // covers unit: plan-job-restores-packages-only-for-the-framework-stage#1, plan-job-restores-packages-only-for-the-framework-stage#2, plan-job-restores-packages-only-for-the-framework-stage#3
+  it('are restored only when the framework stage will run pipeline/framework.sh, in a job that runs only that stage', () => {
+    for (const [where, condition] of Object.entries(FRAMEWORK_KEEP)) {
+      const [name, job] = where.split(' ');
+      const steps = parse(name).jobs[job].steps;
+      const stage = steps.findIndex((s) => FRAMEWORK_STAGE.test(String(s.run ?? '')));
+      const at = steps.findIndex((s) => s.id === 'keep');
+      const [keep, ...rest] = KEEP_STEPS;
+      expect({ where, steps: steps.slice(at, at + 3) })
+        .toEqual({ where, steps: [{ ...keep, if: condition }, ...rest] });
+      expect({ where, before: at < stage }).toEqual({ where, before: true });
+      expect({ where, once: steps.filter((s) => s.id === 'keep').length }).toEqual({ where, once: 1 });
+      if (job === 'plan') {
+        const plan = steps.findIndex((s) => s.id === 'plan');
+        expect({ where, afterPlan: at > plan }).toEqual({ where, afterPlan: true });
+      }
     }
   });
 
