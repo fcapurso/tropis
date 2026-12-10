@@ -8903,16 +8903,31 @@
   modules: []
   refs:
     - docs/superpowers/plans/2026-12-10-pipeline-runs-when-a-pull-request-is-ready.md
+# Criteria 1 to 3: guards/runner-choice.test.js holds every job of the four shipped
+# workflows to the runs-on expression and the plan job's warning; the expression's
+# evaluation was probed on GitHub at shaping (plan). Observed in a private project with a
+# runner of its own after a release carrying this is installed.
 - id: project-chooses-where-its-jobs-run
   title: A project chooses the machines its pipeline jobs run on
-  status: idea
+  status: building
   value: A project can run its pipeline on a runner of its own, such as a computer that is
     usually on or a small rented server, so its private repository's jobs stop counting
     against GitHub's billed minutes. Today every job in the workflows Tropis ships names
     GitHub's own machines, so a project cannot move them without editing files Tropis
     replaces on the next update. A project that chooses nothing runs as today.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - In a private repository whose variable TROPIS_RUNS_ON holds a runner label, or a
+      JSON list or object of labels, every job of the pipeline, the deploy to staging and
+      the one-test run asks for that runner.
+    - With TROPIS_RUNS_ON unset or empty, every job runs on ubuntu-latest as before.
+    - In a public repository TROPIS_RUNS_ON is ignored, every job runs on ubuntu-latest,
+      and the plan job warns that it was ignored.
   type: feature
   layer: framework
-  modules: []
-  refs: []
+  modules:
+    - templates/github/tropis-pipeline.yml
+    - templates/github/tropis-framework-checks.yml
+    - templates/github/tropis-staging.yml
+    - templates/github/tropis-one-test.yml
+  refs:
+    - docs/superpowers/plans/2026-12-10-project-chooses-where-its-jobs-run.md
