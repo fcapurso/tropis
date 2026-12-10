@@ -379,12 +379,13 @@ It is taken and released by git pushes alone, so it works where `gh` cannot writ
 - **A draft takes it when it is marked ready.** A pull request opened as a draft, to
   prove a test on its own environment before the work is ready, holds no token while it
   is a draft, so other sessions merge meanwhile. When it is ready: take the token, rebase
-  once on `origin/main`, re-run the merge criteria, push, and wait for the run that push
-  started to finish green (`gh run list --branch <branch> --limit 1` names it, `gh run
-  watch <id> --exit-status` waits on it). Then mark it ready (`gh pr ready <N>`, or
-  where `gh pr` is refused, the session's own route), set it to merge itself, and run
-  `main-status.mjs --pull-request <N>`. The run that marking it ready starts skips the
-  stages that already passed on that commit, as a push's run does.
+  once on `origin/main`, re-run the merge criteria, commit what belongs in the merge (a
+  backlog item's move to `shipped`, a review record), push with `--force-with-lease`, and
+  wait for the run that push started to finish green (`gh run list --branch <branch>
+  --limit 1` names it, `gh run watch <id> --exit-status` waits on it). Then mark it ready
+  (`gh pr ready <N>`, or where `gh pr` is refused, the session's own route), set it to
+  merge itself, and run `main-status.mjs --pull-request <N>`. The run that marking it
+  ready starts skips the stages that already passed on that commit, as a push's run does.
 - **Release it once that command has reported**, green or red: `node
   .tropis/scripts/merge-token.mjs release`. Keep it instead for a follow-up pull request
   straight after, where one is needed, and release it after the last one. A backlog
