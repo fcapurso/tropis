@@ -556,3 +556,56 @@ the files every plan touches. Worktree used: `../tropis-stage-lock`, branch
   read as an error (exit 2) for the run that lost the race.
 - `merge-token.mjs` `pushMarker` has the same unmatched race (see *Judgment calls*); a
   candidate backlog item for the reviewing session.
+
+## Review record
+
+### Checks re-run
+
+All with git 2.43.0 and Node v22.23.5 on Linux x86_64, in a Claude Code cloud session,
+on `49959f7`.
+
+- `bash scripts/check-blueprint.sh --guard stage-lock`: `Tests:       16 passed, 16 total`.
+- Red check, in a throwaway commit dropped after: the lock pushed with `--force` instead
+  of the lease. `Tests:       3 failed, 13 passed, 16 total`.
+- The full self-check and `npm --prefix .tropis test` are re-run after the rebase onto
+  `origin/main`, before the pull request opens; the host's required check runs the
+  self-check again on the merge.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found. The commit
+identity is `Tropis stage lock` with an `example.com` address, which names nobody.
+
+- Read `scripts/stage-lock.mjs` against *Decided* 2-12: the take, break, give-up, heartbeat,
+  release and re-run paths match; a broken holder neither releases nor re-runs, which
+  is right, since the lock is no longer its own.
+- The executor's diagnosis of the extra lost-lease wording is plausible and its
+  evidence is the case 2 failure it reports; it is the wording local git prints when
+  two lease pushes race on the remote's ref update. Whether GitHub words it the same
+  way is not known: see below.
+- `docs/backlog-board/BOARD.md` is outside *File Structure*. The installed board hook
+  rebuilt it from the guard's covers tags; it is the generated board every plan
+  touches, and keeping it current is what `board-file` requires. Accepted.
+
+### Outstanding disposition
+
+- `merge-token.mjs` `pushMarker` reads the same remote ref-update race as an error rather
+  than a lost lease: a new backlog item, `merge-token-reads-a-raced-lease-as-lost`, to be
+  captured with `/idea` after this merges, since the backlog edit belongs to its own
+  pull request.
+- GitHub's wording of a lost race, the lock on a real pipeline run, the re-run with
+  `actions: write`, and `GITHUB_TOKEN` reaching the stage through `TROPIS_SECRETS`: observed
+  only once a release carrying this is installed in a project that locks a stage. The
+  developer of that project observes them; until then a raced push on GitHub that is
+  worded otherwise exits 2, which fails the stage visibly rather than silently.
+- No screen, so no developer check.
+
+### Learnings routed
+
+The race between two lease pushes that both pass the client's check generalises to the
+merge token; routed as the backlog item above. Nothing else generalises.
+
+### Merged because
+
+Every acceptance criterion has its evidence: the guard covers criteria 1 and 2 and went
+red with the lease removed, and the operator guide carries criterion 3.
