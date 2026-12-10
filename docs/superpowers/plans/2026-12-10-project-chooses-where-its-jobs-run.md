@@ -335,3 +335,40 @@ branch.
   guard skips jobs with `uses`.
 - In the `runner` step's `if`, `vars.TROPIS_RUNS_ON` stands alone as a truth test: an
   unset variable is empty, which is false.
+
+## Handover report
+
+### Task completion
+
+- Task 1 done (commit "feat(pipeline): every shipped job runs where TROPIS_RUNS_ON says"): all 15 runner-starting jobs carry the one `runs-on` line; `grep -c 'runs-on: ubuntu-latest'` prints 0 for each of the four files and `grep -h 'runs-on:' ... | sort -u` prints one line. Header comment added above `jobs:` in each file; the `runner` step sits in the plan job directly before `host`.
+- Task 2 done (commit "test(pipeline): hold every shipped job to TROPIS_RUNS_ON"): `guards/runner-choice.test.js` created; the step list in `guards/pipeline.test.js` gains `runner` before `host`, with the comment line.
+- Task 3 done (commit "docs(pipeline): say how a project chooses where its jobs run"): operator guide paragraphs, FW-103, the RELEASES.md bullet.
+- Task 4 done. No manual check was owed.
+
+### Verification results
+
+Run from committed HEAD (node v22, Linux x86_64, Jest as installed by the self-check):
+
+- `--guard runner-choice`: passed, 6 tests.
+- `--guard pipeline`: passed, 297 tests.
+- `--guard framework-checks-workflow`: passed, 9 tests.
+- `--guard private-material`: passed, 30 tests.
+- `bash scripts/check-blueprint.sh`: passed ("Self-check passed ...").
+- Re-run after this report was committed: see the final push note in the executor's reply.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` lists the four templates, `guards/runner-choice.test.js`, `guards/pipeline.test.js`, `templates/README.md`, `framework/DECISIONS.md`, `RELEASES.md` and this plan, plus `docs/backlog-board/BOARD.md` (below).
+
+### Judgment calls
+
+- `docs/backlog-board/BOARD.md` is in the diff although the plan did not list it for the executor. Running the guards regenerated it: the new `// covers unit:` markers moved this item's three criteria from `gap` to `unit` and the coverage count from 86 to 89. It was swept into the second commit by `git add -A`. It is the generated result of the guard and describes this item truthfully; the specifying session may keep it or rebuild the board at merge.
+- No named source was worked from; the workflow expression, guard and prose are the plan's verbatim text, placed by hand.
+
+### What the plan got wrong
+
+Nothing that blocked. The File Structure did not anticipate the board's regeneration by the covers markers (above).
+
+### Outstanding
+
+Nothing for the executor. The specifying session moves the backlog item to `shipped`, reviews and merges.
