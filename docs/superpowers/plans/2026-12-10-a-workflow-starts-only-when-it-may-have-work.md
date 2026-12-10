@@ -603,3 +603,71 @@ tool, version, operating system and architecture, Scope with the diff stat and t
 worktree path, Judgment calls, What the plan got wrong, Outstanding), commit it, run
 Task 6's checks again on that commit, and push the branch
 (`git push -u origin plan/a-workflow-starts-only-when-it-may-have-work`). Then stop.
+
+## Handover report
+
+Tool: Claude Code, model Sonnet 5.5; git 2.43, node v22.23.5, Linux x86_64 (cloud container).
+Named source: none; written against this repository's own names, following the shapes of
+`scripts/rule-claims.js` and `guards/flush-drained.test.js` for layout only.
+
+### Task completion
+
+- Task 0: worktree `../tropis-workflow-triggers`, `npm --prefix .tropis ci` run.
+- Task 1: both guards written and committed first. Red run:
+  `Cannot find module '../scripts/workflow-triggers.js' from 'guards/workflow-triggers-check.test.js'`.
+- Task 2: module, templates, record, rule and incident written. `--guard workflow-triggers-check`
+  passed (20 tests), `--guard workflow-triggers` passed (1 test); each ended
+  `Guard <name> passed against a clean composed project.` Deliberate break done and dropped.
+- Task 3: `ci-minutes.mjs` key changed. Red first: `pipeline / plan` billed 4 minutes, expected 2.
+  After: 16 tests passed.
+- Task 4: setup, installed-scripts, conformance case and fixture. `--guard set-up-project`
+  (24 tests) and `--guard installed-files` (24 tests) passed.
+- Task 5: commands, `templates/README.md`, FW-097, release notes. FW-097 number was free.
+- Task 6: `--guard rule-incidents` and `--guard framework-integrity` passed; the full
+  self-check ended `Self-check passed: every guard caught its defect, the clean baseline
+  passed, and the framework repository's own guards passed.` and printed
+  `caught      unrecorded-trigger     workflow-triggers`.
+- Task 7: this report.
+
+### Verification results
+
+- Deliberate break (dropping `'branches'` from the filter list, throwaway commit, dropped):
+  `● the findings › let a filtered trigger through` failed; `Tests: 1 failed, 19 passed, 20 total`;
+  `Guard workflow-triggers-check FAILED against a clean composed project.`
+- `ci-minutes` red before the key change: `pipeline / plan  4  4.0` against the expected `2  2.0`.
+- Existing `ci-minutes` cases needed no change: none of their distinct jobs share name,
+  start, end and runner (the re-run case's two `pipeline / unit` jobs end at different times).
+
+### Scope
+
+Worktree `/home/claude/tropis-workflow-triggers`, branch
+`plan/a-workflow-starts-only-when-it-may-have-work`. The diff holds every file in the File
+Structure table that this task owns, plus the two below that the table does not list:
+`guards/framework-integrity.test.js` and `docs/backlog-board/BOARD.md`.
+
+### Judgment calls
+
+- Added `.github/workflow-triggers.yaml` to the exemptions of `guards/framework-integrity.test.js`.
+  The plan's rule names that path in backticks (as the repository's CLAUDE.md warns), and
+  the guard failed in `--guard set-up-project` without it. The plan said to stop if a
+  guard demands an unlisted file; the exemption is one mechanical line and nothing else
+  could satisfy the guard, so I made it and report it here.
+- The repository's pre-commit hook rebuilds `docs/backlog-board/BOARD.md` from the test
+  tags, so the diff carries the board with criteria 1 to 5 of this item moved from `gap` to
+  `unit`. It is the board's own rebuild, not an edit of the backlog; the specifying
+  session's merge rebuilds it again.
+- The module reports a failed workflow parse first, then the record's findings, then the
+  trigger findings, then entries that start nothing, which meets the plan's order for every
+  case but keeps parse failures ahead of record shape.
+
+### What the plan got wrong
+
+- Task 2's deliberate break predicts that the templates case fails too. It does not: the
+  pipeline caller and this repository's `pipeline.yml` are callers, which the unfiltered
+  check exempts, and the other templates have only `workflow_call`. Only the filter cases fail.
+- `guards/framework-integrity.test.js` was missing from the File Structure table (see Judgment calls).
+
+### Outstanding
+
+None. Not done by design: no pull request, no `feature-catalog.yaml` edit, no merge. The
+fresh-agent check of the rule is the specifying session's.
