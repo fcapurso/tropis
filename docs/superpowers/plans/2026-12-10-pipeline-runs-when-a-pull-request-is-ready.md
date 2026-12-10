@@ -356,3 +356,96 @@ Commit after each task, then:
 - **`check-blueprint.sh --guard` reads committed `HEAD`:** commit before running it.
 - **Line 1 of a header field is all the installed dispatch script reads**; do not wrap
   this plan's header fields if you touch them.
+
+## Handover report
+
+### Task completion
+
+- Task 1 (workflow template): done. `plan` and `gate` skip a draft; nothing else in the file changed.
+- Task 2 (`pipeline.mjs`): done. `createDecision` decides `ready_for_review`; the `plan` command computes `proseBefore` from `--passed` for that action, `null` without it.
+- Task 3 (guard): done, committed before Tasks 1 and 2. Red run observed: `bash scripts/check-blueprint.sh --guard pipeline` gave `Tests: 4 failed, 300 passed, 304 total` (the two new `createDecision` rows for `ready_for_review` creating, `plan --action ready_for_review creates unless a green run had code`, and `starts no job on a draft pull request, and runs once it is marked ready`). Green after Tasks 1 and 2: 304 passed.
+- Task 4 (workflow text), Task 5 (README paragraph, FW-103, release-notes bullet): done as given.
+- Task 6: checks below; branch pushed.
+
+### Verification results
+
+- `--guard pipeline`: 304 passed. `--guard framework-integrity`: passed.
+- `bash scripts/check-blueprint.sh`: passed.
+- `npm --prefix .tropis test`: 262 passed.
+- The existing test running the template's plan step with `ACTION=ready_for_review` passed unchanged (`create=skipped`).
+
+### Scope
+
+`git diff --stat origin/main...HEAD` lists the files in *File Structure* plus `docs/backlog-board/BOARD.md` (see below) and this plan.
+
+### Judgment calls
+
+- Changed existing assertions: none. `holds()` gained a sixth parameter (as specified); every existing call passes unchanged.
+- The `// covers unit:` comment for the `createDecision` rows sits above the loop's `it(` in the generated-test loop.
+- Fresh-agent check: not run by the executor; the specifying session runs it.
+- Named source: none; written against this repository's own helpers.
+
+### What the plan got wrong
+
+- `docs/backlog-board/BOARD.md` is not only the specifying session's: the guards regenerate its coverage counts from the `// covers unit:` lines, so criteria 1 and 2 changed from `gap` to `unit` and the totals from 86 to 88 covered. That change is committed in the test commit. Criteria 3 and 4 (workflow text, operator guide) have no test and stay `gap`; the plan asked for none.
+
+### Outstanding
+
+Fresh-agent check, the review record, the move to `shipped` and the merge, all the specifying session's.
+
+## Review record
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard pipeline` at `d77109c`: `Tests: 304 passed,
+  304 total` (git 2.43, node v22, Linux x86_64, a Claude Code cloud session).
+- Re-broken: a throwaway revert of `085f8f7` (the template and `pipeline.mjs` change):
+  `Tests: 4 failed, 300 passed, 304 total`, the two `ready_for_review` rows expecting
+  `run`, the `plan --action ready_for_review` test and the draft-jobs test; the revert
+  was dropped.
+- Scope: `git diff --stat origin/main...HEAD` lists only files of *File Structure*.
+  `docs/backlog-board/BOARD.md` changed in the guard commit as the handover says: its
+  coverage column rebuilt from the new `covers` tags.
+- The whole self-check and `npm --prefix .tropis test` are left to the pull request's
+  required check, which runs both on the same commit.
+
+### Found
+
+Public exposure: the diff was read for names, paths and hosts; nothing.
+
+- Fresh-agent check of the new workflow bullet (a general-purpose subagent of Claude
+  Code 2.1.341, Opus 5.5, the session model, since `dispatch.mjs --tier Large` names no
+  pick in this container; Linux x86_64; given only an export of the branch with the new
+  `framework/workflow.md` in place of the installed one, and an invented unfinished plan
+  in a cloud session where `gh pr` is refused). It opened the pull request as a draft
+  with `-F draft=true`, took no token, said a draft's pushes start no job, got one run by
+  marking ready and converting back, proved a test by doing that once and then running
+  the one-test workflow, and listed the merge steps in the bullet's order. It found three
+  gaps: whether the midway mark takes the token, how to see the run has started, and what
+  the refused-`gh pr` route for ready and draft is. **Fixed by the reviewer** in
+  `docs(workflow): a midway mark ready takes no token, and says how to see its run
+  start`: one clause each, understood and mechanical, no behaviour changed.
+- It also noted that `gh workflow run`, which the one-test caller names, is not among the
+  commands the workflow says a cloud session passes. That predates this plan (FW-100);
+  dropped here, noted below.
+
+### Outstanding disposition
+
+- Fresh-agent check: done, above.
+- Catalog, bands and board moves: done by the reviewer in the merge.
+- No manual check: nothing has a screen. The behaviour on GitHub (a draft's run with
+  every job skipped, a ready run creating the environment) is observed on the first run
+  in a project after a release carrying this is installed; this repository's own
+  installed workflow is the last release's.
+- `gh workflow run` in a cloud session: dropped as a separate question for FW-100's
+  one-test caller, not this plan's; a session that is refused it reports the refusal.
+
+### Learnings routed
+
+None beyond the workflow fix above, which is itself the routing: the gaps were in the
+clause this plan wrote.
+
+### Merged because
+
+Every criterion has its text or its test, the new tests go red without the change, and
+the fresh-agent check followed the new clause once its three gaps were closed.
