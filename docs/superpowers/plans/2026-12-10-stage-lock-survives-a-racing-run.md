@@ -301,3 +301,32 @@ Verification of the report commit is in the re-run line that follows the commit.
 - Nothing in this plan needs a developer decision. Merge is the specifying session's, per
   `Merge authority` in this plan. No pull request was opened, no catalog edit made, and no
   merge done, as the plan requires.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (git 2.43.0, Node v22.23.5, Linux x86_64), on the executor's commit `d5ea6fd`.
+
+- `bash scripts/check-blueprint.sh --guard stage-lock`: `Tests: 17 passed, 17 total`, `Guard stage-lock passed against a clean composed project.` Run five more times in a row: `17 passed` each time.
+- Re-broken: a throwaway commit deleting only the `cat-file -e` line, then the same guard: `Tests: 1 failed, 16 passed, 17 total`, case 11 receiving status 2 and `fatal: bad object 1aab51f…`. The commit was dropped.
+- `git diff --stat origin/main...HEAD`: the plan's two files, the plan and the board; with this record, the backlog and the bands file.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; the handover writes `<main checkout>` for the path; nothing.
+
+The handover's diagnosis that the plan's JSDoc instruction did not match a one-line JSDoc is right and harmless: the replacement was applied whole. Nothing else.
+
+### Outstanding disposition
+
+- The npm audit advisory printed by `npm --prefix .tropis ci`: dropped here; it concerns the installed release's test tools, not this change, and is not new.
+- The pull request, the move to `shipped` and the merge: done here.
+
+### Learnings routed
+
+The same race is in `scripts/merge-token.mjs`: `readMarker` lists the token, fetches it, and logs the listed sha, and its marker commits have no parent either. There a raced read counts as one of three read errors in `take` (a 30-second wait), and fails a `--once` take or a release outright. Routed as a new backlog idea, `merge-token-survives-a-racing-read`, landed in its own pull request after this one; not added to this plan, whose criteria are met.
+
+### Merged because
+
+The new case fails without the fix with the exact error the self-check saw, passes with it, and the full self-check passed on the executor's commit.
