@@ -277,6 +277,9 @@
   "marks": {
     "a-changed-test-says-why": {
       "state": "planning"
+    },
+    "a-workflow-starts-only-when-it-may-have-work": {
+      "state": "planning"
     }
   },
   "notes": {}
