@@ -61,7 +61,7 @@ ask-github-reads-large-answers:
   verdict: "Do now: every project crosses fifty closed pull requests, and the fix is a few lines."
   evidence: "2026-12-09 — scripts/pipeline.mjs:1498 askGitHub calls spawnSync('gh', args, { encoding }) with no maxBuffer; the tag archive call at line 652 notes the 1 MiB default."
   seen:
-    status: shaped
+    status: building
     blockers: []
 branch-environment-net-cannot-fail-silently:
   band: B

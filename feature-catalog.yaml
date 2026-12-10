@@ -8534,7 +8534,7 @@
 # Raised by adopter-053214's upstream flush (2026-12-09).
 - id: ask-github-reads-large-answers
   title: The branch sweep reads GitHub's answer however many pull requests closed
-  status: shaped
+  status: building
   value: The branch sweep lists the closed pull requests of a repository with more than
     about fifty of them, instead of failing with ENOBUFS and removing nothing. askGitHub
     in pipeline.mjs runs gh through spawnSync with the default 1 MiB maxBuffer, and in one
@@ -8547,8 +8547,11 @@
     - A test feeds the sweep a listing over 1 MiB and the sweep decides on it.
   type: bug
   layer: product
-  modules: []
-  refs: []
+  modules:
+    - scripts/pipeline.mjs
+    - guards/pipeline.test.js
+  refs:
+    - docs/superpowers/plans/2026-12-10-ask-github-reads-large-answers.md
 
 # Raised by adopter-053214's upstream flush (2026-12-09). Builds on FW-087 and FW-088.
 - id: branch-environment-net-cannot-fail-silently
