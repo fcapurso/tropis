@@ -4,13 +4,14 @@
 
 32 open, 194 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-86 of 901 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 815 are gaps.
+86 of 905 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 819 are gaps.
 
 ## In flight
 
 - A release candidate can be tried from a cloud session (`candidate-try-runs-in-a-cloud-session`)
 - Two sessions taking the merge token at once never stop one of them with an error (`merge-token-reads-a-raced-lease-as-lost`)
 - A project set up from a copy without tags still records which Tropis it holds (`setup-records-a-real-version-and-source`)
+- A paperwork-only pull request is checked in one short job (`paperwork-pull-request-runs-one-job`)
 - A pull request runs the pipeline once it is ready, not on every push while it is worked on (`pipeline-runs-when-a-pull-request-is-ready`)
 
 ## A — Do now
@@ -82,7 +83,7 @@ Refs: `docs/superpowers/plans/2026-12-10-candidate-try-runs-in-a-cloud-session.m
 </details>
 
 <details>
-<summary><b>A paperwork-only pull request is checked in one short job</b> · <code>paperwork-pull-request-runs-one-job</code> · idea · framework · 4/3</summary>
+<summary><b>A paperwork-only pull request is checked in one short job</b> · <code>paperwork-pull-request-runs-one-job</code> · building · framework · 4/3</summary>
 
 Do now: a large, measured saving on the most frequent kind of pull request, with the gate unchanged.
 
@@ -90,7 +91,14 @@ Value 4: Cuts a paperwork pull request from about three billed minutes to one; 1
 
 A pull request that changes only paperwork is billed about one minute instead of about three, with the gate as strict as today. Its framework checks run in about a second on a developer's machine, but the plan, framework checks and gate are separate jobs on GitHub, each billed at least a whole minute. In one project 159 such runs cost 447 minutes in 4 days (Dec 6 to 10, 2026).
 
-No acceptance criteria yet.
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | A pipeline run whose plan starts no stage job and deploys nothing, such as a pull request of prose and framework files only, runs one job, which decides the gate. | gap |
+| 2 | Such a pull request can merge only when its framework checks passed, as today. | gap |
+| 3 | Every other run decides in its own gate job, as today. | gap |
+| 4 | A run whose gate was decided in its plan job counts as green when a later run looks for code that already passed. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-10-paperwork-pull-request-runs-one-job.md`
 
 </details>
 

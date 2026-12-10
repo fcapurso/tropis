@@ -8844,17 +8844,26 @@
   refs: []
 - id: paperwork-pull-request-runs-one-job
   title: A paperwork-only pull request is checked in one short job
-  status: idea
+  status: building
   value: A pull request that changes only paperwork is billed about one minute instead of
     about three, with the gate as strict as today. Its framework checks run in about a
     second on a developer's machine, but the plan, framework checks and gate are
     separate jobs on GitHub, each billed at least a whole minute. In one project 159 such
     runs cost 447 minutes in 4 days (Dec 6 to 10, 2026).
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - A pipeline run whose plan starts no stage job and deploys nothing, such as a pull
+      request of prose and framework files only, runs one job, which decides the gate.
+    - Such a pull request can merge only when its framework checks passed, as today.
+    - Every other run decides in its own gate job, as today.
+    - A run whose gate was decided in its plan job counts as green when a later run looks
+      for code that already passed.
   type: feature
   layer: framework
-  modules: []
-  refs: []
+  modules:
+    - templates/github/tropis-pipeline.yml
+    - scripts/pipeline.mjs
+  refs:
+    - docs/superpowers/plans/2026-12-10-paperwork-pull-request-runs-one-job.md
 - id: pipeline-runs-when-a-pull-request-is-ready
   title: A pull request runs the pipeline once it is ready, not on every push while it is worked on
   status: building
