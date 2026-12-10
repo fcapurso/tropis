@@ -8,7 +8,8 @@
     "stage-lock-for-shared-resources",
     "draft-pull-request-takes-the-token-when-ready",
     "plan-job-restores-packages-only-for-the-framework-stage",
-    "merges-after-skips-later-items"
+    "merges-after-skips-later-items",
+    "one-end-to-end-spec-runs-on-a-deployed-environment"
   ],
   "entries": [
     {
