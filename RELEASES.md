@@ -17,6 +17,14 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+### What to do by hand
+
+**1. Let marking a draft ready start your pipeline.** `/update` never rewrites `.github/workflows/pipeline.yml`, which is yours. Add `ready_for_review` to its `pull_request` `types`, as in `.tropis/templates/pipeline-caller.yml`. Until you do, marking a draft ready starts no run.
+
+### What you can now do
+
+- **A draft pull request no longer holds the merge token.** Open a pull request as a draft to prove a test on its environment while other sessions keep merging; it takes the token when it is marked ready, and the run that starts skips the stages that already passed on that code (FW-097).
+
 ### Smaller corrections
 
 - **The pipeline's first job no longer restores your installed packages when it will not use them.** It restores them only when the framework checks run and the project has `pipeline/framework.sh`, so a run whose framework checks are skipped, or a project without that script, starts its stages sooner.

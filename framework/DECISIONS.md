@@ -3288,3 +3288,34 @@ FW-090 and still blames the change only after it landed.
 is written shows this check red until the record lands, with a line naming the plan.
 A host other than GitHub Actions that does not set `GITHUB_EVENT_NAME` keeps the old
 behaviour.
+
+## FW-097: A draft pull request takes the merge token when it is marked ready
+
+**Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
+`draft-pull-request-takes-the-token-when-ready`.
+
+**Decision:** The merge token is for a pull request about to merge. A pull request
+opened as a draft holds none while it is a draft; when it is ready, the session takes
+the token, rebases once on `origin/main`, re-runs the merge criteria, pushes, waits for
+the run that push started to finish green, marks it ready, sets it to merge itself and
+waits for the main branch. The caller template starts a run on `ready_for_review`, and
+that run asks for code that already passed as a push's run does, so it skips sanity,
+unit, integration, the end-to-end stage and the deploy when the head commit passed
+already. The framework checks still run, as on every pull request run.
+
+**Context:** A pull request opened as a draft to prove a test on its own environment
+held the token for as long as the proving took, and every other session waited. The
+caller listed no `ready_for_review`, so marking a draft ready started no run, and the
+check for code that already passed read only `synchronize`, so such a run would have
+repeated sanity, unit, integration and the deploy.
+
+**Alternatives considered:** starting no run on `ready_for_review` and letting the
+draft's last green run stand as the required check, which would let a project whose
+caller skips stages on drafts merge them unchecked; giving `ready_for_review` the
+concurrency group of a push, though it is not a push and replaces nothing in progress;
+and a rule for `ready_for_review` in `createDecision`, whose existing answer of
+`skipped` for any action other than opening, reopening and a push is already right.
+
+**Consequences:** The caller is the project's and `/update` never rewrites it, so a
+project set up before this adds `ready_for_review` to its caller's `types` by hand; the
+release notes say so. Until it does, marking a draft ready starts no run.
