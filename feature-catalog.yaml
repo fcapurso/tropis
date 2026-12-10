@@ -8599,7 +8599,7 @@
 # Raised by adopter-053214's upstream flush (2026-12-09).
 - id: merges-after-skips-later-items
   title: A plan never merges after a backlog item ordered after its own
-  status: building
+  status: shipped
   value: Claiming a plan never makes it wait at merge for a backlog item that is itself
     ordered after the plan's item, so its wait cannot last forever. In one sprint a later
     item was claimed while the earlier one was building; the overlap check wrote the later
@@ -8612,7 +8612,10 @@
     - Tests cover both.
   type: bug
   layer: product
-  modules: []
+  modules:
+    - scripts/plan-overlap.mjs
+    - scripts/sprint.mjs
+    - framework/workflow.md
   refs:
     - docs/superpowers/plans/2026-12-10-merges-after-skips-later-items.md
 

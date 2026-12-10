@@ -20,7 +20,7 @@ import * as binding from '../scripts/plan-binding.js';
 
 // Namespace imports, so a module that does not export a name yet fails the case that
 // uses it and not the whole file at link time.
-const { sharedFiles, BOOKKEEPING } = overlap;
+const { sharedFiles, BOOKKEEPING, orderedAfter } = overlap;
 const { mergesAfterIds, withMergesAfter, validateDispatchable, deliversIds } = binding;
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -63,8 +63,12 @@ const HEADER = `**Model tier: Medium.** Care.
 
 **Requires:** nothing special.`;
 
-const catalog = (entries) => entries.map(({ id, status, refs = [] }) => `- id: ${id}
+const catalog = (entries) => entries.map(({
+  id, status, refs = [], after = [], blockedBy = [],
+}) => `- id: ${id}
   status: ${status}
+  after: [${after.join(', ')}]
+  blockedBy: [${blockedBy.join(', ')}]
   refs:
 ${refs.length ? refs.map((r) => `    - ${r}`).join('\n') : '    []'}
 `).join('');
@@ -280,6 +284,68 @@ describe('--claim', () => {
     expect(r.status).toBe(2);
     expect(r.stderr).toContain(`plan-overlap: ${P('b')}: "and the rest" under Delivers is not a backlog id`);
     expect(readFileSync(join(root, P('b')), 'utf8')).not.toContain('Merges after');
+  });
+});
+
+describe('a backlog item ordered after the plan\'s own', () => {
+  const later = (entries) => {
+    const root = stage();
+    put(root, 'feature-catalog.yaml', catalog(entries));
+    put(root, P('a'), plan(['src/x.js']));
+    put(root, P('b'), plan(['src/x.js'], { header: HEADER, delivers: 'b' }));
+    if (entries.some((e) => e.id === 'c')) put(root, P('c'), plan(['src/x.js']));
+    return root;
+  };
+
+  // covers unit: merges-after-skips-later-items#1
+  test('is left out, with the reason, and not written', () => {
+    const root = later([
+      { id: 'a', status: 'building', refs: [P('a')], after: ['b'] },
+      { id: 'b', status: 'building', refs: [P('b')] },
+    ]);
+    const before = readFileSync(join(root, P('b')), 'utf8');
+    const r = run(root, '--claim', P('b'));
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain(`Leaves out a (${P('a')}): it is ordered after b, so it merges after this plan, not this plan after it.`);
+    expect(r.stdout).toMatch(/No overlap/);
+    expect(readFileSync(join(root, P('b')), 'utf8')).toBe(before);
+  });
+
+  // covers unit: merges-after-skips-later-items#1
+  test('is left out when the order runs through other items', () => {
+    const root = later([
+      { id: 'a', status: 'building', refs: [P('a')], blockedBy: ['m'] },
+      { id: 'm', status: 'shaped', after: ['b'] },
+      { id: 'b', status: 'building', refs: [P('b')] },
+    ]);
+    const r = run(root, '--claim', P('b'));
+    expect(r.stdout).toContain(`Leaves out a (${P('a')}): it is ordered after b,`);
+    expect(readFileSync(join(root, P('b')), 'utf8')).not.toContain('Merges after');
+  });
+
+  // covers unit: merges-after-skips-later-items#1
+  test('does not stop an unordered item sharing a file from being written', () => {
+    const root = later([
+      { id: 'a', status: 'building', refs: [P('a')], after: ['b'] },
+      { id: 'c', status: 'building', refs: [P('c')] },
+      { id: 'b', status: 'building', refs: [P('b')] },
+    ]);
+    const r = run(root, '--claim', P('b'));
+    expect(r.stdout).toContain('Leaves out a');
+    expect(readFileSync(join(root, P('b')), 'utf8')).toContain('**Merges after:** c');
+    expect(readFileSync(join(root, P('b')), 'utf8')).not.toMatch(/Merges after:\*\* .*a/);
+  });
+
+  // covers unit: merges-after-skips-later-items#3
+  test('orderedAfter maps each item to the own id it reaches, skipping unknown ids', () => {
+    const cat = [
+      { id: 'b' },
+      { id: 'x', after: ['b'] },
+      { id: 'y', blockedBy: ['x'] },
+      { id: 'z', after: ['nope'] },
+      { id: 'w', after: 'b' },
+    ];
+    expect([...orderedAfter(cat, ['b'])]).toEqual([['x', 'b'], ['y', 'b']]);
   });
 });
 
