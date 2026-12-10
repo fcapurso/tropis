@@ -8786,3 +8786,33 @@
   layer: product
   modules: []
   refs: []
+- id: paperwork-lands-once-a-day-unless-work-waits
+  title: Paperwork reaches the main branch about once a day, and at once when work waits on it
+  status: idea
+  value: A project whose agents produce a lot of paperwork (backlog edits, sprint notes,
+    plans, specs, upstream entries, verification records) pays for about one pull request
+    of it a day, while anything that needs a change on the main branch to go ahead, such
+    as dispatching a plan or adding an item to a running sprint, still gets it there at
+    once without asking the developer each time. Today each session lands its own batch,
+    so one project merged about 60 paperwork pull requests in 4 days, and their pipeline
+    runs were a quarter of its billed minutes (measured Dec 6 to 10, 2026). Whether an
+    agent judges urgency or the commands that need the main branch land the queue
+    themselves is for shaping; the developer can always say to land it now.
+  acceptanceCriteria: []
+  type: feature
+  layer: framework
+  modules: []
+  refs: []
+- id: paperwork-pull-request-runs-one-job
+  title: A paperwork-only pull request is checked in one short job
+  status: idea
+  value: A pull request that changes only paperwork is billed about one minute instead of
+    about three, with the gate as strict as today. Its framework checks run in about a
+    second on a developer's machine, but the plan, framework checks and gate are
+    separate jobs on GitHub, each billed at least a whole minute. In one project 159 such
+    runs cost 447 minutes in 4 days (Dec 6 to 10, 2026).
+  acceptanceCriteria: []
+  type: feature
+  layer: framework
+  modules: []
+  refs: []
