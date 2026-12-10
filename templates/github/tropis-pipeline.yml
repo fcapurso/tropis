@@ -18,7 +18,8 @@ on:
 # the project's key. The gate installs nothing and leaves it off: every job keyed on
 # the same lock files shares one key, so an empty cache saved by a job that installs
 # nothing would be the one every stage restored.
-# Installed packages: each job that runs a project script restores what
+# Installed packages: each job that runs a project script (plan only when its
+# framework step will run pipeline/framework.sh) restores what
 # pipeline/install.sh installed, keyed on the project's lock files, install.sh,
 # pipeline/keep.txt, the runner and the Node version (pipeline.mjs keep), and on an
 # exact hit sets TROPIS_PACKAGES_READY so install.sh does not run. No restore-keys: a
@@ -70,16 +71,6 @@ jobs:
           node-version: ${{ inputs.node-version }}
           cache: ${{ hashFiles('.tropis/package-lock.json') != '' && 'npm' || '' }}
           cache-dependency-path: .tropis/package-lock.json
-      - id: keep
-        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
-      - id: kept
-        if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache@v6
-        with:
-          path: ${{ steps.keep.outputs.paths }}
-          key: ${{ steps.keep.outputs.key }}
-      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
-        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - id: plan
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -146,6 +137,19 @@ jobs:
             echo "PLAN_EOF"
             printf '%s\n' "$lines"
           } >> "$GITHUB_OUTPUT"
+      # The installed packages, only where the framework step will run
+      # pipeline/framework.sh: run framework runs no project script without it.
+      - id: keep
+        if: ${{ steps.plan.outputs.framework == 'run' && hashFiles('pipeline/framework.sh') != '' }}
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       # The framework checks, in this job rather than one of their own, so a run pays
       # for one job before its stages. Skipped when the plan says framework=skipped: a
       # push whose files are those its pull request's green run checked. The stages

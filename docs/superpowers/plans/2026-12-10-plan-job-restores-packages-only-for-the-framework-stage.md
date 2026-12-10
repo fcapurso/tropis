@@ -300,3 +300,68 @@ failing line, and drop the commit with `git reset --hard HEAD~1`.
   inserted at another depth parses as part of the previous step's `run` block or fails.
 - **The `plan` step's `run` is a `|` block ending with `} >> "$GITHUB_OUTPUT"`;** insert
   after that line, not inside the block.
+
+## Handover report
+
+Tools: node v22, git 2.43, Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+- Task 1: done. The `plan` job's three restore steps now follow the `plan` step, and `keep` carries the condition from the plan. The `checks` job's `keep` has `hashFiles('pipeline/framework.sh') != ''`. Both header comments are updated.
+- Task 2: done. `FRAMEWORK_STAGE`, `FRAMEWORK_KEEP` and `onlyFrameworkStage` are added, the restore test is changed as given, and the new test is added with its one-line `covers` tag. The header comment is updated. Dropping `hashFiles(...)` from the `plan` job's `keep` condition in a throwaway commit turned the guard red (1 failed, 8 passed): `- "if": "${{ steps.plan.outputs.framework == 'run' && hashFiles('pipeline/framework.sh') != '' }}"` against `+ "if": "${{ steps.plan.outputs.framework == 'run' }}"`. The commit was dropped with `git reset --hard HEAD~1`.
+- Task 3: done. The `RELEASES.md` bullet is added under `### Smaller corrections`.
+
+### Verification results
+
+- Scope: the diff lists the plan's files plus `guards/pipeline.test.js` (see below).
+- `--guard framework-checks-workflow` passed (9 tests); `--guard coverage` passed.
+- `--guard pipeline` failed until the one line named below was updated; it passes now.
+- `bash scripts/check-blueprint.sh` ends `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- `npm --prefix .tropis test`: 14 suites, 251 tests passed.
+- Both workflow templates parse with the `yaml` package.
+
+### Scope
+
+`guards/pipeline.test.js` is outside the plan's File Structure; one line changed (see below). `feature-catalog.yaml` is untouched.
+
+### Judgment calls
+
+Named source worked from: none; written against this repository's own names.
+
+### What the plan got wrong
+
+`guards/pipeline.test.js` (test "runs the framework checks in the plan job, between the plan and host steps") asserts the plan job's step order, with the restore steps before `plan`. It was not in the File Structure. The one expected-order line now reads `'actions/setup-node', 'plan', 'keep', 'kept', 'undefined', 'framework', 'host'`.
+
+### Outstanding
+
+None. The specifying session moves the backlog item to `shipped` and merges.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux x86_64), on the executor's commit `6d427f9`.
+
+- `bash scripts/check-blueprint.sh --guard framework-checks-workflow`: `Guard framework-checks-workflow passed against a clean composed project.`
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Guard pipeline passed against a clean composed project.`
+- Re-broken: a throwaway commit replacing the `checks` job's `keep` condition with `${{ true }}`, then the same guard: `Tests: 1 failed, 8 passed, 9 total`. The commit was dropped. The executor's re-break of the `plan` job's condition went red the same way.
+- `git diff --stat origin/main...HEAD`: the files of *File Structure* plus `guards/pipeline.test.js` (below); nothing else.
+- The full self-check is re-run after the rebase, before the pull request opens; its required check on the pull request runs it again.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; nothing.
+
+The plan's File Structure missed `guards/pipeline.test.js`, whose test `runs the framework checks in the plan job, between the plan and host steps` fixes the plan job's step order. The executor's one-line change to the expected order is the only right one and is kept: a mechanical consequence of Task 1.
+
+### Outstanding disposition
+
+- The handover's Outstanding (move to shipped, merge): done here.
+
+### Learnings routed
+
+A plan that moves steps within a shipped workflow job must grep `guards/` for tests that assert that job's step order, not only the guard it names. Specific enough to this repository's two workflow guards that no rule is warranted; recorded here. No other durable change: the operator guide already says a job installs before the first of the project's scripts it runs, which stays true.
+
+### Merged because
+
+Both new conditions are pinned by a guard that goes red without them, the diff is the plan's plus one forced test line, and the guards pass.
