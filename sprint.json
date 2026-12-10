@@ -313,6 +313,9 @@
     "ask-github-reads-large-answers": [
       "Every gh call in pipeline.mjs gets a 64 MiB buffer and the PR listings ask only for the three fields the sweep reads (a page of 100 closed PRs went from 1.7 MB to 11 KB)",
       "Planned with the code spelled out and built by a small-model executor; reviewer re-broke the buffer to prove the 1 MiB test catches it"
+    ],
+    "stage-lock-for-shared-resources": [
+      "Main was red about 10 minutes: the plan merged before the item moved to shipped; PR 449 fixed it (FW-098)"
     ]
   }
 }
