@@ -4,10 +4,11 @@
 
 36 open, 185 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-61 of 873 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 812 are gaps.
+61 of 879 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 818 are gaps.
 
 ## In flight
 
+- One end-to-end test runs alone on a pull request's environment (`one-end-to-end-spec-runs-on-a-deployed-environment`)
 - The plan job restores installed packages only when its framework stage needs them (`plan-job-restores-packages-only-for-the-framework-stage`)
 - A draft pull request takes the merge token when it is marked ready (`draft-pull-request-takes-the-token-when-ready`)
 - The branch sweep reads GitHub's answer however many pull requests closed (`ask-github-reads-large-answers`)
@@ -195,6 +196,30 @@ Refs: `docs/superpowers/plans/2026-12-10-draft-pull-request-takes-the-token-when
 </details>
 
 <details>
+<summary><b>One end-to-end test runs alone on a pull request's environment</b> · <code>one-end-to-end-spec-runs-on-a-deployed-environment</code> · building · product · 3/3</summary>
+
+Worth doing next, after the stage lock it relies on to keep it from running beside the pipeline's own end-to-end job.
+
+Value 3: Each attempt at one browser test costs a whole pipeline run today, and a stage stopped at its first failure to save minutes hid later ones. Effort 3: A workflow a person starts, a deploy only when the environment is missing or stale, and a documented test selection for the stage.
+
+After `stage-lock-for-shared-resources`.
+
+Someone writing or fixing a browser test runs just that test on the pull request's environment, which is deployed only when it is missing or not on the branch's head, instead of paying a whole pipeline run per attempt. In one project each attempt cost a full run, and a stage made to stop at its first failure to save minutes then hid every later failure.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | Tropis ships a workflow template, started by hand on a branch, with inputs for one test file and an optional pattern of test titles. | gap |
+| 2 | It deploys the branch's environment only when none exists or it is not on the branch's head, and runs no sanity, unit, integration or other end-to-end test. | gap |
+| 3 | The end-to-end stage honours a documented selection (one file, optional titles) and runs under the stage's own lock where the project has one; a stage that ignores the selection runs its whole suite. | gap |
+| 4 | A run started by hand never cancels a pull request's pending deploy; it does not join the environment's concurrency group. | gap |
+| 5 | It leaves nothing behind on the host, whether the test passes or fails. | gap |
+| 6 | The template's documentation says a workflow started by hand is offered only once its file is on the default branch. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-10-one-end-to-end-spec-runs-on-a-deployed-environment.md`
+
+</details>
+
+<details>
 <summary><b>Stages that share one resource take turns, and a wait bills no runner</b> · <code>stage-lock-for-shared-resources</code> · building · product · 4/4</summary>
 
 Worth doing next; the one-test workflow waits on it, and one project already runs this design.
@@ -311,28 +336,6 @@ Evidence: 2026-12-09 — templates/github/tropis-pipeline.yml:436 uploads end-to
 | 1 | The end-to-end job uploads the stage's evidence folder on every run, not only on failure, and a failing run keeps it as today. | — |
 | 2 | The stage contract documents that folder and how a stage lists its files on the run's summary. | — |
 | 3 | An empty evidence folder uploads nothing, retention stays 7 days, and the stage contract says evidence kept on passing runs counts against the repository's Actions storage, so a stage writes there only what a person will look at. | — |
-
-</details>
-
-<details>
-<summary><b>One end-to-end test runs alone on a pull request's environment</b> · <code>one-end-to-end-spec-runs-on-a-deployed-environment</code> · shaped · product · 3/3</summary>
-
-Worth doing next, after the stage lock it relies on to keep it from running beside the pipeline's own end-to-end job.
-
-Value 3: Each attempt at one browser test costs a whole pipeline run today, and a stage stopped at its first failure to save minutes hid later ones. Effort 3: A workflow a person starts, a deploy only when the environment is missing or stale, and a documented test selection for the stage.
-
-After `stage-lock-for-shared-resources`.
-
-Someone writing or fixing a browser test runs just that test on the pull request's environment, which is deployed only when it is missing or not on the branch's head, instead of paying a whole pipeline run per attempt. In one project each attempt cost a full run, and a stage made to stop at its first failure to save minutes then hid every later failure.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | Tropis ships a workflow template, started by hand on a branch, with inputs for one test file and an optional pattern of test titles. | — |
-| 2 | It deploys the branch's environment only when none exists or it is not on the branch's head, and runs no sanity, unit, integration or other end-to-end test. | — |
-| 3 | The end-to-end stage honours a documented selection (one file, optional titles) and runs under the stage's own lock where the project has one; a stage that ignores the selection runs its whole suite. | — |
-| 4 | A run started by hand never cancels a pull request's pending deploy; it does not join the environment's concurrency group. | — |
-| 5 | It leaves nothing behind on the host, whether the test passes or fails. | — |
-| 6 | The template's documentation says a workflow started by hand is offered only once its file is on the default branch. | — |
 
 </details>
 
