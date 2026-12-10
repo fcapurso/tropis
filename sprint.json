@@ -5,7 +5,8 @@
   "archive": true,
   "archived": [
     "ask-github-reads-large-answers",
-    "stage-lock-for-shared-resources"
+    "stage-lock-for-shared-resources",
+    "draft-pull-request-takes-the-token-when-ready"
   ],
   "entries": [
     {
