@@ -32,6 +32,23 @@ No acceptance criteria yet.
 </details>
 
 <details>
+<summary><b>Closing a pull request that has no environment starts no job</b> · <code>closing-a-pull-request-without-an-environment-starts-no-job</code> · idea · product · 3/2</summary>
+
+Do now, in the CI-savings sprint: the open question is a probe the team member runs while shaping, not a decision for the developer. Raised again by the team member building the trigger rule.
+
+Value 3: A minute on most closing pull requests, prose ones included, and the pipeline's own branch-remove job breaks the trigger rule a-workflow-starts-only-when-it-may-have-work adds. Effort 2: Small once the deciding signal is known, and a probe at shaping settles that.
+
+A project stops paying a minute each time a pull request with nothing to remove closes. Every closing pull request starts the job that removes its environment, also a prose pull request, which never got one, and also in a project that has no environments at all.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | Closing a pull request that never had an environment starts no job. | — |
+| 2 | Closing one that has an environment removes it as today. | — |
+| 3 | A pull request whose marker was lost still has its environment removed, by the sweep at the latest. | — |
+
+</details>
+
+<details>
 <summary><b>A test changed with the code it checks says why</b> · <code>a-changed-test-says-why</code> · building · product · 4/3</summary>
 
 Do now: raised by the developer and shaped, and it needs nothing of a project's language or tests.
@@ -305,23 +322,6 @@ Value 2: A wrong tier sends a plan to a model that is too weak or too costly, an
 The session writing a plan chooses its model tier knowing what each tier can be trusted with, and a plan naming a tier that does not exist is refused at dispatch instead of being handed over with no picks.
 
 No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>Closing a pull request that has no environment starts no job</b> · <code>closing-a-pull-request-without-an-environment-starts-no-job</code> · idea · product · 3/2</summary>
-
-Decide first: which signal a job's if can read without a runner, the event payload or a repository setting, has to be settled by probe.
-
-Value 3: A minute on most closing pull requests, prose ones included. Effort 2: Small once the deciding signal is known.
-
-A project stops paying a minute each time a pull request with nothing to remove closes. Every closing pull request starts the job that removes its environment, also a prose pull request, which never got one, and also in a project that has no environments at all.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | Closing a pull request that never had an environment starts no job. | — |
-| 2 | Closing one that has an environment removes it as today. | — |
-| 3 | A pull request whose marker was lost still has its environment removed, by the sweep at the latest. | — |
 
 </details>
 
