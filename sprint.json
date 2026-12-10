@@ -38,6 +38,10 @@
     {
       "id": "ask-github-reads-large-answers",
       "points": 1
+    },
+    {
+      "id": "closing-a-pull-request-without-an-environment-starts-no-job",
+      "points": 2
     }
   ],
   "baseline": [
