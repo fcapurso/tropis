@@ -640,7 +640,7 @@ Named source: none; written against this repository's own names, following the s
 
 ### Scope
 
-Worktree `/home/claude/tropis-workflow-triggers`, branch
+Worktree `../tropis-workflow-triggers`, branch
 `plan/a-workflow-starts-only-when-it-may-have-work`. The diff holds every file in the File
 Structure table that this task owns, plus the two below that the table does not list:
 `guards/framework-integrity.test.js` and `docs/backlog-board/BOARD.md`.
