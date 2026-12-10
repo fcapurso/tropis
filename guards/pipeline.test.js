@@ -3330,6 +3330,15 @@ exit 99
     expect(gateIsGreen(CLOSED)).toBe(false);
     expect(gateIsGreen([{ name: 'gate', conclusion: 'success' }])).toBe(true);
     expect(gateIsGreen([{ name: 'pipeline / host', conclusion: 'success' }])).toBe(false);
+    // covers unit: paperwork-pull-request-runs-one-job#4
+    const planJob = (conclusion, steps) => ({ name: 'pipeline / plan', conclusion, ...(steps ? { steps } : {}) });
+    expect(gateIsGreen([planJob('success', [{ name: 'gate', conclusion: 'success' }])])).toBe(true);
+    expect(gateIsGreen([planJob('failure', [{ name: 'gate', conclusion: 'success' }])])).toBe(true);
+    expect(gateIsGreen([{ name: 'plan', conclusion: 'success', steps: [{ name: 'gate', conclusion: 'success' }] }])).toBe(true);
+    expect(gateIsGreen([planJob('success', [{ name: 'gate', conclusion: 'skipped' }])])).toBe(false);
+    expect(gateIsGreen([planJob('success', [{ name: 'gate', conclusion: 'failure' }])])).toBe(false);
+    expect(gateIsGreen([planJob('success')])).toBe(false);
+    expect(gateIsGreen([{ name: 'pipeline / framework', conclusion: 'success', steps: [{ name: 'gate', conclusion: 'success' }] }])).toBe(false);
     expect(runsFromRepository([mine(1, HEAD, 'fork/app'), mine(2)], 'acme/app').map((run) => run.id)).toEqual([2]);
     expect(firstGreenRun([mine(1), mine(2)], (run) => ({ jobs: run.id === 2 ? GREEN : CLOSED })).run.id).toBe(2);
     expect(firstGreenRun([mine(1)], () => ({ error: 'boom' }))).toEqual({ error: 'boom' });
@@ -3695,7 +3704,7 @@ describe('GitHub workflow', () => {
 
   const OPEN_ACTIONS = ['opened', 'synchronize', 'reopened', 'ready_for_review'];
 
-  // covers unit: deciding-and-framework-checks-share-one-job#1
+  // covers unit: deciding-and-framework-checks-share-one-job#1, paperwork-pull-request-runs-one-job#1
   it('runs the framework checks in the plan job, between the plan and host steps', () => {
     const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
     expect(jobs.framework).toBeUndefined();
@@ -3703,7 +3712,7 @@ describe('GitHub workflow', () => {
     const kinds = steps.map((step) => step.id ?? step.name ?? String(step.uses).replace(/@.*$/, ''));
     // keep, kept and the unnamed TROPIS_PACKAGES_READY step restore installed packages:
     // framework-checks-workflow.test.js holds them.
-    expect(kinds).toEqual(['actions/checkout', 'sweep', 'actions/setup-node', 'plan', 'keep', 'kept', 'undefined', 'framework', 'host']);
+    expect(kinds).toEqual(['actions/checkout', 'sweep', 'actions/setup-node', 'plan', 'keep', 'kept', 'undefined', 'framework', 'gate', 'host']);
     expect(steps[0].with['fetch-depth']).toBe(0);
     const framework = steps.find((step) => step.id === 'framework');
     expect(framework.if).toBe("${{ steps.plan.outputs.framework == 'run' }}");
@@ -3717,6 +3726,81 @@ describe('GitHub workflow', () => {
     const host = steps.at(-1);
     expect(host.name).toBe('host');
     expect(host.if).toBe('${{ !cancelled() }}');
+  });
+
+  // covers unit: paperwork-pull-request-runs-one-job#1
+  it('decides the gate in the plan job when the plan starts no stage job', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    const step = jobs.plan.steps.find((s) => s.id === 'gate');
+    expect(step.name).toBe('gate');
+    expect(step.if).toContain("steps.framework.outcome != 'failure'");
+    for (const stage of ['sanity', 'unit', 'integration', 'end-to-end']) {
+      expect(step.if).toContain(`steps.plan.outputs.${stage} != 'run'`);
+    }
+    expect(step.if).toContain("steps.plan.outputs.end-to-end-on != 'environment'");
+    expect(step.env.FRAMEWORK).toBe('${{ steps.framework.outcome }}');
+    const run = String(step.run);
+    expect(run).toContain('"framework=$FRAMEWORK"');
+    for (const stage of ['sanity', 'unit', 'integration', 'end-to-end', 'end-to-end-deployed']) {
+      expect(run).toContain(`"${stage}=skipped"`);
+    }
+    const writes = run.split('\n').filter((line) => line.includes('gated=yes'));
+    expect(writes).toHaveLength(1);
+    expect(run.indexOf('deploy=run')).toBeLessThan(run.indexOf('gated=yes'));
+    expect(run).toMatch(/if \[ "\$decision" != "deploy=run" \]; then\n\s+echo "gated=yes" >> "\$GITHUB_OUTPUT"\n\s*fi/);
+    expect(jobs.plan.outputs.gated).toBe('${{ steps.gate.outputs.gated }}');
+  });
+
+  // covers unit: paperwork-pull-request-runs-one-job#2, paperwork-pull-request-runs-one-job#3
+  it('skips the gate job only when the plan job wrote gated=yes', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    const events = [['push', ''], ...OPEN_ACTIONS.map((action) => ['pull_request', action])];
+    for (const [event, action] of events) {
+      expect([event, action, holds(jobs.gate.if, event, action, { gated: 'yes' })]).toEqual([event, action, false]);
+      for (const gated of ['', 'no', 'YES']) {
+        expect([event, action, gated, holds(jobs.gate.if, event, action, { gated })]).toEqual([event, action, gated, true]);
+      }
+      expect([event, action, holds(jobs.gate.if, event, action)]).toEqual([event, action, true]);
+    }
+  });
+
+  // covers unit: paperwork-pull-request-runs-one-job#1, paperwork-pull-request-runs-one-job#3
+  it('runs the plan job\'s own gate step: gated=yes only from a passing gate that deploys nothing', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    const text = String(jobs.plan.steps.find((s) => s.id === 'gate').run);
+    const quiet = { sanity: 'skipped', unit: 'skipped', integration: 'skipped', 'end-to-end': 'skipped' };
+    const cases = [
+      { name: 'push, nothing to deploy', event: 'push', plan: { framework: 'run', ...quiet, deploy: 'skipped', branch: 'empty' }, framework: 'success', status: 0, gated: true },
+      { name: 'push that deploys', event: 'push', plan: { framework: 'run', ...quiet, deploy: 'run', branch: 'empty' }, framework: 'success', status: 0, gated: false },
+      { name: 'pull request, nothing to deploy', event: 'pull_request', plan: { framework: 'run', ...quiet, deploy: 'skipped', branch: 'filled' }, framework: 'success', status: 0, gated: true },
+      { name: 'pull request with a branch deploy', event: 'pull_request', plan: { framework: 'run', ...quiet, deploy: 'empty', branch: 'filled' }, framework: 'success', status: 0, gated: false },
+      { name: 'failed framework checks', event: 'push', plan: { framework: 'run', ...quiet, deploy: 'skipped', branch: 'empty' }, framework: 'failure', status: 1, gated: false },
+    ];
+    for (const item of cases) {
+      const root = mkdtempSync(join(tmpdir(), 'tropis-gate-step-'));
+      temps.push(root);
+      mkdirSync(join(root, '.tropis'));
+      symlinkSync(join(blueprint, 'scripts'), join(root, '.tropis/scripts'));
+      const output = join(root, 'output');
+      const summary = join(root, 'summary.md');
+      writeFileSync(output, '');
+      const result = spawnSync('bash', ['-e', '-c', text], {
+        cwd: root,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          EVENT_NAME: item.event,
+          BRANCH: item.plan.branch,
+          FRAMEWORK: item.framework,
+          PLAN_LINES: `${Object.entries(item.plan).map(([key, value]) => `${key}=${value}`).join('\n')}\n`,
+          GITHUB_OUTPUT: output,
+          GITHUB_STEP_SUMMARY: summary,
+        },
+      });
+      expect([item.name, result.status === 0 ? 0 : 1, result.stderr]).toEqual([item.name, item.status, result.stderr]);
+      expect([item.name, /^gated=yes$/m.test(readFileSync(output, 'utf8'))]).toEqual([item.name, item.gated]);
+      expect(readFileSync(output, 'utf8')).not.toMatch(/gated=(?!yes$)/m);
+    }
   });
 
   // covers unit: deciding-and-framework-checks-share-one-job#1, deciding-and-framework-checks-share-one-job#3

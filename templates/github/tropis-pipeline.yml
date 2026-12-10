@@ -41,6 +41,7 @@ jobs:
     outputs:
       framework: ${{ steps.plan.outputs.framework }}
       framework-result: ${{ steps.framework.outcome }}
+      gated: ${{ steps.gate.outputs.gated }}
       sanity: ${{ steps.plan.outputs.sanity }}
       unit: ${{ steps.plan.outputs.unit }}
       integration: ${{ steps.plan.outputs.integration }}
@@ -161,6 +162,27 @@ jobs:
         run: |
           npm --prefix .tropis ci
           node .tropis/scripts/pipeline.mjs run framework
+      # The gate, in this job, when the plan starts no stage job: the run then bills
+      # one job. It writes gated=yes only when the gate passed and deploys nothing, and
+      # the gate job is then skipped, which the required check pipeline / gate counts
+      # as passing. Anything else, a failed framework step included, leaves gated unset
+      # and the gate job decides as it always did.
+      - id: gate
+        name: gate
+        if: ${{ !cancelled() && steps.plan.outputs.branch != '' && steps.plan.outputs.sanity != 'run' && steps.plan.outputs.unit != 'run' && steps.plan.outputs.integration != 'run' && steps.plan.outputs.end-to-end != 'run' && steps.plan.outputs.end-to-end-on != 'environment' && steps.framework.outcome != 'failure' }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BRANCH: ${{ steps.plan.outputs.branch }}
+          FRAMEWORK: ${{ steps.framework.outcome }}
+          PLAN_LINES: ${{ steps.plan.outputs.lines }}
+        run: |
+          decision=$(printf '%s\n' "$PLAN_LINES" | node .tropis/scripts/pipeline.mjs gate \
+            --plan - --event "$EVENT_NAME" --branch "$BRANCH" --summary "$GITHUB_STEP_SUMMARY" \
+            "framework=$FRAMEWORK" "sanity=skipped" "unit=skipped" \
+            "integration=skipped" "end-to-end=skipped" "end-to-end-deployed=skipped")
+          if [ "$decision" != "deploy=run" ]; then
+            echo "gated=yes" >> "$GITHUB_OUTPUT"
+          fi
       # Whether the main branch is gated by the host, or the project has said why not.
       # Last, so the outputs above are written first, and so a failed framework step
       # does not hide the answer. A red answer, like a red framework check, fails this
@@ -452,11 +474,13 @@ jobs:
   # A condition with no status function is combined with success(), which is
   # false once an empty stage was skipped. always() runs the gate anyway.
   # A closed pull request runs no stage; branch-remove decides alone.
+  # It is skipped when the plan job already decided the gate (gated=yes): a skipped job
+  # passes the required check, and gated is written only by a gate step that passed.
   gate:
     needs: [plan, sanity, unit, integration, end-to-end, end-to-end-deployed]
     # Not on a draft, as plan: a draft cannot merge, and its required check comes from
     # the run that marking it ready starts.
-    if: ${{ always() && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed' && github.event.pull_request.draft != true)) }}
+    if: ${{ always() && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed' && github.event.pull_request.draft != true)) && needs.plan.outputs.gated != 'yes' }}
     runs-on: ubuntu-latest
     outputs:
       deploy: ${{ steps.gate.outputs.deploy }}

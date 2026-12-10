@@ -4,7 +4,7 @@
 
 29 open, 198 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-96 of 912 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 816 are gaps.
+100 of 912 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 812 are gaps.
 
 ## In flight
 
@@ -42,10 +42,10 @@ A pull request that changes only paperwork is billed about one minute instead of
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A pipeline run whose plan starts no stage job and deploys nothing, such as a pull request of prose and framework files only, runs one job, which decides the gate. | gap |
-| 2 | Such a pull request can merge only when its framework checks passed, as today. | gap |
-| 3 | Every other run decides in its own gate job, as today. | gap |
-| 4 | A run whose gate was decided in its plan job counts as green when a later run looks for code that already passed. | gap |
+| 1 | A pipeline run whose plan starts no stage job and deploys nothing, such as a pull request of prose and framework files only, runs one job, which decides the gate. | unit |
+| 2 | Such a pull request can merge only when its framework checks passed, as today. | unit |
+| 3 | Every other run decides in its own gate job, as today. | unit |
+| 4 | A run whose gate was decided in its plan job counts as green when a later run looks for code that already passed. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-10-paperwork-pull-request-runs-one-job.md`
 
