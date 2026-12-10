@@ -6,8 +6,10 @@
  * --claim <plan>: compares the plan's File Structure table with the plan of every
  * catalog entry in `building`. Where they share a file it names the entry and the files
  * and writes `**Merges after:** <ids>` into the plan's header (adding to the field, never
- * removing). Exit 0 whether or not there was an overlap; 2 when the catalog or the plan
- * cannot be read, or the plan lists no file.
+ * removing). A backlog item ordered after the plan's own, through `after` or `blockedBy`
+ * directly or through others, is named as left out and never written. Exit 0 whether or
+ * not there was an overlap; 2 when the catalog or the plan cannot be read, or the plan
+ * lists no file.
  *
  * --wait <plan> [--interval <seconds>] [--timeout <minutes>] | [--once]: before a merge, waits until
  * no entry in the plan's `Merges after` is `building` in the catalog on origin's main
@@ -52,14 +54,50 @@ export function sharedFiles(planA, planB) {
 }
 
 /**
+ * The catalog ids that reach one of `ownIds` by following `after` and `blockedBy` any
+ * number of steps, each mapped to the own id it reaches. The own ids are not counted;
+ * ids the catalog lacks are skipped; a cycle does not loop.
+ * @returns {Map<string, string>}
+ */
+export function orderedAfter(catalog, ownIds) {
+  const byId = new Map(catalog.map((e) => [e.id, e]));
+  const own = [...ownIds];
+  const ids = (e, k) => (Array.isArray(e?.[k]) ? e[k] : []);
+  const result = new Map();
+  for (const entry of catalog) {
+    if (own.includes(entry.id)) continue;
+    const seen = new Set([entry.id]);
+    const queue = [entry.id];
+    let reached;
+    while (queue.length && !reached) {
+      const e = byId.get(queue.shift());
+      for (const next of [...ids(e, 'after'), ...ids(e, 'blockedBy')]) {
+        if (own.includes(next)) { reached = next; break; }
+        if (seen.has(next) || !byId.has(next)) continue;
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+    if (reached) result.set(entry.id, reached);
+  }
+  return result;
+}
+
+/**
  * The plans of entries in `building` that share a file with this plan, in catalog order.
- * An entry this plan delivers is itself, not a rival. `readPlan(path)` gives a plan's
- * text or null; those that cannot be read are returned apart, not compared.
- * @returns {{found: Array<{id: string, plan: string, files: string[]}>, unreadable: Array<{id: string, plan: string}>}}
+ * An entry this plan delivers is itself, not a rival. Throws, naming the plan, when its
+ * Delivers holds something that is not an id. `readPlan(path)` gives a plan's text or
+ * null; those that cannot be read are returned apart, not compared. An entry ordered
+ * after this plan's own (`orderedAfter`) that shares files goes to `later`, not `found`:
+ * it merges after this plan, never this plan after it.
+ * @returns {{found: Array<{id: string, plan: string, files: string[]}>, later: Array<{id: string, plan: string, files: string[], after: string}>, unreadable: Array<{id: string, plan: string}>}}
  */
 export function overlaps(catalog, planPath, planText, readPlan) {
-  const own = new Set(deliversIds(planText));
+  const ownIds = deliversIds(planText, planPath);
+  const own = new Set(ownIds);
+  const after = orderedAfter(catalog, ownIds);
   const found = [];
+  const later = [];
   const unreadable = [];
   for (const entry of catalog) {
     if (entry.status !== 'building' || own.has(entry.id)) continue;
@@ -71,10 +109,12 @@ export function overlaps(catalog, planPath, planText, readPlan) {
         continue;
       }
       const files = sharedFiles(planText, text);
-      if (files.length) found.push({ id: entry.id, plan: ref, files });
+      if (!files.length) continue;
+      if (after.has(entry.id)) later.push({ id: entry.id, plan: ref, files, after: after.get(entry.id) });
+      else found.push({ id: entry.id, plan: ref, files });
     }
   }
-  return { found, unreadable };
+  return { found, later, unreadable };
 }
 
 const USAGE = 'usage: plan-overlap.mjs --claim <plan> | --wait <plan> [--interval <seconds>] [--timeout <minutes>] | [--once]\n';
@@ -125,8 +165,17 @@ function claim(root, planPath) {
   const readPlan = (p) => {
     try { return readFileSync(resolve(root, p), 'utf8'); } catch { return null; }
   };
-  const { found, unreadable } = overlaps(catalog, planPath, text, readPlan);
+  let found;
+  let later;
+  let unreadable;
+  try {
+    ({ found, later, unreadable } = overlaps(catalog, planPath, text, readPlan));
+  } catch (e) {
+    process.stderr.write(`plan-overlap: ${e.message}\n`);
+    return 2;
+  }
   for (const u of unreadable) say(`Cannot read ${u.plan}, named by ${u.id}; not compared.`);
+  for (const l of later) say(`Leaves out ${l.id} (${l.plan}): it is ordered after ${l.after}, so it merges after this plan, not this plan after it.`);
   if (!found.length) {
     say(`No overlap: ${planPath} shares no file with a plan in building.`);
     return 0;

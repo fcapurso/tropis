@@ -17,9 +17,14 @@
  * plan. The setup installs that module in `.tropis/scripts/`.
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { extractSection, validateDispatchable, missingProjections } from '../scripts/plan-binding.js';
+import YAML from '../scripts/load-yaml.mjs';
+import {
+  extractSection, validateDispatchable, missingProjections, fileStructurePaths,
+  testMarkErrors, testMark, looksLikeTest, markedTests, testPatternsFrom,
+} from '../scripts/plan-binding.js';
 
 /** Blank out fenced code blocks, preserving line count: a plan may quote a heading. */
 function stripFences(text) {
@@ -41,7 +46,36 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = process.env.FRAMEWORK_ROOT ?? resolve(here, '../..');
 const plansDir = resolve(root, 'docs/superpowers/plans');
 
+/** Paths on the main branch, or null where git cannot say (no remote, an export). */
+function pathsOnMain() {
+  const r = spawnSync('git', ['ls-tree', '-r', '--name-only', 'origin/main'], { cwd: root, encoding: 'utf8' });
+  return r.status === 0 ? new Set(r.stdout.split('\n').filter(Boolean)) : null;
+}
+
+/** The plans a `building` item lists in its refs: from its claim to its handover a plan is held to its marks. */
+function claimedPlans() {
+  const file = resolve(root, 'feature-catalog.yaml');
+  if (!existsSync(file)) return new Set();
+  const items = YAML.parse(readFileSync(file, 'utf8')) ?? [];
+  return new Set(
+    (Array.isArray(items) ? items : [])
+      .filter((item) => item?.status === 'building')
+      .flatMap((item) => (Array.isArray(item.refs) ? item.refs : [])),
+  );
+}
+
+function projectSettings() {
+  try {
+    return JSON.parse(readFileSync(resolve(root, '.tropis/project.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
 describe('a plan that claims to be dispatchable is dispatchable', () => {
+  const claimed = claimedPlans();
+  const onMain = claimed.size ? pathsOnMain() : null;
+  const extra = testPatternsFrom(projectSettings());
   const plans = existsSync(plansDir)
     ? readdirSync(plansDir).filter((f) => f.endsWith('.md'))
     : [];
@@ -56,6 +90,11 @@ describe('a plan that claims to be dispatchable is dispatchable', () => {
     const result = validateDispatchable(markdown);
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
+    // Held to its test marks from its claim to its handover; an abandoned or unclaimed
+    // plan is not about to run.
+    if (claimed.has(`docs/superpowers/plans/${file}`)) {
+      expect(testMarkErrors(markdown, { onMain, extra })).toEqual([]);
+    }
     // A plan still waiting to run must also list the projection of every rule file it
     // lists, in a project that projects them.
     if (existsSync(resolve(root, '.cursor/rules'))) {
@@ -122,5 +161,79 @@ describe("the planning rule's example Repositories table", () => {
       '## Traps', 'None.',
     ].join('\n\n');
     expect(validateDispatchable(plan).errors).toEqual([]);
+  });
+});
+
+describe('test marks in a File Structure table', () => {
+  const rows = (...cells) => `## File Structure\n\n| File | Change |\n|---|---|\n${cells.map(([f, c]) => `| ${f} | ${c} |`).join('\n')}\n`;
+  const t = '`guards/x.test.js`';
+  const main = new Set(['guards/x.test.js', 'src/app.js', 'e2e/login.ts']);
+  const errors = (md, opts = {}) => testMarkErrors(md, { onMain: main, ...opts });
+
+  it('refuses an unmarked existing test, naming it, and accepts it once marked adapts', () => {
+    const out = errors(rows([t, 'a case added']));
+    expect(out).toHaveLength(1);
+    expect(out[0]).toContain('`guards/x.test.js`');
+    expect(out[0]).toContain('**adapts**');
+    expect(errors(rows([t, '**adapts** — a case added']))).toEqual([]);
+  });
+
+  it('asks nothing of a test that is not on the main branch yet', () => {
+    expect(errors(rows(['`guards/new.test.js`', 'new']))).toEqual([]);
+  });
+
+  it('skips the unmarked check where the main branch cannot be read', () => {
+    expect(testMarkErrors(rows([t, 'a case added']), { onMain: null })).toEqual([]);
+  });
+
+  it('asks nothing of an unmarked path that is not a test', () => {
+    expect(errors(rows(['`src/app.js`', 'edited']))).toEqual([]);
+  });
+
+  it("holds a path matching only the project's pattern when it is passed in", () => {
+    const md = rows(['`e2e/login.ts`', 'edited']);
+    expect(errors(md)).toEqual([]);
+    expect(errors(md, { extra: ['e2e/**'] })).toHaveLength(1);
+  });
+
+  it('matches each default pattern and nothing near them', () => {
+    for (const p of ['a/__tests__/b.js', 'test/x.sh', 'pkg/tests/y.py', 'a/b.test.ts', 'c.spec.js', 'd_test.go', 'test_e.py']) {
+      expect(looksLikeTest(p)).toBe(true);
+    }
+    for (const p of ['src/contest.js', 'docs/testing.md']) expect(looksLikeTest(p)).toBe(false);
+  });
+
+  it('holds a changes row to both labels', () => {
+    const both = errors(rows([t, '**changes** — the check moved']));
+    expect(both).toHaveLength(2);
+    expect(both[0]).toContain('does not say what stops holding');
+    expect(both[1]).toContain('names no criterion or decision');
+    const one = errors(rows([t, '**changes** — stops holding: a plan with no Delivers is refused']));
+    expect(one).toHaveLength(1);
+    expect(one[0]).toContain('names no criterion or decision');
+  });
+
+  it('accepts a criterion, a decision number or a decision id as the reason', () => {
+    for (const ref of ['criterion 2', 'decision 3', 'FW-012']) {
+      expect(errors(rows([t, `**changes** — stops holding: the old thing; allowed by: ${ref}`]))).toEqual([]);
+    }
+    expect(errors(rows([t, '**changes** — stops holding: the old thing; allowed by: the developer']))).toHaveLength(1);
+  });
+
+  it('holds a deletes row to the same', () => {
+    expect(errors(rows([t, '**deletes** — gone'])).length).toBe(2);
+    expect(errors(rows([t, '**deletes** — stops holding: the old thing; allowed by: criterion 1']))).toEqual([]);
+  });
+
+  it('does not read a mark into a plain word, and checks the reasons without the main branch', () => {
+    expect(testMark('changes the check')).toBeNull();
+    expect(testMark('**Adapts** — x')).toBe('adapts');
+    expect(testMarkErrors(rows([t, '**changes** — x']), { onMain: null })).toHaveLength(2);
+  });
+
+  it('lists the marked tests, and reads every path of a row', () => {
+    const md = rows([`${t}, \`src/app.js\``, '**adapts** — x'], ['`other.test.js`', 'unmarked']);
+    expect(markedTests(md)).toEqual([{ path: 'guards/x.test.js', mark: 'adapts' }]);
+    expect(fileStructurePaths(md)).toEqual(['guards/x.test.js', 'src/app.js', 'other.test.js']);
   });
 });

@@ -56,6 +56,17 @@ script, a read path that had never worked, a control that opened the wrong thing
 those was visible to a green suite. For changes with no user-visible surface, say so in the
 review record and skip them.
 
+**A manual check asks only what a person alone can judge: how a screen looks and
+reads.** The developer does it signed in as themselves and at most one other plain
+account, with a screenshot for each step. Every other step — signing in as other
+accounts, reading platform logs or accessible names, waiting for emails or timers,
+checking that nothing else changed — is an end-to-end test on the deployed build,
+written by the plan's executor, and a plan may not hand it to the developer. A unit or
+render test does not stand in for it: in one project a pull request's accessible names
+were empty on the rendered page while its render tests passed. Found where one sprint's
+morning came to about 25 such steps over four pull requests, which the developer could
+not sustain.
+
 **The developer is not a second reviewer.** They use the thing. Findings come back as
 symptoms — "this looks wrong", "my triggers are gone" — and diagnosing them is the
 reviewing session's job, not theirs.
@@ -141,73 +152,86 @@ when the framework half exists to serve the application half. Full rule:
 - **Where the main branch is gated, nothing goes directly to `main`.** It is gated when
   its host refuses a merge whose checks have not passed — on GitHub, the ruleset Tropis
   ships — and an agent treats it as gated unless `.tropis/project.json` records
-  `"ungated"`. There every change, a backlog edit or a plan file included, reaches
-  `main` through a pull request that merges itself once green: commit on a branch in a
-  worktree of its own (above), take the merge token, push it, open the pull request,
-  run `gh pr merge <N> --auto --squash` with `--subject` and `--body` (or, where `gh pr`
-  is refused, as *Merge and clean up* says), and then run `node .tropis/scripts/main-status.mjs --pull-request <N>`.
+  `"ungated"`. There every change reaches `main` through a pull request: paperwork
+  through the queue below, and anything else through a pull request of its own that
+  merges itself once green: commit on a branch in a worktree of its own (above), take
+  the merge token, push it, open the pull request, run
+  `gh pr merge <N> --auto --squash` with `--subject` and `--body` (or, where `gh pr`
+  is refused, as *Merge and clean up* says), and then run
+  `node .tropis/scripts/main-status.mjs --pull-request <N>`.
   Release the token once that command has reported (*The merge token*).
   **Setting auto-merge does not finish the job; the change is done when that command
   reports the main branch green.** Auto-merge does not update a branch, and the host
   requires one up to date with `main`, so a pull request that falls behind sits
   unmerged with nobody told. The command brings it up to date and keeps waiting, and
   stops, naming the pull request, when it conflicts, a check fails, auto-merge is
-  off, or a pull request set to merge by rebase falls behind. Dispatch's move of a backlog item to `building` is such a change: the
-  dispatching session lands it through its pull request and waits until it has merged
-  before the executor starts. Before that pull request opens, the overlap check runs on
-  the plan (*Plans that touch the same files*).
-- **A session's prose lands as one pull request.** On a gated main branch each pull
-  request starts the pipeline when it opens, again when it merges, and on the push to
-  `main`. So a session that makes several prose steps in one sitting — a backlog edit,
-  a board refresh, a plan file, a claim — collects them on one branch and lands them
-  together, and the main branch still keeps one commit per step.
-  - **Prose is what the pipeline says it is.** A step is prose when
-    `node .tropis/scripts/pipeline.mjs plan --base "$(git merge-base origin/main HEAD)" --head HEAD`,
-    run on the batch, prints `framework=run` and `skipped` for every other stage.
-    Nothing else decides it. A change under `.claude/`, `.tropis/` or the project's
-    tooling that the pipeline counts as framework is prose here too, and a step touching
-    rules, rule additions, framework documents or commands still owes its fresh-agent
-    check, written in that step's own commit body.
-  - **A batch is one session's.** The first prose step of a sitting starts it, on a
-    branch `prose/<yyyy-mm-dd>-<slug>` in a worktree `../<repo>-prose-<slug>`, from
-    `origin/main` like any branch. A session adds only to the batch it started itself,
-    never to a branch another session or an earlier one started.
-  - **One commit per step, with its own message, pushed when the step is done.** The
-    message says what the step makes true, as a squash message would: it is the commit
-    the main branch will keep.
-  - **A step that is not prose leaves the batch.** After committing a step, run the
-    plan command above. When it runs any other stage, cherry-pick that commit onto a
-    branch of its own from `origin/main`, in a worktree of its own, then
-    `git reset --hard HEAD~1` in the batch's worktree, and land the step as a plan or a
-    change of its own. Never `git stash`: the stash is shared by every worktree of the
-    repository, so another session can take it.
-  - **The pull request opens on the developer's word.** Until then the steps wait on the
-    branch. Ask when the sitting's prose is done, or as soon as something needs a step
-    on `main`. Then land it as the gated bullet above says, with two differences. Set it
-    to merge itself by rebase, `node .tropis/scripts/auto-merge.mjs <N> --rebase`, which
-    refuses a pull request that is not prose; the pull request's title and description
-    then say only what the batch holds, because no squash commit is written from them.
-    And when `main-status.mjs --pull-request <N>` stops because the branch is behind,
-    run `git fetch origin && git rebase origin/main` in the batch's worktree, push with
-    `--force-with-lease`, and run it again.
-  - **A claim in the batch is checked again before it lands.** It was overlap-checked
-    against `main` as it stood when the step was made. Before the pull request opens,
-    run `node .tropis/scripts/plan-overlap.mjs --claim <plan>` again for each claim in
-    the batch, and commit any `Merges after` line it writes as one more step.
-  - **Whatever needs a step on `main` waits for the batch to land.** A dispatch is one:
-    its executor starts from `origin/main`, where a plan still in the batch is not.
-    Before a dispatch, say that the plan is not on the main branch yet, and ask for the
-    word to land the batch.
-  - **A turn that ends with steps not landed says so.** It names the batch's branch and
-    the subject of each commit on it.
+  off, or a pull request set to merge by rebase falls behind. Dispatch's move of a
+  backlog item to `building` is paperwork: the dispatching session lands it through the
+  queue and waits until it has merged before the executor starts. Before that pull
+  request opens, the overlap check runs on the plan (*Plans that touch the same files*).
+- **Paperwork waits in one queue and lands about once a day.** On a gated main branch
+  each pull request starts the pipeline when it opens, again when it merges, and on the
+  push to `main`. So paperwork — a backlog edit, a board refresh, a plan file, a claim,
+  a verification record, any prose step — does not land through a pull request of its
+  own. Every session, a sprint's team member included, adds it to one queue on
+  `origin`, the branch `tropis/paperwork`, and the queue lands through one pull request
+  that merges by rebase, so the main branch still keeps one commit per step.
+  - **Prose is what the pipeline says it is.** A step is paperwork when
+    `node .tropis/scripts/pipeline.mjs plan --base <step>^ --head <step>` prints
+    `framework=run` and `skipped` for every other stage. Nothing else decides it, and
+    `paperwork.mjs add` asks it of every step. A change under `.claude/`, `.tropis/` or
+    the project's tooling that the pipeline counts as framework is paperwork too, and a
+    step touching rules, rule additions, framework documents or commands still owes its
+    fresh-agent check, written in that step's own commit body.
+  - **Make each step in a worktree of your own**, on a branch
+    `paperwork/<yyyy-mm-dd>-<slug>` in `../<repo>-paperwork-<slug>`, from `origin/main`
+    like any branch. One commit per step, its message saying what the step makes true,
+    as a squash message would: it is the commit the main branch will keep. The branch
+    itself is never pushed.
+  - **Add each step as soon as it is committed:** `node .tropis/scripts/paperwork.mjs
+    add`. It puts on the queue every commit of the branch that the queue and the main
+    branch do not already hold, and pushes it. A step not yet added is on this machine
+    only, so a turn does not end with one.
+  - **A step that is not prose leaves the worktree.** `add` refuses it and pushes
+    nothing. Cherry-pick that commit onto a branch of its own from `origin/main`, in a
+    worktree of its own, then `git reset --hard HEAD~1` in the paperwork worktree, and
+    land the step as a plan or a change of its own. Never `git stash`: the stash is
+    shared by every worktree of the repository, so another session can take it.
+  - **A step that conflicts with the queue is made again on it.** `add` names the
+    files and pushes nothing. Start a worktree from `origin/tropis/paperwork`, make the
+    step again there, and add it from there.
+  - **The queue lands when work waits on it, or once a day.** Land it at once, without
+    asking, before anything that needs a queued step on the main branch: a dispatch,
+    whose executor starts from `origin/main`; a claim; adding a backlog item to a
+    running sprint; a release; a step another session has to read there. Land it too
+    when `add`, `paperwork.mjs status` or `/next` says it is due, its oldest step a day
+    old, and when the developer says to. Otherwise leave it: what waits lands with the
+    next.
+  - **Landing is a merge like any other.** Take the merge token (*The merge token*),
+    then run `node .tropis/scripts/paperwork.mjs land`. It rebases the queue on
+    `origin/main`, pushes it, opens its pull request or finds the one already open, and
+    sets it to merge itself by rebase, refusing a pull request that is not prose. Wait
+    with `main-status.mjs --pull-request <N>`; when that stops because the branch is
+    behind, run `land` again and wait again. Release the token once the wait has
+    reported.
+  - **When the queue conflicts with the main branch, `land` names the files** and
+    pushes nothing. Start a worktree from `origin/tropis/paperwork` on a branch of its
+    own, run `git rebase origin/main`, and resolve: in the files every plan touches by
+    keeping both sides' additions and rebuilding the board (*Plans that touch the same
+    files*); in any other file, have the resolution reviewed. Push it back with
+    `git push --force-with-lease=tropis/paperwork:<the commit you started from> origin
+    HEAD:tropis/paperwork`, and run `land` again.
+  - **A claim enters the queue only under the merge token, and lands at once.** Take
+    the token, bring the paperwork worktree up to date with
+    `git fetch origin && git rebase origin/main`, run the overlap check (*Plans that
+    touch the same files*), commit the claim, add it, and land the queue, so every
+    earlier claim is on `main` and in the worktree when the check runs.
   - **After it lands, check that it landed as steps.** Note `origin/main` before the
     merge. Afterwards `git log --merges <before>..origin/main` prints nothing, and each
     step's subject appears once in `git log --format=%s <before>..origin/main`. Commits
-    other pull requests landed meanwhile appear there too and are not a fault. Then
-    remove the worktree and delete the branch, as *Merge and clean up* does.
-  - **A session with nobody to give the word does not batch.** A team member a sprint
-    started lands each step through a pull request of its own, as the gated bullet
-    above says.
+    other pull requests landed meanwhile appear there too and are not a fault. Once
+    every step of a paperwork worktree has landed, remove the worktree and delete its
+    branch, as *Merge and clean up* does.
 - **Where it is not gated, what may go directly to `main` is what cannot change how an
   agent behaves**: the
   backlog, generated documentation, plan and spec files, the release notes and version
@@ -323,9 +347,11 @@ items.
   `node .tropis/scripts/plan-overlap.mjs --claim <plan>`. It compares the plan's File
   Structure table with the plan of every backlog item already in `building` and, where
   they share a file, names the backlog item and the files and writes `**Merges after:**
-  <id>` into the plan's header. Land the claim with that line. Build either way: whoever
-  claimed second waits at merge. Claims land one at a time, so every earlier claim is
-  already on `main` when the check runs.
+  <id>` into the plan's header. It leaves out, and says so, a backlog item ordered after
+  the plan's own through `after` or `blockedBy`, directly or through others: that one
+  merges after this plan, never this plan after it. Land the claim with that line.
+  Build either way: whoever claimed second waits at merge. Claims land one at a time, so
+  every earlier claim is already on `main` when the check runs.
 - **It compares files, not lines.** Two plans touching one file in unrelated places
   still wait for each other; the one rebase settles it. It ignores the files every plan
   touches — the backlog, the bands file, the generated board, the release notes and the
@@ -355,7 +381,7 @@ last commit names its holder and when it was taken. The token is free when no su
 branch exists or when its last commit says `holder: none`; the branch is never deleted.
 It is taken and released by git pushes alone, so it works where `gh` cannot write.
 
-- **Every pull request opens under the token** — a plan's, a claim's, a backlog
+- **A pull request about to merge holds the token** — a plan's, a claim's, a backlog
   edit's, a release's — whoever opens it: a session started by hand as much as one a
   sprint started. Once the plan's wait has gone ahead (*Plans that touch the same
   files*), run `node .tropis/scripts/merge-token.mjs take`. It takes the token in the
@@ -363,13 +389,33 @@ It is taken and released by git pushes alone, so it works where `gh` cannot writ
   it. Then rebase once on `origin/main`, re-run the merge criteria, push, open the pull
   request, set it to merge itself, and run `main-status.mjs --pull-request <N>`
   (*Merge and clean up*).
-- **Release it once that command has reported**, green or red:
-  `node .tropis/scripts/merge-token.mjs release`. Keep it instead for a follow-up pull
-  request straight after, such as a move to `shipped`, and release it after the last
-  one. Without `--holder`, a release acts for the branch you are on, so from any
-  other branch, `main` after a merge included, name the branch it was taken in:
-  `release --holder <branch>`. A release frees the token only for its holder, by
-  pushing a commit that says `holder: none`; otherwise it says who holds it and leaves it.
+- **A pull request opened before its work is ready is a draft, and takes the token when
+  it is marked ready.** Open it as a draft (`gh pr create --draft`, or `-F draft=true`
+  to `gh api -X POST 'repos/{owner}/{repo}/pulls'` where `gh pr` is refused). The
+  pipeline starts no job on a draft, so the pushes made while it is worked on cost
+  nothing, and it holds no token, so other sessions merge meanwhile. To have one run
+  while still working, mark it ready and, once the run has started (`gh run list
+  --branch <branch> --limit 1` shows it), convert it back to a draft (`gh pr ready <N>`
+  and `gh pr ready <N> --undo`, or where `gh pr` is refused, the session's own route,
+  such as its GitHub tool's ready-for-review and convert-to-draft operations): converting
+  starts nothing, and the run goes on. That mark takes no token, since nothing merges
+  while auto-merge is not set. To prove a
+  test on its own environment, do that once, so the run creates the environment, then
+  run the one-test workflow as often as needed. When it is ready: take the token, rebase
+  once on `origin/main`, re-run the merge criteria, commit what belongs in the merge (a
+  backlog item's move to `shipped`, a review record), push with `--force-with-lease`,
+  mark it ready, set it to merge itself, and run `main-status.mjs --pull-request <N>`.
+  The run that marking it ready starts is the one that merges it, and it skips the
+  stages that already passed on that code, as a push's run does.
+- **Release it once that command has reported**, green or red: `node
+  .tropis/scripts/merge-token.mjs release`. Keep it instead for a follow-up pull request
+  straight after, where one is needed, and release it after the last one. A backlog
+  item's move to `shipped` is not one: it is committed on the plan's branch before the
+  pull request is set to merge, and lands in the squash (*Delivering a backlog item*).
+  Without `--holder`, a release acts for the branch you are on, so from any other
+  branch, `main` after a merge included, name the branch it was taken in: `release
+  --holder <branch>`. A release frees the token only for its holder, by pushing a commit
+  that says `holder: none`; otherwise it says who holds it and leaves it.
 - **Hand it back before a fix that needs judgement.** When the merge criteria fail
   after the rebase in a way that is not mechanical, release the token first, then fix.
   A clean rebase needs no new review; a conflict needs its resolution reviewed, except
@@ -401,7 +447,11 @@ It is taken and released by git pushes alone, so it works where `gh` cannot writ
 - **A stale token is broken only on the developer's word.** `/next` says who holds the
   token and for how long. A token held by a branch with no open pull request and no
   push for 30 minutes is shown as stale, with the command that breaks it,
-  `node .tropis/scripts/merge-token.mjs break --holder <holder>`. A hold is never stale.
+  `node .tropis/scripts/merge-token.mjs break --holder <holder>`. Where `origin` is on
+  GitHub, a token whose holder's pull request has merged is not stale while the main
+  branch's run on the merge commit has not finished: the holder is waiting for that
+  run, as *Merge and clean up* says. Once the run has finished, or where the runs cannot
+  be read, the 30 minutes apply as before. A hold is never stale.
   Where `origin` is not on GitHub, pull requests cannot be asked, so a token held by a
   branch for 30 minutes is stale when that branch is absent on `origin` or has had no
   push for 30 minutes.
@@ -474,11 +524,11 @@ branch is deleted beforehand, as above, and the remote one by the repository set
 last line. It waits until the pull request has merged, bringing its branch
 up to date whenever `main` moves under it, then waits for the run the merge started on
 `main`, on the merge commit itself rather than on `HEAD`. A pull request set to merge by
-rebase — a session's prose batch, *Branching* — is never brought up to date that way,
+rebase — the paperwork queue, *Branching* — is never brought up to date that way,
 because the host's update merges `main` into the branch, and a rebase would carry that
-merge commit onto `main`: the command stops with exit 4 instead, and the session rebases
-and pushes the branch and runs it again. Its exits are those of
-`--wait` below, plus 4 when the pull request did not merge. Its line then names why:
+merge commit onto `main`: the command stops with exit 4 instead, and the session runs
+`paperwork.mjs land` again, which rebases and pushes it, and waits again. Its exits are
+those of `--wait` below, plus 4 when the pull request did not merge. Its line then names why:
 a conflict, a failed check, auto-merge off, the pull request closed, or a pipeline that
 finished without a check the main branch requires. On 4, fix what it names, set
 auto-merge again if it was off, and run it again. **A pipeline that finished without
@@ -547,8 +597,8 @@ time. A group is many things, so its pull request keeps one commit per contribut
 each with its contributor as author, and lands by rebase rather than squash: history
 shows each contribution, and each can be reverted alone. A plan for one backlog item
 still lands as one squash-merge.
-A session's batch of prose steps lands by rebase too, for the same reason, in every
-project (*Branching*, *A session's prose lands as one pull request*).
+The paperwork queue lands by rebase too, for the same reason, in every project
+(*Branching*, *Paperwork waits in one queue and lands about once a day*).
 
 Parallel branches share a base, so `main` moves under them as siblings land. Before each
 merge:
@@ -567,7 +617,13 @@ merge:
 **A check that passes on a rerun with nothing changed is a bug.** Record it in the
 backlog with both runs, as any defect. Nothing retries a failed check automatically —
 not the pipeline, not an agent — because a retry that passes hides the failure a person
-needed to see.
+needed to see. A failed check is re-run by hand only to confirm a flake already
+suspected, once, with both runs recorded as above. Otherwise read the failure and push a
+fix. A re-run of an unchanged commit rarely turns green and costs a whole run: in one
+project, six of seven such re-runs of the end-to-end stage failed again, and the one
+that passed was a flake already being tracked. A pipeline that finished without its
+required check is re-run as *Merge and clean up* says: that re-run starts a check that
+never ran.
 
 The message states the **net functional gain**, not the files touched:
 
@@ -586,21 +642,27 @@ Plan: <plan document path>
 A session that takes one backlog item to shipped — a team member a sprint started, or a
 session the developer started by hand — runs the whole of this document, in this order:
 
-0. If the backlog item is `blockedBy` one that has not shipped, run
+0. If the backlog item is `blockedBy` or `after` one that has not shipped, run
    `node .tropis/scripts/sprint.mjs wait <id>` as a background command (where a session
    may not last, with `--once`: *Waiting where a session may not last*) and do nothing
    else until it ends. It ends when everything the backlog item is blocked by has shipped,
-   and has no time limit. If it prints `PARKED: depends on <id>`, end with that line.
+   and every backlog item it is after, directly or through others, has shipped or is no
+   longer being worked on, and has no time limit. If it prints `PARKED: depends on <id>`,
+   end with that line.
 1. Shape the backlog item (`/feature`) and write its plan.
 2. Claim it: run the overlap check on the plan (*Plans that touch the same files*), then
-   land the plan, the shaping and the move to `building` through one pull request, under
-   the merge token. A team member a sprint started lands it as its own pull request: it
-   has nobody to give the word a batch waits for.
+   commit the plan, the shaping and the move to `building` as one step, add it to the
+   paperwork queue and land the queue, under the merge token (*Branching*, *A claim
+   enters the queue only under the merge token*).
 3. Dispatch an executor on the model the plan's tier calls for — a subagent or session
    where the tool can start one, otherwise yourself — and review its branch.
 4. Merge as *Merging* says: wait for what the plan merges after, take the token, rebase,
-   re-run the merge criteria, open the pull request and wait for the main branch. Keep
-   the token for a follow-up pull request, then release it.
+   re-run the merge criteria, and open the pull request. Before setting it to merge
+   itself, commit the backlog item's move to `shipped`, with its `modules`, on the
+   plan's branch beside the review record, so the merge and the move become true
+   together and a pull request that never merges moved nothing. Then wait for the main
+   branch and release the token. A move that has to wait for something only the main
+   branch can show is added to the paperwork queue.
 5. End with exactly one line: `SHIPPED`, `PARKED: <why>` or `STOPPED: <why>`. `STOPPED`
    is for a wait that ran out, a usage limit, or an error you could not get past; the
    lines the overlap and token waits print are `STOPPED` lines. In a sprint, record a

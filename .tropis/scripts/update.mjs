@@ -6,8 +6,12 @@
  * The slash command does the talking; this prints one JSON object or an
  * `update:` line.
  *
- *   node .tropis/scripts/update.mjs fetch [vX.Y.Z] [--source <git url or path>]
+ *   node .tropis/scripts/update.mjs fetch [vX.Y.Z] [--source <git url or path>] [--held vX.Y.Z]
  *   node .tropis/scripts/update.mjs discard <clone>
+ *
+ * Exit 2 means there is no source to fetch from: none recorded, or the recorded one is a
+ * local folder that no longer exists. Exit 3 means the record holds no usable version and
+ * `--held` was not given; the slash command asks the developer and runs it again with it.
  *
  * `versionBreaks` is the same rule as `breaking` in `take-version.mjs`. That file
  * is not installed into projects, so the rule is copied here. `guards/update.test.js`
@@ -238,33 +242,53 @@ function readRecord() {
   }
 }
 
+/** A path rather than a url or an scp-like `host:path`; a Windows drive path is a path. */
+function isLocalPath(source) {
+  if (source.includes('://')) return false;
+  if (/^[A-Za-z]:[\\/]/.test(source)) return true;
+  return !/^[^/\\]+:/.test(source);
+}
+
 function parseFetch(argv) {
   let version = null;
   let source = null;
+  let held = null;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--source') {
       source = argv[i + 1];
       i += 1;
       if (source === undefined) fail('--source needs a git url or path.');
+    } else if (arg === '--held') {
+      held = argv[i + 1];
+      i += 1;
+      if (held === undefined) fail('--held needs a version.');
+      if (!parseVersion(held)) fail(`--held ${held} is not a version like vX.Y.Z.`);
     } else if (arg.startsWith('--')) fail(`unknown option ${arg}.`);
     else if (version === null) version = arg;
     else fail(`unexpected argument ${arg}.`);
   }
-  return { version, source };
+  return { version, source, held };
 }
 
 function fetchRelease(argv) {
-  const { version, source: sourceFlag } = parseFetch(argv);
+  const { version, source: sourceFlag, held: heldFlag } = parseFetch(argv);
   const record = readRecord();
   const source = sourceFlag || (typeof record.source === 'string' ? record.source : '');
   if (!source) {
     process.stderr.write(NO_SOURCE);
     process.exit(2);
   }
-  const held = record.version;
+  if (!sourceFlag && isLocalPath(source) && !existsSync(resolve(root, source))) {
+    process.stderr.write(`update: the recorded source ${source} no longer exists. Run again with --source <where Tropis comes from>.\n`);
+    process.exit(2);
+  }
+  const held = heldFlag || record.version;
   const heldParts = parseVersion(held);
-  if (!heldParts) fail(`held version ${JSON.stringify(held)} is not a version like vX.Y.Z.`);
+  if (!heldParts) {
+    process.stderr.write(`update: no version recorded (.tropis/installed.json says ${JSON.stringify(record.version)}). Run again with --held <the version this project holds, like vX.Y.Z>.\n`);
+    process.exit(3);
+  }
 
   const tags = listTags(source);
   let target;

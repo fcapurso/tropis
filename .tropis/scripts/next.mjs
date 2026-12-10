@@ -22,6 +22,7 @@ import {
 import { readmeFreshnessAt } from './readme-freshness.js';
 import { mainStatus } from './main-status.mjs';
 import { tokenStatus } from './merge-token.mjs';
+import { paperworkStatus } from './paperwork.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -39,6 +40,8 @@ const bundles = bandRows ? bandBundles(bandRows) : {};
 console.log(mainStatus(root).line);
 // Then who holds the merge token: merge-token.mjs.
 console.log(tokenStatus(root).line);
+// Then what paperwork waits to land: paperwork.mjs.
+console.log(paperworkStatus(root).line);
 
 // Plans not yet executed, by the entry ids they deliver. A catalog entry's refs name
 // only its design, so this is the only way a waiting plan shows up.

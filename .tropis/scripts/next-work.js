@@ -363,7 +363,7 @@ function deliveredIds(markdown) {
   const ids = [];
   for (const l of body.split('\n')) {
     for (const part of l.split(',')) {
-      const token = part.trim().replace(/^[-*]\s*/, '');
+      const token = part.trim().replace(/^[-*]\s*/, '').replace(/^`([^`]*)`$/, '$1');
       if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(token)) ids.push(token);
     }
   }

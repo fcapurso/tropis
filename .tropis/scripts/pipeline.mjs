@@ -10,15 +10,17 @@
  * `prose=yes` and `create=skipped`, and one that later gains other changes is
  * created on the first push that carries them. `branch sweep` removes the
  * environments of closed pull requests whose close started no run, where the
- * project lists its environments in pipeline/branch/list.sh. `plan`
+ * project lists its environments in pipeline/branch/list.sh. `branch ready`
+ * deploys a pull request's environment only when it is missing or not on the
+ * checked-out commit, for a run of one end-to-end test started by hand. `plan`
  * decides which stages run from the diff, and the block at the bottom runs
  * only when this file is the program.
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
@@ -242,14 +244,20 @@ export function pullRequestProse(root, { base, head }) {
  * `proseBefore` are `pullRequestProse` answers for the head now and for the
  * head before a push; `null` is unknown. A prose pull request creates none; a
  * push creates it only when the pull request was prose (or cannot be told, as
- * after a force push) before it, since otherwise the environment exists.
- * @param {{ branch: string, action: string, prose: boolean | null, proseBefore?: boolean | null }} input
+ * after a force push) before it, since otherwise the environment exists. A push
+ * also creates it when `cancelledCreate` says an earlier run's creation may have
+ * been cancelled (FW-094). Marking a draft ready decides as a push does, with the
+ * commit a green run of the pull request passed at as the head before: a draft's
+ * pushes start no run, so no environment was created unless that run had code
+ * (FW-103).
+ * @param {{ branch: string, action: string, prose: boolean | null, proseBefore?: boolean | null, cancelledCreate?: boolean }} input
  * @returns {'run' | 'skipped'}
  */
-export function createDecision({ branch, action, prose, proseBefore = null }) {
+export function createDecision({ branch, action, prose, proseBefore = null, cancelledCreate = false }) {
   if (branch !== 'filled' || prose === true) return 'skipped';
   if (action === 'opened' || action === 'reopened') return 'run';
-  if (action === 'synchronize') return proseBefore === false ? 'skipped' : 'run';
+  if (action === 'synchronize') return proseBefore !== false || cancelledCreate ? 'run' : 'skipped';
+  if (action === 'ready_for_review') return proseBefore !== false ? 'run' : 'skipped';
   return 'skipped';
 }
 
@@ -272,23 +280,42 @@ function readProse(root) {
 const CODE_STAGES = STAGES.filter((stage) => stage !== 'framework' && stage !== 'deploy');
 
 /**
- * Narrows a plan that would run code stages when the tree about to be tested
- * differs from `passed` only in prose and framework files. The diff is
- * two-dot (tree against tree), not from the merge base, so a change the passed
- * commit had and `head` dropped still counts. It only ever turns stages into
- * skips; `deploy` keeps its value. Returns the plan unchanged, with a note on
- * why, when the code differs or `passed` does not resolve.
+ * Narrows a plan when the tree about to be tested differs from `passed` only
+ * in prose and framework files. The diff is two-dot (tree against tree), not
+ * from the merge base, so a change the passed commit had and `head` dropped
+ * still counts. It only ever turns stages into skips; `deploy` keeps its value.
+ * On a push whose tree is exactly the passed one (an empty diff), `framework`
+ * is skipped besides the code stages, whatever the plan ran: the framework
+ * checks read prose, so any difference runs them, and on a pull request they
+ * always run, because what they check depends on `origin/main`. Otherwise the
+ * code stages are skipped only when the plan would run one. Returns the plan
+ * unchanged, with a note on why, when the code differs or `passed` does not
+ * resolve, and with no note when no code stage runs and the framework checks
+ * stay.
  */
-function applyPassed(root, outcome, { passed, head }) {
-  if (!CODE_STAGES.some((stage) => outcome.stages[stage] === 'run')) return outcome;
+function applyPassed(root, outcome, { passed, head, event }) {
+  const runsCode = CODE_STAGES.some((stage) => outcome.stages[stage] === 'run');
+  if (!runsCode && event !== 'push') return outcome;
   const short = passed.slice(0, 7);
   const resolved = git(root, ['rev-parse', '--verify', '--quiet', `${passed}^{commit}`]);
   if (resolved.status !== 0) {
+    if (!runsCode) return outcome;
     return { ...outcome, note: `plan: ${passed} does not resolve, so this is planned from the whole diff` };
   }
   const diff = git(root, ['diff', '--name-only', '--no-renames', passed, head]);
   if (diff.status !== 0) return { error: (diff.stderr || 'plan: git diff failed').trim() };
   const paths = diff.stdout.split('\n').filter((line) => line !== '');
+  if (paths.length === 0 && event === 'push') {
+    const stages = { ...outcome.stages, framework: 'skipped' };
+    for (const stage of CODE_STAGES) stages[stage] = 'skipped';
+    return {
+      ...outcome,
+      stages,
+      passed: resolved.stdout.trim(),
+      note: `plan: the files passed at ${short}, so the framework checks and the stages are skipped`,
+    };
+  }
+  if (!runsCode) return outcome;
   if (paths.length > 0 && !isProseAndFramework(paths, readProse(root))) {
     return { ...outcome, note: `plan: code changed since ${short} passed, so this is planned from the whole diff` };
   }
@@ -321,16 +348,17 @@ function planFromDiff(root, { base, head }) {
  * stderr line when the result is a full run because the base is missing, all
  * zeros, unresolved, or the diff is empty. With `passed` (a commit whose code
  * already passed) the code stages are skipped when only prose and framework
- * files differ from it; `passed` in the result is then its full hash, and
- * `note` says what was decided either way.
+ * files differ from it; with `event` `push` and a tree identical to it, the
+ * framework checks are skipped too. `passed` in the result is then its full
+ * hash, and `note` says what was decided either way.
  * @param {string} root
- * @param {{ base?: string, head?: string, passed?: string }} [options]
+ * @param {{ base?: string, head?: string, passed?: string, event?: string }} [options]
  * @returns {{ stages?: Record<string, string>, reason?: string | null, passed?: string, note?: string, error?: string }}
  */
-export function planStages(root, { base, head = 'HEAD', passed } = {}) {
+export function planStages(root, { base, head = 'HEAD', passed, event } = {}) {
   const outcome = planFromDiff(root, { base, head });
   if (outcome.error || passed === undefined) return outcome;
-  return applyPassed(root, outcome, { passed, head });
+  return applyPassed(root, outcome, { passed, head, event });
 }
 
 /**
@@ -409,6 +437,9 @@ export function gateDecision({ plan, results: rawResults, event, branch = 'empty
 
 function plannedCell(stage, plan, results) {
   const planned = plan[stage];
+  if (planned === 'skipped' && plan.passed && stage === 'framework') {
+    return `skipped — the same files passed at \`${plan.passed.slice(0, 7)}\``;
+  }
   if (planned === 'skipped' && plan.passed) {
     return `skipped — the same code passed at \`${plan.passed.slice(0, 7)}\``;
   }
@@ -469,6 +500,10 @@ function parsePlanArgs(argv) {
   const opts = {};
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
+    if (arg === '--cancelled-create') {
+      opts['cancelled-create'] = true;
+      continue;
+    }
     if (!['--base', '--head', '--passed', '--event', '--action', '--before'].includes(arg)) {
       return { error: `plan: unknown argument ${arg}` };
     }
@@ -488,6 +523,9 @@ function parsePlanArgs(argv) {
   }
   if (opts.before !== undefined && opts.action !== 'synchronize') {
     return { error: 'plan: --before is for --action synchronize' };
+  }
+  if (opts['cancelled-create'] && opts.action !== 'synchronize') {
+    return { error: 'plan: --cancelled-create is for --action synchronize' };
   }
   return { opts };
 }
@@ -514,6 +552,13 @@ function originBranches(root) {
   }
   return names;
 }
+
+/**
+ * The label `branch create --if-open` puts on a pull request before it creates the
+ * environment. The closing event's payload carries it, so the workflow starts the
+ * job that removes an environment only for a pull request that has one.
+ */
+export const ENVIRONMENT_LABEL = 'tropis-environment';
 
 const BRANCH_ACTIONS = ['create', 'deploy', 'remove'];
 const STAGING_SCRIPTS = ['reset.sh', 'deploy.sh'];
@@ -899,6 +944,13 @@ function permanentRefusal(root, branch) {
   return `branch: ${branch} would use the environment ${name}, which is permanent (${why}) — rename the branch.\n`;
 }
 
+/**
+ * The fields of a pull request sweepDecisions reads, as gh's --jq: a page then stays
+ * small however long its pull requests' descriptions are. An answer that is not a
+ * list passes through, so listPullRequests still says so.
+ */
+export const PULL_FIELDS = 'if type == "array" then map({number, closed_at, head: {ref: .head.ref}}) else . end';
+
 const SWEEP_CLOSED_PAGES = 10;
 
 /**
@@ -913,7 +965,7 @@ function listPullRequests(repository, query, maxPages = Infinity) {
   const pulls = [];
   for (let page = 1; page <= maxPages; page += 1) {
     const path = `repos/${repository}/pulls?${query}&per_page=100&page=${page}`;
-    const answer = askGitHub(['api', path]);
+    const answer = askGitHub(['api', path, '--jq', PULL_FIELDS]);
     if (answer.error) return answer;
     if (!Array.isArray(answer.value)) return { error: `gh api ${path}: the answer is not a list` };
     pulls.push(...answer.value);
@@ -1021,6 +1073,129 @@ function sweepCommand(root, args) {
   return failed ? 1 : 0;
 }
 
+const COMMIT_PATTERN = /^[0-9a-f]{40}$/;
+
+/**
+ * `branch ready <branch> [--summary <file>]`: makes the pull request's
+ * environment run the checked-out commit and does nothing more. Refuses a
+ * branch with no open pull request, or whose pull request is prose alone,
+ * because an environment made for either would never be removed. Asks the
+ * optional slot script `pipeline/branch/deployed.sh` which full commit the
+ * environment runs (nothing when it has none): creates and deploys, deploys,
+ * or runs nothing. Prints one line, and appends it to the summary file.
+ * @param {string} root
+ * @param {string | undefined} branch
+ * @param {string[]} rest
+ * @returns {number}
+ */
+function readyCommand(root, branch, rest) {
+  let summary;
+  if (rest.length > 0) {
+    if (rest[0] === '--if-open') {
+      process.stderr.write('branch: --if-open is for create only\n');
+      return 2;
+    }
+    if (rest[0] !== '--summary') {
+      process.stderr.write(`branch: unknown argument ${rest[0]}\n`);
+      return 2;
+    }
+    if (rest[1] === undefined || rest[1] === '') {
+      process.stderr.write('branch: --summary needs a file\n');
+      return 2;
+    }
+    if (rest.length > 2) {
+      process.stderr.write(`branch: unknown argument ${rest[2]}\n`);
+      return 2;
+    }
+    summary = rest[1];
+  }
+  const slot = branchSlot(root);
+  if (slot.error) {
+    process.stderr.write(`${slot.error}\n`);
+    return 1;
+  }
+  if (slot.slot === 'empty') {
+    process.stderr.write('branch: ready needs pipeline/branch/\n');
+    return 1;
+  }
+  const deployed = join(root, 'pipeline', 'branch', 'deployed.sh');
+  if (!existsSync(deployed)) {
+    process.stderr.write('branch: ready needs pipeline/branch/deployed.sh, which prints the commit the environment runs, or nothing when it has none\n');
+    return 1;
+  }
+  const refusal = permanentRefusal(root, branch);
+  if (refusal) {
+    process.stderr.write(refusal);
+    return 1;
+  }
+  const resolved = resolveEnvironment(root, branch, { checkCollision: true });
+  if (resolved.message) process.stderr.write(resolved.message);
+  if (resolved.status) return resolved.status;
+  const repository = process.env.GITHUB_REPOSITORY;
+  if (!repository) {
+    process.stderr.write('branch: ready needs GITHUB_REPOSITORY\n');
+    return 1;
+  }
+  const owner = repository.split('/')[0];
+  const answer = askGitHub([
+    'api', '-X', 'GET', `repos/${repository}/pulls`,
+    '-f', 'state=open', '-f', `head=${owner}:${branch}`,
+  ]);
+  if (answer.error || !Array.isArray(answer.value)) {
+    const why = answer.error ?? 'the answer is not a list';
+    process.stderr.write(`branch: could not tell whether ${branch} has an open pull request: ${why}\n`);
+    return 1;
+  }
+  if (answer.value.length === 0) {
+    process.stderr.write(`branch: ${branch} has no open pull request, so it has no environment to test in. Open one first: an environment made without one would never be removed.\n`);
+    return 1;
+  }
+  const pull = answer.value[0];
+  const prose = pullRequestProse(root, { base: pull?.base?.sha, head: pull?.head?.sha });
+  if (prose === true) {
+    process.stderr.write(`branch: pull request #${pull.number} is prose alone, so it gets no environment and its close would remove none\n`);
+    return 1;
+  }
+  const headRun = git(root, ['rev-parse', 'HEAD']);
+  const head = headRun.stdout.trim();
+  const env = stageEnv();
+  if (!env) return 1;
+  env.TROPIS_ENVIRONMENT = resolved.name;
+  env.TROPIS_BRANCH = branch;
+  const installed = installPackages(root, env);
+  if (installed !== 0) return installed;
+  const asked = spawnSync('bash', [deployed], {
+    cwd: root, env, encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'],
+  });
+  if ((asked.status ?? 1) !== 0) {
+    process.stderr.write('branch: deployed.sh failed\n');
+    return 1;
+  }
+  const printed = asked.stdout.trim();
+  if (printed !== '' && !COMMIT_PATTERN.test(printed)) {
+    process.stderr.write(`branch: deployed.sh printed ${printed}, not a full commit or nothing\n`);
+    return 1;
+  }
+  const slotScript = (name) => join(root, 'pipeline', 'branch', `${name}.sh`);
+  let line;
+  if (printed === head) {
+    line = `branch: ${resolved.name} already runs ${head}; nothing deployed`;
+  } else {
+    if (printed === '') {
+      const created = runScript(root, slotScript('create'), env);
+      if (created !== 0) return created;
+      line = `branch: ${resolved.name} had no environment; created it and deployed ${head}`;
+    } else {
+      line = `branch: ${resolved.name} ran ${printed}; deployed ${head}`;
+    }
+    const status = runScript(root, slotScript('deploy'), env);
+    if (status !== 0) return status;
+  }
+  process.stdout.write(`${line}\n`);
+  if (summary !== undefined) appendFileSync(summary, `${line}\n`);
+  return 0;
+}
+
 /**
  * Runs `pipeline/branch/<action>.sh` with the stage environment plus
  * `TROPIS_ENVIRONMENT` and `TROPIS_BRANCH`. Remove does not check for a
@@ -1029,7 +1204,9 @@ function sweepCommand(root, args) {
  * any script runs. An empty slot prints one line and exits 0. `create
  * <branch> --if-open <number>` first asks GitHub whether that pull request is
  * still open and creates nothing, exiting 0, when it is not; when GitHub
- * cannot say it exits 1. `sweep` takes no branch: see sweepCommand.
+ * cannot say it exits 1. It then labels the pull request `tropis-environment`
+ * before `create.sh` and exits 1, creating nothing, when it cannot. `sweep`
+ * takes no branch: see sweepCommand.
  * @param {string} root
  * @param {string | undefined} action
  * @param {string | undefined} branch
@@ -1038,10 +1215,11 @@ function sweepCommand(root, args) {
  */
 function branchCommand(root, action, branch, rest = []) {
   if (action === 'sweep') return sweepCommand(root, branch === undefined ? rest : [branch, ...rest]);
-  if (!BRANCH_ACTIONS.includes(action)) {
-    process.stderr.write('branch: action must be create, deploy, remove or sweep\n');
+  if (!BRANCH_ACTIONS.includes(action) && action !== 'ready') {
+    process.stderr.write('branch: action must be create, deploy, remove, ready or sweep\n');
     return 2;
   }
+  if (action === 'ready') return readyCommand(root, branch, rest);
   let openNumber;
   if (rest.length > 0) {
     if (rest[0] !== '--if-open') {
@@ -1096,6 +1274,18 @@ function branchCommand(root, action, branch, rest = []) {
       process.stdout.write(`branch: pull request #${openNumber} is ${state}, so its environment is not created\n`);
       return 0;
     }
+    const labelled = askGitHub([
+      'api', '-X', 'POST', `repos/${repository}/issues/${openNumber}/labels`,
+      '-f', `labels[]=${ENVIRONMENT_LABEL}`,
+    ]);
+    if (labelled.error) {
+      process.stderr.write(
+        `branch: could not label pull request #${openNumber} ${ENVIRONMENT_LABEL}, so its environment is not created: ${labelled.error}\n` +
+          'The label is what starts the job that removes the environment when the pull request closes. Grant pull-requests: write to the job that calls the pipeline, as .tropis/templates/pipeline-caller.yml does.\n',
+      );
+      return 1;
+    }
+    process.stdout.write(`branch: labelled pull request #${openNumber} ${ENVIRONMENT_LABEL}\n`);
   }
   const env = stageEnv();
   if (!env) return 1;
@@ -1139,7 +1329,124 @@ function stageEnv() {
   return env;
 }
 
+const KEEP_EOF = 'TROPIS_KEEP_EOF';
+const LOCK_NAMES = ['package-lock.json', 'npm-shrinkwrap.json'];
+
+/**
+ * What a job keeps between runs, and the cache key it keeps it under. Pure: `read(path)`
+ * returns a file's bytes relative to the root, or null when it is absent. `keepText` is
+ * pipeline/keep.txt or null. Returns `{ key: '' , reason }` when nothing is kept,
+ * `{ error }` for a malformed keep.txt, and otherwise `{ key, paths }`.
+ * @param {{ installScript: boolean, lockFiles: string[], keepText: string | null,
+ *   read: (path: string) => Buffer | null, env: Record<string, string | undefined>, node: string }} input
+ */
+export function keepPlan({ installScript, lockFiles, keepText, read, env, node }) {
+  if (!installScript) return { key: '', reason: 'keep: no pipeline/install.sh, nothing kept' };
+  const locks = lockFiles
+    .filter((path) => LOCK_NAMES.includes(path.split('/').at(-1)))
+    .filter((path) => !path.startsWith('.tropis/') && !path.split('/').includes('node_modules'))
+    .sort();
+  const kept = [];
+  if (keepText !== null) {
+    const lines = keepText.split('\n');
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i].trim();
+      if (line === '' || line.startsWith('#')) continue;
+      const fields = line.split(/\s+/);
+      if (fields.length !== 2) {
+        return { error: `keep: pipeline/keep.txt line ${i + 1}: expected a path and the file its version is read from` };
+      }
+      if (read(fields[1]) === null) return { error: `keep: pipeline/keep.txt line ${i + 1}: no file ${fields[1]}` };
+      kept.push({ path: fields[0], version: fields[1] });
+    }
+  }
+  if (locks.length === 0 && kept.length === 0) {
+    return { key: '', reason: 'keep: no lock file and no pipeline/keep.txt line, nothing kept' };
+  }
+  const hash = createHash('sha256');
+  const inputs = ['pipeline/install.sh', ...locks, ...(keepText === null ? [] : ['pipeline/keep.txt']), ...kept.map((k) => k.version)];
+  for (const path of inputs) {
+    hash.update(`file:${path}\n`);
+    hash.update(read(path) ?? Buffer.alloc(0));
+    hash.update('\n');
+  }
+  const os = env.RUNNER_OS || process.platform;
+  const arch = env.RUNNER_ARCH || process.arch;
+  const image = env.ImageOS ? `-${env.ImageOS}` : '';
+  const paths = [
+    ...locks.map((path) => (path.includes('/') ? `${path.slice(0, path.lastIndexOf('/'))}/node_modules` : 'node_modules')),
+    ...kept.map((k) => k.path),
+  ];
+  return { key: `tropis-packages-${os}-${arch}${image}-node${node}-${hash.digest('hex')}`, paths };
+}
+
+/** `pipeline.mjs keep`: prints key= and paths for $GITHUB_OUTPUT. */
+function keepCommand(root) {
+  const readAt = (path) => {
+    const abs = join(root, path);
+    return statSync(abs, { throwIfNoEntry: false })?.isFile() ? readFileSync(abs) : null;
+  };
+  const listed = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' });
+  if (listed.status !== 0) {
+    process.stderr.write(`keep: git ls-files failed\n${listed.stderr}`);
+    return 1;
+  }
+  const keepAt = readAt(join('pipeline', 'keep.txt'));
+  const plan = keepPlan({
+    installScript: existsSync(join(root, 'pipeline', 'install.sh')),
+    lockFiles: listed.stdout.split('\0').filter(Boolean),
+    keepText: keepAt === null ? null : keepAt.toString('utf8'),
+    read: readAt,
+    env: process.env,
+    node: process.versions.node,
+  });
+  if (plan.error) {
+    process.stderr.write(`${plan.error}\n`);
+    return 1;
+  }
+  if (plan.key === '') {
+    process.stderr.write(`${plan.reason}\n`);
+    process.stdout.write('key=\n');
+    return 0;
+  }
+  process.stdout.write(`key=${plan.key}\npaths<<${KEEP_EOF}\n${plan.paths.join('\n')}\n${KEEP_EOF}\n`);
+  return 0;
+}
+
+let packagesInstalled = false;
+let readyReported = false;
+
+/**
+ * Runs pipeline/install.sh once per job, before the first project script, unless the
+ * packages are ready: TROPIS_PACKAGES_READY=true (the workflow sets it on an exact cache
+ * hit) or an install earlier in this process. A successful install appends the variable
+ * to $GITHUB_ENV, so a later pipeline.mjs call in the same job does not install again.
+ * @returns {number} 0, or the failed install's status
+ */
+function installPackages(root, env) {
+  const install = join(root, 'pipeline', 'install.sh');
+  if (!existsSync(install)) return 0;
+  if (packagesInstalled || process.env.TROPIS_PACKAGES_READY === 'true') {
+    if (!readyReported) process.stdout.write('install: packages ready, pipeline/install.sh not run\n');
+    readyReported = true;
+    return 0;
+  }
+  process.stdout.write('install: pipeline/install.sh\n');
+  const ran = spawnSync('bash', [install], { cwd: root, env, stdio: 'inherit' });
+  const status = ran.status ?? 1;
+  if (status !== 0) {
+    process.stderr.write('install: pipeline/install.sh failed\n');
+    return status;
+  }
+  packagesInstalled = true;
+  readyReported = true;
+  if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, 'TROPIS_PACKAGES_READY=true\n');
+  return 0;
+}
+
 function runScript(root, script, env) {
+  const installed = installPackages(root, env);
+  if (installed !== 0) return installed;
   const ran = spawnSync('bash', [script], { cwd: root, env, stdio: 'inherit' });
   return ran.status ?? 1;
 }
@@ -1149,7 +1456,12 @@ function runScript(root, script, env) {
  * after `end-to-end` runs the stage as `branch deploy` runs its script, with
  * `TROPIS_ENVIRONMENT` and `TROPIS_BRANCH` set, and refuses as `branch` does
  * when the slot is empty or partial, the branch's environment is permanent,
- * or its name collides or cannot be made.
+ * or its name collides or cannot be made. `--file <path>` (a regular file
+ * inside the project) and `--titles <pattern>` (only with `--file`) select one
+ * end-to-end test: the stage sees `TROPIS_TEST_FILE` and `TROPIS_TEST_TITLES`.
+ * Without them both variables are removed from the stage's environment, so a
+ * selection inherited from the caller's shell never reaches it. Each option
+ * may be given once, in any order.
  * @param {string} root
  * @param {string | undefined} stage
  * @param {string[]} [rest] arguments after the stage
@@ -1161,21 +1473,52 @@ function runCommand(root, stage, rest = []) {
     return 2;
   }
   let branch;
+  let file;
+  let titles;
   for (let i = 0; i < rest.length; i += 1) {
-    if (rest[i] !== '--branch') {
-      process.stderr.write(`run: unknown argument ${rest[i]}\n`);
+    const option = rest[i];
+    const repeated = (option === '--branch' && branch !== undefined)
+      || (option === '--file' && file !== undefined)
+      || (option === '--titles' && titles !== undefined);
+    if (!['--branch', '--file', '--titles'].includes(option) || repeated) {
+      process.stderr.write(`run: unknown argument ${option}\n`);
       return 2;
     }
     if (stage !== 'end-to-end') {
-      process.stderr.write('run: --branch is for end-to-end only\n');
+      process.stderr.write(`run: ${option} is for end-to-end only\n`);
       return 2;
     }
-    branch = rest[i + 1];
-    if (branch === undefined || branch === '') {
-      process.stderr.write('run: --branch needs a branch\n');
+    const value = rest[i + 1];
+    const noun = { '--branch': 'a branch', '--file': 'a path', '--titles': 'a pattern' }[option];
+    if (value === undefined || value === '') {
+      process.stderr.write(`run: ${option} needs ${noun}\n`);
       return 2;
     }
+    if (option === '--branch') branch = value;
+    if (option === '--file') file = value;
+    if (option === '--titles') titles = value;
     i += 1;
+  }
+  if (titles !== undefined && file === undefined) {
+    process.stderr.write('run: --titles needs --file\n');
+    return 2;
+  }
+  if (file !== undefined) {
+    const segments = file.split(/[\\/]/);
+    if (isAbsolute(file) || segments.includes('..')) {
+      process.stderr.write(`run: --file ${file} is not a path inside the project\n`);
+      return 2;
+    }
+    let isFile = false;
+    try {
+      isFile = statSync(join(root, file)).isFile();
+    } catch {
+      isFile = false;
+    }
+    if (!isFile) {
+      process.stderr.write(`run: --file ${file} is not a file\n`);
+      return 2;
+    }
   }
   let environment;
   if (branch !== undefined) {
@@ -1204,6 +1547,10 @@ function runCommand(root, stage, rest = []) {
     env.TROPIS_ENVIRONMENT = environment;
     env.TROPIS_BRANCH = branch;
   }
+  delete env.TROPIS_TEST_FILE;
+  delete env.TROPIS_TEST_TITLES;
+  if (file !== undefined) env.TROPIS_TEST_FILE = file;
+  if (titles !== undefined) env.TROPIS_TEST_TITLES = titles;
   const script = join(root, 'pipeline', `${stage}.sh`);
   if (stage === 'framework') {
     const tests = spawnSync('npm', ['--prefix', '.tropis', 'test'], { cwd: root, env, stdio: 'inherit' });
@@ -1345,8 +1692,14 @@ function parseHostArgs(argv) {
   return { error: 'host: the only argument is --summary <file>' };
 }
 
+/**
+ * gh's answer is held in the spawn buffer, whose 1 MiB default fails with ENOBUFS and
+ * no exit status: in one project a page of 100 closed pull requests was about 1.8 MB.
+ */
+const GH_MAX_BUFFER = 64 * 1024 * 1024;
+
 function askGitHub(args) {
-  const result = spawnSync('gh', args, { encoding: 'utf8' });
+  const result = spawnSync('gh', args, { encoding: 'utf8', maxBuffer: GH_MAX_BUFFER });
   const failure = (why) => ({ error: `could not ask GitHub (gh ${args.join(' ')}): ${why}` });
   if (result.error) return failure(result.error.message);
   if (result.status !== 0) {
@@ -1517,14 +1870,18 @@ function promoteCommand(root, args) {
 /**
  * Whether a run's jobs show a green gate: a job named `gate`, or ending in
  * `/ gate` (a called workflow's jobs are named `<caller job> / <job>`), that
- * concluded `success`. The run's own conclusion is not used: a closed pull
- * request's run is `success` with every stage skipped.
- * @param {{ name?: string, conclusion?: string }[]} jobs
+ * concluded `success`; or a job named `plan`, or ending in `/ plan`, whose step
+ * `gate` concluded `success`. The plan job decides the gate when the plan starts
+ * no stage job and nothing deploys, and the gate job is then skipped. The run's
+ * own conclusion is not used: a closed pull request's run is `success` with
+ * every stage skipped.
+ * @param {{ name?: string, conclusion?: string, steps?: { name?: string, conclusion?: string }[] }[]} jobs
  * @returns {boolean}
  */
 export function gateIsGreen(jobs) {
-  return jobs.some((job) => (job.name === 'gate' || String(job.name).endsWith('/ gate'))
-    && job.conclusion === 'success');
+  const named = (job, name) => job.name === name || String(job.name).endsWith(`/ ${name}`);
+  return jobs.some((job) => (named(job, 'gate') && job.conclusion === 'success')
+    || (named(job, 'plan') && (job.steps ?? []).some((step) => step.name === 'gate' && step.conclusion === 'success')));
 }
 
 /** Runs whose head commit came from `repository` (owner/name). */
@@ -1660,6 +2017,126 @@ function passedCommand(argv) {
   return 0;
 }
 
+/** Whether a run's jobs show the environment created: `branch-create` (or `… / branch-create`) concluded `success`. */
+function createdEnvironment(jobs) {
+  return jobs.some((job) => (job.name === 'branch-create' || String(job.name).endsWith('/ branch-create'))
+    && job.conclusion === 'success');
+}
+
+/**
+ * Whether an earlier run's creation of the environment may have been cut short
+ * by a cancel. `runs` are this branch's earlier pull request runs, newest first,
+ * the current run excluded. A run that created the environment answers no; a run
+ * cancelled or not completed says nothing, and the next older one is asked; any
+ * other completed run answers no, since the rule `createDecision` applies held
+ * from it on. No run left answers yes. `jobsOf(run)` returns `{ jobs }` or
+ * `{ error, permission? }`; an error ends the walk, carrying the permission.
+ * @returns {{ cancelled: boolean, line: string } | { error: string, permission?: string }}
+ */
+export function cancelledCreateDecision(runs, jobsOf) {
+  for (const run of runs) {
+    const answer = jobsOf(run);
+    if (answer.error) return { error: answer.error, permission: answer.permission };
+    if (createdEnvironment(answer.jobs)) {
+      return { cancelled: false, line: `cancelled-create: run ${run.id} created the environment` };
+    }
+    if (run.conclusion === 'cancelled' || run.status !== 'completed') continue;
+    return {
+      cancelled: false,
+      line: `cancelled-create: run ${run.id} finished without a cancel, so the push decides as before`,
+    };
+  }
+  return {
+    cancelled: true,
+    line: 'cancelled-create: no earlier run shows the environment created and none finished without a cancel, so this run creates it',
+  };
+}
+
+const CANCELLED_CREATE_USAGE = 'cancelled-create: use --branch <ref> --repository <owner/name> [--summary <file>]';
+
+function parseCancelledCreateArgs(argv) {
+  const opts = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    const arg = argv[i];
+    const value = argv[i + 1];
+    if (!['--branch', '--repository', '--summary'].includes(arg)
+      || value === undefined || value === '') return { error: CANCELLED_CREATE_USAGE };
+    opts[arg.slice(2)] = value;
+  }
+  if (opts.branch === undefined || opts.repository === undefined) return { error: CANCELLED_CREATE_USAGE };
+  return { opts };
+}
+
+function cancelledCreateWarning(permission) {
+  return 'The pipeline could not ask GitHub whether an earlier run\'s creation of the environment '
+    + 'was cancelled, so this run creates the environment again. The job\'s token needs '
+    + `\`${permission}\`: grant it in the workflow that calls the pipeline, as `
+    + '`.tropis/templates/pipeline-caller.yml` does. '
+    + '`node .tropis/scripts/pipeline.mjs permissions` says what to add.';
+}
+
+/**
+ * Asks GitHub whether an earlier run of this pull request's branch may have had
+ * its creation of the environment cancelled. Never throws: `{ yes, line }`, with
+ * `warning` when GitHub could not answer, which answers yes.
+ * @returns {{ yes: boolean, line: string, warning?: string }}
+ */
+function findCancelledCreate(opts, env) {
+  const no = (why) => ({ yes: false, line: `cancelled-create: ${why}` });
+  const failed = (error, permission = PASSED_ACTIONS) => ({
+    yes: true,
+    line: `cancelled-create: ${error}; the environment is created again`,
+    warning: cancelledCreateWarning(permission),
+  });
+  const repo = env.GITHUB_REPOSITORY;
+  if (env.GITHUB_ACTIONS !== 'true') return no('not in GitHub Actions, so nothing is asked');
+  if (!repo) return no('GITHUB_REPOSITORY is not set, so nothing is asked');
+  if (!env.GITHUB_RUN_ID) return no('GITHUB_RUN_ID is not set, so nothing is asked');
+  const root = projectRoot();
+  if (!root) return no('not a git repository, so nothing is asked');
+  const slot = branchSlot(root);
+  if (slot.slot !== 'filled') return no('pipeline/branch/ is not filled, so there is no environment to ask about');
+  const ask = (path) => {
+    const answer = askGitHub(['api', path]);
+    return answer.error ? { error: answer.error, permission: PASSED_ACTIONS } : answer;
+  };
+  const own = ask(`repos/${repo}/actions/runs/${env.GITHUB_RUN_ID}`);
+  if (own.error) return failed(own.error, own.permission);
+  const workflow = own.value?.workflow_id;
+  if (workflow === undefined) return failed('this run has no workflow_id');
+  const listed = ask(`repos/${repo}/actions/workflows/${workflow}/runs?event=pull_request&branch=${encodeURIComponent(opts.branch)}&per_page=10`);
+  if (listed.error) return failed(listed.error, listed.permission);
+  if (!Array.isArray(listed.value?.workflow_runs)) return failed('the list of runs had an unexpected shape');
+  const runs = runsFromRepository(listed.value.workflow_runs, opts.repository)
+    .filter((run) => String(run.id) !== String(env.GITHUB_RUN_ID));
+  const jobsOf = (run) => {
+    const answer = ask(`repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`);
+    if (answer.error) return answer;
+    if (!Array.isArray(answer.value?.jobs)) return { error: 'the list of jobs had an unexpected shape' };
+    return { jobs: answer.value.jobs };
+  };
+  const decided = cancelledCreateDecision(runs, jobsOf);
+  if (decided.error) return failed(decided.error, decided.permission);
+  return { yes: decided.cancelled, line: decided.line };
+}
+
+function cancelledCreateCommand(argv) {
+  const parsed = parseCancelledCreateArgs(argv);
+  if (parsed.error) {
+    process.stderr.write(`${parsed.error}\n`);
+    return 2;
+  }
+  const result = findCancelledCreate(parsed.opts, process.env);
+  process.stderr.write(`${result.line}\n`);
+  if (result.warning) process.stderr.write(`${result.warning}\n`);
+  if (parsed.opts.summary) {
+    const alert = result.warning ? `> [!WARNING]\n> ${result.warning}\n\n` : '';
+    appendFileSync(parsed.opts.summary, `${result.line}\n\n${alert}`);
+  }
+  if (result.yes) process.stdout.write('yes\n');
+  return 0;
+}
+
 const PIPELINE_PERMISSIONS = Object.freeze(['actions', 'contents', 'pull-requests']);
 
 /**
@@ -1747,9 +2224,11 @@ function commandList() {
     'node .tropis/scripts/pipeline.mjs passed --merged "$COMMIT" --summary "$SUMMARY"',
     '# After taking a release, on GitHub. Says which workflow calling the pipeline withholds a permission it needs.',
     'node .tropis/scripts/pipeline.mjs permissions',
-    '# Always, before the framework stage.',
+    '# In each job that runs a stage, before it, where the host keeps files between jobs. Prints key= and paths for the host\'s cache; on an exact hit, set TROPIS_PACKAGES_READY=true for the steps after it.',
+    'node .tropis/scripts/pipeline.mjs keep',
+    '# When the plan says framework=run, before the framework stage.',
     'npm --prefix .tropis ci',
-    '# Always. Framework checks run even when the rest of the plan is skipped.',
+    '# When the plan says framework=run. It says skipped only on a push whose files passed.',
     'node .tropis/scripts/pipeline.mjs run framework',
   ];
   for (const stage of STAGES) {
@@ -1763,14 +2242,17 @@ function commandList() {
       + 'integration="$INTEGRATION" end-to-end="$END_TO_END" end-to-end-deployed="$END_TO_END_DEPLOYED"',
     '# When the gate prints deploy=run on a push. That deploys the shared environment.',
     'node .tropis/scripts/pipeline.mjs run deploy',
-    '# When the plan says create=run: a pull request that is not prose opens or reopens, or a push first gives it other changes.',
+    '# When the plan says create=run: a pull request that is not prose opens or reopens, or a push first gives it other changes. It labels the pull request tropis-environment first.',
     'node .tropis/scripts/pipeline.mjs branch create "$BRANCH" --if-open "$NUMBER"',
     '# On a pull request whose plan says end-to-end-on=environment, in one job holding the environment: deploy, then test.',
     'node .tropis/scripts/pipeline.mjs branch deploy "$BRANCH"',
     'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$BRANCH"',
+    '# By hand, to run one end-to-end test on a pull request\'s environment: deploys only when it is missing or not on this commit, then runs one file.',
+    'node .tropis/scripts/pipeline.mjs branch ready "$BRANCH" --summary "$SUMMARY"',
+    'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$BRANCH" --file "$FILE" --titles "$TITLES"',
     '# When the gate prints deploy=run for a pull request.',
     'node .tropis/scripts/pipeline.mjs branch deploy "$BRANCH"',
-    '# When a pull request closes, the plan says branch=filled and it does not say prose=yes.',
+    '# When a pull request labelled tropis-environment closes, the plan says branch=filled and it does not say prose=yes.',
     'node .tropis/scripts/pipeline.mjs branch remove "$BRANCH"',
     '# On a push to the main branch, daily and by hand. Removes the environments pipeline/branch/list.sh prints whose pull request closed without a run.',
     'node .tropis/scripts/pipeline.mjs branch sweep',
@@ -1848,7 +2330,8 @@ if (ranDirectly) {
             process.stderr.write(`${slot.error}\n`);
             process.exitCode = 1;
           } else {
-            const { event, action, before, ...planOpts } = parsed.opts;
+            const { action, before, 'cancelled-create': cancelledCreate = false, ...planOpts } = parsed.opts;
+            const { event } = planOpts;
             const outcome = planStages(root, planOpts);
             outcome.branch = slot.slot;
             if (event !== undefined && outcome.stages) {
@@ -1857,10 +2340,13 @@ if (ranDirectly) {
             if (action !== undefined && outcome.stages) {
               const revisions = { base: planOpts.base, head: planOpts.head ?? 'HEAD' };
               const prose = pullRequestProse(root, revisions);
-              const proseBefore = before === undefined ? null
-                : pullRequestProse(root, { base: revisions.base, head: before });
+              const headBefore = action === 'ready_for_review' ? planOpts.passed : before;
+              const proseBefore = headBefore === undefined ? null
+                : pullRequestProse(root, { base: revisions.base, head: headBefore });
               outcome.prose = prose === true;
-              outcome.create = createDecision({ branch: slot.slot, action, prose, proseBefore });
+              outcome.create = createDecision({
+                branch: slot.slot, action, prose, proseBefore, cancelledCreate,
+              });
             }
             writePlan(outcome);
           }
@@ -1917,6 +2403,8 @@ if (ranDirectly) {
     }
   } else if (command === 'passed') {
     process.exitCode = passedCommand(args);
+  } else if (command === 'cancelled-create') {
+    process.exitCode = cancelledCreateCommand(args);
   } else if (command === 'permissions') {
     const root = args.length > 0 ? '' : projectRoot();
     if (root === null) {
@@ -1924,6 +2412,14 @@ if (ranDirectly) {
       process.exitCode = 1;
     } else {
       process.exitCode = await permissionsCommand(root, args);
+    }
+  } else if (command === 'keep') {
+    const root = projectRoot();
+    if (!root) {
+      process.stderr.write('pipeline: not a git repository\n');
+      process.exitCode = 1;
+    } else {
+      process.exitCode = keepCommand(root);
     }
   } else if (command === 'commands') {
     process.stdout.write(commandList());
