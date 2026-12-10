@@ -381,9 +381,12 @@ It is taken and released by git pushes alone, so it works where `gh` cannot writ
   to `gh api -X POST 'repos/{owner}/{repo}/pulls'` where `gh pr` is refused). The
   pipeline starts no job on a draft, so the pushes made while it is worked on cost
   nothing, and it holds no token, so other sessions merge meanwhile. To have one run
-  while still working, mark it ready and, once the run has started, convert it back to
-  a draft (`gh pr ready <N>` and `gh pr ready <N> --undo`, or where `gh pr` is refused,
-  the session's own route): converting starts nothing, and the run goes on. To prove a
+  while still working, mark it ready and, once the run has started (`gh run list
+  --branch <branch> --limit 1` shows it), convert it back to a draft (`gh pr ready <N>`
+  and `gh pr ready <N> --undo`, or where `gh pr` is refused, the session's own route,
+  such as its GitHub tool's ready-for-review and convert-to-draft operations): converting
+  starts nothing, and the run goes on. That mark takes no token, since nothing merges
+  while auto-merge is not set. To prove a
   test on its own environment, do that once, so the run creates the environment, then
   run the one-test workflow as often as needed. When it is ready: take the token, rebase
   once on `origin/main`, re-run the merge criteria, commit what belongs in the merge (a
