@@ -25,6 +25,7 @@ For the full development history, see the git log.
 
 - **A draft pull request no longer holds the merge token.** Open a pull request as a draft to prove a test on its environment while other sessions keep merging; it takes the token when it is marked ready, and the run that starts skips the stages that already passed on that code (FW-097).
 - **A plan now says what it does to each existing test it edits.** Its File Structure marks each one **adapts**, **changes** or **deletes**, and a changes or deletes row says what stops holding and what allows it; dispatch refuses a plan that does not, and the review record lists those tests in a Tests changed section. If your tests live where the usual names do not show it, list their globs under `testPatterns` in `.tropis/project.json`. A plan already in `building` when you update must add the marks before its checks pass.
+- **Run one end-to-end test file on a pull request's environment without a pipeline run.** Copy `.tropis/templates/one-test-caller.yml` to `.github/workflows/one-test.yml`, merge it, add `pipeline/branch/deployed.sh`, and have `pipeline/end-to-end.sh` pass `TROPIS_TEST_FILE` and `TROPIS_TEST_TITLES` to your test tool. The run deploys only when the environment is missing or behind the branch, and runs nothing else. The operator guide's pipeline section says how.
 
 ### Smaller corrections
 

@@ -3375,3 +3375,32 @@ plans on update, none of which anyone will run.
 before its checks pass. In an export without git the unmarked check does not run and the
 pure cases carry it. A project whose tests live where the usual names do not show it
 lists their globs under `testPatterns` in `.tropis/project.json`.
+
+## FW-100: One end-to-end test runs by hand on a pull request's environment
+
+**Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
+one-end-to-end-spec-runs-on-a-deployed-environment.
+
+**Decision:** Tropis ships `tropis-one-test.yml`, called by the project's
+`one-test.yml`, which a person starts on a branch with a test file and an optional
+pattern of titles. `pipeline.mjs branch ready` refuses a branch with no open pull request
+or one of prose alone, asks the slot's new optional `deployed.sh` which commit the
+environment runs, and creates and deploys, deploys, or does nothing. `pipeline.mjs run
+end-to-end --file <path> [--titles <pattern>]` then runs the stage script with
+`TROPIS_TEST_FILE` and `TROPIS_TEST_TITLES`. The run joins no concurrency group, saves no
+cache and uploads nothing.
+
+**Evidence:** adopter-053214 paid a whole pipeline run for each attempt at one browser
+test, and made its stage stop at its first failure to save minutes, which hid every later
+failure. Raised in its upstream flush of 2026-12-09.
+
+**Rejected:** Joining the environment's concurrency group, because GitHub keeps one
+pending job per group and would cancel a pull request's pending deploy; the stage lock
+keeps two end-to-end runs apart instead. Deploying on every run, which spends the minutes
+the run exists to save. Reading what the environment runs from the pipeline's runs, which
+do not see a deploy made by hand. Creating an environment for a branch without a pull
+request, which nothing would remove (FW-029).
+
+**Consequences:** A project adds `deployed.sh` and copies the caller before it can use the
+run; without `deployed.sh` the run refuses, naming the file. An end-to-end stage that
+ignores the two variables runs its whole suite.

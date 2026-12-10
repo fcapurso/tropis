@@ -368,9 +368,11 @@ describe('shipped pipeline workflows', () => {
       writeFileSync(join(dir, '.github/workflows/tropis-pipeline.yml'), 'name: pipeline\n');
       writeFileSync(join(dir, '.github/workflows/tropis-framework-checks.yml'), 'name: checks\n');
       writeFileSync(join(dir, '.github/workflows/tropis-staging.yml'), 'name: staging\n');
+      writeFileSync(join(dir, '.github/workflows/tropis-one-test.yml'), 'name: one test\n');
       writeFileSync(join(dir, '.github/workflows/tropis-board.yml'), 'name: board\n');
       expect(shippedFiles(dir)).toEqual([
         '.github/workflows/tropis-framework-checks.yml',
+        '.github/workflows/tropis-one-test.yml',
         '.github/workflows/tropis-pipeline.yml',
         '.github/workflows/tropis-staging.yml',
         '.tropis/a.js',
