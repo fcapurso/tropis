@@ -330,6 +330,9 @@
     ],
     "merges-after-skips-later-items": [
       "Fresh-agent check ran as an Opus 5.5 subagent because the claude CLI is not signed in in the container"
+    ],
+    "one-end-to-end-spec-runs-on-a-deployed-environment": [
+      "FW-100; a project copies the one-test caller and adds pipeline/branch/deployed.sh to use it"
     ]
   }
 }
