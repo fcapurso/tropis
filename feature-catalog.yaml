@@ -8497,7 +8497,7 @@
 # Raised by adopter-053214's upstream flush (2026-12-09). Amends FW-048 and FW-090.
 - id: draft-pull-request-takes-the-token-when-ready
   title: A draft pull request takes the merge token when it is marked ready
-  status: shaped
+  status: building
   value: A pull request opened as a draft to prove a test on its environment holds no
     merge token, and marking it ready starts the run that can merge it, without repeating
     the stages a draft run already passed on that code. Today the workflow has every pull
@@ -8517,7 +8517,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-10-draft-pull-request-takes-the-token-when-ready.md
 
 # Raised by adopter-053214's upstream flush (2026-12-09). Extends FW-074.
 - id: end-to-end-evidence-on-every-run
