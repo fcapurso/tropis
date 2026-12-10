@@ -1,0 +1,181 @@
+# A raced take of the merge token waits its turn instead of failing — Implementation Plan
+
+> **For agentic workers:** execute task by task, in order. Read the whole plan first,
+> including *Traps*. Nothing in it stops for the developer.
+
+**Goal:** when two sessions write the merge token at the same moment and the remote
+refuses the loser's ref update as `cannot lock ref '<ref>': is at <sha> but expected
+<sha>`, `merge-token.mjs` counts that as a lost lease, exactly as it counts `stale info`,
+`already exists` and `fetch first`: the take reads the token again and waits its turn,
+and a release reads it again, instead of exiting 2 as though the token could not be
+reached.
+
+**Backlog item:** `merge-token-reads-a-raced-lease-as-lost` in `feature-catalog.yaml`
+(type bug). No spec: the backlog item and this plan.
+
+**One plan:** what becomes true is one sentence — a session that loses a simultaneous
+write of the merge token reads it again rather than stopping with an error.
+
+**Model tier: Small.** The code change is one regular expression, given verbatim; the
+test's server hook and its expected lines are given verbatim too.
+
+**Merge authority: self-merge on the criteria below**, by the specifying session after
+its review. The executor stops after Task 4: no pull request, no edit of
+`feature-catalog.yaml`, no merge.
+
+**No manual check is owed:** nothing has a screen; the guard drives the script against a
+real bare repository.
+
+## Why
+
+`pushMarker` in `scripts/merge-token.mjs` pushes with `--force-with-lease` on the commit
+it read. Two pushes that both pass the client-side lease check can still race on the
+remote's ref update: the remote then refuses the second with
+
+```
+remote: error: cannot lock ref 'refs/heads/tok': is at 5fbbec5c… but expected 7e31066c…
+!	0ff6cf25…:refs/heads/tok	[remote rejected] (failed to update ref)
+```
+
+and `git push` exits 1. `pushMarker` matches only `/stale info|already exists|fetch
+first/`, so this is returned as `{ error }`, and `take` exits 2 with `Merge token: could
+not take — …`, which the workflow tells a session to report and go on without the token.
+`scripts/stage-lock.mjs` (`pushLock`, around line 150) already reads the same refusal as
+lost, with the pattern `/stale info|already exists|fetch first|is at [0-9a-f]+ but
+expected/i` and a comment saying why.
+
+## What the specifying session verified on 2026-12-10, against `origin/main` at `7864f18`
+
+- `scripts/merge-token.mjs`, `pushMarker` (around line 207), is the only push in the
+  file; `tryTake`, `joinLine` (via `queue` in `take`) and `tryRelease` all call it and
+  already handle `'lost'` (take reads again; release reads again and reports).
+- With git 2.43.0 on Linux x86_64, a bare repository whose `pre-receive` hook runs
+  `env -u GIT_QUARANTINE_PATH git update-ref <ref> <other commit>` makes the very next
+  lease push fail with exactly the lines quoted above, exit 1. The `env -u` is needed:
+  git refuses ref updates from inside the push's quarantine. The hook can delete itself
+  (`rm -f "$0"`) so only the first push races.
+- `guards/merge-token.test.js` has `makeOrigin()` (returns `{ bare, … }`), `makeClone`,
+  `run(clone, args)`, `marker(bare)` (the token commit's message), `dropMarker`, and a
+  `with no time limit` block that builds marker commits in the bare repository with
+  `git commit-tree` and `markerMessage` under `GIT_IDENTITY` (around line 327). The
+  simultaneous-takes test (around line 157) installs a `pre-receive` hook the same way.
+- `take --once` exits 5 with a line starting `Still waiting:` while another holds the
+  token; exit 2 means it could not reach the token.
+
+## Decided by the specifying session
+
+- **Match the stage lock's pattern exactly**, `is at [0-9a-f]+ but expected`, so the two
+  scripts read the same refusal the same way. No other output counts as lost.
+- **No document changes.** The workflow already says a lost take reads again; only the
+  script was wrong about which refusal is a loss.
+
+---
+
+## Delivers
+
+merge-token-reads-a-raced-lease-as-lost
+
+## Repositories
+
+| Checkout | Role | Isolation |
+|---|---|---|
+| `tropis` | execute here | `git worktree add ../tropis-raced-lease -b plan/merge-token-reads-a-raced-lease-as-lost origin/main` |
+
+## Global Constraints
+
+- **Edit the source, never the installed release.** Do not edit anything under
+  `.claude/`, `.cursor/`, `.tropis/`, `.github/`, `CLAUDE.md` or `AGENTS.md`.
+- **Add no dependency. Do not lower, skip or delete a guard or a test.**
+- **Every commit has a body** saying what becomes true.
+- **This repository is public.** No home paths, hostnames, personal or computer names in
+  anything committed or in the handover.
+- **Every agent runs on the developer's plan:** no API key, no cloud agent API.
+- **Write the code yourself against this repository's own names**, and say in the
+  handover which named source, if any, you worked from.
+
+## Acceptance criteria (as in the backlog item)
+
+1. A take whose lease push the remote refuses as `is at <sha> but expected <sha>` reads
+   the token again and waits its turn, never exiting 2.
+2. A test reproduces the refusal against a real repository.
+
+Tag the new test with `// covers integration: merge-token-reads-a-raced-lease-as-lost#1`
+and `// covers integration: merge-token-reads-a-raced-lease-as-lost#2` (two lines above
+the `it`). The catalog guard refuses a criterion number past 2.
+
+## File Structure
+
+| Path | Change |
+|---|---|
+| `scripts/merge-token.mjs` | Modify: `pushMarker` counts the raced ref update as lost |
+| `guards/merge-token.test.js` | Modify: one new case (no existing test edited) |
+| `RELEASES.md` | Modify: one line under Unreleased, *Smaller corrections* |
+
+## Task 1 — the script
+
+In `scripts/merge-token.mjs`, `pushMarker`, replace
+
+```js
+  if (/stale info|already exists|fetch first/i.test(`${pushed.stdout}${pushed.stderr}`)) return 'lost';
+```
+
+with
+
+```js
+  // Two pushes that both pass the lease check can still race on the remote's ref update,
+  // and the loser is told the ref `is at <sha> but expected <sha>`: a lost lease too.
+  if (/stale info|already exists|fetch first|is at [0-9a-f]+ but expected/i.test(`${pushed.stdout}${pushed.stderr}`)) return 'lost';
+```
+
+and extend the JSDoc's `'lost' when another session moved the branch first` to
+`'lost' when another session moved the branch first, before or during the push`.
+
+## Task 2 — the test
+
+In `guards/merge-token.test.js`, inside `describe('against a local origin')` (after the
+simultaneous-takes test), add a case named
+`'reads a ref update the remote refused mid-race as a lost lease, and waits its turn'`:
+
+1. `makeOrigin()`, `makeClone(origin, 'a')`. Run `take --holder a` then
+   `release --holder a` so the token branch exists and is free.
+2. In `origin.bare`, build a marker commit held by `other`
+   (`markerMessage({ holder: 'other', kind: 'branch', taken: <now, ISO seconds>, waiting: [] })`,
+   using the `commit-tree` helper pattern of the `with no time limit` block; read
+   `markerMessage`'s signature in the script and match it).
+3. Write `hooks/pre-receive` in `origin.bare`, mode 755:
+   `#!/bin/sh\nrm -f "$0"\nenv -u GIT_QUARANTINE_PATH git update-ref refs/heads/tropis/merge-token <sha>\n`
+   with the sha from step 2 (use `TOKEN_REF` if the test file imports it).
+4. Run `take --holder b --once` from a second clone `b`. Expect status 5, stdout
+   starting `Still waiting:`, stdout not containing `could not take`, and
+   `marker(origin.bare)` containing `holder: other`.
+
+## Task 3 — release notes
+
+`RELEASES.md`, `## [Unreleased]`, `### Smaller corrections`: add after the last bullet
+
+```
+- **Two sessions taking the merge token at the same moment no longer stop one of them with an error.** When the remote refuses the slower write as `is at … but expected …`, the take reads the token again and waits its turn, as the stage lock already did.
+```
+
+## Task 4 — verification and handover
+
+Commit first; then:
+
+- `bash scripts/check-blueprint.sh --guard merge-token`
+- Re-break once: revert Task 1's regex alone in a throwaway commit, run the guard,
+  confirm the new case fails with exit 2, and drop the commit.
+- `bash scripts/check-blueprint.sh` (the full self-check)
+- `git diff --stat origin/main...HEAD` lists only the File Structure files, the plan,
+  and possibly `docs/backlog-board/BOARD.md` (the commit hook regenerates it).
+
+Append `## Handover report` to this plan: what was done per task, the commands run and
+their result lines, the re-break, deviations, the source worked from, and Outstanding.
+Commit and push the branch. Stop.
+
+## Traps
+
+- Without `env -u GIT_QUARANTINE_PATH` the hook's `update-ref` is refused and the push
+  succeeds, so the test passes without the fix: the re-break is what proves it.
+- The marker commit for `other` must exist in the bare repository before the push (build
+  it there), since the hook runs in the bare repository.
+- `--once` keeps the case fast; do not wait with a real interval.

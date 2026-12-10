@@ -4,11 +4,11 @@
 
 32 open, 194 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-86 of 887 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 801 are gaps.
+86 of 889 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 803 are gaps.
 
 ## In flight
 
-Nothing is being built.
+- Two sessions taking the merge token at once never stop one of them with an error (`merge-token-reads-a-raced-lease-as-lost`)
 
 ## A — Do now
 
@@ -88,7 +88,7 @@ No acceptance criteria yet.
 Worth doing, no deadline.
 
 <details>
-<summary><b>Two sessions taking the merge token at once never stop one of them with an error</b> · <code>merge-token-reads-a-raced-lease-as-lost</code> · idea · framework · 3/1</summary>
+<summary><b>Two sessions taking the merge token at once never stop one of them with an error</b> · <code>merge-token-reads-a-raced-lease-as-lost</code> · building · framework · 3/1</summary>
 
 Do next: a small bug fix; it costs no CI minutes but sprints with many sessions will hit it.
 
@@ -96,7 +96,12 @@ Value 3: A session that loses a simultaneous take exits as though the token were
 
 When two sessions take the merge token at the same moment, the one that loses reads the token again and waits its turn. Today merge-token.mjs counts a lost lease only by three phrases, and the remote's refusal of a raced ref update matches none of them, so the loser exits 2 as though the token could not be reached. The stage lock already counts that refusal as a lost lease.
 
-No acceptance criteria yet.
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | A take whose lease push the remote refuses as is at &lt;sha&gt; but expected &lt;sha&gt; reads the token again and waits its turn, never exiting 2. | gap |
+| 2 | A test reproduces the refusal against a real repository. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-10-merge-token-reads-a-raced-lease-as-lost.md`
 
 </details>
 
