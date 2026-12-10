@@ -4,12 +4,13 @@
 
 32 open, 190 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-75 of 884 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 809 are gaps.
+75 of 887 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 812 are gaps.
 
 ## In flight
 
 - One end-to-end test runs alone on a pull request's environment (`one-end-to-end-spec-runs-on-a-deployed-environment`)
 - A project's own workflows start only when they may have work (`a-workflow-starts-only-when-it-may-have-work`)
+- Closing a pull request that has no environment starts no job (`closing-a-pull-request-without-an-environment-starts-no-job`)
 - A test changed with the code it checks says why (`a-changed-test-says-why`)
 
 ## A — Do now
@@ -32,7 +33,7 @@ No acceptance criteria yet.
 </details>
 
 <details>
-<summary><b>Closing a pull request that has no environment starts no job</b> · <code>closing-a-pull-request-without-an-environment-starts-no-job</code> · idea · product · 3/2</summary>
+<summary><b>Closing a pull request that has no environment starts no job</b> · <code>closing-a-pull-request-without-an-environment-starts-no-job</code> · building · product · 3/2</summary>
 
 Do now, in the CI-savings sprint: the open question is a probe the team member runs while shaping, not a decision for the developer. Raised again by the team member building the trigger rule.
 
@@ -42,9 +43,11 @@ A project stops paying a minute each time a pull request with nothing to remove 
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | Closing a pull request that never had an environment starts no job. | — |
-| 2 | Closing one that has an environment removes it as today. | — |
-| 3 | A pull request whose marker was lost still has its environment removed, by the sweep at the latest. | — |
+| 1 | Closing a pull request that never had an environment starts no job. | gap |
+| 2 | Closing one that has an environment removes it as today. | gap |
+| 3 | A pull request whose marker was lost still has its environment removed, by the sweep at the latest. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-10-closing-a-pull-request-without-an-environment-starts-no-job.md`
 
 </details>
 
