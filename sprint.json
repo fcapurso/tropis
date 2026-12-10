@@ -32,6 +32,10 @@
     {
       "id": "candidate-try-runs-in-a-cloud-session",
       "points": 3
+    },
+    {
+      "id": "stage-lock-survives-a-racing-run",
+      "points": 2
     }
   ],
   "baseline": [
