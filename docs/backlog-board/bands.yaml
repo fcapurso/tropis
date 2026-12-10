@@ -173,7 +173,7 @@ paperwork-lands-once-a-day-unless-work-waits:
   effortWhy: Changes how every session lands prose, plus a way for dispatch and sprint add to land the queue at once; shaping picks between agent judgement and commands landing it.
   verdict: "Do now, after paperwork-pull-request-runs-one-job: the two multiply, fewer paperwork runs each billed one minute."
   seen:
-    status: idea
+    status: building
     blockers: []
 paperwork-pull-request-runs-one-job:
   band: A

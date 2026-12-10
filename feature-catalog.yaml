@@ -8827,7 +8827,7 @@
   refs: []
 - id: paperwork-lands-once-a-day-unless-work-waits
   title: Paperwork reaches the main branch about once a day, and at once when work waits on it
-  status: idea
+  status: building
   value: A project whose agents produce a lot of paperwork (backlog edits, sprint notes,
     plans, specs, upstream entries, verification records) pays for about one pull request
     of it a day, while anything that needs a change on the main branch to go ahead, such
@@ -8837,11 +8837,25 @@
     runs were a quarter of its billed minutes (measured Dec 6 to 10, 2026). Whether an
     agent judges urgency or the commands that need the main branch land the queue
     themselves is for shaping; the developer can always say to land it now.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - Every session, a sprint's team member included, adds its paperwork steps to one
+      queue on origin with paperwork.mjs add, which refuses a step that is not prose by
+      the pipeline's plan and pushes nothing then, and keeps each step once when two
+      sessions add at the same time.
+    - paperwork.mjs land rebases the queue on the main branch, opens its pull request or
+      finds the open one, and sets it to merge itself by rebase, so the main branch keeps
+      one commit per step; a conflict stops it, naming the files, with nothing pushed.
+    - paperwork.mjs status and /next say how many steps wait and when the oldest is a day
+      old, and the workflow has a session land the queue then, and at once before a
+      dispatch, a claim or anything else that needs a queued step on the main branch,
+      without asking the developer.
+    - A claim enters the queue only under the merge token and lands at once, so the
+      overlap check still sees every earlier claim on the main branch.
   type: feature
   layer: framework
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-10-paperwork-lands-once-a-day-unless-work-waits.md
 - id: paperwork-pull-request-runs-one-job
   title: A paperwork-only pull request is checked in one short job
   status: building

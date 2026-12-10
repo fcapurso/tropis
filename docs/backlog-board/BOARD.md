@@ -4,13 +4,14 @@
 
 32 open, 194 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-86 of 905 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 819 are gaps.
+86 of 909 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 823 are gaps.
 
 ## In flight
 
 - A release candidate can be tried from a cloud session (`candidate-try-runs-in-a-cloud-session`)
 - Two sessions taking the merge token at once never stop one of them with an error (`merge-token-reads-a-raced-lease-as-lost`)
 - A project set up from a copy without tags still records which Tropis it holds (`setup-records-a-real-version-and-source`)
+- Paperwork reaches the main branch about once a day, and at once when work waits on it (`paperwork-lands-once-a-day-unless-work-waits`)
 - A paperwork-only pull request is checked in one short job (`paperwork-pull-request-runs-one-job`)
 - A pull request runs the pipeline once it is ready, not on every push while it is worked on (`pipeline-runs-when-a-pull-request-is-ready`)
 
@@ -103,7 +104,7 @@ Refs: `docs/superpowers/plans/2026-12-10-paperwork-pull-request-runs-one-job.md`
 </details>
 
 <details>
-<summary><b>Paperwork reaches the main branch about once a day, and at once when work waits on it</b> · <code>paperwork-lands-once-a-day-unless-work-waits</code> · idea · framework · 4/4</summary>
+<summary><b>Paperwork reaches the main branch about once a day, and at once when work waits on it</b> · <code>paperwork-lands-once-a-day-unless-work-waits</code> · building · framework · 4/4</summary>
 
 Do now, after paperwork-pull-request-runs-one-job: the two multiply, fewer paperwork runs each billed one minute.
 
@@ -111,7 +112,14 @@ Value 4: Paperwork pipeline runs were a quarter of one project's billed minutes;
 
 A project whose agents produce a lot of paperwork (backlog edits, sprint notes, plans, specs, upstream entries, verification records) pays for about one pull request of it a day, while anything that needs a change on the main branch to go ahead, such as dispatching a plan or adding an item to a running sprint, still gets it there at once without asking the developer each time. Today each session lands its own batch, so one project merged about 60 paperwork pull requests in 4 days, and their pipeline runs were a quarter of its billed minutes (measured Dec 6 to 10, 2026). Whether an agent judges urgency or the commands that need the main branch land the queue themselves is for shaping; the developer can always say to land it now.
 
-No acceptance criteria yet.
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | Every session, a sprint's team member included, adds its paperwork steps to one queue on origin with paperwork.mjs add, which refuses a step that is not prose by the pipeline's plan and pushes nothing then, and keeps each step once when two sessions add at the same time. | gap |
+| 2 | paperwork.mjs land rebases the queue on the main branch, opens its pull request or finds the open one, and sets it to merge itself by rebase, so the main branch keeps one commit per step; a conflict stops it, naming the files, with nothing pushed. | gap |
+| 3 | paperwork.mjs status and /next say how many steps wait and when the oldest is a day old, and the workflow has a session land the queue then, and at once before a dispatch, a claim or anything else that needs a queued step on the main branch, without asking the developer. | gap |
+| 4 | A claim enters the queue only under the merge token and lands at once, so the overlap check still sees every earlier claim on the main branch. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-10-paperwork-lands-once-a-day-unless-work-waits.md`
 
 </details>
 
