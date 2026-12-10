@@ -198,3 +198,33 @@ Both cases carry the two `covers integration` tags.
 **Source worked from:** none; written against this repository's own names, with `scripts/stage-lock.mjs`'s pattern as the given reference.
 
 **Outstanding:** the pull request, the `feature-catalog.yaml` edit and the merge, left to the specifying session. Acceptance criterion 1's wording ("never exiting 2") overstates the earlier behaviour for take; the fix removes the 30 s sleep and the error count, and makes release read again.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (git 2.43.0, Node v22.23.5, Linux x86_64).
+
+- `bash scripts/check-blueprint.sh --guard merge-token` after the review's own commit: `Guard merge-token passed against a clean composed project.`
+- Re-broken: a throwaway commit removing `|is at [0-9a-f]+ but expected` from the pattern, then the same guard: `Tests: 2 failed, 50 passed, 52 total`, `Guard merge-token FAILED against a clean composed project.` The commit was dropped.
+- The handover's diagnosis, that a raced take did not exit 2 at once but slept one interval and counted an error: confirmed in `take`, which returns `failed` only after three push errors in a row and otherwise reads again after `intervalMs`; and `relinquish` returns `failed` on the first push error. The re-break's failures (30 s on the take, exit 2 on the release) match it.
+- `git diff --stat origin/main...HEAD`: the plan's three files, the plan, the backlog, the bands file and the board.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; the tests use invented holders; nothing.
+
+The plan's test could not fail: it claimed a raced take exited 2, which it did only after three races in a row. The executor timed the take and added a release case, which fail without the fix. The plan's criterion 1 still holds as written, since nothing in a raced take now counts toward an exit 2. Two mechanical fixes by the reviewer: the extended JSDoc line was rewrapped to the file's width, and the release note now says what the race cost (a 30-second wait for a take, an exit 2 for a release) rather than that a take exited 2.
+
+### Outstanding disposition
+
+- The pull request, the move to `shipped` and the merge: done here.
+- Criterion 1's wording overstating the old take behaviour: dropped; the criterion holds after the fix, and the release note gives the accurate account.
+
+### Learnings routed
+
+The plan wrote its expected failure from the backlog item's account of the bug instead of reading how `take` handles a push error; `rules/planning.md` already asks a check to state what it prints against the repository as it is, before the work. No durable change.
+
+### Merged because
+
+The guard fails without the fix on both the take and the release paths and passes with it, the full self-check passed on the executor's commit, and the diff is the plan's plus bookkeeping.
