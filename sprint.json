@@ -304,6 +304,9 @@
     },
     "stage-lock-for-shared-resources": {
       "state": "planning"
+    },
+    "closing-a-pull-request-without-an-environment-starts-no-job": {
+      "state": "planning"
     }
   },
   "notes": {
