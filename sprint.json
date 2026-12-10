@@ -323,6 +323,9 @@
     ],
     "plan-job-restores-packages-only-for-the-framework-stage": [
       "Fixed the staging workflow's framework checks job in the same change, which had the same defect"
+    ],
+    "merges-after-skips-later-items": [
+      "Fresh-agent check ran as an Opus 5.5 subagent because the claude CLI is not signed in in the container"
     ]
   }
 }
