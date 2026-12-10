@@ -8967,15 +8967,20 @@
 # on a rerun with nothing changed is a bug (workflow, Merging).
 - id: stage-lock-survives-a-racing-run
   title: Two stage-lock runs started together never fail to reach the lock
-  status: idea
+  status: building
   value: The stage lock's own guard passes every time, and a real pipeline run that starts
     beside another never exits as though the lock were unreachable. Today two runs taking
     the lock together can make one of them fail with "could not reach the lock" and a git
     "bad object" error, likely reading a lock commit the other run has just pushed before
     it has fetched it, so the self-check failed once on a clean baseline and passed on
     the rerun with nothing changed.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - A stage-lock run whose lock moves between listing its commit and fetching it reads
+      the lock again and goes on, never exiting 2 as though the lock were unreachable.
+    - A test moves the lock at that moment against a real repository.
   type: bug
   layer: product
-  modules: []
-  refs: []
+  modules:
+    - scripts/stage-lock.mjs
+  refs:
+    - docs/superpowers/plans/2026-12-10-stage-lock-survives-a-racing-run.md
