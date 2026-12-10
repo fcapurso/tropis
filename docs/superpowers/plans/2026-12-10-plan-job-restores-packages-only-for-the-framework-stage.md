@@ -300,3 +300,38 @@ failing line, and drop the commit with `git reset --hard HEAD~1`.
   inserted at another depth parses as part of the previous step's `run` block or fails.
 - **The `plan` step's `run` is a `|` block ending with `} >> "$GITHUB_OUTPUT"`;** insert
   after that line, not inside the block.
+
+## Handover report
+
+Tools: node v22, git 2.43, Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+- Task 1: done. The `plan` job's three restore steps now follow the `plan` step, and `keep` carries the condition from the plan. The `checks` job's `keep` has `hashFiles('pipeline/framework.sh') != ''`. Both header comments are updated.
+- Task 2: done. `FRAMEWORK_STAGE`, `FRAMEWORK_KEEP` and `onlyFrameworkStage` are added, the restore test is changed as given, and the new test is added with its one-line `covers` tag. The header comment is updated. Dropping `hashFiles(...)` from the `plan` job's `keep` condition in a throwaway commit turned the guard red (1 failed, 8 passed): `- "if": "${{ steps.plan.outputs.framework == 'run' && hashFiles('pipeline/framework.sh') != '' }}"` against `+ "if": "${{ steps.plan.outputs.framework == 'run' }}"`. The commit was dropped with `git reset --hard HEAD~1`.
+- Task 3: done. The `RELEASES.md` bullet is added under `### Smaller corrections`.
+
+### Verification results
+
+- Scope: the diff lists the plan's files plus `guards/pipeline.test.js` (see below).
+- `--guard framework-checks-workflow` passed (9 tests); `--guard coverage` passed.
+- `--guard pipeline` failed until the one line named below was updated; it passes now.
+- `bash scripts/check-blueprint.sh` ends `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- `npm --prefix .tropis test`: 14 suites, 251 tests passed.
+- Both workflow templates parse with the `yaml` package.
+
+### Scope
+
+`guards/pipeline.test.js` is outside the plan's File Structure; one line changed (see below). `feature-catalog.yaml` is untouched.
+
+### Judgment calls
+
+Named source worked from: none; written against this repository's own names.
+
+### What the plan got wrong
+
+`guards/pipeline.test.js` (test "runs the framework checks in the plan job, between the plan and host steps") asserts the plan job's step order, with the restore steps before `plan`. It was not in the File Structure. The one expected-order line now reads `'actions/setup-node', 'plan', 'keep', 'kept', 'undefined', 'framework', 'host'`.
+
+### Outstanding
+
+None. The specifying session moves the backlog item to `shipped` and merges.
