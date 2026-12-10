@@ -1726,8 +1726,14 @@ describe('a pull request of prose alone', () => {
       ['code, synchronize, unknown before', { branch: 'filled', action: 'synchronize', prose: false, proseBefore: null }, 'run'],
       ['code, synchronize, code before', { branch: 'filled', action: 'synchronize', prose: false, proseBefore: false }, 'skipped'],
       ['code, any other action', { branch: 'filled', action: 'edited', prose: false }, 'skipped'],
+      ['code, ready, no green run', { branch: 'filled', action: 'ready_for_review', prose: false, proseBefore: null }, 'run'],
+      ['code, ready, green run was prose', { branch: 'filled', action: 'ready_for_review', prose: false, proseBefore: true }, 'run'],
+      ['code, ready, green run had code', { branch: 'filled', action: 'ready_for_review', prose: false, proseBefore: false }, 'skipped'],
+      ['prose, ready', { branch: 'filled', action: 'ready_for_review', prose: true, proseBefore: null }, 'skipped'],
+      ['empty slot, ready', { branch: 'empty', action: 'ready_for_review', prose: false }, 'skipped'],
     ];
     for (const [name, input, expected] of cases) {
+      // covers unit: pipeline-runs-when-a-pull-request-is-ready#2
       it(`${name} is ${expected}`, () => {
         expect(createDecision(input)).toBe(expected);
       });
@@ -1792,6 +1798,26 @@ describe('a pull request of prose alone', () => {
       const next = planPr(root, base, more, 'synchronize', code);
       expect(next.lines).toContain('prose=no');
       expect(next.lines).toContain('create=skipped');
+    });
+
+    // covers unit: pipeline-runs-when-a-pull-request-is-ready#2
+    it('plan --action ready_for_review creates unless a green run had code', () => {
+      const { root, base } = proseProject();
+      write(root, 'docs/a.md', 'a\n');
+      const prose = commit(root, 'docs');
+      write(root, 'src/a.js', 'a\n');
+      const code = commit(root, 'code');
+      write(root, 'src/b.js', 'b\n');
+      const head = commit(root, 'more code');
+      const ready = (...passed) => {
+        const result = runPipeline(root, ['plan', '--base', base, '--head', head, '--event', 'pull_request',
+          '--action', 'ready_for_review', ...passed]);
+        expect(result.status).toBe(0);
+        return result.stdout.split('\n').filter((line) => line !== '');
+      };
+      expect(ready()).toContain('create=run');
+      expect(ready('--passed', code)).toContain('create=skipped');
+      expect(ready('--passed', prose)).toContain('create=run');
     });
 
     it('is not prose when code was added and taken out again', () => {
@@ -3636,13 +3662,15 @@ describe('GitHub workflow', () => {
 
   /**
    * Whether a job's `if` holds for an event. Knows only the parts these conditions
-   * use: github.event_name, github.event.action, always(), !cancelled(),
-   * needs.plan.outputs.<name> (from `outputs`), ==, !=, && and ||.
+   * use: github.event_name, github.event.action, github.event.pull_request.draft
+   * (from `draft`), always(), !cancelled(), needs.plan.outputs.<name> (from
+   * `outputs`), ==, !=, && and ||.
    */
-  function holds(condition, event, action = '', outputs = {}, labels = []) {
+  function holds(condition, event, action = '', outputs = {}, labels = [], draft = false) {
     const expression = String(condition).replace(/^\$\{\{\s*|\s*\}\}$/g, '')
       .replace(/contains\(github\.event\.pull_request\.labels\.\*\.name, '([\w-]+)'\)/g,
         (_, name) => JSON.stringify(labels.includes(name)))
+      .replaceAll('github.event.pull_request.draft', JSON.stringify(draft))
       .replaceAll('github.event_name', JSON.stringify(event))
       .replaceAll('github.event.action', JSON.stringify(action))
       .replaceAll('always()', 'true')
@@ -3720,6 +3748,24 @@ describe('GitHub workflow', () => {
     const step = jobs.gate.steps.find((s) => s.id === 'gate');
     expect(step.env.FRAMEWORK).toBe('${{ needs.plan.outputs.framework-result }}');
     expect(String(step.run)).toContain('"framework=$FRAMEWORK"');
+  });
+
+  // covers unit: pipeline-runs-when-a-pull-request-is-ready#1
+  it('starts no job on a draft pull request, and runs once it is marked ready', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    for (const id of ['plan', 'gate']) {
+      for (const action of ['opened', 'synchronize', 'reopened']) {
+        expect([id, action, 'draft', holds(jobs[id].if, 'pull_request', action, {}, [], true)]).toEqual([id, action, 'draft', false]);
+        expect([id, action, 'ready', holds(jobs[id].if, 'pull_request', action, {}, [], false)]).toEqual([id, action, 'ready', true]);
+      }
+      expect([id, 'ready_for_review', holds(jobs[id].if, 'pull_request', 'ready_for_review', {}, [], false)]).toEqual([id, 'ready_for_review', true]);
+      expect([id, 'push', holds(jobs[id].if, 'push', '', {}, [], false)]).toEqual([id, 'push', true]);
+    }
+    expect(String(jobs['branch-remove'].if)).not.toContain('draft');
+    for (const [id, job] of Object.entries(jobs)) {
+      if (id === 'plan' || id === 'gate') continue;
+      expect([id, String(job.if ?? '').includes('pull_request.draft')]).toEqual([id, false]);
+    }
   });
 
   it('runs plan and gate only for a push or an open pull request\'s event', () => {
