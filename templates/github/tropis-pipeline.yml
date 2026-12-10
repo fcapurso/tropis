@@ -26,9 +26,10 @@ on:
 # changed lock file installs from scratch.
 jobs:
   plan:
-    # A push, or a pull request's event other than its close. Not the daily or by-hand
-    # sweep, which runs branch-sweep alone.
-    if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed') }}
+    # A push, or a pull request's event other than its close, once the pull request
+    # is not a draft: a draft's pushes start no job, and marking it ready starts the
+    # run. Not the daily or by-hand sweep, which runs branch-sweep alone.
+    if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed' && github.event.pull_request.draft != true) }}
     runs-on: ubuntu-latest
     # The check for code that already passed reads this repository's runs and the pull
     # request a commit merged from. In a private repository that needs these grants,
@@ -453,7 +454,9 @@ jobs:
   # A closed pull request runs no stage; branch-remove decides alone.
   gate:
     needs: [plan, sanity, unit, integration, end-to-end, end-to-end-deployed]
-    if: ${{ always() && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')) }}
+    # Not on a draft, as plan: a draft cannot merge, and its required check comes from
+    # the run that marking it ready starts.
+    if: ${{ always() && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed' && github.event.pull_request.draft != true)) }}
     runs-on: ubuntu-latest
     outputs:
       deploy: ${{ steps.gate.outputs.deploy }}

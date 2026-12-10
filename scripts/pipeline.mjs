@@ -246,7 +246,10 @@ export function pullRequestProse(root, { base, head }) {
  * push creates it only when the pull request was prose (or cannot be told, as
  * after a force push) before it, since otherwise the environment exists. A push
  * also creates it when `cancelledCreate` says an earlier run's creation may have
- * been cancelled (FW-094).
+ * been cancelled (FW-094). Marking a draft ready decides as a push does, with the
+ * commit a green run of the pull request passed at as the head before: a draft's
+ * pushes start no run, so no environment was created unless that run had code
+ * (FW-103).
  * @param {{ branch: string, action: string, prose: boolean | null, proseBefore?: boolean | null, cancelledCreate?: boolean }} input
  * @returns {'run' | 'skipped'}
  */
@@ -254,6 +257,7 @@ export function createDecision({ branch, action, prose, proseBefore = null, canc
   if (branch !== 'filled' || prose === true) return 'skipped';
   if (action === 'opened' || action === 'reopened') return 'run';
   if (action === 'synchronize') return proseBefore !== false || cancelledCreate ? 'run' : 'skipped';
+  if (action === 'ready_for_review') return proseBefore !== false ? 'run' : 'skipped';
   return 'skipped';
 }
 
@@ -2332,8 +2336,9 @@ if (ranDirectly) {
             if (action !== undefined && outcome.stages) {
               const revisions = { base: planOpts.base, head: planOpts.head ?? 'HEAD' };
               const prose = pullRequestProse(root, revisions);
-              const proseBefore = before === undefined ? null
-                : pullRequestProse(root, { base: revisions.base, head: before });
+              const headBefore = action === 'ready_for_review' ? planOpts.passed : before;
+              const proseBefore = headBefore === undefined ? null
+                : pullRequestProse(root, { base: revisions.base, head: headBefore });
               outcome.prose = prose === true;
               outcome.create = createDecision({
                 branch: slot.slot, action, prose, proseBefore, cancelledCreate,
