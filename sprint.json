@@ -336,6 +336,9 @@
     ],
     "a-changed-test-says-why": [
       "FW-099; the plan guard enforces marks only on claimed plans so older plans stay green; projects add testPatterns in .tropis/project.json"
+    ],
+    "a-workflow-starts-only-when-it-may-have-work": [
+      "FW-101; existing projects copy the trigger record into .github/ by hand or their checks fail; the daily sweep schedule stays"
     ]
   }
 }
