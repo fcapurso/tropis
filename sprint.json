@@ -281,6 +281,9 @@
     },
     "paperwork-pull-request-runs-one-job": {
       "state": "planning"
+    },
+    "paperwork-lands-once-a-day-unless-work-waits": {
+      "state": "planning"
     }
   },
   "notes": {}
