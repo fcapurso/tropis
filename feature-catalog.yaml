@@ -8992,3 +8992,21 @@
     - scripts/stage-lock.mjs
   refs:
     - docs/superpowers/plans/2026-12-10-stage-lock-survives-a-racing-run.md
+
+# 2026-12-10, found reviewing stage-lock-survives-a-racing-run: readMarker in
+# merge-token.mjs reads the token as the stage lock did, listing it, fetching it and
+# logging the listed commit, and its marker commits have no parent either.
+- id: merge-token-survives-a-racing-read
+  title: A session reading the merge token while another moves it never stops with an error
+  status: idea
+  value: A take or release that reads the merge token just as another session moves it
+    reads the token again instead of failing. Today the commit it listed may never reach
+    its clone, so git log fails with "bad object" - a waiting take counts it as one of
+    three read errors and sleeps its interval, while a take --once or a release exits 2
+    as though the token could not be reached. The stage lock had the same race and now
+    reads again.
+  acceptanceCriteria: []
+  type: bug
+  layer: framework
+  modules: []
+  refs: []
