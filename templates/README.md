@@ -292,6 +292,26 @@ code is the code a run of that pull request already passed on, and runs the
 framework checks. While it is a draft it holds no merge token: it takes the token
 when it is marked ready, as `.claude/framework/workflow.md` says.
 
+A stage that uses something every run shares, such as one test account or one site,
+fails at random when two pull requests run at once. Give it the stage lock: in its
+script, run the commands that use the shared thing as
+`node .tropis/scripts/stage-lock.mjs run <name> -- <command>`, with one name per shared
+thing, such as `test-account`. Runs then take turns. A stage that uses only its own
+environment, or nothing shared, needs no lock. A `concurrency` group does not do it:
+GitHub keeps one running and one pending job per group, and a third run's job cancels
+the pending one instead of queueing behind it.
+
+The lock is the branch `tropis/stage-lock/<name>` on `origin`, so the workflow that calls
+the pipeline must grant `contents: write`, and `actions: write` for the re-runs below:
+add them to the permissions in `.github/workflows/pipeline.yml`. While the command runs,
+the lock records a heartbeat every minute. A job that is cancelled stops without a word
+to its scripts, so a run that finds the heartbeat five minutes old breaks the lock and
+takes it. A run that cannot have the lock within two minutes (`--wait <minutes>` changes
+it) does not hold a billed runner waiting: it fails, listed on the lock, and whoever
+releases the lock re-runs that run's failed jobs. A re-run GitHub refuses stays listed
+for the next release. `node .tropis/scripts/stage-lock.mjs status <name>` says who holds
+the lock and which runs wait for a re-run.
+
 When the branch slot is filled and `pipeline/end-to-end.sh` exists, a pull request's
 end-to-end stage tests that pull request's own code in its environment. It starts
 once sanity, unit and integration have passed or were empty and the environment
