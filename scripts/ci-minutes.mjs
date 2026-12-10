@@ -17,8 +17,9 @@
  * answers at most 1,000 runs for a query on `created`; each run's jobs are listed with
  * filter=all, which holds the jobs of every attempt, and each runner is kept once, by the
  * job's name, start, end and runner: a re-run attempt lists copies of the jobs it did not
- * run again, under ids of their own. A job bills its time rounded up to a whole minute, as GitHub bills it; a job with no
- * time, or whose completion precedes its start (a skipped job, on GitHub), bills none.
+ * run again, under ids of their own. A job bills its time rounded up to a whole minute,
+ * as GitHub bills it; a job with no time, or whose completion precedes its start (a
+ * skipped job, on GitHub), bills none.
  * Minutes are counted as on a Linux runner: the multipliers for Windows and macOS
  * runners are not applied. On a public repository GitHub bills none of it, and the
  * output says the figures are what the same runs would bill on a private one.
