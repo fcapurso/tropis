@@ -621,3 +621,44 @@ one line, but the caller wraps it across two comment lines.
 Nothing for the executor. The specifying session reviews, opens the pull request, moves
 the backlog item to `shipped` and merges. The plan's `Merges after` items may still be
 building; rebase and re-run the merge criteria then.
+
+## Review record
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard pipeline` on `be8ff4c`: `Tests: 290 passed, 290 total`,
+  `Guard pipeline passed against a clean composed project.` (node v22, git 2.43, Linux x86_64,
+  a Claude Code cloud session.)
+- Re-broke the work in a throwaway commit, then dropped it: removed
+  `delete env.TROPIS_TEST_FILE;` from `runCommand` and made `branch ready` never see the
+  environment as already on the head. The same guard: `Tests: 3 failed, 287 passed, 290 total`.
+- Read the whole diff against the plan: `branch ready` follows the eleven steps in order,
+  the workflows match the plan's text, and the documents carry the plan's paragraphs.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found (the adopter is
+named only by its pseudonym).
+
+`docs/backlog-board/BOARD.md` changed on the executor's branch because the new `covers`
+tags move criteria 1 to 6 from gap to unit; that file is in the File Structure table, so it
+is in scope. The executor's four judgment calls (an empty `--summary`, an argument after
+it, `--if-open` with `ready`, a repeated `--branch`) are consistent with the existing
+messages and are kept.
+
+### Outstanding disposition
+
+Nothing outstanding from the handover. The workflow has not been started on GitHub: this
+repository has no branch slot or end-to-end stage, so the first real run is an adopter's.
+Nothing has a screen, so no manual check is owed.
+
+### Learnings routed
+
+None generalises: the plan's one wrong claim (a phrase quoted on one line that the caller
+wraps over two) is the trap `planning.md` already names under *A check states what it
+prints*.
+
+### Merged because
+
+Every criterion is covered by a guard case that fails when the behaviour is broken, and
+the self-check passed on the branch.
