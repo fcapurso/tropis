@@ -138,3 +138,32 @@ code — a rename, a moved import, a new case — and nothing it expected moves;
 says the behaviour should now differ. Say it where the change is reviewed: in a plan,
 the File Structure row's mark; otherwise, the commit body. When you cannot name what
 allows a changed expectation, the code is what is wrong, not the test.
+
+## What may start a workflow
+
+GitHub bills every job that gets a runner, rounded up to a whole minute, also a job whose
+only step finds nothing to do. So in a project's own workflows:
+
+- **A job that may have nothing to do decides so before a runner starts**: in the
+  trigger's filter, or in the job's `if:` condition, which GitHub evaluates without a
+  runner — never in a step that exits early, which bills like any other.
+- **No workflow starts after every run of another.** A `workflow_run` trigger cannot
+  filter on how the finished run ended, so a workflow chained after the pipeline starts
+  after each of its runs. Put the work in the workflow it follows, as a job that needs
+  the one it waits on. (Incident:
+  `.tropis/rules/incidents/tests.md#a-workflow-that-started-after-every-pipeline-run`)
+- **A plan that adds an automatic trigger, or widens one, says how often it starts and
+  what it bills for each merged pull request**, and the project records it in
+  `.github/workflow-triggers.yaml`: every event but `workflow_dispatch` and
+  `workflow_call`, with how often it starts, what it bills and why.
+  `.tropis/guards/workflow-triggers.test.js` fails, naming the workflow and the event,
+  on a trigger with no entry, an entry with no trigger, any `workflow_run`, and a `push`
+  or pull request trigger with no branch, path or tag filter outside the workflow that
+  calls the pipeline. An entry lets one of the last two through only with an
+  `exception` saying why.
+- **The check reads files, so it cannot see a job that starts a runner and exits at
+  once.** Only measuring finds that. Measure billed minutes for each merged pull request
+  from the jobs of each run, as `node .tropis/scripts/ci-minutes.mjs <from> <to>` does:
+  each job rounded up to a whole minute, counting each runner once by the job's name,
+  start, end and runner, because a re-run attempt lists copies of the jobs it did not
+  run again.

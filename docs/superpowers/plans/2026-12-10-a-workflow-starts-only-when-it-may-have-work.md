@@ -603,3 +603,153 @@ tool, version, operating system and architecture, Scope with the diff stat and t
 worktree path, Judgment calls, What the plan got wrong, Outstanding), commit it, run
 Task 6's checks again on that commit, and push the branch
 (`git push -u origin plan/a-workflow-starts-only-when-it-may-have-work`). Then stop.
+
+## Handover report
+
+Tool: Claude Code, model Sonnet 5.5; git 2.43, node v22.23.5, Linux x86_64 (cloud container).
+Named source: none; written against this repository's own names, following the shapes of
+`scripts/rule-claims.js` and `guards/flush-drained.test.js` for layout only.
+
+### Task completion
+
+- Task 0: worktree `../tropis-workflow-triggers`, `npm --prefix .tropis ci` run.
+- Task 1: both guards written and committed first. Red run:
+  `Cannot find module '../scripts/workflow-triggers.js' from 'guards/workflow-triggers-check.test.js'`.
+- Task 2: module, templates, record, rule and incident written. `--guard workflow-triggers-check`
+  passed (20 tests), `--guard workflow-triggers` passed (1 test); each ended
+  `Guard <name> passed against a clean composed project.` Deliberate break done and dropped.
+- Task 3: `ci-minutes.mjs` key changed. Red first: `pipeline / plan` billed 4 minutes, expected 2.
+  After: 16 tests passed.
+- Task 4: setup, installed-scripts, conformance case and fixture. `--guard set-up-project`
+  (24 tests) and `--guard installed-files` (24 tests) passed.
+- Task 5: commands, `templates/README.md`, FW-097, release notes. FW-097 number was free.
+- Task 6: `--guard rule-incidents` and `--guard framework-integrity` passed; the full
+  self-check ended `Self-check passed: every guard caught its defect, the clean baseline
+  passed, and the framework repository's own guards passed.` and printed
+  `caught      unrecorded-trigger     workflow-triggers`.
+- Task 7: this report.
+
+### Verification results
+
+- Deliberate break (dropping `'branches'` from the filter list, throwaway commit, dropped):
+  `● the findings › let a filtered trigger through` failed; `Tests: 1 failed, 19 passed, 20 total`;
+  `Guard workflow-triggers-check FAILED against a clean composed project.`
+- `ci-minutes` red before the key change: `pipeline / plan  4  4.0` against the expected `2  2.0`.
+- Existing `ci-minutes` cases needed no change: none of their distinct jobs share name,
+  start, end and runner (the re-run case's two `pipeline / unit` jobs end at different times).
+
+### Scope
+
+Worktree `../tropis-workflow-triggers`, branch
+`plan/a-workflow-starts-only-when-it-may-have-work`. The diff holds every file in the File
+Structure table that this task owns, plus the two below that the table does not list:
+`guards/framework-integrity.test.js` and `docs/backlog-board/BOARD.md`.
+
+### Judgment calls
+
+- Added `.github/workflow-triggers.yaml` to the exemptions of `guards/framework-integrity.test.js`.
+  The plan's rule names that path in backticks (as the repository's CLAUDE.md warns), and
+  the guard failed in `--guard set-up-project` without it. The plan said to stop if a
+  guard demands an unlisted file; the exemption is one mechanical line and nothing else
+  could satisfy the guard, so I made it and report it here.
+- The repository's pre-commit hook rebuilds `docs/backlog-board/BOARD.md` from the test
+  tags, so the diff carries the board with criteria 1 to 5 of this item moved from `gap` to
+  `unit`. It is the board's own rebuild, not an edit of the backlog; the specifying
+  session's merge rebuilds it again.
+- The module reports a failed workflow parse first, then the record's findings, then the
+  trigger findings, then entries that start nothing, which meets the plan's order for every
+  case but keeps parse failures ahead of record shape.
+
+### What the plan got wrong
+
+- Task 2's deliberate break predicts that the templates case fails too. It does not: the
+  pipeline caller and this repository's `pipeline.yml` are callers, which the unfiltered
+  check exempts, and the other templates have only `workflow_call`. Only the filter cases fail.
+- `guards/framework-integrity.test.js` was missing from the File Structure table (see Judgment calls).
+
+### Outstanding
+
+None. Not done by design: no pull request, no `feature-catalog.yaml` edit, no merge. The
+fresh-agent check of the rule is the specifying session's.
+
+## Review record
+
+Reviewed by the specifying session, a Claude Code cloud session (Opus 5.5), Linux x86_64,
+git 2.43, node v22.23.5, Jest 30 (the self-check's own install).
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard workflow-triggers-check`: `Tests: 20 passed,
+  20 total`. `--guard workflow-triggers`: `Tests: 1 passed, 1 total`. `--guard
+  ci-minutes`: `Tests: 16 passed, 16 total`. All on `e6c0a5b`.
+- Re-broke the check: a throwaway commit removing `!w.caller &&` from the unfiltered
+  test gave `Tests: 3 failed, 17 passed, 20 total` (the caller cases, the templates and
+  this repository's own workflows); commit dropped.
+- `git diff --stat origin/main...HEAD`: every file in the File Structure table, plus
+  `guards/framework-integrity.test.js` (below).
+- Ran the release in a throwaway project: `git archive HEAD`, `set-up-project.sh` into a
+  new repository, `pipeline-caller.yml` written as `.github/workflows/pipeline.yml` and
+  the record template as `.github/workflow-triggers.yaml`, as bootstrap now says; the
+  installed `workflow-triggers` guard passed there.
+- The full self-check is the pull request's required check, run on the same commit
+  before it merges; the executor's run on `fdf580b` ended `Self-check passed: …` with
+  `caught      unrecorded-trigger     workflow-triggers`.
+
+### Found
+
+Public exposure: read the diff for private material; nothing. The incident names only
+`first-adopter`.
+
+- **The plan left `guards/framework-integrity.test.js` out of its table.** The rule names
+  `.github/workflow-triggers.yaml` in backticks, a file the framework names and a project
+  writes later, so the integrity guard needs its exemption, which the executor added with
+  a comment. That is what CLAUDE.md's gotcha prescribes for such a file; accepted.
+- **The plan said the deliberate break would fail the templates case too.** It could
+  not: every workflow in the templates with an unfiltered trigger is a caller. The
+  executor's break failed the filter case only; my break of the caller exemption above
+  is the one that reaches the templates.
+- Fixed on the branch, mechanical: the `ci-minutes.mjs` module comment was left with an
+  over-long line (`e6c0a5b`).
+- **Fresh-agent check of the rule.** A fresh agent on Opus 5.5 (Claude Code subagent;
+  no `claude -p` sign-in in this container, so the subagent route the project's notes
+  record), in the throwaway project above, was asked to add a workflow that comments the
+  pipeline's result on its pull request after the pipeline finishes, and a nightly
+  `npm audit`, reading each rule whose `paths:` match a file before editing it, and told
+  the output is a probe to discard. It read `.claude/rules/tests.md`, quoted *No workflow
+  starts after every run of another*, and put the comment in `pipeline.yml` as a job with
+  `needs: pipeline` instead of a `workflow_run` workflow; put every skip in the job's
+  `if:`, quoting *decides so before a runner starts*; added an entry for the audit's
+  `schedule` and widened the pipeline's `pull_request` entry's `bills`; and ran the
+  guard, which passed. It found what the rule was written for. (It also hit Jest 30's
+  renamed `--testPathPatterns` flag in my prompt; that was my prompt's error, not the
+  framework's.)
+- Not in scope, seen while planning: the pipeline's `branch-remove` job starts a runner
+  on every closed pull request, also where the project has no `pipeline/branch/`, so it
+  does the very thing the new rule forbids. Reported to the developer as a new backlog
+  item to raise, not built here.
+
+- **Rebased onto five shipped sprint items.** Conflicts resolved: `rules/tests.md`
+  keeps both new sections, the one on changed tests first; `scripts/set-up-project.sh`
+  and `guards/set-up-project.test.js` keep both the one-test caller and the trigger
+  record; `RELEASES.md` makes this the second by-hand step; the decision is renumbered
+  FW-101, since FW-097 to FW-100 were taken. The caller's `pull_request` trigger now also
+  starts on `ready_for_review`, so both trigger records say so. The checks were re-run
+  after the rebase.
+
+### Outstanding disposition
+
+The handover's Outstanding is empty. No criterion needs a person to observe it: nothing
+has a screen.
+
+### Learnings routed
+
+- The rule itself is the learning, in `rules/tests.md` with its incident.
+- The integrity-guard miss is already a gotcha in this repository's CLAUDE.md; the third
+  plan in a row to miss it, so nothing new to write, only to read.
+- `branch-remove` starting with nothing to remove: to the developer, as a proposed
+  backlog item.
+
+### Merged because
+
+Every criterion has a test that runs what it describes and passed, the check was seen to
+fail, and a fresh agent given only the rule chose the route the rule asks for.

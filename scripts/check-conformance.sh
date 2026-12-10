@@ -82,6 +82,7 @@ unasserted-clause:rule-claims
 clause-unknown-entry:rule-claims
 orphan-assertion:rule-claims
 undrained-flush:flush-drained
+unrecorded-trigger:workflow-triggers
 }"
 
 fail=0

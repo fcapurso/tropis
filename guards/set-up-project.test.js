@@ -18,6 +18,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import YAML from 'yaml';
+import { projectFindings } from '../scripts/workflow-triggers.js';
 import { fingerprint, shippedFiles, blocks, fillIns } from '../scripts/installed-files.js';
 
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -164,6 +165,7 @@ describe('set-up-project.sh', () => {
         '.tropis/guards/rule-claims.test.js',
         '.tropis/guards/flush-drained.test.js',
         '.tropis/guards/board-file.test.js',
+        '.tropis/guards/workflow-triggers.test.js',
         '.tropis/guards/project-layout.test.js',
         '.tropis/installed.json',
         '.tropis/package.json',
@@ -176,6 +178,7 @@ describe('set-up-project.sh', () => {
         '.tropis/templates/pipeline-caller.yml',
         '.tropis/templates/staging-caller.yml',
         '.tropis/templates/one-test-caller.yml',
+        '.tropis/templates/workflow-triggers.yaml',
         '.tropis/templates/main-branch-ruleset.json',
         '.github/workflows/tropis-staging.yml',
         '.github/workflows/tropis-one-test.yml',
@@ -201,6 +204,9 @@ describe('set-up-project.sh', () => {
       expect(existsSync(join(dir, '.github/workflows/pipeline.yml'))).toBe(false);
       expect(existsSync(join(dir, '.github/workflows/staging.yml'))).toBe(false);
       expect(existsSync(join(dir, '.github/workflows/one-test.yml'))).toBe(false);
+      // covers unit: a-workflow-starts-only-when-it-may-have-work#4
+      expect(existsSync(join(dir, '.github/workflow-triggers.yaml'))).toBe(false);
+      expect(projectFindings(dir)).toEqual([]);
 
       const settings = JSON.parse(readFileSync(join(dir, '.claude/settings.json'), 'utf8'));
       const commands = settings.hooks.PreToolUse.flatMap((m) => m.hooks.map((h) => h.command));

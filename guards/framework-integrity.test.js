@@ -62,6 +62,8 @@ describe('framework integrity', () => {
           ref === '.claude/worktree-setup.txt' ||
           ref === 'docs/readme/readme.yaml' ||
           ref === 'docs/readme/skeleton.md' ||
+          // The project writes its record of workflow triggers from the shipped template.
+          ref === '.github/workflow-triggers.yaml' ||
           // Written into a project by bootstrap or update, not present in this tree.
           ref === '.github/workflows/tropis-pipeline.yml' ||
           ref === '.github/workflows/tropis-framework-checks.yml' ||

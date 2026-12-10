@@ -153,6 +153,7 @@ Do these in order. The take's report is the list: `Next:`, then *Needs a decisio
    `.github/workflows/` has a `uses:` line naming `tropis-pipeline.yml` or
    `project-pipeline.yml`, offer it in the same words as bootstrap's Stage 3b. On yes, write
    `.github/workflows/pipeline.yml` from `.tropis/templates/pipeline-caller.yml`
+   and `.github/workflow-triggers.yaml` from `.tropis/templates/workflow-triggers.yaml`
    and `pipeline/prose.txt` listing `README.md` and `docs/`, so they are committed
    with the update. Then list the steps to adopt it, which are printed at the end
    (Stage 8):
