@@ -29,8 +29,8 @@ triggers:
   - workflow: pipeline.yml
     event: pull_request
     starts: >-
-      When a pull request opens, at each push to it, when it reopens and when it closes.
-      A push cancels the run it replaces.
+      When a pull request opens, at each push to it, when it reopens, when a draft is
+      marked ready, and when it closes. A push cancels the run it replaces.
     bills: >-
       For each merged pull request, one run for each push to it, each the plan job, the
       gate and the stages its files need, and the branch-remove job when it closes.

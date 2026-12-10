@@ -728,6 +728,14 @@ Public exposure: read the diff for private material; nothing. The incident names
   does the very thing the new rule forbids. Reported to the developer as a new backlog
   item to raise, not built here.
 
+- **Rebased onto five shipped sprint items.** Conflicts resolved: `rules/tests.md`
+  keeps both new sections, the one on changed tests first; `scripts/set-up-project.sh`
+  and `guards/set-up-project.test.js` keep both the one-test caller and the trigger
+  record; `RELEASES.md` makes this the second by-hand step; the decision is renumbered
+  FW-101, since FW-097 to FW-100 were taken. The caller's `pull_request` trigger now also
+  starts on `ready_for_review`, so both trigger records say so. The checks were re-run
+  after the rebase.
+
 ### Outstanding disposition
 
 The handover's Outstanding is empty. No criterion needs a person to observe it: nothing
