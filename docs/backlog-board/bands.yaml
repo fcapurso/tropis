@@ -353,6 +353,14 @@ stage-failures-are-annotated:
   seen:
     status: shaped
     blockers: []
+stage-lock-survives-a-racing-run:
+  band: A
+  value: 3
+  valueWhy: A guard that fails at random turns the self-check and the pipeline red with nothing wrong, and the same race can fail a real run that shares a resource.
+  effort: 2
+  effortWhy: Reproduce the race in the guard, then make the lock read a commit it has not fetched as a lost lease and try again, as merge-token-reads-a-raced-lease-as-lost does for the token.
+  verdict: "Do now: a check that passes on a rerun is a bug, and every later sprint's self-check runs this guard."
+  evidence: "2026-12-10: failed once at 411fc88 (bad object, exit 2), passed at 397c03c with no script changed."
 update-names-a-changed-closed-skeleton:
   band: D
   value: 2

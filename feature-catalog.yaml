@@ -8950,3 +8950,25 @@
     - templates/github/tropis-one-test.yml
   refs:
     - docs/superpowers/plans/2026-12-10-project-chooses-where-its-jobs-run.md
+
+# 2026-12-10, reported by the session building paperwork-lands-once-a-day-unless-work-waits.
+# Run 1: the full self-check at 411fc88 on plan/paperwork-lands-once-a-day (a clean
+# baseline before any change) failed in guards/stage-lock.test.js, "2. two runs started
+# together never overlap their commands, and both succeed": one run exited 2 with
+# "Stage lock test-account: could not reach the lock: fatal: bad object e5f5028…".
+# Run 2: the full self-check at 397c03c, no script changed, passed. A check that passes
+# on a rerun with nothing changed is a bug (workflow, Merging).
+- id: stage-lock-survives-a-racing-run
+  title: Two stage-lock runs started together never fail to reach the lock
+  status: idea
+  value: The stage lock's own guard passes every time, and a real pipeline run that starts
+    beside another never exits as though the lock were unreachable. Today two runs taking
+    the lock together can make one of them fail with "could not reach the lock" and a git
+    "bad object" error, likely reading a lock commit the other run has just pushed before
+    it has fetched it, so the self-check failed once on a clean baseline and passed on
+    the rerun with nothing changed.
+  acceptanceCriteria: []
+  type: bug
+  layer: product
+  modules: []
+  refs: []
