@@ -30,6 +30,19 @@ No acceptance criteria yet.
 </details>
 
 <details>
+<summary><b>A pull request runs the pipeline once it is ready, not on every push while it is worked on</b> · <code>pipeline-runs-when-a-pull-request-is-ready</code> · idea · framework · 5/3</summary>
+
+Do now: the biggest CI saving in the backlog, and the draft-then-ready route it needs has just shipped.
+
+Value 5: Runs before a branch's last one were about half of all pull-request minutes in two projects, 1,027 in 4 days, the largest saving measured so far. Effort 3: Builds on the ready_for_review run FW-097 just shipped; shaping must settle how an agent signals ready and how it asks for one run while working.
+
+Pushes an agent makes while it is still working on a pull request cost nothing, and the pipeline runs when the pull request is ready for its checks. Today every push starts a full run, and runs before a branch's last one were about half of all pull-request minutes in two projects, 1,027 of them in 4 days (Dec 6 to 10, 2026). Some of those earlier runs found real failures, so how an agent signals ready, and whether it can still ask for one run while working, is for shaping.
+
+No acceptance criteria yet.
+
+</details>
+
+<details>
 <summary><b>A release candidate can be tried from a cloud session</b> · <code>candidate-try-runs-in-a-cloud-session</code> · idea · framework · 4/3</summary>
 
 Do now, before the next release: releases are cut from cloud sessions, and each one until this lands ships without its rehearsal.
@@ -44,9 +57,48 @@ No acceptance criteria yet.
 
 </details>
 
+<details>
+<summary><b>A paperwork-only pull request is checked in one short job</b> · <code>paperwork-pull-request-runs-one-job</code> · idea · framework · 4/3</summary>
+
+Do now: a large, measured saving on the most frequent kind of pull request, with the gate unchanged.
+
+Value 4: Cuts a paperwork pull request from about three billed minutes to one; 159 such runs cost 447 minutes in 4 days in one project. Effort 3: Fold plan, framework checks and gate into one job when the plan says prose, keeping the required check name the ruleset reads.
+
+A pull request that changes only paperwork is billed about one minute instead of about three, with the gate as strict as today. Its framework checks run in about a second on a developer's machine, but the plan, framework checks and gate are separate jobs on GitHub, each billed at least a whole minute. In one project 159 such runs cost 447 minutes in 4 days (Dec 6 to 10, 2026).
+
+No acceptance criteria yet.
+
+</details>
+
+<details>
+<summary><b>Paperwork reaches the main branch about once a day, and at once when work waits on it</b> · <code>paperwork-lands-once-a-day-unless-work-waits</code> · idea · framework · 4/4</summary>
+
+Do now, after paperwork-pull-request-runs-one-job: the two multiply, fewer paperwork runs each billed one minute.
+
+Value 4: Paperwork pipeline runs were a quarter of one project's billed minutes; landing it about once a day cuts the number of runs, not only their cost. Effort 4: Changes how every session lands prose, plus a way for dispatch and sprint add to land the queue at once; shaping picks between agent judgement and commands landing it.
+
+A project whose agents produce a lot of paperwork (backlog edits, sprint notes, plans, specs, upstream entries, verification records) pays for about one pull request of it a day, while anything that needs a change on the main branch to go ahead, such as dispatching a plan or adding an item to a running sprint, still gets it there at once without asking the developer each time. Today each session lands its own batch, so one project merged about 60 paperwork pull requests in 4 days, and their pipeline runs were a quarter of its billed minutes (measured Dec 6 to 10, 2026). Whether an agent judges urgency or the commands that need the main branch land the queue themselves is for shaping; the developer can always say to land it now.
+
+No acceptance criteria yet.
+
+</details>
+
 ## B — Do next
 
 Worth doing, no deadline.
+
+<details>
+<summary><b>Two sessions taking the merge token at once never stop one of them with an error</b> · <code>merge-token-reads-a-raced-lease-as-lost</code> · idea · framework · 3/1</summary>
+
+Do next: a small bug fix; it costs no CI minutes but sprints with many sessions will hit it.
+
+Value 3: A session that loses a simultaneous take exits as though the token were unreachable and goes on without it. Effort 1: Add the remote's raced-update refusal to the phrases merge-token.mjs counts as a lost lease, as stage-lock.mjs already does, with a test.
+
+When two sessions take the merge token at the same moment, the one that loses reads the token again and waits its turn. Today merge-token.mjs counts a lost lease only by three phrases, and the remote's refusal of a raced ref update matches none of them, so the loser exits 2 as though the token could not be reached. The stage lock already counts that refusal as a lost lease.
+
+No acceptance criteria yet.
+
+</details>
 
 <details>
 <summary><b>A set-up project's release tags cannot be moved</b> · <code>release-tags-cannot-move</code> · shaped · product · 3/2</summary>
@@ -82,6 +134,19 @@ Evidence: 2026-12-09 — scripts/pipeline.mjs writes no ::error workflow command
 |---|---|---|
 | 1 | The stage contract says a stage script also emits its findings as workflow annotations (an error command with a title, newlines encoded as %0A), and the tests rule says a test runner in CI uses a reporter that annotates failures. | — |
 | 2 | pipeline.mjs emits an annotation for each failure of its own. | — |
+
+</details>
+
+<details>
+<summary><b>A project chooses the machines its pipeline jobs run on</b> · <code>project-chooses-where-its-jobs-run</code> · idea · framework · 4/3</summary>
+
+Do next: it saves only once a project sets up a runner of its own, and the other savings cut minutes for everyone first.
+
+Value 4: A project with its own runner stops counting its private repository's jobs against GitHub's billed minutes. Effort 3: A runner setting the shipped workflows read in every job, defaulting to GitHub's machines, with a guard that no job names a runner directly.
+
+A project can run its pipeline on a runner of its own, such as a computer that is usually on or a small rented server, so its private repository's jobs stop counting against GitHub's billed minutes. Today every job in the workflows Tropis ships names GitHub's own machines, so a project cannot move them without editing files Tropis replaces on the next update. A project that chooses nothing runs as today.
+
+No acceptance criteria yet.
 
 </details>
 
@@ -453,51 +518,6 @@ Shelved 2026-10-16 because the framework is distributed as a Node package (frame
 | 4 | A newly set-up project is green on a machine that has git, bash, and python3 and does not have Node. | — |
 
 Refs: `first-adopter-harness:docs/superpowers/specs/2026-08-14-harness-sidecar-design.md`
-
-</details>
-
-<details>
-<summary><b>Two sessions taking the merge token at once never stop one of them with an error</b> · <code>merge-token-reads-a-raced-lease-as-lost</code> · idea · framework</summary>
-
-When two sessions take the merge token at the same moment, the one that loses reads the token again and waits its turn. Today merge-token.mjs counts a lost lease only by three phrases, and the remote's refusal of a raced ref update matches none of them, so the loser exits 2 as though the token could not be reached. The stage lock already counts that refusal as a lost lease.
-
-No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>Paperwork reaches the main branch about once a day, and at once when work waits on it</b> · <code>paperwork-lands-once-a-day-unless-work-waits</code> · idea · framework</summary>
-
-A project whose agents produce a lot of paperwork (backlog edits, sprint notes, plans, specs, upstream entries, verification records) pays for about one pull request of it a day, while anything that needs a change on the main branch to go ahead, such as dispatching a plan or adding an item to a running sprint, still gets it there at once without asking the developer each time. Today each session lands its own batch, so one project merged about 60 paperwork pull requests in 4 days, and their pipeline runs were a quarter of its billed minutes (measured Dec 6 to 10, 2026). Whether an agent judges urgency or the commands that need the main branch land the queue themselves is for shaping; the developer can always say to land it now.
-
-No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>A paperwork-only pull request is checked in one short job</b> · <code>paperwork-pull-request-runs-one-job</code> · idea · framework</summary>
-
-A pull request that changes only paperwork is billed about one minute instead of about three, with the gate as strict as today. Its framework checks run in about a second on a developer's machine, but the plan, framework checks and gate are separate jobs on GitHub, each billed at least a whole minute. In one project 159 such runs cost 447 minutes in 4 days (Dec 6 to 10, 2026).
-
-No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>A pull request runs the pipeline once it is ready, not on every push while it is worked on</b> · <code>pipeline-runs-when-a-pull-request-is-ready</code> · idea · framework</summary>
-
-Pushes an agent makes while it is still working on a pull request cost nothing, and the pipeline runs when the pull request is ready for its checks. Today every push starts a full run, and runs before a branch's last one were about half of all pull-request minutes in two projects, 1,027 of them in 4 days (Dec 6 to 10, 2026). Some of those earlier runs found real failures, so how an agent signals ready, and whether it can still ask for one run while working, is for shaping.
-
-No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>A project chooses the machines its pipeline jobs run on</b> · <code>project-chooses-where-its-jobs-run</code> · idea · framework</summary>
-
-A project can run its pipeline on a runner of its own, such as a computer that is usually on or a small rented server, so its private repository's jobs stop counting against GitHub's billed minutes. Today every job in the workflows Tropis ships names GitHub's own machines, so a project cannot move them without editing files Tropis replaces on the next update. A project that chooses nothing runs as today.
-
-No acceptance criteria yet.
 
 </details>
 
