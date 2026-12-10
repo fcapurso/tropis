@@ -201,10 +201,39 @@ describe('against a local origin', () => {
     writeFileSync(hook, `#!/bin/sh\nrm -f "$0"\nenv -u GIT_QUARANTINE_PATH git update-ref ${REF} ${other}\n`);
     chmodSync(hook, 0o755);
 
+    // A refusal counted as an error would make the take sleep its 30 s interval before it
+    // read again; a lost lease reads again at once.
+    const began = Date.now();
     const result = run(b, ['take', '--holder', 'b', '--once']);
+    expect(Date.now() - began).toBeLessThan(15000);
     expect(result.status).toBe(5);
     expect(result.stdout).toMatch(/^Still waiting:/);
     expect(result.stdout).not.toContain('could not take');
+    expect(marker(origin.bare)).toContain('holder: other');
+  });
+
+  // covers integration: merge-token-reads-a-raced-lease-as-lost#1
+  // covers integration: merge-token-reads-a-raced-lease-as-lost#2
+  it('reads a release refused mid-race as a lost lease, and reports who holds the token', () => {
+    const origin = makeOrigin();
+    const a = makeClone(origin, 'a');
+    expect(run(a, ['take', '--holder', 'a']).status).toBe(0);
+    const identity = {
+      ...ENV,
+      GIT_AUTHOR_NAME: 'Seed', GIT_AUTHOR_EMAIL: 'seed@example.com',
+      GIT_COMMITTER_NAME: 'Seed', GIT_COMMITTER_EMAIL: 'seed@example.com',
+    };
+    const taken = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const text = token.markerMessage({ holder: 'other', kind: 'branch', taken, waiting: [] });
+    const tree = git(origin.bare, ['rev-parse', 'main^{tree}']);
+    const other = git(origin.bare, ['commit-tree', tree, '-m', text], identity);
+    const hook = join(origin.bare, 'hooks/pre-receive');
+    writeFileSync(hook, `#!/bin/sh\nrm -f "$0"\nenv -u GIT_QUARANTINE_PATH git update-ref ${REF} ${other}\n`);
+    chmodSync(hook, 0o755);
+
+    const result = run(a, ['release', '--holder', 'a']);
+    expect(result.stdout).toBe('Merge token: held by other, not a; left as it is.\n');
+    expect(result.status).toBe(1);
     expect(marker(origin.bare)).toContain('holder: other');
   });
 
