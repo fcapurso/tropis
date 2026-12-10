@@ -317,6 +317,9 @@
     "stage-lock-for-shared-resources": [
       "Main was red about 10 minutes: the plan merged before the item moved to shipped; PR 449 fixed it (FW-098)",
       "Projects using the lock must grant contents: write and actions: write; the lock on a live pipeline is untested until a project installs the release"
+    ],
+    "draft-pull-request-takes-the-token-when-ready": [
+      "FW-097; existing projects add ready_for_review to their own caller by hand, per the release notes"
     ]
   }
 }
