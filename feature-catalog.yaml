@@ -8857,18 +8857,29 @@
   refs: []
 - id: pipeline-runs-when-a-pull-request-is-ready
   title: A pull request runs the pipeline once it is ready, not on every push while it is worked on
-  status: idea
+  status: building
   value: Pushes an agent makes while it is still working on a pull request cost nothing,
     and the pipeline runs when the pull request is ready for its checks. Today every push
     starts a full run, and runs before a branch's last one were about half of all
     pull-request minutes in two projects, 1,027 of them in 4 days (Dec 6 to 10, 2026).
-    Some of those earlier runs found real failures, so how an agent signals ready, and
-    whether it can still ask for one run while working, is for shaping.
-  acceptanceCriteria: []
+    Some of those earlier runs found real failures, so an agent can still ask for one run
+    while it works, by marking the draft ready and converting it back.
+  acceptanceCriteria:
+    - On a pull request that is a draft, opening, reopening or pushing starts no pipeline
+      job, and closing a draft still removes an environment it has.
+    - Marking a pull request ready starts the run that checks it, and that run creates the
+      pull request's environment unless a green run of that pull request already had code.
+    - The workflow says a pull request opened before its work is ready is opened as a
+      draft, how to have one run while it is a draft, and that marking it ready starts the
+      run that merges it.
+    - The operator guide says a draft starts no job, how to have one run or prove one test
+      on a draft, and what an environment the one-test run creates on a never-ready draft
+      leaves to the sweep.
   type: feature
   layer: framework
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-10-pipeline-runs-when-a-pull-request-is-ready.md
 - id: project-chooses-where-its-jobs-run
   title: A project chooses the machines its pipeline jobs run on
   status: idea
