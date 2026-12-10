@@ -4,18 +4,19 @@
 
 32 open, 194 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-86 of 889 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 803 are gaps.
+86 of 894 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 808 are gaps.
 
 ## In flight
 
 - Two sessions taking the merge token at once never stop one of them with an error (`merge-token-reads-a-raced-lease-as-lost`)
+- A project set up from a copy without tags still records which Tropis it holds (`setup-records-a-real-version-and-source`)
 
 ## A — Do now
 
 High value, and urgent or blocking other work.
 
 <details>
-<summary><b>A project set up from a copy without tags still records which Tropis it holds</b> · <code>setup-records-a-real-version-and-source</code> · idea · framework · 4/2</summary>
+<summary><b>A project set up from a copy without tags still records which Tropis it holds</b> · <code>setup-records-a-real-version-and-source</code> · building · framework · 4/2</summary>
 
 Do now: it breaks the first update of exactly the projects set up the quick way, and the fix is small and contained.
 
@@ -25,7 +26,15 @@ A project set up from a Tropis copy that has no tags or no remote records the ve
 
 Evidence: 2026-12-08: scripts/set-up-project.sh falls back to version=unknown when git describe finds nothing, and to the copy's own path when it has no origin.
 
-No acceptance criteria yet.
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | Setup records the version and source it is given with --version and --source, and refuses, changing nothing, a --version that is not like vX.Y.Z. | gap |
+| 2 | Setup from a copy with no release tag records no bare commit hash, and says on stderr that it recorded no version, naming the copy's last released version from its notes and the command that records one; from a copy that is not a git repository and has no origin, it records no source and says so. | gap |
+| 3 | The /update helper asks for the held version (exit 3) when the record's version is unknown or not like vX.Y.Z, and goes on with --held; it asks for the source (exit 2) when the recorded source is a folder that no longer exists. | gap |
+| 4 | /bootstrap asks the developer for what setup could not find and records it, and /update asks for the held version and passes it to the check and the take. | gap |
+| 5 | Tests cover the first three criteria. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-10-setup-records-a-real-version-and-source.md`
 
 </details>
 
