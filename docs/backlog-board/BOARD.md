@@ -4,7 +4,7 @@
 
 32 open, 194 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-86 of 909 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 823 are gaps.
+86 of 912 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 826 are gaps.
 
 ## In flight
 
@@ -14,6 +14,7 @@
 - Paperwork reaches the main branch about once a day, and at once when work waits on it (`paperwork-lands-once-a-day-unless-work-waits`)
 - A paperwork-only pull request is checked in one short job (`paperwork-pull-request-runs-one-job`)
 - A pull request runs the pipeline once it is ready, not on every push while it is worked on (`pipeline-runs-when-a-pull-request-is-ready`)
+- A project chooses the machines its pipeline jobs run on (`project-chooses-where-its-jobs-run`)
 
 ## A — Do now
 
@@ -183,7 +184,7 @@ Evidence: 2026-12-09 — scripts/pipeline.mjs writes no ::error workflow command
 </details>
 
 <details>
-<summary><b>A project chooses the machines its pipeline jobs run on</b> · <code>project-chooses-where-its-jobs-run</code> · idea · framework · 4/3</summary>
+<summary><b>A project chooses the machines its pipeline jobs run on</b> · <code>project-chooses-where-its-jobs-run</code> · building · framework · 4/3</summary>
 
 Do next: it saves only once a project sets up a runner of its own, and the other savings cut minutes for everyone first.
 
@@ -191,7 +192,13 @@ Value 4: A project with its own runner stops counting its private repository's j
 
 A project can run its pipeline on a runner of its own, such as a computer that is usually on or a small rented server, so its private repository's jobs stop counting against GitHub's billed minutes. Today every job in the workflows Tropis ships names GitHub's own machines, so a project cannot move them without editing files Tropis replaces on the next update. A project that chooses nothing runs as today.
 
-No acceptance criteria yet.
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | In a private repository whose variable TROPIS_RUNS_ON holds a runner label, or a JSON list or object of labels, every job of the pipeline, the deploy to staging and the one-test run asks for that runner. | gap |
+| 2 | With TROPIS_RUNS_ON unset or empty, every job runs on ubuntu-latest as before. | gap |
+| 3 | In a public repository TROPIS_RUNS_ON is ignored, every job runs on ubuntu-latest, and the plan job warns that it was ignored. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-10-project-chooses-where-its-jobs-run.md`
 
 </details>
 
