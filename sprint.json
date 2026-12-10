@@ -300,5 +300,9 @@
       "state": "planning"
     }
   },
-  "notes": {}
+  "notes": {
+    "ask-github-reads-large-answers": [
+      "Every gh call in pipeline.mjs gets a 64 MiB buffer and the PR listings ask only for the three fields the sweep reads (a page of 100 closed PRs went from 1.7 MB to 11 KB)"
+    ]
+  }
 }
