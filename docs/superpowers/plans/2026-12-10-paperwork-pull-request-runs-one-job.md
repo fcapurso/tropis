@@ -332,3 +332,40 @@ there fails, report why in the handover rather than loosening it.
   explanations in comments; the step's `if` value above has none.
 - **Another plan may take the next FW number before you merge.** Take the next free
   number at rebase.
+
+## Handover report
+
+### Task completion
+
+Tasks 1 to 4 done as specified: the plan job's `gate` step and `gated` output, the gate job's
+`if` and comment, `gateIsGreen` (the jobs request passes no `--jq`, so `steps` is kept), the
+guards, `templates/README.md`, FW-103 in `framework/DECISIONS.md`, the `RELEASES.md` bullet.
+The host step's comment named nothing that changed, so it is untouched.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Guard pipeline passed against a clean composed project.` (300 tests)
+- `bash scripts/check-blueprint.sh --guard framework-checks-workflow`: `Guard framework-checks-workflow passed against a clean composed project.`
+- `bash scripts/check-blueprint.sh`: `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+
+### Scope
+
+`git diff --stat origin/main...HEAD` lists only files in *File Structure*, plus
+`docs/backlog-board/BOARD.md`, whose coverage counts the repository regenerated when the new
+`covers unit` marks were committed (listed in File Structure).
+
+### Judgment calls
+
+- Changed assertion: the plan job's step kinds now end `'framework', 'gate', 'host'`.
+- The gate step's text is run from the template in `bash -e` through a temporary project whose
+  `.tropis/scripts` is a symlink to the source scripts, so the cases test the real text.
+- No named external source; written against this repository's own names and the plan's code.
+- The FW number is FW-103; take the next free one at rebase.
+
+### What the plan got wrong
+
+Nothing found.
+
+### Outstanding
+
+Nothing. README sentence is one long line inside a wrapped paragraph, as the plan gave it.
