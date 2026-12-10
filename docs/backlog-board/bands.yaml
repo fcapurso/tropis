@@ -244,7 +244,7 @@ project-chooses-where-its-jobs-run:
   effortWhy: A runner setting the shipped workflows read in every job, defaulting to GitHub's machines, with a guard that no job names a runner directly.
   verdict: "Do next: it saves only once a project sets up a runner of its own, and the other savings cut minutes for everyone first."
   seen:
-    status: idea
+    status: shipped
     blockers: []
 project-settings-are-listed-and-held-once:
   band: C
