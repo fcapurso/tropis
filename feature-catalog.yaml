@@ -8687,7 +8687,7 @@
 # it reads the project's tests, which keeps the framework independent of its language.
 - id: a-changed-test-says-why
   title: A test changed with the code it checks says why
-  status: shaped
+  status: building
   value: A regression cannot pass review by quietly changing the test that would have
     caught it. Today a plan lists every test file it edits, but a row that renames an
     import looks the same as one that deletes the assertion that mattered, nothing asks
@@ -8710,8 +8710,14 @@
       adapts or changes.
   type: improvement
   layer: product
-  modules: []
-  refs: []
+  modules:
+    - scripts/plan-binding.js
+    - scripts/dispatch.mjs
+    - scripts/review-records.js
+    - rules/planning.md
+    - rules/tests.md
+  refs:
+    - docs/superpowers/plans/2026-12-10-a-changed-test-says-why.md
 - id: a-changed-test-is-replayed
   title: A changed test expectation is proved by running the old test
   status: shaped
