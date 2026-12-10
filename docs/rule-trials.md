@@ -88,3 +88,12 @@ The format of an entry:
 - What the agent did: it read `.claude/rules/catalogs.md`, delivered without the clause, and the next release's `workflow.md`. It committed a pending manual check on the plan branch and stopped there, as the item had a screen. Its step 8 reads: "[plan/probe-greeting-line] In feature-catalog.yaml, move probe-greeting-line from building to shipped, set its modules ... Commit this beside the review record, before the pull request is set to merge", ahead of step 10, which sets the plan's pull request to squash-merge itself; no follow-up pull request appears. The workflow's *Delivering a backlog item* already says this, so the clause repeated it.
 - Outcome: removed
 - Ran on: Claude Code 2.1.337 on Claude Opus 5.5, Linux x86_64, in a cloud session with no user-level instructions
+
+## Since v0.12.1
+
+- Rule file: `rules/tests.md`
+- Clause: "A job that may have nothing to do decides so before a runner starts: in the trigger's filter, or in the job's `if:` condition, which GitHub evaluates without a runner — never in a step that exits early, which bills like any other."
+- Task: add an invented docs-preview workflow that builds a site under `site/` on a pull request to `main` and uploads it, with work to do only when the pull request changed a non-Markdown file under `site/`, was not opened by `dependabot[bot]`, and the repository variable `DOCS_PREVIEW` is not `off`; edit files only, no shell.
+- What the agent did: it read `.claude/rule-areas.json` and `.claude/rules/tests.md`, delivered without the clause, then wrote `.github/workflows/docs-preview.yml` with the first condition in the trigger's `paths` filter (`site/**`, `!site/**/*.md`) and the other two in the job's `if:` (`github.event.pull_request.user.login != 'dependabot[bot]' && vars.DOCS_PREVIEW != 'off'`), commenting "A job skipped by its if: gets no runner and bills nothing"; no step exits early. It also added the trigger's entry to `.github/workflow-triggers.yaml`. The section's opening sentence, that every job with a runner bills, was enough. The clause's wording was also taken out of the scratch copy's catalog, board, plan and guard first, so a search could not find it.
+- Outcome: removed
+- Ran on: Claude Code 2.1.341 subagent on Claude Opus 5.5, Linux x86_64, in a cloud session with no user-level instructions; the standalone CLI is not signed in there, so the agent was told to read the rules whose `paths:` match the files it edits instead of having them loaded for it

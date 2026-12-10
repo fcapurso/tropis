@@ -8074,10 +8074,8 @@
     workflow chained after the pipeline starts after every run, and a guard on the
     workflow files is the only thing that sees a new automatic trigger before it bills.
   acceptanceCriteria:
-    - The rule delivered when a workflow file is edited says that a job which may have
-      nothing to do decides so before a runner starts, in the trigger's filter or the
-      job's condition and never in a step that exits early; that no workflow starts
-      after every run of another; and that a plan adding or widening an automatic
+    - The rule delivered when a workflow file is edited says that no workflow starts
+      after every run of another, and that a plan adding or widening an automatic
       trigger says how often it starts and what it bills for each merged pull request.
     - A project records each automatic trigger of its own workflows (every event but
       manual dispatch and workflow call), with how often it starts, what it bills for

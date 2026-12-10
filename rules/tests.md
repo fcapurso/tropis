@@ -144,9 +144,6 @@ allows a changed expectation, the code is what is wrong, not the test.
 GitHub bills every job that gets a runner, rounded up to a whole minute, also a job whose
 only step finds nothing to do. So in a project's own workflows:
 
-- **A job that may have nothing to do decides so before a runner starts**: in the
-  trigger's filter, or in the job's `if:` condition, which GitHub evaluates without a
-  runner — never in a step that exits early, which bills like any other.
 - **No workflow starts after every run of another.** A `workflow_run` trigger cannot
   filter on how the finished run ended, so a workflow chained after the pipeline starts
   after each of its runs. Put the work in the workflow it follows, as a job that needs
