@@ -59,6 +59,7 @@ silent-shelf:catalog-drift
 silent-drop:catalog-drift
 undispatchable-plan:plan-dispatchable
 unpaired-projection:plan-dispatchable
+test-mark-without-reason:plan-dispatchable
 incomplete-entry:catalog-entries
 idea-omits-a-field:catalog-entries
 duplicate-id:catalog-entries

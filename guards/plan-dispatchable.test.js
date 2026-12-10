@@ -17,11 +17,13 @@
  * plan. The setup installs that module in `.tropis/scripts/`.
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import YAML from '../scripts/load-yaml.mjs';
 import {
   extractSection, validateDispatchable, missingProjections, fileStructurePaths,
-  testMarkErrors, testMark, looksLikeTest, markedTests,
+  testMarkErrors, testMark, looksLikeTest, markedTests, testPatternsFrom,
 } from '../scripts/plan-binding.js';
 
 /** Blank out fenced code blocks, preserving line count: a plan may quote a heading. */
@@ -44,7 +46,36 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = process.env.FRAMEWORK_ROOT ?? resolve(here, '../..');
 const plansDir = resolve(root, 'docs/superpowers/plans');
 
+/** Paths on the main branch, or null where git cannot say (no remote, an export). */
+function pathsOnMain() {
+  const r = spawnSync('git', ['ls-tree', '-r', '--name-only', 'origin/main'], { cwd: root, encoding: 'utf8' });
+  return r.status === 0 ? new Set(r.stdout.split('\n').filter(Boolean)) : null;
+}
+
+/** The plans a `building` item lists in its refs: from its claim to its handover a plan is held to its marks. */
+function claimedPlans() {
+  const file = resolve(root, 'feature-catalog.yaml');
+  if (!existsSync(file)) return new Set();
+  const items = YAML.parse(readFileSync(file, 'utf8')) ?? [];
+  return new Set(
+    (Array.isArray(items) ? items : [])
+      .filter((item) => item?.status === 'building')
+      .flatMap((item) => (Array.isArray(item.refs) ? item.refs : [])),
+  );
+}
+
+function projectSettings() {
+  try {
+    return JSON.parse(readFileSync(resolve(root, '.tropis/project.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
 describe('a plan that claims to be dispatchable is dispatchable', () => {
+  const claimed = claimedPlans();
+  const onMain = claimed.size ? pathsOnMain() : null;
+  const extra = testPatternsFrom(projectSettings());
   const plans = existsSync(plansDir)
     ? readdirSync(plansDir).filter((f) => f.endsWith('.md'))
     : [];
@@ -59,6 +90,11 @@ describe('a plan that claims to be dispatchable is dispatchable', () => {
     const result = validateDispatchable(markdown);
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
+    // Held to its test marks from its claim to its handover; an abandoned or unclaimed
+    // plan is not about to run.
+    if (claimed.has(`docs/superpowers/plans/${file}`)) {
+      expect(testMarkErrors(markdown, { onMain, extra })).toEqual([]);
+    }
     // A plan still waiting to run must also list the projection of every rule file it
     // lists, in a project that projects them.
     if (existsSync(resolve(root, '.cursor/rules'))) {
