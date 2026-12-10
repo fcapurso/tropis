@@ -320,6 +320,9 @@
     ],
     "draft-pull-request-takes-the-token-when-ready": [
       "FW-097; existing projects add ready_for_review to their own caller by hand, per the release notes"
+    ],
+    "plan-job-restores-packages-only-for-the-framework-stage": [
+      "Fixed the staging workflow's framework checks job in the same change, which had the same defect"
     ]
   }
 }
