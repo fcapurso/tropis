@@ -325,6 +325,26 @@ locally against an environment with
 the main branch, and where either is missing, the end-to-end stage runs beside the
 others as before.
 
+To run one end-to-end test file on a pull request's environment without a pipeline run,
+copy `.tropis/templates/one-test-caller.yml` to `.github/workflows/one-test.yml` and add
+`pipeline/branch/deployed.sh`, which prints the full commit the environment runs, or
+nothing when it has no environment; it receives what the other branch scripts receive.
+GitHub offers a workflow started by hand only once its file is on the default branch, so
+merge the caller first. Then run
+`gh workflow run one-test.yml --ref <branch> -f file=<path>`, adding
+`-f titles=<pattern>` to run only the tests whose titles match, or start it from the
+Actions tab. The branch needs an open pull request that is not prose alone, since an
+environment made without one would never be removed. The run deploys the environment
+only when it is missing or runs another commit, then runs `end-to-end.sh` with
+`TROPIS_TEST_FILE`, the file's path from the project root, and, when given,
+`TROPIS_TEST_TITLES`, the pattern. Pass them to your test tool, as in
+`npx playwright test "$TROPIS_TEST_FILE" --grep "$TROPIS_TEST_TITLES"`; a stage that reads
+neither runs its whole suite. Nothing else runs: no other stage and no gate. The run
+joins no concurrency group, so it never cancels a pull request's pending deploy; a stage
+that takes the stage lock takes it here too, and the caller then grants what the lock
+needs, as `pipeline.yml` does. It saves no cache and uploads nothing. Locally,
+`node .tropis/scripts/pipeline.mjs run end-to-end --file <path>` runs the same selection.
+
 A branch whose environment would be a permanent one is refused: `branch create`,
 `branch deploy` and `branch remove` stop before running any script in
 `pipeline/branch/`, so a pull request from a branch called `production` can neither

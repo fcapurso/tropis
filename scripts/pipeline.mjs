@@ -10,7 +10,9 @@
  * `prose=yes` and `create=skipped`, and one that later gains other changes is
  * created on the first push that carries them. `branch sweep` removes the
  * environments of closed pull requests whose close started no run, where the
- * project lists its environments in pipeline/branch/list.sh. `plan`
+ * project lists its environments in pipeline/branch/list.sh. `branch ready`
+ * deploys a pull request's environment only when it is missing or not on the
+ * checked-out commit, for a run of one end-to-end test started by hand. `plan`
  * decides which stages run from the diff, and the block at the bottom runs
  * only when this file is the program.
  */
@@ -18,7 +20,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
@@ -1060,6 +1062,129 @@ function sweepCommand(root, args) {
   return failed ? 1 : 0;
 }
 
+const COMMIT_PATTERN = /^[0-9a-f]{40}$/;
+
+/**
+ * `branch ready <branch> [--summary <file>]`: makes the pull request's
+ * environment run the checked-out commit and does nothing more. Refuses a
+ * branch with no open pull request, or whose pull request is prose alone,
+ * because an environment made for either would never be removed. Asks the
+ * optional slot script `pipeline/branch/deployed.sh` which full commit the
+ * environment runs (nothing when it has none): creates and deploys, deploys,
+ * or runs nothing. Prints one line, and appends it to the summary file.
+ * @param {string} root
+ * @param {string | undefined} branch
+ * @param {string[]} rest
+ * @returns {number}
+ */
+function readyCommand(root, branch, rest) {
+  let summary;
+  if (rest.length > 0) {
+    if (rest[0] === '--if-open') {
+      process.stderr.write('branch: --if-open is for create only\n');
+      return 2;
+    }
+    if (rest[0] !== '--summary') {
+      process.stderr.write(`branch: unknown argument ${rest[0]}\n`);
+      return 2;
+    }
+    if (rest[1] === undefined || rest[1] === '') {
+      process.stderr.write('branch: --summary needs a file\n');
+      return 2;
+    }
+    if (rest.length > 2) {
+      process.stderr.write(`branch: unknown argument ${rest[2]}\n`);
+      return 2;
+    }
+    summary = rest[1];
+  }
+  const slot = branchSlot(root);
+  if (slot.error) {
+    process.stderr.write(`${slot.error}\n`);
+    return 1;
+  }
+  if (slot.slot === 'empty') {
+    process.stderr.write('branch: ready needs pipeline/branch/\n');
+    return 1;
+  }
+  const deployed = join(root, 'pipeline', 'branch', 'deployed.sh');
+  if (!existsSync(deployed)) {
+    process.stderr.write('branch: ready needs pipeline/branch/deployed.sh, which prints the commit the environment runs, or nothing when it has none\n');
+    return 1;
+  }
+  const refusal = permanentRefusal(root, branch);
+  if (refusal) {
+    process.stderr.write(refusal);
+    return 1;
+  }
+  const resolved = resolveEnvironment(root, branch, { checkCollision: true });
+  if (resolved.message) process.stderr.write(resolved.message);
+  if (resolved.status) return resolved.status;
+  const repository = process.env.GITHUB_REPOSITORY;
+  if (!repository) {
+    process.stderr.write('branch: ready needs GITHUB_REPOSITORY\n');
+    return 1;
+  }
+  const owner = repository.split('/')[0];
+  const answer = askGitHub([
+    'api', '-X', 'GET', `repos/${repository}/pulls`,
+    '-f', 'state=open', '-f', `head=${owner}:${branch}`,
+  ]);
+  if (answer.error || !Array.isArray(answer.value)) {
+    const why = answer.error ?? 'the answer is not a list';
+    process.stderr.write(`branch: could not tell whether ${branch} has an open pull request: ${why}\n`);
+    return 1;
+  }
+  if (answer.value.length === 0) {
+    process.stderr.write(`branch: ${branch} has no open pull request, so it has no environment to test in. Open one first: an environment made without one would never be removed.\n`);
+    return 1;
+  }
+  const pull = answer.value[0];
+  const prose = pullRequestProse(root, { base: pull?.base?.sha, head: pull?.head?.sha });
+  if (prose === true) {
+    process.stderr.write(`branch: pull request #${pull.number} is prose alone, so it gets no environment and its close would remove none\n`);
+    return 1;
+  }
+  const headRun = git(root, ['rev-parse', 'HEAD']);
+  const head = headRun.stdout.trim();
+  const env = stageEnv();
+  if (!env) return 1;
+  env.TROPIS_ENVIRONMENT = resolved.name;
+  env.TROPIS_BRANCH = branch;
+  const installed = installPackages(root, env);
+  if (installed !== 0) return installed;
+  const asked = spawnSync('bash', [deployed], {
+    cwd: root, env, encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'],
+  });
+  if ((asked.status ?? 1) !== 0) {
+    process.stderr.write('branch: deployed.sh failed\n');
+    return 1;
+  }
+  const printed = asked.stdout.trim();
+  if (printed !== '' && !COMMIT_PATTERN.test(printed)) {
+    process.stderr.write(`branch: deployed.sh printed ${printed}, not a full commit or nothing\n`);
+    return 1;
+  }
+  const slotScript = (name) => join(root, 'pipeline', 'branch', `${name}.sh`);
+  let line;
+  if (printed === head) {
+    line = `branch: ${resolved.name} already runs ${head}; nothing deployed`;
+  } else {
+    if (printed === '') {
+      const created = runScript(root, slotScript('create'), env);
+      if (created !== 0) return created;
+      line = `branch: ${resolved.name} had no environment; created it and deployed ${head}`;
+    } else {
+      line = `branch: ${resolved.name} ran ${printed}; deployed ${head}`;
+    }
+    const status = runScript(root, slotScript('deploy'), env);
+    if (status !== 0) return status;
+  }
+  process.stdout.write(`${line}\n`);
+  if (summary !== undefined) appendFileSync(summary, `${line}\n`);
+  return 0;
+}
+
 /**
  * Runs `pipeline/branch/<action>.sh` with the stage environment plus
  * `TROPIS_ENVIRONMENT` and `TROPIS_BRANCH`. Remove does not check for a
@@ -1077,10 +1202,11 @@ function sweepCommand(root, args) {
  */
 function branchCommand(root, action, branch, rest = []) {
   if (action === 'sweep') return sweepCommand(root, branch === undefined ? rest : [branch, ...rest]);
-  if (!BRANCH_ACTIONS.includes(action)) {
-    process.stderr.write('branch: action must be create, deploy, remove or sweep\n');
+  if (!BRANCH_ACTIONS.includes(action) && action !== 'ready') {
+    process.stderr.write('branch: action must be create, deploy, remove, ready or sweep\n');
     return 2;
   }
+  if (action === 'ready') return readyCommand(root, branch, rest);
   let openNumber;
   if (rest.length > 0) {
     if (rest[0] !== '--if-open') {
@@ -1305,7 +1431,12 @@ function runScript(root, script, env) {
  * after `end-to-end` runs the stage as `branch deploy` runs its script, with
  * `TROPIS_ENVIRONMENT` and `TROPIS_BRANCH` set, and refuses as `branch` does
  * when the slot is empty or partial, the branch's environment is permanent,
- * or its name collides or cannot be made.
+ * or its name collides or cannot be made. `--file <path>` (a regular file
+ * inside the project) and `--titles <pattern>` (only with `--file`) select one
+ * end-to-end test: the stage sees `TROPIS_TEST_FILE` and `TROPIS_TEST_TITLES`.
+ * Without them both variables are removed from the stage's environment, so a
+ * selection inherited from the caller's shell never reaches it. Each option
+ * may be given once, in any order.
  * @param {string} root
  * @param {string | undefined} stage
  * @param {string[]} [rest] arguments after the stage
@@ -1317,21 +1448,52 @@ function runCommand(root, stage, rest = []) {
     return 2;
   }
   let branch;
+  let file;
+  let titles;
   for (let i = 0; i < rest.length; i += 1) {
-    if (rest[i] !== '--branch') {
-      process.stderr.write(`run: unknown argument ${rest[i]}\n`);
+    const option = rest[i];
+    const repeated = (option === '--branch' && branch !== undefined)
+      || (option === '--file' && file !== undefined)
+      || (option === '--titles' && titles !== undefined);
+    if (!['--branch', '--file', '--titles'].includes(option) || repeated) {
+      process.stderr.write(`run: unknown argument ${option}\n`);
       return 2;
     }
     if (stage !== 'end-to-end') {
-      process.stderr.write('run: --branch is for end-to-end only\n');
+      process.stderr.write(`run: ${option} is for end-to-end only\n`);
       return 2;
     }
-    branch = rest[i + 1];
-    if (branch === undefined || branch === '') {
-      process.stderr.write('run: --branch needs a branch\n');
+    const value = rest[i + 1];
+    const noun = { '--branch': 'a branch', '--file': 'a path', '--titles': 'a pattern' }[option];
+    if (value === undefined || value === '') {
+      process.stderr.write(`run: ${option} needs ${noun}\n`);
       return 2;
     }
+    if (option === '--branch') branch = value;
+    if (option === '--file') file = value;
+    if (option === '--titles') titles = value;
     i += 1;
+  }
+  if (titles !== undefined && file === undefined) {
+    process.stderr.write('run: --titles needs --file\n');
+    return 2;
+  }
+  if (file !== undefined) {
+    const segments = file.split(/[\\/]/);
+    if (isAbsolute(file) || segments.includes('..')) {
+      process.stderr.write(`run: --file ${file} is not a path inside the project\n`);
+      return 2;
+    }
+    let isFile = false;
+    try {
+      isFile = statSync(join(root, file)).isFile();
+    } catch {
+      isFile = false;
+    }
+    if (!isFile) {
+      process.stderr.write(`run: --file ${file} is not a file\n`);
+      return 2;
+    }
   }
   let environment;
   if (branch !== undefined) {
@@ -1360,6 +1522,10 @@ function runCommand(root, stage, rest = []) {
     env.TROPIS_ENVIRONMENT = environment;
     env.TROPIS_BRANCH = branch;
   }
+  delete env.TROPIS_TEST_FILE;
+  delete env.TROPIS_TEST_TITLES;
+  if (file !== undefined) env.TROPIS_TEST_FILE = file;
+  if (titles !== undefined) env.TROPIS_TEST_TITLES = titles;
   const script = join(root, 'pipeline', `${stage}.sh`);
   if (stage === 'framework') {
     const tests = spawnSync('npm', ['--prefix', '.tropis', 'test'], { cwd: root, env, stdio: 'inherit' });
@@ -2052,6 +2218,9 @@ function commandList() {
     '# On a pull request whose plan says end-to-end-on=environment, in one job holding the environment: deploy, then test.',
     'node .tropis/scripts/pipeline.mjs branch deploy "$BRANCH"',
     'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$BRANCH"',
+    '# By hand, to run one end-to-end test on a pull request\'s environment: deploys only when it is missing or not on this commit, then runs one file.',
+    'node .tropis/scripts/pipeline.mjs branch ready "$BRANCH" --summary "$SUMMARY"',
+    'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$BRANCH" --file "$FILE" --titles "$TITLES"',
     '# When the gate prints deploy=run for a pull request.',
     'node .tropis/scripts/pipeline.mjs branch deploy "$BRANCH"',
     '# When a pull request closes, the plan says branch=filled and it does not say prose=yes.',

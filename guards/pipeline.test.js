@@ -1925,6 +1925,242 @@ describe('a pull request of prose alone', () => {
   });
 });
 
+describe('run end-to-end --file', () => {
+  const ID = 'one-end-to-end-spec-runs-on-a-deployed-environment';
+
+  /** A project whose end-to-end stage records the selection it sees. */
+  function project({ slot = false } = {}) {
+    const root = repository();
+    write(root, 'pipeline/end-to-end.sh',
+      'printf "%s|%s|%s" "${TROPIS_TEST_FILE-unset}" "${TROPIS_TEST_TITLES-unset}" "${TROPIS_ENVIRONMENT-none}" > "$PWD/seen.txt"\n');
+    write(root, 'pipeline/unit.sh', 'touch "$PWD/unit-ran.marker"\n');
+    write(root, 'e2e/one.spec.js', '// a test\n');
+    if (slot) fillBranchSlot(root);
+    commit(root, 'base');
+    return root;
+  }
+  const seen = (root) => readFileSync(join(root, 'seen.txt'), 'utf8');
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#3
+  it('gives the stage the file, and the titles when given', () => {
+    const root = project();
+    expect(runPipeline(root, ['run', 'end-to-end', '--file', 'e2e/one.spec.js']).status).toBe(0);
+    expect(seen(root)).toBe('e2e/one.spec.js|unset|none');
+    const titled = runPipeline(root, ['run', 'end-to-end', '--titles', 'logs in', '--file', 'e2e/one.spec.js']);
+    expect(titled.status).toBe(0);
+    expect(seen(root)).toBe('e2e/one.spec.js|logs in|none');
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#3
+  it('removes a selection inherited from the caller when no option is given', () => {
+    const root = project();
+    const result = runPipeline(root, ['run', 'end-to-end'], {
+      env: { TROPIS_TEST_FILE: 'other.js', TROPIS_TEST_TITLES: 'other' },
+    });
+    expect(result.status).toBe(0);
+    expect(seen(root)).toBe('unset|unset|none');
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#3
+  it('works with --branch on a filled slot', () => {
+    const root = project({ slot: true });
+    const result = runPipeline(root, ['run', 'end-to-end', '--branch', 'feature/x', '--file', 'e2e/one.spec.js']);
+    expect(result.status).toBe(0);
+    expect(seen(root)).toBe('e2e/one.spec.js|unset|feature-x');
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#3
+  it.each([
+    [['unit', '--file', 'e2e/one.spec.js'], 'run: --file is for end-to-end only'],
+    [['unit', '--titles', 'x'], 'run: --titles is for end-to-end only'],
+    [['end-to-end', '--titles', 'x'], 'run: --titles needs --file'],
+    [['end-to-end', '--file', ''], 'run: --file needs a path'],
+    [['end-to-end', '--file'], 'run: --file needs a path'],
+    [['end-to-end', '--file', 'e2e/one.spec.js', '--titles', ''], 'run: --titles needs a pattern'],
+    [['end-to-end', '--file', '/etc/passwd'], 'run: --file /etc/passwd is not a path inside the project'],
+    [['end-to-end', '--file', '../x.js'], 'run: --file ../x.js is not a path inside the project'],
+    [['end-to-end', '--file', 'e2e/missing.js'], 'run: --file e2e/missing.js is not a file'],
+    [['end-to-end', '--file', 'e2e'], 'run: --file e2e is not a file'],
+    [['end-to-end', '--file', 'e2e/one.spec.js', '--file', 'e2e/one.spec.js'], 'run: unknown argument --file'],
+  ])('refuses %j with exit 2 and runs nothing', (args, message) => {
+    const root = project();
+    const result = runPipeline(root, ['run', ...args]);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain(message);
+    expect(existsSync(join(root, 'seen.txt'))).toBe(false);
+    expect(existsSync(join(root, 'unit-ran.marker'))).toBe(false);
+  });
+});
+
+describe('branch ready', () => {
+  const NEW_LINE = (head) => `branch: feature-x had no environment; created it and deployed ${head}\n`;
+
+  /**
+   * A filled slot whose create.sh and deploy.sh log their name, a deployed.sh printing
+   * $STUB_DEPLOYED, and a stub gh answering the pull request list with $STUB_PULLS.
+   * The base commit is the first, the head adds a code file.
+   */
+  function project({ deployed = true, prose = false } = {}) {
+    const root = repository();
+    fillBranchSlot(root);
+    write(root, 'pipeline/branch/create.sh', 'echo create >> "$PWD/log.txt"\n');
+    write(root, 'pipeline/branch/deploy.sh', 'echo deploy >> "$PWD/log.txt"\n');
+    if (deployed) write(root, 'pipeline/branch/deployed.sh', 'printf "%s" "$STUB_DEPLOYED"\n');
+    write(root, 'pipeline/prose.txt', 'docs/\n');
+    const base = commit(root, 'base');
+    if (prose) write(root, 'docs/note.md', 'text\n');
+    else write(root, 'src/code.js', 'x\n');
+    const head = commit(root, 'change');
+    const bin = mkdtempSync(join(tmpdir(), 'tropis-gh-'));
+    temps.push(bin);
+    writeFileSync(join(bin, 'gh'), `#!/bin/sh
+echo "$*" >> "$STUB_LOG"
+if [ "$*" = "api -X GET repos/acme/app/pulls -f state=open -f head=acme:feature/x" ]; then
+  if [ -n "$STUB_ERR" ]; then echo "$STUB_ERR" >&2; fi
+  printf '%s' "$STUB_PULLS"
+  exit "\${STUB_EXIT:-0}"
+fi
+echo "stub gh: unexpected call: $*" >&2
+exit 99
+`);
+    chmodSync(join(bin, 'gh'), 0o755);
+    const calls = join(bin, 'calls.log');
+    writeFileSync(calls, '');
+    return { root, bin, calls, base, head, log: join(root, 'log.txt') };
+  }
+
+  function ready(p, { deployed = '', pulls, exit = '0', repository: repo = 'acme/app', args = [] } = {}) {
+    const env = {
+      PATH: `${p.bin}:${process.env.PATH}`,
+      GH_TOKEN: 'stub',
+      STUB_LOG: p.calls,
+      STUB_DEPLOYED: deployed,
+      STUB_PULLS: pulls ?? JSON.stringify([{ number: 5, base: { sha: p.base }, head: { sha: p.head } }]),
+      STUB_EXIT: exit,
+      STUB_ERR: exit === '0' ? '' : 'HTTP 502',
+    };
+    if (repo) env.GITHUB_REPOSITORY = repo;
+    else env.GITHUB_REPOSITORY = '';
+    return runPipeline(p.root, ['branch', 'ready', 'feature/x', ...args], { env });
+  }
+  const logged = (p) => (existsSync(p.log) ? readFileSync(p.log, 'utf8') : '');
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2
+  it('creates and deploys when the environment does not exist', () => {
+    const p = project();
+    const result = ready(p);
+    expect(result.status).toBe(0);
+    expect(logged(p)).toBe('create\ndeploy\n');
+    expect(result.stdout).toContain(NEW_LINE(p.head).trimEnd());
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2
+  it('deploys only when the environment runs another commit', () => {
+    const p = project();
+    const old = 'a'.repeat(40);
+    const result = ready(p, { deployed: old });
+    expect(result.status).toBe(0);
+    expect(logged(p)).toBe('deploy\n');
+    expect(result.stdout).toContain(`branch: feature-x ran ${old}; deployed ${p.head}\n`);
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2
+  it('runs nothing when the environment already runs the checked-out commit', () => {
+    const p = project();
+    const result = ready(p, { deployed: p.head });
+    expect(result.status).toBe(0);
+    expect(logged(p)).toBe('');
+    expect(result.stdout).toContain(`branch: feature-x already runs ${p.head}; nothing deployed\n`);
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2
+  it('appends the line to the summary file', () => {
+    const p = project();
+    const summary = join(p.root, 'summary.md');
+    writeFileSync(summary, 'earlier\n');
+    ready(p, { deployed: p.head, args: ['--summary', summary] });
+    expect(readFileSync(summary, 'utf8')).toBe(`earlier\nbranch: feature-x already runs ${p.head}; nothing deployed\n`);
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2
+  it('refuses what deployed.sh prints that is not a full commit, and its failure', () => {
+    const p = project();
+    const odd = ready(p, { deployed: 'abc' });
+    expect(odd.status).toBe(1);
+    expect(odd.stderr).toContain('branch: deployed.sh printed abc, not a full commit or nothing');
+    write(p.root, 'pipeline/branch/deployed.sh', 'exit 3\n');
+    const failed = ready(p);
+    expect(failed.status).toBe(1);
+    expect(failed.stderr).toContain('branch: deployed.sh failed');
+    expect(logged(p)).toBe('');
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2
+  it('refuses a branch with no open pull request, and one GitHub cannot answer for', () => {
+    const p = project();
+    const none = ready(p, { pulls: '[]' });
+    expect(none.status).toBe(1);
+    expect(none.stderr).toContain('branch: feature/x has no open pull request, so it has no environment to test in.');
+    const down = ready(p, { exit: '1', pulls: '' });
+    expect(down.status).toBe(1);
+    expect(down.stderr).toContain('branch: could not tell whether feature/x has an open pull request:');
+    const odd = ready(p, { pulls: '{}' });
+    expect(odd.status).toBe(1);
+    expect(odd.stderr).toContain('could not tell whether feature/x has an open pull request');
+    expect(logged(p)).toBe('');
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2
+  it('refuses a pull request of prose alone', () => {
+    const p = project({ prose: true });
+    const result = ready(p);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('branch: pull request #5 is prose alone, so it gets no environment and its close would remove none');
+    expect(logged(p)).toBe('');
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2
+  it('refuses without deployed.sh, an empty slot or GITHUB_REPOSITORY, asking GitHub nothing', () => {
+    const p = project({ deployed: false });
+    const missing = ready(p);
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain('branch: ready needs pipeline/branch/deployed.sh');
+    const q = project();
+    const noRepo = ready(q, { repository: '' });
+    expect(noRepo.status).toBe(1);
+    expect(noRepo.stderr).toContain('branch: ready needs GITHUB_REPOSITORY');
+    const empty = repository();
+    commit(empty, 'base');
+    const none = runPipeline(empty, ['branch', 'ready', 'feature/x'], { env: { PATH: `${p.bin}:${process.env.PATH}`, STUB_LOG: p.calls } });
+    expect(none.status).toBe(1);
+    expect(none.stderr).toContain('branch: ready needs pipeline/branch/');
+    expect(readFileSync(p.calls, 'utf8')).toBe('');
+    expect(readFileSync(q.calls, 'utf8')).toBe('');
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2
+  it('stops with the status of a failing create.sh, deploys nothing and prints no line', () => {
+    const p = project();
+    write(p.root, 'pipeline/branch/create.sh', 'exit 4\n');
+    const result = ready(p);
+    expect(result.status).toBe(4);
+    expect(result.stdout).not.toContain('branch: feature-x');
+    expect(logged(p)).toBe('');
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2
+  it('refuses other arguments, and --if-open', () => {
+    const p = project();
+    const other = ready(p, { args: ['--other'] });
+    expect(other.status).toBe(2);
+    expect(other.stderr).toContain('branch: unknown argument --other');
+    const open = ready(p, { args: ['--if-open', '7'] });
+    expect(open.status).toBe(2);
+    expect(open.stderr).toContain('branch: --if-open is for create only');
+    expect(logged(p)).toBe('');
+  });
+});
+
 describe('branch create --if-open', () => {
   /** A filled slot whose create.sh leaves a marker, and a stub gh answering for pull request 7. */
   function project() {
@@ -2323,7 +2559,7 @@ if [ -f "$f" ]; then cat "$f"; else printf '[]'; fi
     const root = repository();
     const result = runPipeline(root, ['branch', 'clean']);
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain('branch: action must be create, deploy, remove or sweep');
+    expect(result.stderr).toContain('branch: action must be create, deploy, remove, ready or sweep');
   });
 });
 
@@ -3188,6 +3424,60 @@ describe('GitHub workflow', () => {
   // or the plan skipped them. A skipped step's outcome is `skipped`, so that alone is
   // never enough.
   const FRAMEWORK_PASSED = "(needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped')";
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#1, one-end-to-end-spec-runs-on-a-deployed-environment#2, one-end-to-end-spec-runs-on-a-deployed-environment#4, one-end-to-end-spec-runs-on-a-deployed-environment#5
+  it('ships a one-test workflow with no concurrency group, no cache saved and no other stage', () => {
+    const doc = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-one-test.yml'), 'utf8'));
+    const inputs = doc.on.workflow_call.inputs;
+    expect(inputs.file.required).toBe(true);
+    expect(inputs.titles.required).toBe(false);
+    expect(Object.keys(doc.jobs)).toEqual(['one-test']);
+    const job = doc.jobs['one-test'];
+    expect(doc.concurrency).toBeUndefined();
+    expect(job.concurrency).toBeUndefined();
+    expect(job.needs).toBeUndefined();
+    const checkout = job.steps.find((step) => step.uses?.startsWith('actions/checkout@'));
+    expect(checkout.with['fetch-depth']).toBe(0);
+    expect(checkout.with.ref).toBeUndefined();
+    const setup = job.steps.find((step) => step.uses?.startsWith('actions/setup-node@'));
+    expect(setup.with.cache).toBeUndefined();
+    const uses = job.steps.map((step) => step.uses ?? '');
+    expect(uses.filter((u) => u.startsWith('actions/cache@') || u.startsWith('actions/upload-artifact'))).toEqual([]);
+    expect(uses.some((u) => u.startsWith('actions/cache/restore@'))).toBe(true);
+    const pipelineSteps = job.steps.filter((step) => (step.run ?? '').includes('pipeline.mjs'));
+    expect(pipelineSteps).toHaveLength(3);
+    expect(pipelineSteps[0].run).toContain('pipeline.mjs keep');
+    expect(pipelineSteps[1].run).toContain('pipeline.mjs branch ready');
+    expect(pipelineSteps[2].run).toContain('pipeline.mjs run end-to-end');
+    const text = JSON.stringify(job);
+    for (const other of ['run framework', 'run sanity', 'run unit', 'run integration', 'npm --prefix .tropis']) {
+      expect([other, text.includes(other)]).toEqual([other, false]);
+    }
+    const test = pipelineSteps[2].run;
+    expect(test).toContain('--branch "$BRANCH"');
+    expect(test).toContain('--file "$FILE"');
+    expect(test).toMatch(/if \[ -n "\$TITLES" \]; then\s+args\+=\(--titles "\$TITLES"\)/);
+    expect(pipelineSteps[1].env.TROPIS_SECRETS).toBeDefined();
+    expect(pipelineSteps[2].env.TROPIS_SECRETS).toBeDefined();
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#1, one-end-to-end-spec-runs-on-a-deployed-environment#6
+  it('ships a caller started by hand that passes both inputs and says when GitHub offers it', () => {
+    const source = readFileSync(join(blueprint, 'templates/one-test-caller.yml'), 'utf8');
+    const doc = YAML.parse(source);
+    expect(Object.keys(doc.on)).toEqual(['workflow_dispatch']);
+    const inputs = doc.on.workflow_dispatch.inputs;
+    expect(inputs.file.required).toBe(true);
+    expect(inputs.titles.required).toBe(false);
+    const jobs = Object.values(doc.jobs);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0].uses).toBe('./.github/workflows/tropis-one-test.yml');
+    expect(jobs[0].secrets).toBe('inherit');
+    expect(jobs[0].with).toEqual({ file: '${{ inputs.file }}', titles: '${{ inputs.titles }}' });
+    expect(jobs[0].permissions).toEqual({ contents: 'read', 'pull-requests': 'read' });
+    expect(source).toContain('gh workflow run one-test.yml --ref <branch> -f file=<path>');
+    expect(source.replace(/\s+/g, ' ')).toContain('only once its file is on the default branch');
+  });
 
   // covers unit: deciding-and-framework-checks-share-one-job#1, a-superseded-pull-request-run-is-cancelled#3, draft-pull-request-takes-the-token-when-ready#2
   it('gives each stage its own job, and the four filled stages run side by side', () => {
