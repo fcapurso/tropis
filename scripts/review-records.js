@@ -13,6 +13,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+import { markedTests, testPatternsFrom } from './plan-binding.js';
 
 /**
  * Placeholders that mean "nobody filled this in".
@@ -116,15 +117,24 @@ export function onPullRequest(env = process.env) {
 }
 
 /**
- * `{ missing, placeholders, unrouted }`, each a list of `<plan file>: <what it lacks>`:
+ * `{ missing, placeholders, unrouted, tests }`, each a list of `<plan file>: <what it lacks>`:
  *   missing      `<plan>: a handover report and no review record`
  *   placeholders `<plan>: an unfilled placeholder <hit>`
  *   unrouted     `<plan>: a review record with no Learnings routed section`
+ *   tests        `<plan>: a review record with no Tests changed section`, or
+ *                `<plan>: Tests changed does not name <path>` for each test the plan's
+ *                File Structure marks and the section leaves out. Presence only: what
+ *                the section says of an adapts file is the reviewer's.
  */
 export function reviewRecordFindings(root, { pullRequest = false } = {}) {
   const missing = [];
   const placeholders = [];
   const unrouted = [];
+  const tests = [];
+  let extra = [];
+  try {
+    extra = testPatternsFrom(JSON.parse(readFileSync(join(root, '.tropis/project.json'), 'utf8')));
+  } catch { /* no settings: the default patterns alone */ }
   for (const file of planFiles(root)) {
     const name = basename(file);
     const text = readFileSync(file, 'utf8');
@@ -154,6 +164,23 @@ export function reviewRecordFindings(root, { pullRequest = false } = {}) {
     if (idx !== -1 && !/^### Learnings routed/m.test(stripped.slice(idx))) {
       unrouted.push(`${name}: a review record with no Learnings routed section`);
     }
+
+    // The section keeps its inline code: the paths it lists are in backticks.
+    const marked = markedTests(body, extra);
+    const record = body.search(/^## Review record/m);
+    if (record !== -1 && marked.length > 0) {
+      const from = /^### Tests changed\s*$/m.exec(body.slice(record));
+      if (!from) {
+        tests.push(`${name}: a review record with no Tests changed section`);
+      } else {
+        const rest = body.slice(record + from.index + from[0].length);
+        const next = /^##+ /m.exec(rest);
+        const section = next ? rest.slice(0, next.index) : rest;
+        for (const { path } of marked) {
+          if (!section.includes(`\`${path}\``)) tests.push(`${name}: Tests changed does not name ${path}`);
+        }
+      }
+    }
   }
-  return { missing, placeholders, unrouted };
+  return { missing, placeholders, unrouted, tests };
 }

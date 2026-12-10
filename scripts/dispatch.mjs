@@ -18,6 +18,8 @@ import {
   OLD_WORKTREE_SETUP,
   validateDispatchable,
   missingProjections,
+  testMarkErrors,
+  testPatternsFrom,
   parseExecutionProtocol,
   parseLastVerified,
   isStale,
@@ -107,6 +109,24 @@ const v = validateDispatchable(markdown);
 if (!v.ok) {
   process.stderr.write(v.errors.map((e) => `${e}\n`).join(''));
   process.exit(1);
+}
+
+// A test edited with the code it checks proves nothing about that change, so the plan
+// says what it does to each existing test. Which tests exist is the main branch's file
+// list; where git cannot give it, a new test cannot be told from an old one and only the
+// reasons of marked rows are checked.
+{
+  let settings = null;
+  try {
+    settings = JSON.parse(readFileSync(resolve(root, '.tropis/project.json'), 'utf8'));
+  } catch { /* absent or unreadable: the defaults alone */ }
+  const tree = spawnSync('git', ['ls-tree', '-r', '--name-only', 'origin/main'], { cwd: root, encoding: 'utf8' });
+  const onMain = tree.status === 0 ? new Set(tree.stdout.split('\n').filter(Boolean)) : null;
+  const unmarked = testMarkErrors(markdown, { onMain, extra: testPatternsFrom(settings) });
+  if (unmarked.length > 0) {
+    process.stderr.write(unmarked.map((e) => `${e}\n`).join(''));
+    process.exit(1);
+  }
 }
 
 // In a project that projects its rules for Cursor, a plan listing a rule file without

@@ -46,6 +46,7 @@ stale-picks:doc-currency
 missing-review:review-record
 unfilled-placeholder:review-record
 unrouted-learnings:review-record
+tests-unlisted:review-record
 projection-drift:rules-generated
 hand-edited-rule:rules-generated
 orphan-addition:rules-generated
@@ -59,6 +60,7 @@ silent-shelf:catalog-drift
 silent-drop:catalog-drift
 undispatchable-plan:plan-dispatchable
 unpaired-projection:plan-dispatchable
+test-mark-without-reason:plan-dispatchable
 incomplete-entry:catalog-entries
 idea-omits-a-field:catalog-entries
 duplicate-id:catalog-entries

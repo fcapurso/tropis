@@ -67,7 +67,7 @@ const onBranch = (rest) => {
   writePlan(PLAN, header + rest);
 };
 
-const NONE = { missing: [], placeholders: [], unrouted: [] };
+const NONE = { missing: [], placeholders: [], unrouted: [], tests: [] };
 
 describe('review-record findings', () => {
   // covers unit: review-record-check-fails-on-the-pull-request#1

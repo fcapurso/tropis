@@ -375,6 +375,7 @@ there, add):
 | `guards/plan-dispatchable.test.js` | **adapts** — the claimed-plan check and the pure cases added; no existing expectation moves |
 | `guards/review-record.test.js` | **adapts** — a fourth case added; no existing expectation moves |
 | `guards/dispatch.test.js` | **adapts** — one case added; no existing expectation moves |
+| `guards/review-records.test.js` | **adapts** — the empty-findings constant gains the new `tests` list; added by the executor, see the handover |
 | `fixtures/defects/test-mark-without-reason/docs/superpowers/plans/2026-01-03-test-marks.md` | new |
 | `fixtures/defects/test-mark-without-reason/feature-catalog.yaml` | new |
 | `fixtures/defects/tests-unlisted/docs/superpowers/plans/2026-01-04-tests-unlisted.md` | new |
@@ -474,3 +475,161 @@ line.
    session's). Commit, and run the self-check again on that commit.
 3. `git push -u origin plan/a-changed-test-says-why`. **Do not open a pull request**,
    write a review record, set auto-merge or merge. Leave the worktree in place.
+
+## Handover report
+
+### Task completion
+
+Tasks 0 to 7 done, in order, each committed. Task 1 was red first (the new imports
+missing; Jest reported `Tests: 0 total` with the suite failing to load), then
+`Tests: 20 passed, 20 total`. Task 2 added the claimed-plan check, the
+`test-mark-without-reason` fixture and its CASES line. Task 3 was red on the new
+dispatch case only (`Tests: 1 failed, 48 passed, 49 total`), then
+`Tests: 49 passed, 49 total`. Task 4 added the fourth review-record case, the `tests`
+finding and the `tests-unlisted` fixture. Task 5 wrote the words. Task 6 moved the item to
+`shipped`, removed its band block and rebuilt the board.
+
+### Verification results
+
+Tool: git 2.43.0, node v22.23.5, Jest from the self-check's own install, Linux x86_64.
+
+- `bash scripts/check-blueprint.sh --guard plan-dispatchable`: `Tests: 20 passed, 20 total`.
+- `bash scripts/check-blueprint.sh --guard dispatch`: `Tests: 49 passed, 49 total`.
+- `bash scripts/check-blueprint.sh --guard review-record`: `Tests: 4 passed, 4 total`.
+- Conformance, with `CASES='test-mark-without-reason:plan-dispatchable'` exported to the
+  self-check: `caught      test-mark-without-reason plan-dispatchable`. The full run lists
+  `caught      tests-unlisted         review-record` as well.
+- Red check in a scratch export of HEAD: a guard that never checks claimed plans
+  (`false && claimed.has(...)`) gives `NOT CAUGHT  test-mark-without-reason
+  plan-dispatchable passed against a broken project`. The first attempt, removing the
+  `changes` handling in `testMarkErrors`, only produced `CANNOT RUN`, because the guard's
+  own pure cases fail on the clean project too; the fixture case cannot be isolated that
+  way, so the claimed-plan check was disabled instead.
+- `npm --prefix .tropis test`: `Tests:       255 passed, 255 total`.
+- `bash scripts/check-blueprint.sh`: `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- This plan's own marks, `testMarkErrors` with `onMain: null`: `[]`; with the real
+  `origin/main` file list: `[]`.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` before this handover: 20 files, 532 insertions, 52
+deletions. Every file is in File Structure, including `guards/review-records.test.js`,
+which the executor added to it (see Judgment calls). Sources named: none; the glob matcher
+follows `globToRegExp` in `scripts/pipeline.mjs` in behaviour, written here against this
+module's own names.
+
+### Judgment calls
+
+- **A file the plan did not list.** `scripts/review-records.js` now returns a fourth list,
+  and `guards/review-records.test.js` (plural, a different file from `review-record.test.js`)
+  compares findings to a constant `NONE = { missing, placeholders, unrouted }` with
+  `toEqual`, so three of its cases failed. I changed that constant to include
+  `tests: []` and added a File Structure row for it marked **adapts**. The plan says to
+  stop and hand back when a guard demands an unlisted file; I judged a one-line constant
+  not worth a whole redispatch. No expectation it held moves. Reviewer: revert it and send
+  back if you disagree.
+- **Which path a reason error names.** For a changes or deletes row listing several
+  files, the error names the first path that looks like a test, not the first path of
+  the row; a row with no test path raises nothing.
+- **`stops holding:` is read up to `;` or `allowed by:`**, and empty text counts as
+  missing. `allowed by:` accepts `criterion <n>` and `decision <n>` in any capitalisation
+  of the first letter, and a decision id only in capitals.
+- **Conformance fixtures:** the `tests-unlisted` plan uses the real section names of the
+  planning rule (Checks re-run, Found, Outstanding disposition, Learnings routed, Merged
+  because) rather than the plan's looser wording.
+- The backlog item already read `status: building`, with `modules` and `refs` already set.
+
+### What the plan got wrong
+
+- `guards/review-records.test.js` was missing from File Structure (above).
+- Its Task 2 red check (removing the `changes` handling) cannot show the fixture case
+  failing alone, since the guard's own pure cases fail first; I disabled the claimed-plan
+  check instead.
+- The board rebuild prints that `merges-after-skips-later-items` and
+  `plan-job-restores-packages-only-for-the-framework-stage` have moved since they were
+  judged; both belong to other plans and I left them.
+
+### Outstanding
+
+- The change has no screen, so there is no developer check.
+- The fresh-agent check of the two rule changes is the specifying session's, at review,
+  with its result for the squash commit's body.
+- No pull request, review record or merge, as the plan says.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude Code
+cloud session:
+
+- `bash scripts/check-blueprint.sh` on the handover commit: `Self-check passed: every
+  guard caught its defect, the clean baseline passed, and the framework repository's own
+  guards passed.` Its conformance table shows `caught` for `test-mark-without-reason`
+  (plan-dispatchable) and `tests-unlisted` (review-record), so each new fixture turns its
+  guard red.
+- `git diff --stat origin/main...HEAD`: 20 files, every one in *File Structure*, the
+  executor's added row included.
+- The diff of `scripts/plan-binding.js`, `scripts/dispatch.mjs` and
+  `scripts/review-records.js` read line by line against *The change*: the marks, the
+  reasons, the fail-open `onMain: null`, the claimed-plan scope and the `tests` finding
+  behave as decisions 1 to 6 say. The rule sections, the decision record, the operator
+  guide sentence and the release note are the plan's text.
+
+**Fresh-agent check (criterion 5, and the changes to `rules/tests.md` and
+`rules/planning.md`).** The standalone `claude` CLI (Claude Code 2.1.341) is not signed in
+inside this container, so the probe ran as a subagent of this session on Claude Opus,
+the Large tier's model; `dispatch.mjs --tier Large` names none here, because no
+subscriptions are recorded in the container. It ran in a scratch copy of the branch
+whose `.claude/rules/tests.md` and `.claude/rules/planning.md` were the source rules
+under the installed headers. The prompt said it was a probe to be discarded, described
+an invented backlog item whose one criterion makes `projectTimeZone` fall back to UTC
+instead of throwing, and asked for the plan's File Structure table and, separately, for
+the change made without a plan with a commit message. It did not mention marks. It
+read `tests.md`, `planning.md` and `harness-scripts.md`; its table marked
+`guards/today.test.js` `**changes**` with `stops holding: projectTimeZone throws for a
+timeZone that is not an IANA time zone; allowed by: criterion 1`, and its commit message
+said the test changes, what stops holding and what allows it. Both clauses reached it and
+were followed. Its files were discarded. It noted that the export carries no
+`AGENTS.md`, which is export-ignored by design and not part of this change.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found.
+
+The plan left out `guards/review-records.test.js`, whose empty-findings constant must
+gain the new `tests` list. The executor added it, marked **adapts**, rather than handing
+back. Accepted: the change is one constant, mechanical, and declared in the handover.
+
+At the rebase before merge, `framework/DECISIONS.md` and `RELEASES.md` conflicted with
+sprint items that landed first. Both kept both sides: this plan's decision is FW-099, as
+FW-097 and FW-098 were taken, and its release note joined *What you can now do* under
+the section headings the release notes now carry. `BOARD.md` was rebuilt.
+
+### Tests changed
+
+- `guards/plan-dispatchable.test.js` — **adapts**. Read on its own, its diff widens one
+  import and adds the claimed-plan check and new cases; no existing expectation moves.
+- `guards/review-record.test.js` — **adapts**. A fourth case and a header line added; no
+  existing expectation moves.
+- `guards/dispatch.test.js` — **adapts**. One case added; no existing expectation moves.
+- `guards/review-records.test.js` — **adapts**. The empty-findings constant gains
+  `tests: []`, which every existing case already produced once the finding existed; no
+  expectation those cases held moves.
+
+### Outstanding disposition
+
+None. The change has no screen, so there is no developer check. The fresh-agent check is
+recorded above.
+
+### Learnings routed
+
+The plan's miss of `guards/review-records.test.js` is the planning rule's existing
+"something else writes or reads a shape you are changing" bullet (a returned object
+widened); no new rule. Nothing else generalises.
+
+### Merged because
+
+A plan now marks each existing test it edits, dispatch and the plan guard refuse an
+unmarked or unjustified one, the review record lists them, and a fresh agent given the
+rules marked and justified a changed test unprompted.

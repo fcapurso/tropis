@@ -20,16 +20,6 @@ a-changed-test-is-replayed:
   seen:
     status: shaped
     blockers: []
-a-changed-test-says-why:
-  band: A
-  value: 4
-  valueWhy: Closes the easiest way for a regression to pass review, a test quietly changed with the code it checks, in every plan and every project.
-  effort: 3
-  effortWhy: Marks in the File Structure table checked by the plan check, a Tests changed section the review-record guard requires, and a line in the tests rule.
-  verdict: "Do now: raised by the developer and shaped, and it needs nothing of a project's language or tests."
-  seen:
-    status: building
-    blockers: []
 a-workflow-starts-only-when-it-may-have-work:
   band: B
   value: 3

@@ -308,6 +308,23 @@ result — in a plan, a review or a rename check. (Incident:
 
 All of these belong in the table, or the plan is asking for something it also forbids.
 
+**A row for a test that exists on the main branch says what the plan does to it.** A
+test changed in the same diff as the code it checks proves nothing about that change: it
+passes because it was changed to. So start the row's Change cell with a mark in bold:
+
+- `**adapts**` — the test follows the code, a rename, a moved import, a new case, and
+  no expectation it held moves.
+- `**changes**` — an expectation it held stops holding.
+- `**deletes**` — the test, or a case of it, goes.
+
+A `**changes**` or `**deletes**` row also says what stops holding and what allows it:
+`stops holding: <the old expectation>; allowed by: criterion <n>`, or `decision <n>`, or
+a decision id. The plan check refuses an existing test left unmarked, and a changes or
+deletes row that leaves either out. A new test file needs no mark. A path is a test when
+it matches the usual conventions (`__tests__/`, `test/`, `tests/`, `.test.`, `.spec.`,
+`_test.`, `test_*.py`) or a glob the project adds to `testPatterns` in
+`.tropis/project.json`.
+
 ## Decide two things per plan, independently
 
 - **Model tier** — how much judgment does *executing* it need? Content specified
@@ -392,7 +409,7 @@ executor's own suite, run outside a pull request, stays green between its handov
 the record. (Incident:
 `.tropis/rules/incidents/planning.md#a-self-merge-with-no-review-record`)
 
-Five sections:
+Five sections, and a sixth where the plan marks a test:
 
 - **Checks re-run** — which of the plan's own checks the reviewer executed independently,
   with the command, its output, and the tool and version that ran it, on which
@@ -453,6 +470,12 @@ Five sections:
   left in a commit message is saved and never read. If nothing generalises, say so.
   (Incident: `.tropis/rules/incidents/planning.md#a-learning-left-in-a-commit-message`)
 - **Merged because** — one sentence on why this was fit to merge, or what was fixed first.
+- **Tests changed** — only where the plan's File Structure marks a test: each existing
+  test the diff modifies or deletes, in backticks, with its mark. For an `adapts` file,
+  say that you read the test's diff on its own and it moves no expectation; if it does,
+  the mark is wrong and the plan goes back. For a `changes` or `deletes` file, the
+  expectation that stopped holding and what allowed it. The review-record check refuses
+  a record without the section, or one that leaves out a marked test.
 
 **Why this exists.** Every step of this framework whose output is committed happens
 reliably; every step whose output is not, does not. (Incident:

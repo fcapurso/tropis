@@ -24,6 +24,7 @@ For the full development history, see the git log.
 ### What you can now do
 
 - **A draft pull request no longer holds the merge token.** Open a pull request as a draft to prove a test on its environment while other sessions keep merging; it takes the token when it is marked ready, and the run that starts skips the stages that already passed on that code (FW-097).
+- **A plan now says what it does to each existing test it edits.** Its File Structure marks each one **adapts**, **changes** or **deletes**, and a changes or deletes row says what stops holding and what allows it; dispatch refuses a plan that does not, and the review record lists those tests in a Tests changed section. If your tests live where the usual names do not show it, list their globs under `testPatterns` in `.tropis/project.json`. A plan already in `building` when you update must add the marks before its checks pass.
 
 ### Smaller corrections
 

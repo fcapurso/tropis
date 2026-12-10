@@ -215,6 +215,31 @@ describe('dispatch command', () => {
     expect(parseLastVerified(shipped)).toBeNull();
   });
 
+  it('refuses a plan that lists an existing test unmarked, and accepts it marked adapts', () => {
+    const table = (change) => `\n## File Structure\n\n| File | Change |\n|---|---|\n| \`src/thing.test.js\` | ${change} |\n`;
+    const { parent, root } = project(plan(PROJECT_ONLY) + table('a case added'));
+    try {
+      writeFileSync(join(root, 'src/thing.test.js'), 'x\n');
+      git(root, 'add', '.');
+      git(root, 'commit', '-qm', 'a test');
+      const remote = join(parent, 'remote.git');
+      git(parent, 'clone', '-q', '--bare', root, remote);
+      git(root, 'remote', 'add', 'origin', remote);
+      git(root, 'fetch', '-q', 'origin');
+      const refused = run(root, 'node', ['.tropis/scripts/dispatch.mjs', PLAN]);
+      expect(refused.status).toBe(1);
+      expect(refused.stdout).toBe('');
+      expect(refused.stderr).toContain('src/thing.test.js');
+      expect(refused.stderr).toContain('**adapts**');
+      writeFileSync(join(root, PLAN), plan(PROJECT_ONLY) + table('**adapts** — a case added'));
+      const accepted = run(root, 'node', ['.tropis/scripts/dispatch.mjs', PLAN]);
+      expect(accepted.status).toBe(0);
+      expect(accepted.stdout).toContain(`bash .tropis/scripts/isolate-for-plan.sh ${PLAN}`);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
   it('prints nothing to paste and names each problem when the plan is not dispatchable', () => {
     const broken = plan(PROJECT_ONLY).replace('## Traps\n\nNone.\n', '');
     const { parent, root } = project(broken);
