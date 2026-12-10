@@ -375,6 +375,7 @@ there, add):
 | `guards/plan-dispatchable.test.js` | **adapts** — the claimed-plan check and the pure cases added; no existing expectation moves |
 | `guards/review-record.test.js` | **adapts** — a fourth case added; no existing expectation moves |
 | `guards/dispatch.test.js` | **adapts** — one case added; no existing expectation moves |
+| `guards/review-records.test.js` | **adapts** — the empty-findings constant gains the new `tests` list; added by the executor, see the handover |
 | `fixtures/defects/test-mark-without-reason/docs/superpowers/plans/2026-01-03-test-marks.md` | new |
 | `fixtures/defects/test-mark-without-reason/feature-catalog.yaml` | new |
 | `fixtures/defects/tests-unlisted/docs/superpowers/plans/2026-01-04-tests-unlisted.md` | new |
