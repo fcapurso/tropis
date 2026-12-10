@@ -274,6 +274,10 @@
     "a-changed-test-says-why",
     "a-changed-test-is-replayed"
   ],
-  "marks": {},
+  "marks": {
+    "a-changed-test-says-why": {
+      "state": "planning"
+    }
+  },
   "notes": {}
 }
