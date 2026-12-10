@@ -25,7 +25,8 @@ const NAME = 'test-account';
 const REF = `refs/heads/tropis/stage-lock/${NAME}`;
 const FAST = ['--interval', '0.2', '--heartbeat', '1'];
 
-jest.setTimeout(30000);
+// A case waits on real child processes and pushes; its timeout stops a hang only.
+const TIMEOUT = 30000;
 
 const roots = [];
 afterAll(() => roots.forEach((r) => rmSync(r, { recursive: true, force: true })));
@@ -180,7 +181,7 @@ describe('stage-lock.mjs run', () => {
     const failed = run(clone, ['run', NAME, ...FAST, '--', 'node', '-e', 'process.exit(7)'], env);
     expect(failed.status).toBe(7);
     expect(current(origin.bare).holder).toBe('none');
-  });
+  }, TIMEOUT);
 
   // covers unit: stage-lock-for-shared-resources#1
   it('2. two runs started together never overlap their commands, and both succeed', async () => {
@@ -194,7 +195,9 @@ describe('stage-lock.mjs run', () => {
         runAsync(a, ['run', NAME, ...FAST, '--wait', '1', '--', ...timed(file, `a${round}`, 600)], env),
         runAsync(b, ['run', NAME, ...FAST, '--wait', '1', '--', ...timed(file, `b${round}`, 600)], env),
       ]);
-      expect(results.map((r) => r.status)).toEqual([0, 0]);
+      expect(results.map((r) => ({ status: r.status, stderr: r.stderr }))).toEqual([
+        { status: 0, stderr: '' }, { status: 0, stderr: '' },
+      ]);
       const lines = readFileSync(file, 'utf8').trim().split('\n');
       expect(lines).toHaveLength(4);
       let open = 0;
@@ -205,7 +208,7 @@ describe('stage-lock.mjs run', () => {
       }
       expect(current(origin.bare).holder).toBe('none');
     }
-  });
+  }, TIMEOUT);
 
   // covers unit: stage-lock-for-shared-resources#1
   it('3. moves the heartbeat while the command runs, in this run\'s name', async () => {
@@ -223,7 +226,7 @@ describe('stage-lock.mjs run', () => {
     expect(Date.parse(later.heartbeat)).toBeGreaterThan(Date.parse(first.heartbeat));
     expect((await pending).status).toBe(0);
     expect(current(origin.bare).holder).toBe('none');
-  });
+  }, TIMEOUT);
 
   // covers unit: stage-lock-for-shared-resources#1
   it('4. breaks a lock whose heartbeat is stale, and never a fresh one', () => {
@@ -246,7 +249,7 @@ describe('stage-lock.mjs run', () => {
     expect(waited.stderr).not.toContain('broke');
     expect(existsSync(file)).toBe(false);
     expect(current(origin.bare).holder).toBe('busy');
-  });
+  }, TIMEOUT);
 
   it('4b. breaks a lock whose marker names no holder', () => {
     const origin = makeOrigin();
@@ -256,7 +259,7 @@ describe('stage-lock.mjs run', () => {
     const r = run(clone, ['run', NAME, ...FAST, '--', 'true'], envFor(origin));
     expect(r.status).toBe(0);
     expect(r.stderr).toContain('broke the lock held by (unknown)');
-  });
+  }, TIMEOUT);
 
   // covers unit: stage-lock-for-shared-resources#2
   it('5. gives up after --wait, lists its run once, and leaves the holder\'s fields alone', () => {
@@ -278,7 +281,7 @@ describe('stage-lock.mjs run', () => {
     const unlisted = run(clone, ['run', NAME, ...FAST, '--wait', '0', '--', 'true'], envFor(origin));
     expect(unlisted.status).toBe(3);
     expect(unlisted.stderr).toContain('held by busy. Nothing is listed: no GITHUB_RUN_ID.');
-  });
+  }, TIMEOUT);
 
   // covers unit: stage-lock-for-shared-resources#2
   it('6. re-runs the listed runs on release, dropping the re-run and the missing, keeping the refused', () => {
@@ -303,7 +306,7 @@ describe('stage-lock.mjs run', () => {
     expect(ghCalls(origin)).toEqual([]);
     expect(current(origin.bare)).toMatchObject({ holder: 'none', gaveUp: ['111', '112', '113'] });
     expect(without.stderr).toContain('GITHUB_REPOSITORY');
-  });
+  }, TIMEOUT);
 
   // covers unit: stage-lock-for-shared-resources#2
   it('7. a waiter that lists itself does not stop the holder, whose release re-runs it', async () => {
@@ -326,7 +329,7 @@ describe('stage-lock.mjs run', () => {
     expect(done.status).toBe(0);
     expect(ghCalls(origin)).toEqual([['api', '-X', 'POST', 'repos/owner/repo/actions/runs/222/rerun-failed-jobs']]);
     expect(current(origin.bare)).toMatchObject({ holder: 'none', gaveUp: [] });
-  });
+  }, TIMEOUT);
 
   // covers unit: stage-lock-for-shared-resources#1
   it('8. stops its command and exits 4 when the lock is broken under it', async () => {
@@ -356,7 +359,7 @@ describe('stage-lock.mjs run', () => {
     expect(r.stderr).toContain(`Stage lock ${NAME}: the lock was broken by breaker while the command ran; stopped it.`);
     expect(readFileSync(file, 'utf8')).toBe('start a\n');
     expect(current(origin.bare).holder).toBe('breaker');
-  });
+  }, TIMEOUT);
 
   it('9. refuses a bad name, holder or command line with exit 2 and no write', () => {
     const origin = makeOrigin();
@@ -387,7 +390,7 @@ describe('stage-lock.mjs run', () => {
     expect(r.stderr).toContain('A stage that takes a lock needs contents: write from the workflow that calls the pipeline.');
     expect(existsSync(file)).toBe(false);
     expect(exists(origin.bare)).toBe(false);
-  });
+  }, TIMEOUT);
 
   it('9b. refuses outside a repository and without origin', () => {
     const outside = scratch('stage-lock-outside-');
@@ -401,7 +404,7 @@ describe('stage-lock.mjs run', () => {
     const n = run(alone, ['run', NAME, '--', 'true'], env);
     expect(n.status).toBe(2);
     expect(n.stderr).toContain('no remote named origin');
-  });
+  }, TIMEOUT);
 });
 
 describe('stage-lock.mjs status', () => {
@@ -428,5 +431,5 @@ describe('stage-lock.mjs status', () => {
 
     git(clone, ['remote', 'set-url', 'origin', join(origin.dir, 'missing.git')]);
     expect(status().status).toBe(2);
-  });
+  }, TIMEOUT);
 });
