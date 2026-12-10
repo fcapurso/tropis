@@ -3476,7 +3476,7 @@ describe('GitHub workflow', () => {
     expect(jobs[0].with).toEqual({ file: '${{ inputs.file }}', titles: '${{ inputs.titles }}' });
     expect(jobs[0].permissions).toEqual({ contents: 'read', 'pull-requests': 'read' });
     expect(source).toContain('gh workflow run one-test.yml --ref <branch> -f file=<path>');
-    expect(source.replace(/\s+/g, ' ')).toContain('only once its file is on the default branch');
+    expect(source.replace(/\s*\n#\s*/g, ' ')).toContain('only once its file is on the default branch');
   });
 
   // covers unit: deciding-and-framework-checks-share-one-job#1, a-superseded-pull-request-run-is-cancelled#3, draft-pull-request-takes-the-token-when-ready#2
