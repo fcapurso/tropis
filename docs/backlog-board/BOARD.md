@@ -4,11 +4,12 @@
 
 36 open, 185 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-61 of 879 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 818 are gaps.
+61 of 884 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 823 are gaps.
 
 ## In flight
 
 - One end-to-end test runs alone on a pull request's environment (`one-end-to-end-spec-runs-on-a-deployed-environment`)
+- A project's own workflows start only when they may have work (`a-workflow-starts-only-when-it-may-have-work`)
 - The plan job restores installed packages only when its framework stage needs them (`plan-job-restores-packages-only-for-the-framework-stage`)
 - A draft pull request takes the merge token when it is marked ready (`draft-pull-request-takes-the-token-when-ready`)
 - The branch sweep reads GitHub's answer however many pull requests closed (`ask-github-reads-large-answers`)
@@ -174,6 +175,27 @@ Evidence: 2026-12-09 — scripts/pipeline.mjs writes no ::error workflow command
 </details>
 
 <details>
+<summary><b>A project's own workflows start only when they may have work</b> · <code>a-workflow-starts-only-when-it-may-have-work</code> · building · product · 3/3</summary>
+
+Worth doing next; it guards against the next workflow_run rather than saving minutes today.
+
+Value 3: Stops a project paying for workflows it adds that start and do nothing. Effort 3: A rule, a record of triggers and a check of the workflow files against it.
+
+A project on hosted runners does not pay for workflows it adds beside the pipeline that start and do nothing. GitHub bills every job that gets a runner, rounded up to a whole minute, and nothing tells a project what may start a workflow. A workflow_run trigger cannot filter on how the finished run ended, so a workflow chained after the pipeline starts after every run, and a guard on the workflow files is the only thing that sees a new automatic trigger before it bills.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | The rule delivered when a workflow file is edited says that a job which may have nothing to do decides so before a runner starts, in the trigger's filter or the job's condition and never in a step that exits early; that no workflow starts after every run of another; and that a plan adding or widening an automatic trigger says how often it starts and what it bills for each merged pull request. | gap |
+| 2 | A project records each automatic trigger of its own workflows (every event but manual dispatch and workflow call), with how often it starts, what it bills for each merged pull request, and why. | gap |
+| 3 | The project's checks fail, naming the workflow and the event, on a trigger with no record, a record with no trigger, any workflow_run, and a push or pull request trigger with no branch, path or tag filter outside the pipeline's caller; a record may let one through only as an exception that states its reason. | gap |
+| 4 | Tropis's own workflow templates pass the check, and the check runs in a project that has added no workflows of its own without failing. | gap |
+| 5 | The rule says the check reads files and cannot see a job that starts a runner and exits at once, and that billed minutes for each merged pull request are measured from the jobs of each run, counting each runner once by job name, start, end and runner, because a re-run attempt lists copies of the jobs it did not run again. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-10-a-workflow-starts-only-when-it-may-have-work.md`
+
+</details>
+
+<details>
 <summary><b>A draft pull request takes the merge token when it is marked ready</b> · <code>draft-pull-request-takes-the-token-when-ready</code> · building · product · 3/3</summary>
 
 Worth doing next: it unblocks sessions that wait behind a draft, but a draft can be opened without the token meanwhile.
@@ -255,25 +277,6 @@ A plan's claim that a behaviour changed on purpose is observed, not only stated.
 | 2 | The script leaves the plan's checkout as it found it. | — |
 | 3 | The planning rule requires that run for every changes row, its output in the handover, and the reviewer running it again; the review record's Tests changed section records each result. | — |
 | 4 | A changes test whose old version passes on the new code stops the merge until the plan or the test is corrected. | — |
-
-</details>
-
-<details>
-<summary><b>A project's own workflows start only when they may have work</b> · <code>a-workflow-starts-only-when-it-may-have-work</code> · shaped · product · 3/3</summary>
-
-Worth doing next; it guards against the next workflow_run rather than saving minutes today.
-
-Value 3: Stops a project paying for workflows it adds that start and do nothing. Effort 3: A rule, a record of triggers and a check of the workflow files against it.
-
-A project on hosted runners does not pay for workflows it adds beside the pipeline that start and do nothing. GitHub bills every job that gets a runner, rounded up to a whole minute, and nothing tells a project what may start a workflow. A workflow_run trigger cannot filter on how the finished run ended, so a workflow chained after the pipeline starts after every run, and a guard on the workflow files is the only thing that sees a new automatic trigger before it bills.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | The rule delivered when a workflow file is edited says that a job which may have nothing to do decides so before a runner starts, in the trigger's filter or the job's condition and never in a step that exits early; that no workflow starts after every run of another; and that a plan adding or widening an automatic trigger says how often it starts and what it bills for each merged pull request. | — |
-| 2 | A project records each automatic trigger of its own workflows (every event but manual dispatch and workflow call), with how often it starts, what it bills for each merged pull request, and why. | — |
-| 3 | The project's checks fail, naming the workflow and the event, on a trigger with no record, a record with no trigger, any workflow_run, and a push or pull request trigger with no branch, path or tag filter outside the pipeline's caller; a record may let one through only as an exception that states its reason. | — |
-| 4 | Tropis's own workflow templates pass the check, and the check runs in a project that has added no workflows of its own without failing. | — |
-| 5 | The rule says the check reads files and cannot see a job that starts a runner and exits at once, and that billed minutes for each merged pull request are measured from the jobs of each run, counting each runner once by job name, start, end and runner, because a re-run attempt lists copies of the jobs it did not run again. | — |
 
 </details>
 
