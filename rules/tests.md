@@ -126,3 +126,15 @@ them — on the line above the test case, not at the top of the file. Tag only a
 runs the sequence the criterion describes: an untagged criterion shows on the board as a
 gap, which is true, and a tag on a test of one side of it hides that gap. A criterion
 checked by hand is counted from its entry in the verification log, never from a tag.
+
+## A test changed with the code it checks
+
+**A test edited in the same change as the code it checks proves nothing about that
+change.** It passes because it was edited to, so a regression can pass review by
+quietly loosening the test that would have caught it. Before you edit an existing test,
+in a plan or not, say which of two things you are doing: the test **adapts** to the
+code — a rename, a moved import, a new case — and nothing it expected moves; or the test
+**changes** — an expectation it held stops holding, because a criterion or a decision
+says the behaviour should now differ. Say it where the change is reviewed: in a plan,
+the File Structure row's mark; otherwise, the commit body. When you cannot name what
+allows a changed expectation, the code is what is wrong, not the test.

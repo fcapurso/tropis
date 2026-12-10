@@ -46,6 +46,7 @@ stale-picks:doc-currency
 missing-review:review-record
 unfilled-placeholder:review-record
 unrouted-learnings:review-record
+tests-unlisted:review-record
 projection-drift:rules-generated
 hand-edited-rule:rules-generated
 orphan-addition:rules-generated

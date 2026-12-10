@@ -22,8 +22,9 @@ folder: two sessions sharing it would move each other's branch. A hook refuses
 `git checkout -b`, `git switch -c` and `git branch <name>` here and prints the command
 that creates the worktree instead. Your own commands in a terminal are not affected.
 
-`.tropis/project.json` holds the project's own settings: `name`, `public`, `ungated` and
-`timeZone`.
+`.tropis/project.json` holds the project's own settings: `name`, `public`, `ungated`,
+`timeZone` and `testPatterns`, an array of globs for test files beyond the usual
+conventions, which a plan must mark when it edits one that exists.
 No update replaces it; an update moves an older `.claude/project.json` into it.
 
 The display name is `{ "name": "…" }`. Setup writes it when it is given one; the backlog

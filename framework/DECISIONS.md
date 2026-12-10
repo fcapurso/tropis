@@ -3347,3 +3347,31 @@ shipped caller, which every stage of every project would then hold.
 GitHub refuses, because the listed run is still in progress or the token lacks
 `actions: write`, stays listed for the next release, so a run can wait for the next use
 of the lock. A holder that dies leaves the lock for up to five minutes.
+
+## FW-099: A test a plan edits is marked, and the check holds claimed plans
+
+**Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
+`a-changed-test-says-why`.
+
+**Decision:** A plan marks each existing test it edits in the first thing of its File
+Structure row's Change cell, in bold: `**adapts**`, `**changes**` or `**deletes**`. Which
+paths exist is read from `git ls-tree -r --name-only origin/main` in the project root;
+where that fails, the unmarked check is skipped and the reasons of marked rows are still
+checked. `dispatch.mjs` refuses on any test-mark error for any plan, and
+`plan-dispatchable.test.js` checks test marks only on a plan a `building` item lists in
+its `refs`.
+
+**Context:** A test edited in the same diff as the code it checks passes because it was
+edited to, so a regression can pass review by loosening the test that would have caught
+it. Nothing made a plan say which tests it touches or why an expectation may move.
+
+**Alternatives considered:** a plain-word mark, which older plans' Change cells already
+begin with in prose ("changes the check"); refusing when the main branch cannot be read,
+which turns red every plan that creates a test in an export; and the guard checking every
+unexecuted plan, which would turn red abandoned plans and an adopter's old unexecuted
+plans on update, none of which anyone will run.
+
+**Consequences:** A plan already in `building` when a project updates must add the marks
+before its checks pass. In an export without git the unmarked check does not run and the
+pure cases carry it. A project whose tests live where the usual names do not show it
+lists their globs under `testPatterns` in `.tropis/project.json`.
