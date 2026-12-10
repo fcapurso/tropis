@@ -9018,10 +9018,11 @@
 # Shaped 2026-12-10. The developer added: a project that takes this release moves the
 # user documentation it already has into Tropis's structure, so nothing is delivered two
 # ways, and its maintainer may opt out of the whole or of any part. Assumed while shaping,
-# for the plan to confirm with the developer - the site generator and default host are
-# chosen in the plan (VitePress or Starlight; Cloudflare Pages, whose free plan was not
-# found to bar commercial use, where GitHub Pages' terms do), and a version is major.minor,
-# a patch release replacing its minor version's pages.
+# for the plan to confirm with the developer - the site generator is chosen in the plan
+# (VitePress or Starlight). Confirmed by the developer the same day - a version is
+# major.minor, a patch release replacing its minor version's pages; /update's migration
+# items are filed once, not swept on a schedule; and Tropis ships no default host, the
+# maintainer choosing where the documentation is published.
 - id: product-docs-are-published-per-release
   title: A product's users read its documentation for the version they have installed
   status: shaped
@@ -9039,7 +9040,7 @@
     - The doc closeout table has a row sending a change to what the product's users can
       do or are told to the user documentation, in the same plan.
     - A release publishes the documentation once, at the address of its major.minor
-      version on the host the project chose, points latest at it, and leaves every
+      version on the host the maintainer chose, points latest at it, and leaves every
       earlier version's pages unchanged. No pull request or push to main builds or
       publishes it.
     - Every published page has a version picker listing each published version with the
@@ -9057,8 +9058,10 @@
       publishing, the migration items, the closeout row, or single skeleton sections -
       and /update, the closeout and the release each honour it and say which parts are
       off.
-    - The site generator and default host are recorded in DECISIONS.md with the
-      alternatives weighed, and a project can name another static host.
+    - Tropis builds the versioned site and names no host. The project supplies the step
+      that uploads it to the host its maintainer chose, and a release without that step
+      says the documentation was built but not published.
+    - The site generator is recorded in DECISIONS.md with the alternatives weighed.
   type: feature
   layer: product
   modules: []
