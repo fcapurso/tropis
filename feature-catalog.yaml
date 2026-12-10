@@ -8645,9 +8645,11 @@
   refs: []
 
 # Raised by adopter-053214's upstream flush (2026-12-09).
+# Shipped by docs/superpowers/plans/2026-12-10-stage-lock-for-shared-resources.md.
+# Criteria 1-2: guards/stage-lock.test.js. Criterion 3: templates/README.md, The pipeline.
 - id: stage-lock-for-shared-resources
   title: Stages that share one resource take turns, and a wait bills no runner
-  status: building
+  status: shipped
   value: A pipeline stage that uses something every run shares, such as one test account
     or one site, takes turns with other runs instead of failing at random when two pull
     requests run at once, and its wait does not hold a billed runner. A concurrency group
