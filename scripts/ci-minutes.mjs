@@ -15,8 +15,9 @@
  * attributed to pull requests, since a fork's run names none, a push run names a commit
  * and a scheduled run belongs to none. Runs are listed one day at a time, because GitHub
  * answers at most 1,000 runs for a query on `created`; each run's jobs are listed with
- * filter=all, which holds the jobs of every attempt, and each job id is kept once. A
- * job bills its time rounded up to a whole minute, as GitHub bills it; a job with no
+ * filter=all, which holds the jobs of every attempt, and each runner is kept once, by the
+ * job's name, start, end and runner: a re-run attempt lists copies of the jobs it did not
+ * run again, under ids of their own. A job bills its time rounded up to a whole minute, as GitHub bills it; a job with no
  * time, or whose completion precedes its start (a skipped job, on GitHub), bills none.
  * Minutes are counted as on a Linux runner: the multipliers for Windows and macOS
  * runners are not applied. On a public repository GitHub bills none of it, and the
@@ -287,7 +288,10 @@ async function measure(root, w, branch, options) {
   await eachAtMost(JOB_CALLS_AT_ONCE, list, async (run) => {
     const jobs = await pages(root, `repos/{owner}/{repo}/actions/runs/${run.id}/jobs?filter=all`, 'jobs', options);
     const once = new Map();
-    for (const job of jobs) if (!once.has(job.id)) once.set(job.id, job);
+    for (const job of jobs) {
+      const key = [job.name, job.started_at, job.completed_at, job.runner_name].join('\u0000');
+      if (!once.has(key)) once.set(key, job);
+    }
     jobsByRun.set(run.id, [...once.values()]);
   });
   const since = Date.parse(`${w.from}T00:00:00Z`);
