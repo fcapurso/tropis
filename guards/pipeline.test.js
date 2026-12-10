@@ -27,6 +27,7 @@ import {
   pullRequestProse,
   runsFromRepository,
   STAGES,
+  PULL_FIELDS,
   sweepDecisions,
 } from '../scripts/pipeline.mjs';
 
@@ -2244,9 +2245,36 @@ if [ -f "$f" ]; then cat "$f"; else printf '[]'; fi
     p.page('open-1', Array.from({ length: 100 }, (_, i) => ({ number: 100 + i, head: { ref: `open-${i}` } })));
     const result = sweep(p);
     expect(result.status).toBe(0);
-    expect(calls(p).filter((line) => line.includes('state=open'))).toEqual([`api ${OPEN}1`, `api ${OPEN}2`]);
-    expect(calls(p).filter((line) => line.includes('state=closed'))).toEqual([`api ${CLOSED}1`]);
+    const listing = (state) => calls(p).filter((line) => line.includes(`state=${state}`)).map((line) => line.split(' --jq ')[0]);
+    expect(listing('open')).toEqual([`api ${OPEN}1`, `api ${OPEN}2`]);
+    expect(listing('closed')).toEqual([`api ${CLOSED}1`]);
     expect(calls(p).join('\n')).not.toContain('--paginate');
+  });
+
+  // covers unit: ask-github-reads-large-answers#2
+  it('asks GitHub only for the fields the sweep reads', () => {
+    const p = project();
+    const result = sweep(p);
+    expect(result.status).toBe(0);
+    const listings = calls(p).filter((line) => line.includes('/pulls?'));
+    expect(listings).toHaveLength(2);
+    for (const line of listings) expect(line.endsWith(` --jq ${PULL_FIELDS}`)).toBe(true);
+    expect(PULL_FIELDS).toBe('if type == "array" then map({number, closed_at, head: {ref: .head.ref}}) else . end');
+  });
+
+  // covers unit: ask-github-reads-large-answers#1, ask-github-reads-large-answers#3
+  it('decides on a listing of closed pull requests larger than 1 MiB', () => {
+    const p = project();
+    const body = 'x'.repeat(30 * 1024);
+    p.page('closed-1', [
+      { number: 5, head: { ref: 'feature/x' }, closed_at: longAgo, body },
+      ...Array.from({ length: 49 }, (_, i) => ({ number: 200 + i, head: { ref: `old-${i}` }, closed_at: longAgo, body })),
+    ]);
+    expect(statSync(join(p.pages, 'closed-1.json')).size).toBeGreaterThan(1024 * 1024);
+    const result = sweep(p);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(removedLines(p)).toBe('feature-x feature/x\n');
   });
 
   it('asks at most 10 pages of closed pull requests', () => {

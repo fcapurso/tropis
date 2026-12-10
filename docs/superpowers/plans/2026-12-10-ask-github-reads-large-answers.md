@@ -238,3 +238,122 @@ Run `bash scripts/check-blueprint.sh` (expected: last line starts `Self-check pa
 and the scope check. Append a `## Handover report` to this plan: the tool versions, what
 each run printed (last lines), the scope check output, any judgment call, and whatever
 the plan got wrong. Commit it and push the branch. Stop.
+
+## Handover report
+
+**Tools:** git 2.43.0, node v22.23.5, Linux x86_64, run in a Claude Code cloud session.
+Dependencies installed with `npm --prefix .tropis ci` (npm reported an audit advisory
+it did not act on; the plan does not ask for one).
+
+**Commits on the branch:**
+- `8d15045` test(pipeline): the sweep decides on a listing over 1 MiB (change 2)
+- `2fdd447` fix(pipeline): GitHub's answers over 1 MiB reach the pipeline (change 1)
+- this handover commit
+
+**Red run (`--guard pipeline`, after the test commit, before the fix):** the suite did
+not run. Its last lines:
+
+```
+SyntaxError: The requested module '../scripts/pipeline.mjs' does not provide an export named 'PULL_FIELDS'
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Guard pipeline FAILED against a clean composed project.
+```
+
+**Green run (`--guard pipeline`, after the fix):**
+
+```
+Tests:       266 passed, 266 total
+Guard pipeline passed against a clean composed project.
+```
+
+**Full self-check (`bash scripts/check-blueprint.sh`, on `2fdd447`):** exit 0. Last lines:
+
+```
+  ok          --guard rule-delivery
+  ok          --guard readme-usable
+  ok          --guard no-such-guard exits 2
+
+Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.
+```
+
+**Scope check (`git diff --stat origin/main...HEAD`):**
+
+```
+guards/pipeline.test.js | 30 ++++++++++++++++++++++++++++--
+scripts/pipeline.mjs    | 17 +++++++++++++++--
+2 files changed, 43 insertions(+), 4 deletions(-)
+```
+
+Both files are in the plan's File Structure table. This report is the third file, added
+by the handover commit.
+
+**Judgment calls:**
+- The worktree was created from `origin/main` as the Repositories table says. The main
+  checkout's `main` is 14 commits ahead of `origin/main` (unpushed). The workflow's
+  preflight says to stop in that case; the worktree does not contain those commits, so
+  I went on. The reviewing session should know the local `main` is ahead.
+- Commit trailers use the Co-Authored-By and Claude-Session lines the launcher gave.
+
+**What the plan got wrong:**
+- Red first: the plan expected only the two new cases to fail. Because the test file
+  imports `PULL_FIELDS`, which change 1b exports, the whole `pipeline.test.js` suite fails
+  to load (`SyntaxError`), so 0 tests ran. The 1 MiB case was therefore not seen failing
+  on its own. The guard runs from committed `HEAD`, so reverting only the buffer for a
+  separate red run would have needed another commit; I did not do it.
+- Test tagging: `.claude/rules/tests.md` asks that a test running an acceptance criterion
+  carry a `covers unit: <id>#<n>` comment. The plan maps criterion 3 to the 1 MiB case
+  but does not add that tag. I did not add it. The reviewer may want
+  `// covers unit: ask-github-reads-large-answers#3` above that case.
+- The plan's own text says the commit body explains the changed test; it does (commit
+  `8d15045`).
+
+## Review record
+
+### Checks re-run
+
+All by the specifying session, git 2.43.0, node v22, gh 2.89.0, Linux x86_64, in a
+Claude Code cloud session.
+
+- `bash scripts/check-blueprint.sh --guard pipeline` on `7fbe1a4`: `Tests: 266 passed,
+  266 total`, `Guard pipeline passed against a clean composed project.`
+- Re-broke the buffer: a throwaway commit putting `askGitHub` back on `{ encoding:
+  'utf8' }`, same guard: `Tests: 1 failed, 265 passed`, the one failure
+  `branch sweep › decides on a listing of closed pull requests larger than 1 MiB`. The
+  commit was dropped. This is the red-first run the executor could not see (below).
+- Against the real API, on this repository: `gh api
+  'repos/fcapurso/tropis/pulls?state=closed&per_page=100&page=1' | wc -c` printed
+  `1748963` (past 1 MiB already), and the same call with `--jq` and `PULL_FIELDS`
+  printed `11187`; a three-item call with the filter parsed with `JSON.parse` as a list
+  of `{closed_at, head: {ref}, number}`.
+- Scope: `git diff --stat origin/main...HEAD` lists `guards/pipeline.test.js`,
+  `scripts/pipeline.mjs` and this plan, plus, from this review, `feature-catalog.yaml`,
+  `docs/backlog-board/bands.yaml` and `docs/backlog-board/BOARD.md` for the move to
+  shipped.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing.
+
+- The handover's first point holds: importing `PULL_FIELDS` before it exists fails the
+  whole suite to load, so the plan's red-first step showed a SyntaxError rather than the
+  1 MiB case. Re-broken above with the buffer alone, which isolates that case.
+- The two new cases carried no `covers unit:` tag. Fixed on the branch in `7fbe1a4`, a
+  mechanical review fix: criteria 1 and 3 on the 1 MiB case, 2 on the fields case.
+
+### Outstanding disposition
+
+The handover's Outstanding items are the two above, both settled here. Nothing has a
+screen, so there is no manual check.
+
+### Learnings routed
+
+A plan that adds an export and a test importing it cannot see the new case fail alone
+by committing the tests first; the red run has to revert the behaviour only. Not routed:
+the tests rule already asks for a red check of the behaviour, and this plan's wording,
+not the rule, was what got it wrong.
+
+### Merged because
+
+Every criterion has a test that fails without the change, and the real API shows the
+listing this repository asks for is already past 1 MiB without the filter.

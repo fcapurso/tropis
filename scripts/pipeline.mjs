@@ -931,6 +931,13 @@ function permanentRefusal(root, branch) {
   return `branch: ${branch} would use the environment ${name}, which is permanent (${why}) — rename the branch.\n`;
 }
 
+/**
+ * The fields of a pull request sweepDecisions reads, as gh's --jq: a page then stays
+ * small however long its pull requests' descriptions are. An answer that is not a
+ * list passes through, so listPullRequests still says so.
+ */
+export const PULL_FIELDS = 'if type == "array" then map({number, closed_at, head: {ref: .head.ref}}) else . end';
+
 const SWEEP_CLOSED_PAGES = 10;
 
 /**
@@ -945,7 +952,7 @@ function listPullRequests(repository, query, maxPages = Infinity) {
   const pulls = [];
   for (let page = 1; page <= maxPages; page += 1) {
     const path = `repos/${repository}/pulls?${query}&per_page=100&page=${page}`;
-    const answer = askGitHub(['api', path]);
+    const answer = askGitHub(['api', path, '--jq', PULL_FIELDS]);
     if (answer.error) return answer;
     if (!Array.isArray(answer.value)) return { error: `gh api ${path}: the answer is not a list` };
     pulls.push(...answer.value);
@@ -1494,8 +1501,14 @@ function parseHostArgs(argv) {
   return { error: 'host: the only argument is --summary <file>' };
 }
 
+/**
+ * gh's answer is held in the spawn buffer, whose 1 MiB default fails with ENOBUFS and
+ * no exit status: in one project a page of 100 closed pull requests was about 1.8 MB.
+ */
+const GH_MAX_BUFFER = 64 * 1024 * 1024;
+
 function askGitHub(args) {
-  const result = spawnSync('gh', args, { encoding: 'utf8' });
+  const result = spawnSync('gh', args, { encoding: 'utf8', maxBuffer: GH_MAX_BUFFER });
   const failure = (why) => ({ error: `could not ask GitHub (gh ${args.join(' ')}): ${why}` });
   if (result.error) return failure(result.error.message);
   if (result.status !== 0) {
