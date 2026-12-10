@@ -8445,7 +8445,7 @@
 # stage, and in a project with no pipeline/framework.sh, which never installs there.
 - id: plan-job-restores-packages-only-for-the-framework-stage
   title: The plan job restores installed packages only when its framework stage needs them
-  status: building
+  status: shipped
   value: A project with pipeline/install.sh stops waiting, at the start of every run, for
     the plan job to restore packages it will not use. The plan job is the one job every
     run waits for, and it restores them even when it skips the framework stage or the
