@@ -5,7 +5,7 @@
  * the order or how the gate decides is a breaking release.
  */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -3189,7 +3189,7 @@ describe('GitHub workflow', () => {
   // never enough.
   const FRAMEWORK_PASSED = "(needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped')";
 
-  // covers unit: deciding-and-framework-checks-share-one-job#1, a-superseded-pull-request-run-is-cancelled#3
+  // covers unit: deciding-and-framework-checks-share-one-job#1, a-superseded-pull-request-run-is-cancelled#3, draft-pull-request-takes-the-token-when-ready#2
   it('gives each stage its own job, and the four filled stages run side by side', () => {
     const pipelineDoc = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8'));
     const jobs = pipelineDoc.jobs;
@@ -3240,7 +3240,7 @@ describe('GitHub workflow', () => {
       expect(JSON.stringify(jobs[id])).toContain('TROPIS_SECRETS');
     }
     const caller = YAML.parse(readFileSync(join(blueprint, 'templates/pipeline-caller.yml'), 'utf8'));
-    expect(caller.on.pull_request.types).toEqual(['opened', 'synchronize', 'reopened', 'closed']);
+    expect(caller.on.pull_request.types).toEqual(['opened', 'synchronize', 'reopened', 'ready_for_review', 'closed']);
     expect(caller.on.push.branches).toEqual(['main']);
     expect(readFileSync(join(blueprint, 'templates/pipeline-caller.yml'), 'utf8'))
       .toContain('closed is what removes a branch\'s environment');
@@ -3320,7 +3320,7 @@ describe('GitHub workflow', () => {
     return Function(`return (${expression});`)();
   }
 
-  const OPEN_ACTIONS = ['opened', 'synchronize', 'reopened'];
+  const OPEN_ACTIONS = ['opened', 'synchronize', 'reopened', 'ready_for_review'];
 
   // covers unit: deciding-and-framework-checks-share-one-job#1
   it('runs the framework checks in the plan job, between the plan and host steps', () => {
@@ -3448,10 +3448,13 @@ describe('GitHub workflow', () => {
     }
   });
 
+  // covers unit: draft-pull-request-takes-the-token-when-ready#2
   it('the caller starts the pipeline daily and by hand, besides a push and a pull request', () => {
     const caller = YAML.parse(readFileSync(join(blueprint, 'templates/pipeline-caller.yml'), 'utf8'));
     expect(caller.on.push.branches).toEqual(['main']);
-    expect(caller.on.pull_request.types).toEqual(['opened', 'synchronize', 'reopened', 'closed']);
+    expect(caller.on.pull_request.types).toEqual(['opened', 'synchronize', 'reopened', 'ready_for_review', 'closed']);
+    const own = YAML.parse(readFileSync(join(blueprint, '.github/workflows/pipeline.yml'), 'utf8'));
+    expect(own.on.pull_request.types).toContain('ready_for_review');
     expect(caller.on.schedule).toHaveLength(1);
     expect(caller.on.schedule[0].cron).toMatch(/^\S+ \S+ \* \* \*$/);
     expect(Object.keys(caller.on)).toContain('workflow_dispatch');
@@ -3671,7 +3674,8 @@ describe('GitHub workflow', () => {
     expect(callerText).toContain('never by an agent');
   });
 
-  it('plans from a passed commit only on a push to a pull request and on a push to main, and never for staging', () => {
+  // covers unit: draft-pull-request-takes-the-token-when-ready#3
+  it('plans from a passed commit only on a push to a pull request, a draft marked ready and a push to main, and never for staging', () => {
     const pipelineText = readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8');
     const planStep = YAML.parse(pipelineText).jobs.plan.steps.find((step) => step.id === 'plan');
     expect(planStep.env.GH_TOKEN).toBe('${{ github.token }}');
@@ -3679,7 +3683,7 @@ describe('GitHub workflow', () => {
     const run = String(planStep.run);
     expect(run.match(/passed --branch/g)).toHaveLength(1);
     expect(run.match(/passed --merged/g)).toHaveLength(1);
-    expect(run).toMatch(/"\$EVENT_NAME" = "pull_request" \] && \[ "\$ACTION" = "synchronize" \][\s\S]*passed --branch "\$HEAD_REF" --repository "\$HEAD_REPO"/);
+    expect(run).toMatch(/"\$EVENT_NAME" = "pull_request" \] && \{ \[ "\$ACTION" = "synchronize" \] \|\| \[ "\$ACTION" = "ready_for_review" \]; \}[\s\S]*passed --branch "\$HEAD_REF" --repository "\$HEAD_REPO"/);
     expect(run).toMatch(/elif \[ "\$EVENT_NAME" = "push" \][\s\S]*passed --merged "\$PUSH_SHA"/);
     expect(run).toContain('git fetch --no-tags --quiet origin "$passed" || true');
     expect(run).toContain('passed_args=(--passed "$passed")');
@@ -3688,6 +3692,85 @@ describe('GitHub workflow', () => {
     expect(staging).not.toContain('pipeline.mjs passed');
     expect(staging).not.toContain('pipeline.mjs plan');
     expect(staging).not.toContain('--passed');
+  });
+
+  // covers unit: draft-pull-request-takes-the-token-when-ready#3, draft-pull-request-takes-the-token-when-ready#4
+  it('a draft marked ready runs only what had not passed', () => {
+    const planStep = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8'))
+      .jobs.plan.steps.find((step) => step.id === 'plan');
+    const root = repository();
+    mkdirSync(join(root, 'pipeline'));
+    for (const stage of ['sanity', 'unit', 'integration', 'deploy']) writeFileSync(join(root, 'pipeline', `${stage}.sh`), 'exit 0\n');
+    const base = commit(root, 'base');
+    mkdirSync(join(root, 'src'));
+    writeFileSync(join(root, 'src/a.js'), 'export const a = 1;\n');
+    const head = commit(root, 'head');
+    mkdirSync(join(root, '.tropis'));
+    symlinkSync(join(blueprint, 'scripts'), join(root, '.tropis/scripts'));
+    writeFileSync(join(root, '.git/info/exclude'), '.tropis\n');
+    const bin = mkdtempSync(join(tmpdir(), 'tropis-gh-'));
+    temps.push(bin);
+    const log = join(bin, 'calls.log');
+    writeFileSync(log, '');
+    writeFileSync(join(bin, 'gh'), `#!/bin/sh
+echo "$*" >> "${log}"
+case "$*" in
+  "api repos/acme/app/actions/runs/77") printf '%s' '{"workflow_id": 5}'; exit 0 ;;
+  "api repos/acme/app/actions/workflows/5/runs?event=pull_request&branch=fix%2Fa&per_page=10") printf '%s' '{"workflow_runs": [{"id": 3, "head_sha": "${head}", "head_repository": {"full_name": "acme/app"}}]}'; exit 0 ;;
+  "api repos/acme/app/actions/runs/3/jobs?per_page=100") printf '%s' '{"jobs": [{"name": "pipeline / plan", "conclusion": "success"}, {"name": "pipeline / gate", "conclusion": "success"}]}'; exit 0 ;;
+esac
+echo "stub gh: unexpected call: $*" >&2
+exit 99
+`);
+    chmodSync(join(bin, 'gh'), 0o755);
+    const runStep = (action) => {
+      const out = join(bin, `output-${action}`);
+      const summary = join(bin, `summary-${action}`);
+      writeFileSync(out, '');
+      writeFileSync(summary, '');
+      writeFileSync(log, '');
+      const result = spawnSync('bash', ['-c', String(planStep.run)], {
+        cwd: root,
+        encoding: 'utf8',
+        env: {
+          PATH: `${bin}:${process.env.PATH}`,
+          HOME: process.env.HOME,
+          GITHUB_ACTIONS: 'true',
+          GITHUB_REPOSITORY: 'acme/app',
+          GITHUB_RUN_ID: '77',
+          GH_TOKEN: 'stub',
+          EVENT_NAME: 'pull_request',
+          ACTION: action,
+          HEAD_REF: 'fix/a',
+          HEAD_REPO: 'acme/app',
+          PR_BASE: base,
+          PR_HEAD: head,
+          PUSH_BEFORE: '',
+          PUSH_SHA: '',
+          GITHUB_OUTPUT: out,
+          GITHUB_STEP_SUMMARY: summary,
+        },
+      });
+      return { result, output: readFileSync(out, 'utf8'), calls: readFileSync(log, 'utf8') };
+    };
+    const planLines = (output) => output.split('lines<<PLAN_EOF\n')[1].split('PLAN_EOF')[0].split('\n').filter((line) => line !== '');
+
+    const ready = runStep('ready_for_review');
+    expect([ready.result.status, ready.result.stderr]).toEqual([0, '']);
+    const readyLines = planLines(ready.output);
+    for (const line of ['framework=run', 'sanity=skipped', 'unit=skipped', 'integration=skipped', 'create=skipped', `passed=${head}`]) {
+      expect(readyLines).toContain(line);
+    }
+    const plan = Object.fromEntries(readyLines.map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
+    const skipped = { sanity: 'skipped', unit: 'skipped', integration: 'skipped', 'end-to-end': 'skipped' };
+    expect(gateDecision({ plan, results: resultsOf(skipped), event: 'pull_request', branch: 'filled' })).toBe('skipped');
+
+    const opened = runStep('opened');
+    expect([opened.result.status, opened.result.stderr]).toEqual([0, '']);
+    const openedLines = planLines(opened.output);
+    for (const line of ['sanity=run', 'unit=run', 'integration=run']) expect(openedLines).toContain(line);
+    expect(openedLines.some((line) => line.startsWith('passed='))).toBe(false);
+    expect(opened.calls).not.toContain('workflows/5/runs');
   });
 
   it('the ruleset requires a pull request and the gate, and lets nobody bypass it', () => {

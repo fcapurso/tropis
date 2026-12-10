@@ -4,7 +4,7 @@
 
 33 open, 188 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-70 of 884 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 814 are gaps.
+73 of 884 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 811 are gaps.
 
 ## In flight
 
@@ -145,9 +145,9 @@ Evidence: 2026-12-09 — templates/pipeline-caller.yml:13 lists opened, synchron
 | # | Acceptance criterion | Covered by |
 |---|---|---|
 | 1 | The workflow says the merge token is for a pull request about to merge, and that a draft takes it when it is marked ready (rebase, push, wait for that run, mark ready, set it to merge itself, wait for the main branch). | gap |
-| 2 | The pipeline caller template starts a run on ready_for_review. | gap |
-| 3 | A ready_for_review run skips the stages that already passed on the same head commit, as a synchronize run does. | gap |
-| 4 | A test shows that a draft then marked ready runs only the stages that had not passed. | gap |
+| 2 | The pipeline caller template starts a run on ready_for_review. | unit |
+| 3 | A ready_for_review run skips the stages that already passed on the same head commit, as a synchronize run does. | unit |
+| 4 | A test shows that a draft then marked ready runs only the stages that had not passed. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-10-draft-pull-request-takes-the-token-when-ready.md`
 
