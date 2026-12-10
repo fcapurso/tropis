@@ -8864,9 +8864,16 @@
   modules: []
   refs:
     - docs/superpowers/plans/2026-12-10-paperwork-lands-once-a-day-unless-work-waits.md
+# Shipped by docs/superpowers/plans/2026-12-10-paperwork-pull-request-runs-one-job.md.
+# Criteria 1 and 3: guards/pipeline.test.js, the plan job's gate step (its if, its run
+# text executed in bash for five cases) and the gate job's if under holds(); criterion
+# 2: the gate job runs unless gated=yes, written only after a passing gate step, and a
+# skipped job passes a required check (GitHub, Troubleshooting required status checks);
+# criterion 4: "judges a gate by name". One billed job on a real run is observed after a
+# release carrying this is installed.
 - id: paperwork-pull-request-runs-one-job
   title: A paperwork-only pull request is checked in one short job
-  status: building
+  status: shipped
   value: A pull request that changes only paperwork is billed about one minute instead of
     about three, with the gate as strict as today. Its framework checks run in about a
     second on a developer's machine, but the plan, framework checks and gate are

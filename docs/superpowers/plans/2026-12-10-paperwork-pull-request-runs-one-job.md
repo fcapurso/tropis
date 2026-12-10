@@ -369,3 +369,53 @@ Nothing found.
 ### Outstanding
 
 Nothing. README sentence is one long line inside a wrapped paragraph, as the plan gave it.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (git 2.43.0, node v22.23.5,
+Linux x86_64), on the executor's pushed head `c335eca`:
+
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Guard pipeline passed against a clean composed project.`
+- Re-broken in a throwaway commit, dropping `&& needs.plan.outputs.gated != 'yes'` from the
+  gate job's `if` and the `success` test from `gateIsGreen`'s plan-step branch:
+  `--guard pipeline` printed `Tests: 2 failed, 298 passed, 300 total`, among them
+  `passed › judges a gate by name, not a run by its conclusion`. Commit dropped.
+- `npm --prefix .tropis test` on the ship commit: all pass.
+- The whole self-check is the executor's figure, and the required check `pipeline / gate`
+  runs it again on the merged commit.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing (the adopter is not
+named, the figures are counts).
+
+The handover's verification results do not name the tool, version and platform that ran
+them; the figures above do. Nothing else: the workflow step, the gate job's `if` and
+`gateIsGreen` are as the plan gave them, and a failed framework step, a cut-short plan job
+or a gate that deploys all leave the gate job to decide.
+
+Rebased onto `pipeline-runs-when-a-pull-request-is-ready`, which conflicted in the gate
+job's `if`: the specifying session kept its draft condition and appended
+`&& needs.plan.outputs.gated != 'yes'`, a draft starting no plan job so no inline gate. The
+decision record was renumbered FW-104, after that item's FW-103, and the release note with
+it. `--guard pipeline`, the whole self-check and `npm --prefix .tropis test` passed again on
+the rebased head.
+
+### Outstanding disposition
+
+The handover lists nothing outstanding. One criterion is observed only on GitHub: a real
+paperwork run billing one job, with its pull request merging on the skipped
+`pipeline / gate`. It shows on this repository's own runs once a release carrying this is
+installed; the backlog item's comment says so.
+
+### Learnings routed
+
+None generalises beyond this plan: the GitHub rule that a skipped job passes a required
+check is recorded in FW-103, where the next change to the gate will read it.
+
+### Merged because
+
+Every criterion is covered by a guard that goes red without the change, the merge stays as
+strict as before by construction, and the self-check is green.
