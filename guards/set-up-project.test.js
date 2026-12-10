@@ -96,7 +96,7 @@ describe('the display name', () => {
     const { parent, dir } = repository();
     try {
       const r = runSetup(dir, NAME);
-      expect(r.stderr).toBe('');
+      expect(r.stderr).not.toContain('nothing changed');
       expect(r.status).toBe(0);
       expect(readFileSync(join(dir, '.tropis/project.json'), 'utf8')).toBe(`${JSON.stringify({ name: NAME }, null, 2)}\n`);
       expect(packageName(dir)).toBe('acme-portal-co-1-framework');
@@ -140,7 +140,7 @@ describe('set-up-project.sh', () => {
     const { parent, dir } = repository();
     try {
       const r = runSetup(dir);
-      expect(r.stderr).toBe('');
+      expect(r.stderr).not.toContain('set-up-project: nothing changed');
       expect(r.status).toBe(0);
       const expected = [
         ...mdIn('rules').map((f) => `.tropis/rules/${f}`),
@@ -243,7 +243,8 @@ describe('set-up-project.sh', () => {
     }
   });
 
-  it('records every shipped file at version unknown', () => {
+  // covers integration: setup-records-a-real-version-and-source#2
+  it('records every shipped file at version unknown, with no source, and says so', () => {
     // Without a .git, `git describe` finds nothing, as in the self-check's export.
     const { parent: sourceParent, copy } = blueprintCopy({ withGit: false });
     const { parent, dir } = repository();
@@ -252,11 +253,34 @@ describe('set-up-project.sh', () => {
       expect(r.status).toBe(0);
       const record = JSON.parse(readFileSync(join(dir, '.tropis/installed.json'), 'utf8'));
       expect(record.version).toBe('unknown');
-      expect(Object.keys(record)).toEqual(['version', 'source', 'files']);
+      expect(Object.keys(record)).toEqual(['version', 'files']);
+      expect(r.stderr).toContain('no version recorded');
+      expect(r.stderr).toContain('no source recorded');
       expect(Object.keys(record.files).sort()).toEqual(shippedFiles(dir));
       for (const rel of Object.keys(record.files)) {
         expect(record.files[rel]).toBe(fingerprint(readFileSync(join(dir, rel), 'utf8')));
       }
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+      rmSync(sourceParent, { recursive: true, force: true });
+    }
+  });
+
+  // covers integration: setup-records-a-real-version-and-source#2
+  it('takes no version or source from a repository the copy merely sits inside', () => {
+    const { parent: sourceParent, copy } = blueprintCopy({ withGit: false });
+    git(sourceParent, 'init', '-q', '-b', 'main');
+    git(sourceParent, 'remote', 'add', 'origin', 'https://example.test/other.git');
+    git(sourceParent, 'add', '-A');
+    git(sourceParent, 'commit', '-qm', 'enclosing');
+    git(sourceParent, 'tag', 'v4.5.6');
+    const { parent, dir } = repository();
+    try {
+      const r = spawnSync('bash', [join(copy, 'scripts/set-up-project.sh'), dir], { encoding: 'utf8' });
+      expect(r.status).toBe(0);
+      const record = JSON.parse(readFileSync(join(dir, '.tropis/installed.json'), 'utf8'));
+      expect(record.version).toBe('unknown');
+      expect(Object.keys(record)).toEqual(['version', 'files']);
     } finally {
       rmSync(parent, { recursive: true, force: true });
       rmSync(sourceParent, { recursive: true, force: true });
@@ -308,6 +332,74 @@ describe('set-up-project.sh', () => {
       const record = JSON.parse(readFileSync(join(project.dir, '.tropis/installed.json'), 'utf8'));
       expect(Object.keys(record)).toEqual(['version', 'source', 'files']);
       expect(record.source).toBe(url);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+      rmSync(project.parent, { recursive: true, force: true });
+    }
+  });
+
+  // covers integration: setup-records-a-real-version-and-source#1
+  it('records the version and source it is given, with a display name before the options', () => {
+    const { parent, dir } = repository();
+    try {
+      const r = runSetup(dir, 'Quay Works', '--version', 'v9.8.7', '--source', 'https://example.test/t.git');
+      expect(r.status).toBe(0);
+      const record = JSON.parse(readFileSync(join(dir, '.tropis/installed.json'), 'utf8'));
+      expect(record.version).toBe('v9.8.7');
+      expect(record.source).toBe('https://example.test/t.git');
+      expect(JSON.parse(readFileSync(join(dir, '.tropis/project.json'), 'utf8')).name).toBe('Quay Works');
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  // covers integration: setup-records-a-real-version-and-source#1
+  it('refuses a --version that is not like vX.Y.Z, changing nothing', () => {
+    const { parent, dir } = repository();
+    try {
+      const r = runSetup(dir, '--version', '9.8.7');
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain('set-up-project: --version 9.8.7 is not a version like vX.Y.Z.');
+      expect(git(dir, 'status', '--porcelain')).toBe('');
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  // covers integration: setup-records-a-real-version-and-source#2
+  it('records no bare commit hash from a copy with no release tag, and names the last released version', () => {
+    const { parent, copy } = blueprintCopy({ withGit: false });
+    writeFileSync(join(copy, 'RELEASES.md'), '# Releases\n\n## [Unreleased]\n\n## [1.2.3] \u2014 2026-01-01\n');
+    git(copy, 'init', '-q', '-b', 'main');
+    git(copy, 'add', '-A');
+    git(copy, 'commit', '-qm', 'blueprint copy');
+    const project = repository();
+    try {
+      const r = spawnSync('bash', [join(copy, 'scripts/set-up-project.sh'), project.dir], { encoding: 'utf8' });
+      expect(r.status).toBe(0);
+      const record = JSON.parse(readFileSync(join(project.dir, '.tropis/installed.json'), 'utf8'));
+      expect(record.version).toBe('unknown');
+      expect(r.stderr).toContain(
+        `set-up-project: no version recorded \u2014 ${realpathSync(copy)} has no release tag. Its release notes last released v1.2.3. `
+        + 'Record the version it holds: node .tropis/scripts/record-installed.mjs <version> [<source>]',
+      );
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+      rmSync(project.parent, { recursive: true, force: true });
+    }
+  });
+
+  // covers integration: setup-records-a-real-version-and-source#2
+  it('records the release tag of a tagged copy and says nothing about the version', () => {
+    const { parent, copy } = blueprintCopy();
+    git(copy, 'tag', 'v1.2.3');
+    const project = repository();
+    try {
+      const r = spawnSync('bash', [join(copy, 'scripts/set-up-project.sh'), project.dir], { encoding: 'utf8' });
+      expect(r.status).toBe(0);
+      const record = JSON.parse(readFileSync(join(project.dir, '.tropis/installed.json'), 'utf8'));
+      expect(record.version).toBe('v1.2.3');
+      expect(r.stderr).not.toContain('no version recorded');
     } finally {
       rmSync(parent, { recursive: true, force: true });
       rmSync(project.parent, { recursive: true, force: true });

@@ -14,13 +14,50 @@
 # With a display name, setup writes it to .tropis/project.json, names the package after it
 # and puts it at the head of the operator guide.
 #
+# --version vX.Y.Z and --source <url or path> record what setup cannot find itself. A
+# version is only ever a release tag: a copy with none records "unknown", never a commit
+# hash, and a source is recorded only when it is an origin, a given value, or a git
+# repository. Setup still succeeds then and says on stderr what to record, with
+# record-installed.mjs, because /update cannot use an unknown version or a missing source.
+#
 # Usage: bash <framework>/scripts/set-up-project.sh <project-root> [<display name>]
+#          [--version vX.Y.Z] [--source <url or path>]
 
 set -euo pipefail
 
 BP="$(cd "$(dirname "$0")/.." && pwd)"
-PROJECT="$(cd "${1:?usage: set-up-project.sh <project-root> [<display name>]}" && pwd -P)"
-name="${2:-}"
+
+given_version=""
+given_source=""
+positional=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --version|--source)
+      opt="$1"
+      if [ "$#" -lt 2 ]; then
+        echo "set-up-project: $opt needs a value." >&2
+        exit 1
+      fi
+      if [ "$opt" = "--version" ]; then given_version="$2"; else given_source="$2"; fi
+      shift 2
+      ;;
+    --*)
+      echo "set-up-project: unknown option $1." >&2
+      exit 1
+      ;;
+    *)
+      positional+=("$1")
+      shift
+      ;;
+  esac
+done
+if [ -n "$given_version" ] && ! printf '%s' "$given_version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+  echo "set-up-project: --version $given_version is not a version like vX.Y.Z." >&2
+  exit 1
+fi
+
+PROJECT="$(cd "${positional[0]:?usage: set-up-project.sh <project-root> [<display name>] [--version vX.Y.Z] [--source <url or path>]}" && pwd -P)"
+name="${positional[1]:-}"
 
 top=$(git -C "$PROJECT" rev-parse --show-toplevel 2>/dev/null || true)
 if [ -z "$top" ] || [ "$(cd "$top" && pwd -P)" != "$PROJECT" ]; then
@@ -154,15 +191,40 @@ done
 
 node "$PROJECT/.tropis/scripts/generate-rules.mjs"
 
-version=$(git -C "$BP" describe --tags --always 2>/dev/null || true)
-[ -n "$version" ] || version=unknown
-# Where the next update fetches from: the checkout's origin, or its own path
-# when it was not cloned (a local copy, a probe).
-framework_source=$(git -C "$BP" remote get-url origin 2>/dev/null || true)
-if [ -z "$framework_source" ]; then
-  framework_source=$(cd "$BP" && pwd -P)
+# The copy counts as a git repository only when it is that repository's top level: a copy
+# nested inside another repository would otherwise take that one's tags and origin.
+bp_top=$(git -C "$BP" rev-parse --show-toplevel 2>/dev/null || true)
+own_repo=""
+if [ -n "$bp_top" ] && [ "$(cd "$bp_top" && pwd -P)" = "$(cd "$BP" && pwd -P)" ]; then own_repo=1; fi
+version="$given_version"
+if [ -z "$version" ] && [ -n "$own_repo" ]; then
+  version=$(git -C "$BP" describe --tags --match 'v[0-9]*' 2>/dev/null || true)
 fi
-node "$PROJECT/.tropis/scripts/record-installed.mjs" "$version" "$framework_source"
+[ -n "$version" ] || version=unknown
+# Where the next update fetches from: the given source, the checkout's origin, or its
+# own path when it is a git repository that was not cloned (a local copy, a probe).
+# A folder that is not one cannot be fetched from, so it is never recorded.
+framework_source="$given_source"
+if [ -z "$framework_source" ] && [ -n "$own_repo" ]; then
+  framework_source=$(git -C "$BP" remote get-url origin 2>/dev/null || true)
+  [ -n "$framework_source" ] || framework_source=$(cd "$BP" && pwd -P)
+fi
+if [ -n "$framework_source" ]; then
+  node "$PROJECT/.tropis/scripts/record-installed.mjs" "$version" "$framework_source"
+else
+  node "$PROJECT/.tropis/scripts/record-installed.mjs" "$version"
+fi
+
+if [ "$version" = unknown ]; then
+  last=$(grep -m1 -E '^## \[[0-9]+\.[0-9]+\.[0-9]+\] — ' "$BP/RELEASES.md" 2>/dev/null \
+    | sed -E 's/^## \[([0-9]+\.[0-9]+\.[0-9]+)\].*/v\1/' || true)
+  notes=""
+  if [ -n "$last" ]; then notes=" Its release notes last released $last."; fi
+  echo "set-up-project: no version recorded — $BP has no release tag.$notes Record the version it holds: node .tropis/scripts/record-installed.mjs <version> [<source>]" >&2
+fi
+if [ -z "$framework_source" ]; then
+  echo "set-up-project: no source recorded — $BP is not a git repository and has no origin. Record where Tropis comes from: node .tropis/scripts/record-installed.mjs <version> <source>" >&2
+fi
 
 echo "Set the framework up in $PROJECT."
 echo "Next, from there: npm --prefix .tropis ci, then npm --prefix .tropis test, then commit."

@@ -8526,9 +8526,13 @@
     - scripts/merge-token.mjs
   refs:
     - docs/superpowers/plans/2026-12-10-merge-token-reads-a-raced-lease-as-lost.md
+# Shipped by docs/superpowers/plans/2026-12-10-setup-records-a-real-version-and-source.md.
+# Criteria 1 and 2: guards/set-up-project.test.js runs setup from tagged, untagged, non-git
+# and nested copies. Criterion 3: guards/update.test.js runs fetch on an unknown version and
+# a vanished source. Criterion 4 was checked by a fresh agent following both commands.
 - id: setup-records-a-real-version-and-source
   title: A project set up from a copy without tags still records which Tropis it holds
-  status: building
+  status: shipped
   value: A project set up from a Tropis copy that has no tags or no remote records the
     version and the place it came from, so its first /update starts. Today the setup script
     writes version "unknown" and the copy's own folder, often a temporary one, and /update

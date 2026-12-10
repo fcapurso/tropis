@@ -330,7 +330,7 @@ setup-records-a-real-version-and-source:
   verdict: "Do now: it breaks the first update of exactly the projects set up the quick way, and the fix is small and contained."
   evidence: "2026-12-08: scripts/set-up-project.sh falls back to version=unknown when git describe finds nothing, and to the copy's own path when it has no origin."
   seen:
-    status: idea
+    status: shipped
     blockers: []
 shipping-an-item-closes-its-issues:
   band: B

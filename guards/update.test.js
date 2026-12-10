@@ -185,6 +185,68 @@ describe('update.mjs fetch', () => {
     }
   });
 
+  // covers integration: setup-records-a-real-version-and-source#3
+  it('exits 3 when the recorded version is unknown, and goes on with --held', () => {
+    const source = bareSource();
+    const held = project({ version: 'unknown', source: source.bare });
+    const before = clones();
+    try {
+      const asked = run(held.dir, 'fetch');
+      expect(asked.status).toBe(3);
+      expect(asked.stdout).toBe('');
+      expect(asked.stderr).toBe(
+        'update: no version recorded (.tropis/installed.json says "unknown"). '
+        + 'Run again with --held <the version this project holds, like vX.Y.Z>.\n',
+      );
+
+      const told = run(held.dir, 'fetch', '--held', 'v0.4.0');
+      expect(told.status).toBe(0);
+      const json = JSON.parse(told.stdout);
+      expect(json.held).toBe('v0.4.0');
+      expect(json.target).toBe('v0.5.1');
+      rmSync(json.clone, { recursive: true, force: true });
+
+      const bad = run(held.dir, 'fetch', '--held', '0.4');
+      expect(bad.status).toBe(1);
+      expect(bad.stderr).toBe('update: --held 0.4 is not a version like vX.Y.Z.\n');
+      const bare = run(held.dir, 'fetch', '--held');
+      expect(bare.status).toBe(1);
+      expect(bare.stderr).toBe('update: --held needs a version.\n');
+      expect(clones()).toEqual(before);
+    } finally {
+      rmSync(source.parent, { recursive: true, force: true });
+      rmSync(held.parent, { recursive: true, force: true });
+    }
+  });
+
+  // covers integration: setup-records-a-real-version-and-source#3
+  it('exits 2 when the recorded source is a folder that no longer exists', () => {
+    const gone = join(mkdtempSync(join(tmpdir(), 'update-gone-')), 'missing-tropis');
+    const held = project({ version: 'v0.4.0', source: gone });
+    try {
+      const r = run(held.dir, 'fetch');
+      expect(r.status).toBe(2);
+      expect(r.stdout).toBe('');
+      expect(r.stderr).toBe(
+        `update: the recorded source ${gone} no longer exists. Run again with --source <where Tropis comes from>.\n`,
+      );
+    } finally {
+      rmSync(dirname(gone), { recursive: true, force: true });
+      rmSync(held.parent, { recursive: true, force: true });
+    }
+  });
+
+  it('does not take an scp-like source for a missing folder', () => {
+    const held = project({ version: 'v0.4.0', source: 'git@example.test:t.git' });
+    try {
+      const r = run(held.dir, 'fetch');
+      expect(r.status).not.toBe(2);
+      expect(r.stderr).not.toContain('no longer exists');
+    } finally {
+      rmSync(held.parent, { recursive: true, force: true });
+    }
+  });
+
   it('uses --source when the record has none', () => {
     const source = bareSource();
     const held = project({ version: 'v0.5.0' });

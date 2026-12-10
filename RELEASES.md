@@ -33,6 +33,7 @@ For the full development history, see the git log.
 - **Run one end-to-end test file on a pull request's environment without a pipeline run.** Copy `.tropis/templates/one-test-caller.yml` to `.github/workflows/one-test.yml`, merge it, add `pipeline/branch/deployed.sh`, and have `pipeline/end-to-end.sh` pass `TROPIS_TEST_FILE` and `TROPIS_TEST_TITLES` to your test tool. The run deploys only when the environment is missing or behind the branch, and runs nothing else. The operator guide's pipeline section says how.
 - **Every workflow trigger is on record with what it bills**, so a trigger added later is seen before it bills, and the tests rule says how to keep a job that may have nothing to do from starting a runner.
 - **`ci-minutes.mjs` counts a job that a re-run attempt lists again only once.**
+- **Setting a project up from a copy without tags still leaves it updatable.** Setup takes `--version` and `--source`, never records a commit hash as a version, says when it could not tell the version or the source, and `/update` asks for the version a project holds, or for where Tropis comes from, instead of refusing.
 
 ### Smaller corrections
 

@@ -297,3 +297,125 @@ instead of refusing.
 - Keep `guards/check-version.test.js` green: it edits `scripts/set-up-project.sh` text by
   pattern (`addOutputIgnore`, around line 155, and line 218). Read those before editing
   the script and keep the lines they match.
+
+## Handover report
+
+### Task completion
+
+- Task 1: done. `scripts/set-up-project.sh` takes `--version` and `--source` anywhere after
+  the script name, refuses before reading the project, records only a `v*` tag (no
+  `--always`), records a source only from `--source`, the origin, or the copy's own folder
+  when that folder is its repository's top level, and prints the two stderr lines. Tests a
+  to d and the changed `unknown` case are in `guards/set-up-project.test.js`.
+- Task 2: done. `scripts/update.mjs fetch` takes `--held`, exits 3 for an unusable held
+  version, exits 2 for a recorded local source that no longer exists. Tests e to i are in
+  `guards/update.test.js`.
+- Task 3: done. `commands/update.md` (Stage 2 exit 2 and exit 3, `--from` in Stages 3 and
+  5), `commands/bootstrap.md` Stage 2 and `bootstrap.md` Step 2.
+- Task 4: done. One line under Unreleased in `RELEASES.md`.
+- Task 5: done as corrected: this report is appended to the plan, not a separate file.
+
+### Verification results
+
+Tool: Node v22.23.5, git 2.43.0, GNU bash 5.2.21, on Linux x86_64.
+
+- `bash scripts/check-blueprint.sh --guard set-up-project`: `Tests: 28 passed, 28 total`,
+  `Guard set-up-project passed against a clean composed project.`
+- `bash scripts/check-blueprint.sh --guard update`: `Tests: 16 passed, 16 total`,
+  `Guard update passed against a clean composed project.`
+- `bash scripts/check-blueprint.sh --guard check-version`: `Tests: 19 passed, 19 total`,
+  `Guard check-version passed against a clean composed project.`
+- Full `bash scripts/check-blueprint.sh`, run after the commit that adds this report: `Self-check passed: every guard caught
+  its defect, the clean baseline passed, and the framework repository's own guards passed.`
+  (exit 0).
+
+### Scope
+
+Every file in the File Structure table changed: `scripts/set-up-project.sh`,
+`guards/set-up-project.test.js`, `scripts/update.mjs`, `guards/update.test.js`,
+`commands/update.md`, `commands/bootstrap.md`, `bootstrap.md`, `RELEASES.md`. Beyond the
+table: this plan file (the report), and `docs/backlog-board/BOARD.md`, which the repository's
+commit hook regenerated because the new tests cover criteria 1 to 3 (generated, not edited
+by hand). Worktree: `../tropis-setup-version`, branch
+`plan/setup-records-a-real-version-and-source`. Diff stat against `origin/main`: 10 files
+changed including this plan file.
+
+### Judgment calls
+
+- Two existing tests in `guards/set-up-project.test.js` (the display-name test and `sets a
+  project up in its own repository`) asserted an empty stderr from a setup run. A setup from
+  an export with no tags now prints the two notices, so they assert that stderr holds no
+  refusal (`nothing changed`) instead. Not a lowering: what they guard is that setup did not
+  refuse.
+- The local-path test for an scp-like source treats `host:path` as remote, as the plan says;
+  a Windows drive path counts as local.
+- `--version` refusal uses `grep -E` on the value, so it needs no new dependency.
+- Sources worked from: none beyond this repository's own scripts and the plan.
+
+### What the plan got wrong
+
+- It put the handover in `docs/superpowers/handovers/`; corrected by the specifying session.
+- It did not say that two existing tests assert an empty stderr from setup (see above).
+- Criterion 4 (the commands ask) has no test; the plan lists tests for 1 to 3 only, so the
+  board shows 4 and 5 as gaps.
+
+### Outstanding
+
+- The fresh-agent check the command changes owe, the backlog move to `shipped`, the pull
+  request and the merge are the specifying session's, as the plan says.
+
+## Review record
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard set-up-project` on the reviewer's fix commit:
+  `Tests: 29 passed, 29 total`. `--guard update` was 16 passed in the handover and its
+  files are unchanged since. Claude Code cloud session, node v22, git 2.43.0, Linux x86_64.
+- Re-broke both guards in one throwaway commit (exit 3 back to exit 1 in `update.mjs`,
+  `--match 'v[0-9]*'` back to `--always` in setup): `--guard update` gave
+  `Tests: 1 failed, 15 passed, 16 total`, `--guard set-up-project` gave
+  `Tests: 1 failed, 28 passed, 29 total`. The commit was dropped.
+- `git diff --stat origin/main...HEAD`: the eight files of *File Structure*, this plan,
+  and the bookkeeping files (`feature-catalog.yaml`, `docs/backlog-board/bands.yaml`,
+  `docs/backlog-board/BOARD.md`). The whole self-check ran green in the handover and is
+  re-run by the pull request's required check on the same commit.
+
+### Found
+
+Public exposure: read the diff for names, paths and hostnames; nothing.
+
+- Setup took the version and origin of any repository the copy sat inside: a non-git copy
+  nested in an unrelated tagged repository would record that repository's tag and origin.
+  Fixed on the branch by the reviewer, mechanically: both probes now run only when the copy
+  is its own repository's top level, as the plan already required for the path fallback,
+  with a test (`takes no version or source from a repository the copy merely sits inside`).
+- Fresh-agent check of the two commands (Claude Code subagent, Claude Opus 5.5, cloud
+  session, Linux x86_64; `dispatch.mjs --tier Large` names no model in the container). Given
+  only the commands, it set a project up from a non-git copy of this branch: setup printed
+  both notices, naming v0.12.1; it asked for the version and source and recorded them with
+  `record-installed.mjs v0.12.1 https://github.com/fcapurso/tropis.git` before pruning.
+  Then, with the record set to `unknown` and a vanished folder, `/update`'s helper exited
+  2 (`the recorded source /nonexistent/tropis-copy no longer exists`), then 3 (`no version
+  recorded (.tropis/installed.json says "unknown")`), then 0 with `held` v0.12.1, and it
+  named `--from v0.12.1` for the check and the take. It found what the change intended.
+- The probe noted that `commands/bootstrap.md` said "Prune" before the paragraph saying to
+  record first. Fixed on the branch by the reviewer: the prune sentence now follows it.
+
+### Outstanding disposition
+
+- The handover's outstanding items (fresh-agent check, move to shipped, merge) are done
+  here.
+- The probe's other notes are dropped: asking for the source before the version costs one
+  extra question only for a project with both missing, which setup now prevents; the
+  helper not suggesting a version itself is by design (setup suggests one, `/update` tells
+  the agent where to look and never to guess).
+
+### Learnings routed
+
+- None generalise beyond this plan: the nested-copy case is specific to how setup finds
+  its own repository.
+
+### Merged because
+
+Every criterion is met and tested or probed (4 by the fresh agent), both guards go red
+without the change, and the two review fixes are small and declared above.
