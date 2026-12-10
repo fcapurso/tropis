@@ -446,6 +446,28 @@ it only where GitHub says, and turning it on stays your step. A release pipeline
 pushes to the main branch cannot run behind the gate, because nothing bypasses it; such
 a project records why it is ungated for now.
 
+Every job of the pipeline, the deploy to staging and the one-test run starts on
+GitHub's `ubuntu-latest`. To run them on machines of your own, such as a computer that
+is usually on or a small rented server, so that a private repository's jobs stop
+counting against GitHub's billed minutes, register those machines as self-hosted
+runners of the repository (Settings → Actions → Runners), then set the repository
+variable `TROPIS_RUNS_ON` (Settings → Secrets and variables → Actions → Variables) to
+the label every job should ask for, such as `self-hosted`, or to a JSON list of labels,
+such as `["self-hosted", "linux"]`, or to a runner group, such as `{"group": "mine"}`.
+Unset or empty, every job runs on `ubuntu-latest` as before. A public repository
+ignores it, and the plan job warns: there a runner of your own would run the code of
+any fork's pull request, and GitHub bills a public repository's minutes to nobody.
+
+A runner of your own needs bash, git, curl and tar, which `actions/setup-node` uses to
+install Node, and `gh`, which the plan job, the sweep and the stage lock call. Anything
+your stage scripts use beyond what `pipeline/install.sh` installs must be on it too,
+such as a browser's system libraries for end-to-end tests. When it is off, jobs wait
+for it for up to a day: clear the variable, then cancel and re-run the waiting run, and
+it runs on GitHub's machines. A variable changes without a pull request, which is why
+the choice is a variable and not a line in `.github/workflows/pipeline.yml`: a pull
+request putting the jobs back on GitHub's machines would itself wait for the runner
+that is off.
+
 Tropis ships the pipeline and replaces its copy on update. To own the pipeline,
 copy `.github/workflows/tropis-pipeline.yml` to
 `.github/workflows/project-pipeline.yml` and point

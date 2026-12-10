@@ -25,9 +25,13 @@ on:
 # takes it too: it runs the same stage script.
 # Nothing is left behind on the host: setup-node caches nothing, installed
 # packages are restored and never saved, and no artifact is uploaded.
+# Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
+# label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
+# is unset or empty, or the repository is public, where a runner of your own would
+# run any fork's code. The operator guide's pipeline section says how to choose.
 jobs:
   one-test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
         with:

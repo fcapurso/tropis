@@ -8941,7 +8941,7 @@
 # runner of its own after a release carrying this is installed.
 - id: project-chooses-where-its-jobs-run
   title: A project chooses the machines its pipeline jobs run on
-  status: building
+  status: shipped
   value: A project can run its pipeline on a runner of its own, such as a computer that is
     usually on or a small rented server, so its private repository's jobs stop counting
     against GitHub's billed minutes. Today every job in the workflows Tropis ships names
