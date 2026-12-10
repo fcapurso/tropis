@@ -4,10 +4,11 @@
 
 32 open, 194 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-86 of 894 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 808 are gaps.
+86 of 897 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 811 are gaps.
 
 ## In flight
 
+- A release candidate can be tried from a cloud session (`candidate-try-runs-in-a-cloud-session`)
 - Two sessions taking the merge token at once never stop one of them with an error (`merge-token-reads-a-raced-lease-as-lost`)
 - A project set up from a copy without tags still records which Tropis it holds (`setup-records-a-real-version-and-source`)
 
@@ -52,7 +53,7 @@ No acceptance criteria yet.
 </details>
 
 <details>
-<summary><b>A release candidate can be tried from a cloud session</b> · <code>candidate-try-runs-in-a-cloud-session</code> · idea · framework · 4/3</summary>
+<summary><b>A release candidate can be tried from a cloud session</b> · <code>candidate-try-runs-in-a-cloud-session</code> · building · framework · 4/3</summary>
 
 Do now, before the next release: releases are cut from cloud sessions, and each one until this lands ships without its rehearsal.
 
@@ -62,7 +63,13 @@ The person releasing Tropis can try the release candidate on this repository fro
 
 Evidence: 2026-12-08: .github/scripts/try-candidate.mjs pushes the candidate tag before the try and stops if the push fails.
 
-No acceptance criteria yet.
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | The release candidate's try runs in a workflow started by hand, which tags origin/main's commit with its own token, tries that tag on this repository and publishes the verification-log entry with the run, so no session pushes a tag. | gap |
+| 2 | /release starts that workflow for the commit it holds, waits for the run, and records the run's entry in the verification log with one command, then goes on as before on pass or fail. | gap |
+| 3 | Tests cover the entry written to a file naming its run, the given commit tagged, and recording an entry from a file, passed and failed. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-10-candidate-try-runs-in-a-cloud-session.md`
 
 </details>
 
