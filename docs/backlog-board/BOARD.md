@@ -52,9 +52,73 @@ Evidence: 2026-12-09 — scripts/plan-overlap.mjs writes Merges after from every
 
 </details>
 
+<details>
+<summary><b>A project set up from a copy without tags still records which Tropis it holds</b> · <code>setup-records-a-real-version-and-source</code> · idea · framework · 4/2</summary>
+
+Do now: it breaks the first update of exactly the projects set up the quick way, and the fix is small and contained.
+
+Value 4: Every project set up from a copy without tags or a remote is stuck at its first /update, and one adopter already had its record fixed by hand. Effort 2: The set-up script asks for what it cannot find, and /update treats "unknown" or a vanished folder as no record, each with a test.
+
+A project set up from a Tropis copy that has no tags or no remote records the version and the place it came from, so its first /update starts. Today the setup script writes version "unknown" and the copy's own folder, often a temporary one, and /update then refuses to start, because it treats "unknown" as a version rather than as none recorded. One project had to have its version worked out by comparing files and its record fixed by hand. Setup should ask for what it cannot find, and /update should ask when the record says unknown or names a folder that no longer exists.
+
+Evidence: 2026-12-08: scripts/set-up-project.sh falls back to version=unknown when git describe finds nothing, and to the copy's own path when it has no origin.
+
+No acceptance criteria yet.
+
+</details>
+
+<details>
+<summary><b>A test changed with the code it checks says why</b> · <code>a-changed-test-says-why</code> · shaped · product · 4/3</summary>
+
+Do now: raised by the developer and shaped, and it needs nothing of a project's language or tests.
+
+Value 4: Closes the easiest way for a regression to pass review, a test quietly changed with the code it checks, in every plan and every project. Effort 3: Marks in the File Structure table checked by the plan check, a Tests changed section the review-record guard requires, and a line in the tests rule.
+
+A regression cannot pass review by quietly changing the test that would have caught it. Today a plan lists every test file it edits, but a row that renames an import looks the same as one that deletes the assertion that mattered, nothing asks why an expectation changed, and the reviewer reads test changes mixed in with code.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | In a plan's File Structure table, a row for a test file that exists on the main branch is marked adapts, changes or deletes, and the plan check refuses an unmarked row whose path looks like a test by the default conventions or by a pattern the project adds in .tropis/project.json. | — |
+| 2 | A changes or deletes row names the old expectation that stops holding and the acceptance criterion or decision that allows it, and the plan check refuses one that names neither. | — |
+| 3 | A new test file needs no mark. | — |
+| 4 | The review record has a Tests changed section listing each existing test the diff modifies or deletes, with its mark and, for an adapts file, the reviewer's statement that the test diff read on its own moves no expectation; the review-record guard requires the section whenever the plan marks a test. | — |
+| 5 | The tests rule tells whoever edits a test, in a plan or not, that a test changed with the code it checks proves nothing about that change, and to say whether it adapts or changes. | — |
+
+</details>
+
+<details>
+<summary><b>A release candidate can be tried from a cloud session</b> · <code>candidate-try-runs-in-a-cloud-session</code> · idea · framework · 4/3</summary>
+
+Do now, before the next release: releases are cut from cloud sessions, and each one until this lands ships without its rehearsal.
+
+Value 4: The candidate try is the release's rehearsal, and from a cloud session it never runs; 0.12.1 shipped untried. Effort 3: Three routes (another way to push the tag, try before the push, or try in CI), and the plan has to pick one and prove it from a cloud session.
+
+The person releasing Tropis can try the release candidate on this repository from a Claude Code cloud session. Today try-candidate.mjs pushes its tag before it tries anything, and a cloud session's git connection refuses a tag push with HTTP 403, so the try never runs and 0.12.1 shipped untried. Either the tag goes up another way, the try runs before the push, or the try runs in CI; which one is for the plan.
+
+Evidence: 2026-12-08: .github/scripts/try-candidate.mjs pushes the candidate tag before the try and stops if the push fails.
+
+No acceptance criteria yet.
+
+</details>
+
 ## B — Do next
 
 Worth doing, no deadline.
+
+<details>
+<summary><b>The plan job restores installed packages only when its framework stage needs them</b> · <code>plan-job-restores-packages-only-for-the-framework-stage</code> · idea · product · 2/1</summary>
+
+Worth doing next as a small CI saving; nothing is broken without it.
+
+Value 2: Saves the restore time at the start of every run in a project with pipeline/install.sh, in the one job every run waits for. Effort 1: A condition on the plan job's restore step, tied to the framework stage running and pipeline/framework.sh existing.
+
+A project with pipeline/install.sh stops waiting, at the start of every run, for the plan job to restore packages it will not use. The plan job is the one job every run waits for, and it restores them even when it skips the framework stage or the project has no pipeline/framework.sh.
+
+No acceptance criteria yet.
+
+Refs: `docs/superpowers/plans/2026-12-05-stage-jobs-restore-installed-packages.md`
+
+</details>
 
 <details>
 <summary><b>A set-up project's release tags cannot be moved</b> · <code>release-tags-cannot-move</code> · shaped · product · 3/2</summary>
@@ -90,6 +154,26 @@ Evidence: 2026-12-09 — scripts/pipeline.mjs writes no ::error workflow command
 |---|---|---|
 | 1 | The stage contract says a stage script also emits its findings as workflow annotations (an error command with a title, newlines encoded as %0A), and the tests rule says a test runner in CI uses a reporter that annotates failures. | — |
 | 2 | pipeline.mjs emits an annotation for each failure of its own. | — |
+
+</details>
+
+<details>
+<summary><b>A changed test expectation is proved by running the old test</b> · <code>a-changed-test-is-replayed</code> · shaped · product · 3/3</summary>
+
+Do next, after a-changed-test-says-why, which it builds on; it adds a unit-stage run per changed test, so it costs a little CI.
+
+Value 3: Turns a plan's claim that a behaviour changed on purpose into something observed, by running the old test against the new code. Effort 3: A script that runs main's version of each marked test through the project's own unit stage and restores the checkout, plus the planning rule and review section.
+
+After `a-changed-test-says-why`.
+
+A plan's claim that a behaviour changed on purpose is observed, not only stated. The main-branch version of each test the plan marks as changes is run against the new code and must fail on the expectation the plan named; one that passes was loosened for nothing, and one that fails elsewhere too shows a change the plan did not declare.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | A script runs the main-branch version of each test a plan marks changes against the branch's code, through the project's own unit stage script and without reading the test, and reports each as failing or passing with the runner's output. | — |
+| 2 | The script leaves the plan's checkout as it found it. | — |
+| 3 | The planning rule requires that run for every changes row, its output in the handover, and the reviewer running it again; the review record's Tests changed section records each result. | — |
+| 4 | A changes test whose old version passes on the new code stops the merge until the plan or the test is corrected. | — |
 
 </details>
 
@@ -524,46 +608,6 @@ No acceptance criteria yet.
 </details>
 
 <details>
-<summary><b>A changed test expectation is proved by running the old test</b> · <code>a-changed-test-is-replayed</code> · shaped · product</summary>
-
-After `a-changed-test-says-why`.
-
-A plan's claim that a behaviour changed on purpose is observed, not only stated. The main-branch version of each test the plan marks as changes is run against the new code and must fail on the expectation the plan named; one that passes was loosened for nothing, and one that fails elsewhere too shows a change the plan did not declare.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | A script runs the main-branch version of each test a plan marks changes against the branch's code, through the project's own unit stage script and without reading the test, and reports each as failing or passing with the runner's output. | — |
-| 2 | The script leaves the plan's checkout as it found it. | — |
-| 3 | The planning rule requires that run for every changes row, its output in the handover, and the reviewer running it again; the review record's Tests changed section records each result. | — |
-| 4 | A changes test whose old version passes on the new code stops the merge until the plan or the test is corrected. | — |
-
-</details>
-
-<details>
-<summary><b>A test changed with the code it checks says why</b> · <code>a-changed-test-says-why</code> · shaped · product</summary>
-
-A regression cannot pass review by quietly changing the test that would have caught it. Today a plan lists every test file it edits, but a row that renames an import looks the same as one that deletes the assertion that mattered, nothing asks why an expectation changed, and the reviewer reads test changes mixed in with code.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | In a plan's File Structure table, a row for a test file that exists on the main branch is marked adapts, changes or deletes, and the plan check refuses an unmarked row whose path looks like a test by the default conventions or by a pattern the project adds in .tropis/project.json. | — |
-| 2 | A changes or deletes row names the old expectation that stops holding and the acceptance criterion or decision that allows it, and the plan check refuses one that names neither. | — |
-| 3 | A new test file needs no mark. | — |
-| 4 | The review record has a Tests changed section listing each existing test the diff modifies or deletes, with its mark and, for an adapts file, the reviewer's statement that the test diff read on its own moves no expectation; the review-record guard requires the section whenever the plan marks a test. | — |
-| 5 | The tests rule tells whoever edits a test, in a plan or not, that a test changed with the code it checks proves nothing about that change, and to say whether it adapts or changes. | — |
-
-</details>
-
-<details>
-<summary><b>A release candidate can be tried from a cloud session</b> · <code>candidate-try-runs-in-a-cloud-session</code> · idea · framework</summary>
-
-The person releasing Tropis can try the release candidate on this repository from a Claude Code cloud session. Today try-candidate.mjs pushes its tag before it tries anything, and a cloud session's git connection refuses a tag push with HTTP 403, so the try never runs and 0.12.1 shipped untried. Either the tag goes up another way, the try runs before the push, or the try runs in CI; which one is for the plan.
-
-No acceptance criteria yet.
-
-</details>
-
-<details>
 <summary><b>The framework runs without Node</b> · <code>harness-does-not-need-node</code> · shaped · product</summary>
 
 Shelved.
@@ -582,17 +626,6 @@ Refs: `first-adopter-harness:docs/superpowers/specs/2026-08-14-harness-sidecar-d
 </details>
 
 <details>
-<summary><b>The plan job restores installed packages only when its framework stage needs them</b> · <code>plan-job-restores-packages-only-for-the-framework-stage</code> · idea · product</summary>
-
-A project with pipeline/install.sh stops waiting, at the start of every run, for the plan job to restore packages it will not use. The plan job is the one job every run waits for, and it restores them even when it skips the framework stage or the project has no pipeline/framework.sh.
-
-No acceptance criteria yet.
-
-Refs: `docs/superpowers/plans/2026-12-05-stage-jobs-restore-installed-packages.md`
-
-</details>
-
-<details>
 <summary><b>Find out why the self-check's clean baseline failed once and then passed</b> · <code>self-check-clean-baseline-flake</code> · idea · product</summary>
 
 Shelved.
@@ -602,15 +635,6 @@ Someone running the self-check can trust a red result to mean something is wrong
 No acceptance criteria yet.
 
 Refs: `docs/superpowers/plans/2026-10-16-framework-moves-to-tropis.md`
-
-</details>
-
-<details>
-<summary><b>A project set up from a copy without tags still records which Tropis it holds</b> · <code>setup-records-a-real-version-and-source</code> · idea · framework</summary>
-
-A project set up from a Tropis copy that has no tags or no remote records the version and the place it came from, so its first /update starts. Today the setup script writes version "unknown" and the copy's own folder, often a temporary one, and /update then refuses to start, because it treats "unknown" as a version rather than as none recorded. One project had to have its version worked out by comparing files and its record fixed by hand. Setup should ask for what it cannot find, and /update should ask when the record says unknown or names a folder that no longer exists.
-
-No acceptance criteria yet.
 
 </details>
 
