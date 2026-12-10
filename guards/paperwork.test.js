@@ -107,7 +107,11 @@ const queueSha = (bare) => spawnSync('git', ['rev-parse', '--verify', '--quiet',
   .stdout.trim();
 /** The queue's steps on origin, oldest first, as subject and author date. */
 const queued = (bare) => git(bare, ['log', '--reverse', '--format=%s|%aI', `main..${QUEUE}`])
-  .split('\n').filter(Boolean).map((l) => { const [subject, date] = l.split('|'); return { subject, date }; });
+  .split('\n').filter(Boolean).map((l) => {
+    // git prints a UTC offset as +00:00 or as Z depending on its version: compare instants.
+    const [subject, date] = l.split('|');
+    return { subject, date: new Date(date).toISOString() };
+  });
 const worktrees = (clone) => git(clone, ['worktree', 'list', '--porcelain'])
   .split('\n').filter((l) => l.startsWith('worktree ')).map((l) => l.slice('worktree '.length));
 
@@ -162,8 +166,8 @@ describe('against a local origin', () => {
     expect(r.stdout).toBe('Paperwork: added 2 steps.\nPaperwork: 2 steps queued, the oldest written 3 h ago.\n');
     expect(r.status).toBe(0);
     expect(queued(origin.bare)).toEqual([
-      { subject: 'docs: one', date: first.replace('Z', '+00:00') },
-      { subject: 'docs: two', date: second.replace('Z', '+00:00') },
+      { subject: 'docs: one', date: new Date(first).toISOString() },
+      { subject: 'docs: two', date: new Date(second).toISOString() },
     ]);
     expect(run(a, ['status'], { cwd: wt }).stdout).toBe('Paperwork: 2 steps queued, the oldest written 3 h ago.\n');
   }, T);
