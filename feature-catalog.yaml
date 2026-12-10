@@ -9008,3 +9008,22 @@
   layer: framework
   modules: []
   refs: []
+# 2026-12-10, the developer: professional, customer-facing documentation for the products
+# projects build, independent of the platform they run on, online, and readable for the
+# version a customer has installed. Options compared the same day: a generator with
+# versioning built in, a frozen copy per release with any generator, hosted docs that
+# build from git, and a wiki-based help centre. The developer chose the frozen copy per
+# release, and approved a preview of its look and section skeleton, drawn from
+# first-adopter's existing user guide.
+- id: product-docs-are-published-per-release
+  title: A product's users read its documentation for the version they have installed
+  status: idea
+  value: A project's customer-facing documentation lives as Markdown beside the code it
+    describes, and each release publishes a frozen copy at its own address with a
+    version picker, so a customer on an older version reads what that version does.
+    Nothing in it assumes the platform the product runs on.
+  acceptanceCriteria: []
+  type: feature
+  layer: product
+  modules: []
+  refs: []
