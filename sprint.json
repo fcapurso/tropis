@@ -295,6 +295,9 @@
     },
     "plan-job-restores-packages-only-for-the-framework-stage": {
       "state": "planning"
+    },
+    "stage-lock-for-shared-resources": {
+      "state": "planning"
     }
   },
   "notes": {}
