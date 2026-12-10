@@ -8833,9 +8833,10 @@
   layer: product
   modules: []
   refs: []
+# Decided in FW-105. Amends FW-076.
 - id: paperwork-lands-once-a-day-unless-work-waits
   title: Paperwork reaches the main branch about once a day, and at once when work waits on it
-  status: building
+  status: shipped
   value: A project whose agents produce a lot of paperwork (backlog edits, sprint notes,
     plans, specs, upstream entries, verification records) pays for about one pull request
     of it a day, while anything that needs a change on the main branch to go ahead, such
@@ -8861,7 +8862,12 @@
       overlap check still sees every earlier claim on the main branch.
   type: feature
   layer: framework
-  modules: []
+  modules:
+    - scripts/paperwork.mjs
+    - framework/workflow.md
+    - commands/dispatch.md
+    - scripts/next.mjs
+    - guards/paperwork.test.js
   refs:
     - docs/superpowers/plans/2026-12-10-paperwork-lands-once-a-day-unless-work-waits.md
 # Shipped by docs/superpowers/plans/2026-12-10-paperwork-pull-request-runs-one-job.md.

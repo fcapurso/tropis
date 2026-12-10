@@ -28,6 +28,7 @@ main-status.mjs
 auto-merge.mjs
 plan-overlap.mjs
 merge-token.mjs
+paperwork.mjs
 stage-lock.mjs
 sprint.mjs
 team-member-cli.mjs

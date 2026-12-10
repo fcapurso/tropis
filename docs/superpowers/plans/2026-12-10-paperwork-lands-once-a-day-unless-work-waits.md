@@ -520,3 +520,235 @@ decided that this plan did not. Commit it. Push the branch. Stop.
 - **Do not touch `.tropis/`**: `npm --prefix .tropis run next` keeps showing the
   installed release's report until a release is installed. Check `next.mjs` by running
   the source from a scratch copy, or through `--guard next-report`.
+
+## Handover report
+
+Executed in the worktree `../tropis-paperwork-exec` on branch
+`plan/paperwork-lands-once-a-day`, from `origin/main` at `28ca60c`. Checks ran on git
+2.43.0, node v22.23.5, Linux x86_64.
+
+### Task completion
+
+- **Task 1 — done.** `scripts/paperwork.mjs` with `status`, `add` and `land` as the plan's
+  contract says; it exports `QUEUE_REF`, `DUE_HOURS`, `MAX_ROUNDS`, `paperworkStatus`,
+  `add`, `land`, and the pure parts `parseArgs`, `refRefusal`, `stepIdentity`, `isDue`,
+  `ageText`, `statusLine`. `paperwork.mjs` added to `scripts/installed-scripts.txt`
+  after `merge-token.mjs`; `scripts/next.mjs` prints `paperworkStatus(root).line` after
+  the token's line with the comment the plan gives; the header of
+  `scripts/auto-merge.mjs` names the new workflow bullet, nothing else changed there.
+- **Task 2 — done.** `guards/paperwork.test.js`: the fourteen cases, each its own `it`
+  numbered 1 to 14, plus three cases of the pure parts, one for `land` where origin is
+  not on GitHub and one for no origin (19 in all). Case 5 starts both `add`s together
+  with a half-second pre-receive hook on the bare origin, as the merge-token guard does.
+  Case 8 was checked to fail with the identity filter removed (a throwaway commit, then
+  dropped): `Tests: 1 failed, 18 passed`.
+- **Task 3 — done**, the six edits of `framework/workflow.md`. The *Merge and clean up*
+  and *Delivering a backlog item* passages matched the plan's wording. The step 6 grep
+  leaves three hits, none about the old batch: line 125 (*"and also"*), 704 (*do not
+  batch* in *The cycle*) and 775 (*was a*).
+- **Task 4 — done.** `commands/dispatch.md`, `templates/README.md` and the workflow-text
+  block of `guards/auto-merge.test.js` as given.
+- **Task 5 — done.** FW-103 appended to `framework/DECISIONS.md` (the number was free),
+  with the amendment line under FW-076; one bullet in `RELEASES.md` under
+  *What you can now do*.
+- **Task 6 — done**, results below.
+- **Task 7 — this report.** Branch pushed; no pull request opened, `feature-catalog.yaml`
+  untouched, nothing merged, the merge token not taken.
+
+### Verification results
+
+From the branch at `554e8bd`, before this report was committed:
+
+```
+$ bash scripts/check-blueprint.sh --guard paperwork
+Tests:       19 passed, 19 total
+Guard paperwork passed against a clean composed project.
+$ bash scripts/check-blueprint.sh --guard auto-merge
+Guard auto-merge passed against a clean composed project.
+$ bash scripts/check-blueprint.sh --guard framework-integrity
+Guard framework-integrity passed against a clean composed project.
+$ bash scripts/check-blueprint.sh --guard installed-files
+Guard installed-files passed against a clean composed project.
+$ bash scripts/check-blueprint.sh --guard next-report
+Tests:       40 passed, 40 total
+Guard next-report passed against a clean composed project.
+$ bash scripts/check-blueprint.sh --guard release
+Guard release passed against a clean composed project.
+$ bash scripts/check-blueprint.sh
+Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.
+```
+
+The first full self-check, at `49302d1`, failed one case:
+`guards/release.test.js` › *release and refresh-board use a pull request on a gated
+main*, because my first rewording of `commands/refresh-board.md` dropped the words
+`merges itself`. The rewording at `554e8bd` keeps them (the queue "lands through a pull
+request that merges itself"), and the guard and the whole self-check then passed. The
+self-check's result on this report's own commit is given in the executor's reply.
+
+### Scope
+
+```
+ RELEASES.md                   |   1 +
+ commands/dispatch.md          |   7 +-
+ commands/refresh-board.md     |  12 +-
+ docs/backlog-board/BOARD.md   |   8 +-
+ framework/DECISIONS.md        |  47 ++++
+ framework/workflow.md         | 149 +++++++------
+ guards/auto-merge.test.js     |  27 +--
+ guards/next-report.test.js    |  11 +-
+ guards/paperwork.test.js      | 455 +++++++++++++++++++++++++++++++++++++++
+ scripts/auto-merge.mjs        |   4 +-
+ scripts/installed-scripts.txt |   1 +
+ scripts/next.mjs              |   3 +
+ scripts/paperwork.mjs         | 487 ++++++++++++++++++++++++++++++++++++++++++
+ templates/README.md           |   9 +-
+```
+
+plus this plan file. Outside the File Structure table:
+
+- `guards/next-report.test.js` — `next.mjs` now imports `paperwork.mjs`, which imports
+  `auto-merge.mjs` and `pipeline.mjs`, so the staged report copies those three too, and
+  the two expected reports gain the queue's line after the token's
+  (`Paperwork: could not read the queue — no remote named origin.` with no origin;
+  `Paperwork: nothing queued.` in the red-main case, whose git shim already sends
+  ls-remote to an empty repository). **Changed assertions:** `EXPECTED_WITHOUT_BANDS`
+  and the red-main case's first lines (`slice(0, 6)` became `slice(0, 7)`).
+- `commands/refresh-board.md` — step 6 told a session to add `bands.yaml` "where this
+  session is collecting its prose on one branch, as one more step on it", the batch the
+  queue replaces. It now says the file is a step added to the paperwork queue on a gated
+  main. Found by grepping the source for the batch beyond `workflow.md`.
+
+`docs/backlog-board/BOARD.md` is in the table as the specifying session's: the
+repository's commit hook rebuilt it when the guard gained its `covers unit:` tags, so
+criteria 1 to 3 of the backlog item now read `unit` there. Left as the hook wrote it.
+
+**Changed assertions in `guards/auto-merge.test.js`**, as Task 4 asked: the ten-row
+table of the workflow-text block replaced by the plan's ten rows, and the dispatch test
+(renamed *has dispatch land the queue first*) now asserts `land the queue first, without
+asking, and dispatch once it has landed`. The comment above it names both backlog items.
+
+### Judgment calls
+
+- **"step(s)" is written as a plural**: `1 step`, `2 steps`, in the status line, the
+  `added` line and the pull request title (`paperwork: 1 step`).
+- **Ages** read `<n> h` or `<n> min`, as the merge token's line does.
+- **`status` with no queue fetches nothing**: it reads `ls-remote` only, so `/next`
+  costs one round trip when nothing is queued, and the red-main case of the next-report
+  guard, whose shim rewrites only ls-remote, never reaches the network. `add` and `land`
+  always fetch the main branch.
+- **`status` exits 2** (with its line) when the queue cannot be read; `paperworkStatus`
+  never throws and returns `state: 'unknown'` then.
+- **The queue's steps** are counted less any whose identity the main branch carries since
+  the two parted, so a queue branch left behind after a rebase merge (where head branches
+  are not deleted automatically) does not count landed steps again. `land` relies on
+  `git rebase` dropping those.
+- **A merge commit among a session's steps is refused** with exit 1 (`is a merge commit,
+  not a step`): cherry-picking it would need a mainline the contract does not give.
+- **An empty step after cherry-pick** is detected by `CHERRY_PICK_HEAD` present with no
+  unmerged files, then `git cherry-pick --skip`. When every step comes out empty, `add`
+  prints `nothing to add` and pushes nothing.
+- **The lease-lost detection** also accepts `non-fast-forward` besides the merge token's
+  `stale info|already exists|fetch first`.
+- **`land`'s conflict line** gives `git worktree add -b <branch> ../<repo>-paperwork-rebase
+  origin/tropis/paperwork`, then the rebase, then
+  `git push --force-with-lease=tropis/paperwork:<tip> origin HEAD:tropis/paperwork`,
+  with the tip filled in.
+- **Coverage tags**: `covers unit:` #1 on cases 5 and 6, #2 on cases 10 and 13, #3 on
+  case 9 (the status half of that criterion). Criterion 4 and the workflow half of 3 are
+  text, asserted by the auto-merge guard's block, and left untagged.
+- **Source:** written against this repository's own `merge-token.mjs`, `auto-merge.mjs`
+  and `guards/merge-token.test.js` (their lease, shim and stub patterns); no outside
+  source.
+
+### What the plan got wrong
+
+- It listed no change to `guards/next-report.test.js`, which stages `next.mjs` with its
+  imports and holds its exact output; adding the import makes both change (above).
+- It missed `commands/refresh-board.md` step 6, which still named the session's batch.
+- Nothing else: every passage it quoted matched the source.
+
+### Outstanding
+
+- The fresh-agent check of the workflow change, owed by the specifying session.
+- A step pushed to the queue after GitHub has merged its pull request and before the
+  head branch is deleted is lost from `origin` with the branch. It is still on the
+  session's branch, and a later `add` from there puts it back, since `add` looks at every
+  commit the main branch and the queue do not hold; the workflow does not say to run
+  `add` again after a landing. Worth a sentence or a check in a later item if it is seen.
+- Nothing was run against a real GitHub repository: every `gh` answer in the guard is a
+  stub's.
+
+## Review record
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh` at `411fc88`: failed once in the clean baseline, on
+  `stage-lock.mjs run › 2. two runs started together never overlap their commands`, with
+  `could not reach the lock: fatal: bad object …` from one of the two runs. Nothing in
+  this diff touches the stage lock; the run shared the machine with a fresh-agent probe.
+  At `397c03c` (the reviewer's one-clause fix on top, no script changed) the whole
+  self-check passed: `Self-check passed: every guard caught its defect, the clean
+  baseline passed, and the framework repository's own guards passed.` (git 2.43, node
+  v22, Linux x86_64, a Claude Code cloud session). A check that passes on a rerun is a
+  bug: reported to the sprint for a backlog item of its own.
+- Re-broken: a throwaway commit skipping the prose refusal in `add`:
+  `bash scripts/check-blueprint.sh --guard paperwork` gave `Tests: 2 failed, 17 passed,
+  19 total`; dropped, then `Tests: 19 passed, 19 total`. The executor re-broke the
+  identity filter (case 8) the same way.
+- Scope: `git diff --stat origin/main...HEAD` lists the File Structure table's files plus
+  `guards/next-report.test.js` and `commands/refresh-board.md`, which the handover names
+  and explains (the report now imports the queue's status; the bands step still named
+  the old batch).
+- Read `scripts/paperwork.mjs` whole: leases on every push, temporary worktrees removed
+  in `finally`, REST only for GitHub, the rebase merge through `autoMerge`.
+
+### Found
+
+Public exposure: the diff was read for names, paths and hosts; nothing.
+
+- Fresh-agent check of the new *Branching* bullets (a general-purpose subagent of Claude
+  Code 2.1.341, Opus 5.5, the session model, since `dispatch.mjs --tier Large` names no
+  pick in this container; Linux x86_64; given only a `git archive` export of `411fc88`
+  without this plan, and an invented sprint session holding a backlog idea, a
+  verification record and a claim to dispatch). It added both steps to the queue with
+  `paperwork.mjs add`, opened no pull request of its own, took the token before the
+  claim, landed the queue without asking before dispatching, and handled refusals and
+  conflicts as the bullets say. It found that `plan-overlap.mjs --claim` reads the
+  working tree, so a paperwork worktree made earlier in a sitting misses claims landed
+  since. **Fixed by the reviewer** in `docs(workflow): a claim's overlap check runs on a
+  worktree brought up to date with main`: one clause, understood and mechanical.
+- The probe's other notes: the command files (`idea`, `manual-check`, `feature`) say
+  "commit" without naming the queue, as they never named the batch, and defer to
+  *Branching*; the sprint brief's "land your own pull requests" still holds for the
+  plan's pull request. No change.
+- The executor's gap: a step pushed to the queue in the moment between GitHub merging the
+  queue's pull request and deleting its branch leaves origin with the branch. It stays on
+  the session's paperwork branch, and that session's next `add` puts it back, since it
+  is on neither the queue nor the main branch; the cleanup bullet removes a paperwork
+  worktree only once every step has landed.
+
+### Outstanding disposition
+
+- Fresh-agent check: done, above.
+- The stage-lock race seen once in the clean baseline: reported to the sprint to capture
+  as a backlog item with both runs.
+- The lost-step window: dropped, covered as above.
+- Nothing ran against real GitHub: the first real landing through the queue is the live
+  check, after a release installs it.
+- Catalog and board moves: done by the reviewer in the merge.
+- No manual check: nothing has a screen.
+
+- At the merge's rebase FW-103 and FW-104 had been taken by sibling plans, so the
+  decision is FW-105; its references in the decision record, the script header, the
+  release notes and the catalog comment were renumbered. This plan's text keeps FW-103.
+
+### Learnings routed
+
+None beyond the workflow fix above, which is itself the routing: the gap was in the
+clause this plan wrote.
+
+### Merged because
+
+Every criterion has its text or its test, the new guard goes red without the prose
+refusal and the identity filter, and the fresh-agent check followed the new bullets once
+the claim's base was named.

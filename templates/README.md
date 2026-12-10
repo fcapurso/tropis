@@ -115,8 +115,15 @@ GraphQL interface, through that session's own route. It prints one line and exit
 non-zero, saying why, when the pull request was not set.
 `node .tropis/scripts/auto-merge.mjs <N> --rebase` sets it to merge by
 rebase instead, keeping each of its commits on `main`, and refuses unless the pull
-request is prose by the pipeline's own plan: a session's batch of prose steps lands this
+request is prose by the pipeline's own plan: the paperwork queue lands this
 way (`.claude/framework/workflow.md`, *Branching*).
+
+`node .tropis/scripts/paperwork.mjs add` puts a session's paperwork steps, each a
+commit of prose by the pipeline's own plan, on one queue on `origin`, the branch
+`tropis/paperwork`; `paperwork.mjs land` rebases the queue on `main`, opens its pull
+request and sets it to merge itself by rebase; `paperwork.mjs` alone says how many
+steps wait and whether the oldest is a day old, when the queue is due to land
+(`.claude/framework/workflow.md`, *Branching*).
 
 `node .tropis/scripts/ci-minutes.mjs <from> <to>` says what the pipeline cost per
 merged pull request between two dates: the billed minutes of every run created in
