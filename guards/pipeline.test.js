@@ -2251,6 +2251,7 @@ if [ -f "$f" ]; then cat "$f"; else printf '[]'; fi
     expect(calls(p).join('\n')).not.toContain('--paginate');
   });
 
+  // covers unit: ask-github-reads-large-answers#2
   it('asks GitHub only for the fields the sweep reads', () => {
     const p = project();
     const result = sweep(p);
@@ -2261,6 +2262,7 @@ if [ -f "$f" ]; then cat "$f"; else printf '[]'; fi
     expect(PULL_FIELDS).toBe('if type == "array" then map({number, closed_at, head: {ref: .head.ref}}) else . end');
   });
 
+  // covers unit: ask-github-reads-large-answers#1, ask-github-reads-large-answers#3
   it('decides on a listing of closed pull requests larger than 1 MiB', () => {
     const p = project();
     const body = 'x'.repeat(30 * 1024);

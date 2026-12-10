@@ -4,7 +4,7 @@
 
 36 open, 185 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-61 of 884 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 823 are gaps.
+64 of 884 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 820 are gaps.
 
 ## In flight
 
@@ -34,9 +34,9 @@ Evidence: 2026-12-09 — scripts/pipeline.mjs:1498 askGitHub calls spawnSync('gh
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | Every call in pipeline.mjs that asks GitHub through gh passes a maxBuffer large enough for a page of 100 pull requests, as the tag archive call already does. | gap |
-| 2 | The listing of closed pull requests asks only for the fields the sweep reads. | gap |
-| 3 | A test feeds the sweep a listing over 1 MiB and the sweep decides on it. | gap |
+| 1 | Every call in pipeline.mjs that asks GitHub through gh passes a maxBuffer large enough for a page of 100 pull requests, as the tag archive call already does. | unit |
+| 2 | The listing of closed pull requests asks only for the fields the sweep reads. | unit |
+| 3 | A test feeds the sweep a listing over 1 MiB and the sweep decides on it. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-10-ask-github-reads-large-answers.md`
 
