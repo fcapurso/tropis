@@ -8995,20 +8995,28 @@
 # 2026-12-10, found reviewing stage-lock-survives-a-racing-run: readMarker in
 # merge-token.mjs reads the token as the stage lock did, listing it, fetching it and
 # logging the listed commit, and its marker commits have no parent either.
+# Shaped 2026-12-12: a take --once does not exit 2 as first written - take retries a read
+# error after its interval, so it loses 30 s; a release, break or status exits 2.
 - id: merge-token-survives-a-racing-read
   title: A session reading the merge token while another moves it never stops with an error
-  status: idea
+  status: building
   value: A take or release that reads the merge token just as another session moves it
     reads the token again instead of failing. Today the commit it listed may never reach
-    its clone, so git log fails with "bad object" - a waiting take counts it as one of
-    three read errors and sleeps its interval, while a take --once or a release exits 2
-    as though the token could not be reached. The stage lock had the same race and now
-    reads again.
-  acceptanceCriteria: []
+    its clone, so git log fails with "bad object" - a take counts it as one of three read
+    errors and sleeps its interval, while a release exits 2 as though the token could not
+    be reached. The stage lock had the same race and now reads again.
+  acceptanceCriteria:
+    - A take or release whose token moves between listing its commit and fetching it
+      reads the token again at once - a release does not exit 2, and a take does not wait
+      an interval or count a read error.
+    - A test moves the token at that moment against a real repository, for a take and for
+      a release.
   type: bug
   layer: framework
-  modules: []
-  refs: []
+  modules:
+    - scripts/merge-token.mjs
+  refs:
+    - docs/superpowers/plans/2026-12-12-merge-token-survives-a-racing-read.md
 # 2026-12-10, the developer: professional, customer-facing documentation for the products
 # projects build, independent of the platform they run on, online, and readable for the
 # version a customer has installed. Options compared the same day: a generator with

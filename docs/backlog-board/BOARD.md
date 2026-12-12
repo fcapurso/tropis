@@ -4,11 +4,12 @@
 
 27 open, 204 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-119 of 931 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 812 are gaps.
+119 of 933 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 814 are gaps.
 
 ## In flight
 
 - The end-to-end stage's evidence is kept on passing runs too (`end-to-end-evidence-on-every-run`)
+- A session reading the merge token while another moves it never stops with an error (`merge-token-survives-a-racing-read`)
 
 ## A — Do now
 
@@ -36,17 +37,22 @@ No acceptance criteria yet.
 </details>
 
 <details>
-<summary><b>A session reading the merge token while another moves it never stops with an error</b> · <code>merge-token-survives-a-racing-read</code> · idea · framework · 3/2</summary>
+<summary><b>A session reading the merge token while another moves it never stops with an error</b> · <code>merge-token-survives-a-racing-read</code> · building · framework · 3/2</summary>
 
 Do next: rare and recoverable by hand, but cheap, and the same race the stage lock just had fixed.
 
 Value 3: A take --once or a release that loses the race exits 2 as though the token were unreachable, so a cloud session goes on without the token or leaves it held; a waiting take only loses one interval. Effort 2: The stage lock's fix already shows the shape - read a commit not yet fetched as a moved token and read again - and its guard's git shim reproduces the race.
 
-A take or release that reads the merge token just as another session moves it reads the token again instead of failing. Today the commit it listed may never reach its clone, so git log fails with "bad object" - a waiting take counts it as one of three read errors and sleeps its interval, while a take --once or a release exits 2 as though the token could not be reached. The stage lock had the same race and now reads again.
+A take or release that reads the merge token just as another session moves it reads the token again instead of failing. Today the commit it listed may never reach its clone, so git log fails with "bad object" - a take counts it as one of three read errors and sleeps its interval, while a release exits 2 as though the token could not be reached. The stage lock had the same race and now reads again.
 
 Evidence: 2026-12-12: scripts/merge-token.mjs readMarker runs ls-remote, then fetch, then git log on the listed sha, and returns an error when that log fails; nothing reads again.
 
-No acceptance criteria yet.
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | A take or release whose token moves between listing its commit and fetching it reads the token again at once - a release does not exit 2, and a take does not wait an interval or count a read error. | gap |
+| 2 | A test moves the token at that moment against a real repository, for a take and for a release. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-12-merge-token-survives-a-racing-read.md`
 
 </details>
 
