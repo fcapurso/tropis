@@ -21,6 +21,21 @@ Nothing in this band.
 Worth doing, no deadline.
 
 <details>
+<summary><b>A session reading the merge token while another moves it never stops with an error</b> · <code>merge-token-survives-a-racing-read</code> · idea · framework · 3/2</summary>
+
+Do next: rare and recoverable by hand, but cheap, and the same race the stage lock just had fixed.
+
+Value 3: A take --once or a release that loses the race exits 2 as though the token were unreachable, so a cloud session goes on without the token or leaves it held; a waiting take only loses one interval. Effort 2: The stage lock's fix already shows the shape - read a commit not yet fetched as a moved token and read again - and its guard's git shim reproduces the race.
+
+A take or release that reads the merge token just as another session moves it reads the token again instead of failing. Today the commit it listed may never reach its clone, so git log fails with "bad object" - a waiting take counts it as one of three read errors and sleeps its interval, while a take --once or a release exits 2 as though the token could not be reached. The stage lock had the same race and now reads again.
+
+Evidence: 2026-12-12: scripts/merge-token.mjs readMarker runs ls-remote, then fetch, then git log on the listed sha, and returns an error when that log fails; nothing reads again.
+
+No acceptance criteria yet.
+
+</details>
+
+<details>
 <summary><b>A set-up project's release tags cannot be moved</b> · <code>release-tags-cannot-move</code> · shaped · product · 3/2</summary>
 
 Worth doing next: Tropis already protects its own tags this way, so the design is known.
@@ -149,6 +164,30 @@ Blocked by `rule-is-measured-with-and-without`.
 Every sentence in a rule file is read by every session working in its area, and the files only grow, while the trial before each release removes at most one sentence on one run's evidence. Here each rule file gets a word budget a release cannot exceed. When a file is over it, a fresh agent proposes deletions and merges across the whole file, such as repeated sentences, stories that belong in the incident records and wordy passages, which the developer accepts or refuses as one pull request. A deletion that changes what an agent is told, rather than removing a repeat, is tested first with a fresh agent where no plugins load, three times.
 
 No acceptance criteria yet.
+
+</details>
+
+<details>
+<summary><b>A product's users read its documentation for the version they have installed</b> · <code>product-docs-are-published-per-release</code> · shaped · product · 4/5</summary>
+
+Do next: shaped, with every open question answered by the developer; nothing is waiting on it, so it does not need to jump the queue. Its opt-out settings file should be listed wherever project-settings-are-listed-and-held-once lists a project's settings.
+
+Value 4: The developer asked for it - every product built with Tropis gets customer documentation readable for the version installed, one way to deliver it, and no cost per pull request. Effort 5: A skeleton, a versioned site build, a release step, a closeout row, /update migration items and an opt-out settings file, across product and framework, with a generator to choose.
+
+A project's customer-facing documentation lives as Markdown beside the code it describes, and each release publishes a frozen copy at its own address with a version picker, so a customer on an older version reads what that version does. Nothing in it assumes the platform the product runs on. A project that takes it moves the user documentation it already has into it, so there is one way to deliver it, and publishing costs one short CI job per release and nothing per pull request.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | A project set up or updated with Tropis has a user documentation folder holding the shared skeleton - overview, getting started, install and licence, one guide per role, reference, troubleshooting, data and security, release notes - each page saying in a line what it carries, and no page names a platform. | — |
+| 2 | The doc closeout table has a row sending a change to what the product's users can do or are told to the user documentation, in the same plan. | — |
+| 3 | A release publishes the documentation once, at the address of its major.minor version on the host the maintainer chose, points latest at it, and leaves every earlier version's pages unchanged. No pull request or push to main builds or publishes it. | — |
+| 4 | Every published page has a version picker listing each published version with the latest marked, a page of an older version says a newer one exists and links to it, and search finds pages of the version being read only. | — |
+| 5 | The release notes page is built from the project's release notes file and reads the same on every version. | — |
+| 6 | A developer can build and open the documentation on their own machine, as the next version, with one command and no CI. | — |
+| 7 | Taking the release that brings this, /update adds backlog items to the project's own backlog - one to move the user documentation it already has into the structure, and one to retire each other place that delivers the same documentation - each naming the files it found. | — |
+| 8 | The project records in one settings file which parts it opts out of - all of it, publishing, the migration items, the closeout row, or single skeleton sections - and /update, the closeout and the release each honour it and say which parts are off. | — |
+| 9 | Tropis builds the versioned site and names no host. The project supplies the step that uploads it to the host its maintainer chose, and a release without that step says the documentation was built but not published. | — |
+| 10 | The site generator is recorded in DECISIONS.md with the alternatives weighed. | — |
 
 </details>
 
@@ -425,35 +464,6 @@ Shelved 2026-10-16 because the framework is distributed as a Node package (frame
 | 4 | A newly set-up project is green on a machine that has git, bash, and python3 and does not have Node. | — |
 
 Refs: `first-adopter-harness:docs/superpowers/specs/2026-08-14-harness-sidecar-design.md`
-
-</details>
-
-<details>
-<summary><b>A session reading the merge token while another moves it never stops with an error</b> · <code>merge-token-survives-a-racing-read</code> · idea · framework</summary>
-
-A take or release that reads the merge token just as another session moves it reads the token again instead of failing. Today the commit it listed may never reach its clone, so git log fails with "bad object" - a waiting take counts it as one of three read errors and sleeps its interval, while a take --once or a release exits 2 as though the token could not be reached. The stage lock had the same race and now reads again.
-
-No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>A product's users read its documentation for the version they have installed</b> · <code>product-docs-are-published-per-release</code> · shaped · product</summary>
-
-A project's customer-facing documentation lives as Markdown beside the code it describes, and each release publishes a frozen copy at its own address with a version picker, so a customer on an older version reads what that version does. Nothing in it assumes the platform the product runs on. A project that takes it moves the user documentation it already has into it, so there is one way to deliver it, and publishing costs one short CI job per release and nothing per pull request.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | A project set up or updated with Tropis has a user documentation folder holding the shared skeleton - overview, getting started, install and licence, one guide per role, reference, troubleshooting, data and security, release notes - each page saying in a line what it carries, and no page names a platform. | — |
-| 2 | The doc closeout table has a row sending a change to what the product's users can do or are told to the user documentation, in the same plan. | — |
-| 3 | A release publishes the documentation once, at the address of its major.minor version on the host the maintainer chose, points latest at it, and leaves every earlier version's pages unchanged. No pull request or push to main builds or publishes it. | — |
-| 4 | Every published page has a version picker listing each published version with the latest marked, a page of an older version says a newer one exists and links to it, and search finds pages of the version being read only. | — |
-| 5 | The release notes page is built from the project's release notes file and reads the same on every version. | — |
-| 6 | A developer can build and open the documentation on their own machine, as the next version, with one command and no CI. | — |
-| 7 | Taking the release that brings this, /update adds backlog items to the project's own backlog - one to move the user documentation it already has into the structure, and one to retire each other place that delivers the same documentation - each naming the files it found. | — |
-| 8 | The project records in one settings file which parts it opts out of - all of it, publishing, the migration items, the closeout row, or single skeleton sections - and /update, the closeout and the release each honour it and say which parts are off. | — |
-| 9 | Tropis builds the versioned site and names no host. The project supplies the step that uploads it to the host its maintainer chose, and a release without that step says the documentation was built but not published. | — |
-| 10 | The site generator is recorded in DECISIONS.md with the alternatives weighed. | — |
 
 </details>
 
