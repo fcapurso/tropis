@@ -20,6 +20,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fingerprint, recordOf, recordProblems, shippedFiles } from '../scripts/installed-files.js';
 import { appendMissingLines } from '../scripts/take-version.mjs';
+import { SKELETON } from '../scripts/user-docs.mjs';
+import YAML from 'yaml';
 
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_FOLDERS = ['rules', 'framework', 'commands', 'scripts', 'guards', 'templates'];
@@ -206,6 +208,27 @@ function takeInWorktree(w, ref, ...flags) {
 }
 
 const packageOf = (root) => JSON.parse(read(root, '.tropis/package.json'));
+
+/**
+ * Makes the committed project predate user documentation: no docs/user/, no
+ * .tropis/scripts/user-docs.mjs, and no record of having been given it.
+ */
+function predateUserDocs(w) {
+  rmSync(join(w.project, 'docs/user'), { recursive: true, force: true });
+  rmSync(join(w.project, '.tropis/scripts/user-docs.mjs'));
+  const record = recordOfProject(w.project);
+  delete record.files['.tropis/scripts/user-docs.mjs'];
+  write(w.project, '.tropis/installed.json', `${JSON.stringify(record, null, 2)}\n`);
+}
+
+const setUserDocsOff = (w, off) => {
+  const path = join(w.project, '.tropis/project.json');
+  const settings = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
+  write(w.project, '.tropis/project.json', `${JSON.stringify({ ...settings, userDocs: { off } }, null, 2)}\n`);
+};
+
+/** The report's `User documentation:` section, or null when it has none. */
+const userDocsSection = (stdout) => /^User documentation:\n((?: {2}.*\n)*)/m.exec(stdout)?.[1] ?? null;
 
 const PROJECT_FILES = [
   'CLAUDE.md', 'AGENTS.md', 'feature-catalog.yaml', 'docs/verification-log.md', '.tropis/README.md',
@@ -1335,5 +1358,111 @@ describe('take-version.mjs', () => {
     expect(r.status).toBe(0);
     expect(lockOf(w.project)).toBe(w.at('v0.2.1', 'templates/package-lock.json').replace(/PROJECT_SLUG/g, 'example-project'));
     expect(r.stdout).toMatch(/Added:\n(?: {2}.*\n)* {2}\.tropis\/package-lock\.json\n/);
+  }), SLOW);
+});
+
+describe('taking the release that brings user documentation', () => {
+  // covers integration: product-docs-are-published-per-release#1, product-docs-are-published-per-release#7
+  it('adds the skeleton and files the migration items, once', () => inWorld({}, (w) => {
+    predateUserDocs(w);
+    write(w.project, 'docs/user-guide.md', '# Using the example tool\n');
+    write(w.project, 'mkdocs.yml', 'site_name: Example\n');
+    w.commit('predates user documentation');
+    w.release('v0.3.0', bumpNext);
+
+    const r = w.take('v0.3.0', '--accept-breaking');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    for (const { path } of SKELETON) {
+      expect({ path, present: existsSync(join(w.project, 'docs/user', path)) }).toEqual({ path, present: true });
+    }
+    expect(existsSync(join(w.project, 'docs/user/guides/index.md'))).toBe(true);
+    const catalog = YAML.parse(read(w.project, 'feature-catalog.yaml'));
+    const move = catalog.find((i) => i.id === 'user-docs-move-into-docs-user');
+    const retire = catalog.find((i) => i.id === 'user-docs-retire-mkdocs-yml');
+    expect(move.status).toBe('idea');
+    expect(move.value).toContain('docs/user-guide.md');
+    expect(retire.status).toBe('idea');
+    expect(retire.value).toContain('mkdocs.yml');
+    const section = userDocsSection(r.stdout);
+    expect(section).toContain('user-docs-move-into-docs-user');
+    expect(section).toContain('user-docs-retire-mkdocs-yml');
+
+    w.commit('taken');
+    const before = read(w.project, 'feature-catalog.yaml');
+    w.release('v0.4.0', (root) => edit(root, 'commands/next.md', (t) => `${t}\nAnother line.\n`));
+    const again = w.take('v0.4.0', '--accept-breaking');
+    expect(again.stderr).toBe('');
+    expect(again.status).toBe(0);
+    expect(read(w.project, 'feature-catalog.yaml')).toBe(before);
+    expect(userDocsSection(again.stdout)).toBeNull();
+  }), SLOW * 2);
+
+  // covers integration: product-docs-are-published-per-release#8
+  it('leaves out the sections and the migration turned off, and names them', () => inWorld({}, (w) => {
+    predateUserDocs(w);
+    write(w.project, 'docs/user-guide.md', '# Using the example tool\n');
+    setUserDocsOff(w, ['migration', 'troubleshooting']);
+    w.commit('predates user documentation');
+    const catalogBefore = read(w.project, 'feature-catalog.yaml');
+    w.release('v0.3.0', bumpNext);
+
+    const r = w.take('v0.3.0', '--accept-breaking');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(existsSync(join(w.project, 'docs/user/index.md'))).toBe(true);
+    expect(existsSync(join(w.project, 'docs/user/troubleshooting.md'))).toBe(false);
+    expect(read(w.project, 'feature-catalog.yaml')).toBe(catalogBefore);
+    const section = userDocsSection(r.stdout);
+    expect(section).toMatch(/off .*migration, troubleshooting/);
+    expect(section).toMatch(/filed no backlog items: "migration"/);
+  }), SLOW);
+
+  // covers integration: product-docs-are-published-per-release#8
+  it('with all off, writes no docs/user/ and files nothing, and says so', () => inWorld({}, (w) => {
+    predateUserDocs(w);
+    write(w.project, 'docs/user-guide.md', '# Using the example tool\n');
+    setUserDocsOff(w, ['all']);
+    w.commit('predates user documentation');
+    const catalogBefore = read(w.project, 'feature-catalog.yaml');
+    w.release('v0.3.0', bumpNext);
+
+    const r = w.take('v0.3.0', '--accept-breaking');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(existsSync(join(w.project, 'docs/user'))).toBe(false);
+    expect(read(w.project, 'feature-catalog.yaml')).toBe(catalogBefore);
+    expect(userDocsSection(r.stdout)).toMatch(/the user documentation is off \("all" in userDocs\.off/);
+  }), SLOW);
+
+  // covers integration: product-docs-are-published-per-release#1
+  it("keeps a project's own docs/user/ and adds no skeleton page to it", () => inWorld({}, (w) => {
+    predateUserDocs(w);
+    write(w.project, 'docs/user/index.md', '# Our own overview\n');
+    w.commit('predates user documentation, with its own docs/user/');
+    w.release('v0.3.0', bumpNext);
+
+    const r = w.take('v0.3.0', '--accept-breaking');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(readdirSync(join(w.project, 'docs/user'))).toEqual(['index.md']);
+    expect(read(w.project, 'docs/user/index.md')).toBe('# Our own overview\n');
+    expect(userDocsSection(r.stdout)).toContain('docs/user/ already exists');
+  }), SLOW);
+
+  // covers integration: product-docs-are-published-per-release#8
+  it('refuses a malformed userDocs before any write', () => inWorld({}, (w) => {
+    predateUserDocs(w);
+    setUserDocsOff(w, ['nonsense']);
+    w.commit('a malformed setting');
+    w.release('v0.3.0', bumpNext);
+    const before = snapshot(w.project);
+
+    const r = w.take('v0.3.0', '--accept-breaking');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('"userDocs.off" in .tropis/project.json names "nonsense", which is none of:');
+    expect(r.stdout).toBe('');
+    expect(git(w.project, 'status', '--porcelain')).toBe('');
+    expect(snapshot(w.project)).toEqual(before);
   }), SLOW);
 });

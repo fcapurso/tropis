@@ -17,7 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import {
-  PARTS, SKELETON, main, publishedNotes, publishedVersions, settingsOf, sidebarOf, titleOf,
+  PARTS, SKELETON, adoptionFindings, main, publishedNotes, publishedVersions, settingsOf, sidebarOf, titleOf,
 } from '../scripts/user-docs.mjs';
 
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -346,5 +346,51 @@ describe('the shipped workflow', () => {
       .filter((f) => f !== 'tropis-docs.yml')
       .filter((f) => readFileSync(join(workflows, f), 'utf8').includes('user-docs.mjs'));
     expect(others).toEqual([]);
+  });
+});
+
+describe('adoptionFindings', () => {
+  const repo = (files, untracked = {}) => {
+    const dir = mkdtempSync(join(tmpdir(), 'user-docs-adopt-'));
+    const put = (rel, text) => {
+      mkdirSync(dirname(join(dir, rel)), { recursive: true });
+      writeFileSync(join(dir, rel), text);
+    };
+    const git = (...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: dir });
+    git('init', '-q', '-b', 'main');
+    for (const [rel, text] of Object.entries(files)) put(rel, text);
+    git('add', '-A');
+    git('commit', '-qm', 'files');
+    for (const [rel, text] of Object.entries(untracked)) put(rel, text);
+    return dir;
+  };
+
+  // covers unit: product-docs-are-published-per-release#7
+  it('finds the pages written for users, by path or first heading, and leaves out the rest', () => {
+    const dir = repo({
+      'docs/user-guide.md': '# Using the widget\n',
+      'docs/privacy.md': '# Your data\n',
+      'docs/notes.md': 'Intro.\n\n# Getting started\n',
+      'docs/architecture.md': '# Architecture\n',
+      'README.md': '# Example helper\n',
+      'RELEASES.md': '# Release notes\n',
+      'docs/user/index.md': '# Overview\n',
+      'docs/superpowers/plans/x.md': '# A user guide plan\n',
+    }, { 'docs/help.md': '# Help\n' });
+    expect(adoptionFindings(dir).docs).toEqual(['docs/notes.md', 'docs/privacy.md', 'docs/user-guide.md']);
+  });
+
+  // covers unit: product-docs-are-published-per-release#7
+  it('finds the other places that build or publish documentation, and leaves out the rest', () => {
+    const dir = repo({
+      'mkdocs.yml': 'site_name: Example\n',
+      'docs/conf.py': 'project = "example"\n',
+      '.github/workflows/site.yml': 'jobs:\n  deploy:\n    steps:\n      - uses: actions/deploy-pages@v4\n',
+      '.github/workflows/tropis-docs.yml': 'jobs:\n  deploy:\n    steps:\n      - uses: actions/deploy-pages@v4\n',
+      '.github/workflows/ci.yml': 'jobs:\n  test:\n    steps:\n      - run: npm test\n',
+    });
+    const found = adoptionFindings(dir);
+    expect(found.paths).toEqual(['.github/workflows/site.yml', 'docs/conf.py', 'mkdocs.yml']);
+    expect(found.docs).toEqual([]);
   });
 });

@@ -3743,3 +3743,37 @@ which leaves the version list and the tag fetch to each project to get right.
 each release costs one job. The build needs the repository's full history, so its
 checkout is slower on a long one. Built by the backlog item
 `product-docs-are-published-per-release`.
+
+## FW-110: Taking the release that brings user documentation adds its skeleton and files migration items once
+
+**Context:** FW-108 has setup write the `docs/user/` skeleton, so a project set up before
+it has none, and may already deliver documentation for its users some other way: pages
+elsewhere in the repository, a site generator's configuration, a workflow that deploys
+pages. The backlog item `product-docs-are-published-per-release` asks that a project
+updated with Tropis get the skeleton too, and that `/update` file backlog items to move
+what it has and leave one way to deliver the documentation, honouring `userDocs.off`.
+
+**Decision:** `take-version.mjs`, which `/update` runs, acts on the take whose added
+files include `.tropis/scripts/user-docs.mjs`, and on no other. There it copies the
+skeleton, less the sections `userDocs.off` names, from the Tropis checkout's
+`templates/user-docs/` where the project has no `docs/user/`, and appends to the
+project's `feature-catalog.yaml` an `idea` per finding of `user-docs.mjs`'s
+`adoptionFindings`: one to move the pages it found into `docs/user/`, naming them, and
+one to retire each other file that builds or publishes documentation, naming it.
+`migration` in `userDocs.off` files none; `all` does neither. The report says what was
+written and filed, and which parts are off, in a `User documentation` section, and a
+malformed `userDocs` is refused before any write. The trigger is the take's added list,
+not the absence of `docs/user/`: a project that deleted the folder on purpose, or turned
+the feature off after taking it, would otherwise get it back and be filed the items
+again on every later update.
+
+**Alternatives considered:** a sweep on every update, which the developer did not ask
+for (they asked for one-off items) and which would file items again for paths a project
+chose to keep; filing nothing and only documenting the move, which leaves a project with
+two ways to deliver its documentation, where the developer asked that adoption leave one.
+
+**Consequences:** A project that turns `migration` off after taking the release, or
+keeps a path an item named, simply drops the item; nothing asks again. A project that
+skipped this release and takes a later one still gets the adoption on that take, since
+its added list then includes `user-docs.mjs`. Built by the backlog item
+`product-docs-are-published-per-release`.

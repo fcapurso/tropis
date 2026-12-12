@@ -96,6 +96,12 @@ Show, before you ask anything:
   what to do by hand, or else each paragraph that starts like a numbered step), so
   the user sees what it asks. Never show an update as having no steps while `unread`
   names a version
+- when the project has no `.tropis/scripts/user-docs.mjs`, so this target is the release
+  that first brings versioned user documentation: that the take will add the `docs/user/`
+  skeleton where the project has no such folder, and file backlog items in
+  `feature-catalog.yaml` to move the user documentation the project already has into
+  `docs/user/` and to retire each other way it builds or publishes documentation, once,
+  honouring `userDocs.off` in `.tropis/project.json`
 
 Then ask, and go on only for the answer named here. Anything else is an abort
 (Stage 9). The branch does not exist yet, so aborting here only discards the clone.
@@ -235,6 +241,7 @@ Then discard the clone. Print:
 - the files the take moved, from its *Moved* list: say that the project's settings and
   worktree setup now live under `.tropis/`, where releases before this one kept them in
   `.claude/`
+- the take's *User documentation* section, when it printed one, as it printed it
 - when the take's Replaced list includes .tropis/templates/readme-skeleton.md and the
   project has docs/readme/skeleton.md: say that the default README skeleton changed in this
   release, and offer to show the difference between the two

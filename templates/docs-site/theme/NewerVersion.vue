@@ -28,8 +28,9 @@ watch([latest, () => page.value.relativePath], toLatestNotes);
 
 <template>
   <div v-if="newer" class="tropis-newer" role="note">
-    This is the documentation for version {{ current }}. Version {{ latest }} is the newest:
-    <a :href="`/${latest}/`">read the documentation for {{ latest }}</a>.
+    <span class="wide">This is the documentation for version {{ current }}. Version {{ latest }} is the newest: </span>
+    <span class="narrow">Version {{ current }}. </span>
+    <a :href="`/${latest}/`"><span class="wide">read the documentation for {{ latest }}</span><span class="narrow">Read {{ latest }}, the newest</span></a>.
   </div>
 </template>
 
@@ -48,6 +49,19 @@ watch([latest, () => page.value.relativePath], toLatestNotes);
   text-align: center;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.tropis-newer .narrow {
+  display: none;
+}
+/* A phone has no room for the long line, and the bar's height is fixed, so the short
+   line keeps the link in view. */
+@media (max-width: 640px) {
+  .tropis-newer .wide {
+    display: none;
+  }
+  .tropis-newer .narrow {
+    display: inline;
+  }
 }
 .tropis-newer a {
   color: var(--vp-c-brand-1);
