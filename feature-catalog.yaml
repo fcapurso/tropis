@@ -9023,9 +9023,11 @@
 # major.minor, a patch release replacing its minor version's pages; /update's migration
 # items are filed once, not swept on a schedule; and Tropis ships no default host, the
 # maintainer choosing where the documentation is published.
+# 2026-12-12, the developer chose VitePress (FW-108). Built in three plans: the versioned
+# build and skeleton, publishing from the release, and /update's migration items.
 - id: product-docs-are-published-per-release
   title: A product's users read its documentation for the version they have installed
-  status: shaped
+  status: building
   value: A project's customer-facing documentation lives as Markdown beside the code it
     describes, and each release publishes a frozen copy at its own address with a
     version picker, so a customer on an older version reads what that version does.
@@ -9065,7 +9067,8 @@
   type: feature
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-12-product-docs-build-a-versioned-site.md
 # 2026-12-12, the developer: drives Tropis in plain English from a Claude Project ("show me
 # the board", "propose a sprint", "release") and wants that to reach the right command
 # without typing it. Claude Code merged commands into skills, so a command file already
