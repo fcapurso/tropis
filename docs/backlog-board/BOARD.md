@@ -4,10 +4,11 @@
 
 27 open, 204 shipped. Next: A changed test expectation is proved by running the old test (`a-changed-test-is-replayed`).
 
-119 of 942 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 823 are gaps.
+119 of 947 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 828 are gaps.
 
 ## In flight
 
+- Shipping a backlog item closes the issues it answers (`shipping-an-item-closes-its-issues`)
 - The end-to-end stage's evidence is kept on passing runs too (`end-to-end-evidence-on-every-run`)
 - A branch environment's removal is retried, and its sweep cannot do nothing silently (`branch-environment-net-cannot-fail-silently`)
 - A set-up project's release tags cannot be moved (`release-tags-cannot-move`)
@@ -213,7 +214,7 @@ No acceptance criteria yet.
 </details>
 
 <details>
-<summary><b>Shipping a backlog item closes the issues it answers</b> · <code>shipping-an-item-closes-its-issues</code> · shaped · product · 2/3</summary>
+<summary><b>Shipping a backlog item closes the issues it answers</b> · <code>shipping-an-item-closes-its-issues</code> · building · product · 2/3</summary>
 
 Worth doing, no deadline.
 
@@ -223,11 +224,13 @@ An issue a backlog item answers closes when that item's plan merges, without any
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A backlog item can name the issues it answers, and the backlog guard accepts an item that does and one that does not. | — |
-| 2 | Raising or shaping a backlog item from an issue asks for the issue's number and records it on the item. | — |
-| 3 | The pull request that merges a plan for such an item says it closes each issue the item names, in the form the host closes issues by, so merging it closes them. | — |
-| 4 | A check refuses a plan's pull request that leaves out an issue its item names, and names the missing one. | — |
-| 5 | A backlog item that names no issue is handled as before. | — |
+| 1 | A backlog item can name the issues it answers, and the backlog guard accepts an item that does and one that does not. | gap |
+| 2 | Raising or shaping a backlog item from an issue asks for the issue's number and records it on the item. | gap |
+| 3 | The pull request that merges a plan for such an item says it closes each issue the item names, in the form the host closes issues by, so merging it closes them. | gap |
+| 4 | A check refuses a plan's pull request that leaves out an issue its item names, and names the missing one. | gap |
+| 5 | A backlog item that names no issue is handled as before. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-12-shipping-an-item-closes-its-issues.md`
 
 </details>
 

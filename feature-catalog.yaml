@@ -8238,7 +8238,7 @@
 # nothing reads it. Three parts; the third is what stops it being a thing to remember.
 - id: shipping-an-item-closes-its-issues
   title: Shipping a backlog item closes the issues it answers
-  status: shaped
+  status: building
   type: feature
   layer: product
   value: An issue a backlog item answers closes when that item's plan merges, without
@@ -8254,7 +8254,8 @@
       and names the missing one.
     - A backlog item that names no issue is handled as before.
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-12-shipping-an-item-closes-its-issues.md
 
 # 2026-12-04, raised by an upstream flush. Built in the first adopter's own caller
 # workflow on 2026-11-09 and never in Tropis; a second project set up from Tropis on
