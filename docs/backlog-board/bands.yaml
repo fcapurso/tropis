@@ -184,7 +184,7 @@ product-docs-are-published-per-release:
   effortWhy: A skeleton, a versioned site build, a release step, a closeout row, /update migration items and an opt-out settings file, across product and framework, with a generator to choose.
   verdict: "Do next: shaped, with every open question answered by the developer; nothing is waiting on it, so it does not need to jump the queue. Its opt-out settings file should be listed wherever project-settings-are-listed-and-held-once lists a project's settings."
   seen:
-    status: shaped
+    status: building
     blockers: []
 project-chooses-its-repository-host:
   band: B
