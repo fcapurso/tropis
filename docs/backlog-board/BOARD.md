@@ -217,7 +217,7 @@ A project's customer-facing documentation lives as Markdown beside the code it d
 | 9 | Tropis builds the versioned site and names no host. The project supplies the step that uploads it to the host its maintainer chose, and a release without that step says the documentation was built but not published. | unit |
 | 10 | The site generator is recorded in DECISIONS.md with the alternatives weighed. | gap |
 
-Refs: `docs/superpowers/plans/2026-12-12-product-docs-build-a-versioned-site.md`, `docs/superpowers/plans/2026-12-12-product-docs-published-by-the-release.md`
+Refs: `docs/superpowers/plans/2026-12-12-product-docs-build-a-versioned-site.md`, `docs/superpowers/plans/2026-12-12-product-docs-published-by-the-release.md`, `docs/superpowers/plans/2026-12-12-product-docs-adopted-by-update.md`
 
 </details>
 
