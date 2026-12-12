@@ -230,7 +230,14 @@ To turn any of it off, list it in `.tropis/project.json`:
 
 `all` turns the whole of it off; `publishing`, `migration` and `closeout` turn off a
 part; a section's name, such as `troubleshooting` or `release-notes`, tells Tropis to
-leave that page to you.
+leave that page to you. The section names are `overview`, `getting-started`, `install`,
+`guides`, `reference`, `troubleshooting`, `data-and-security` and `release-notes`.
+
+A project that took the release bringing this, rather than being set up with it, got the
+skeleton where it had no `docs/user/`, and backlog items, filed once by `/update`, to
+move the user documentation it already had into `docs/user/` and to retire each other
+way it built or published documentation. `migration` turns those items off; `all` turns
+off the skeleton as well. A later update files none of them again.
 
 ## Where the framework lives
 
