@@ -69,13 +69,19 @@ jobs:
           fetch-depth: 0
       # Whether a push may sweep: branch-sweep starts on a push only when the project
       # lists its environments. A job's if cannot test whether a file exists. First, so
-      # a failed plan step does not hide it.
+      # a failed plan step does not hide it. While pipeline/branch/ is filled and has no
+      # list.sh, it also says so on the run's summary and as a warning, in the words
+      # `pipeline.mjs branch sweep` uses; plain bash, since node is not set up yet.
       - id: sweep
         run: |
           if [ -f pipeline/branch/list.sh ]; then
             echo "sweep=run" >> "$GITHUB_OUTPUT"
           else
             echo "sweep=skipped" >> "$GITHUB_OUTPUT"
+            if [ -f pipeline/branch/create.sh ] && [ -f pipeline/branch/deploy.sh ] && [ -f pipeline/branch/remove.sh ]; then
+              printf '%s\n\n' '**No environment was swept.** pipeline/branch/ has no list.sh, so an environment whose removal failed, or whose pull request closed in merge conflict, stays. Copy .tropis/templates/branch-list.sh to pipeline/branch/list.sh and fill it.' >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+              echo '::warning::No environment was swept. pipeline/branch/ has no list.sh, so an environment whose removal failed, or whose pull request closed in merge conflict, stays. Copy .tropis/templates/branch-list.sh to pipeline/branch/list.sh and fill it.'
+            fi
           fi
       - uses: actions/setup-node@v7
         with:
@@ -645,7 +651,7 @@ jobs:
           git fetch --no-tags --quiet origin "$PR_HEAD" || true
           node .tropis/scripts/pipeline.mjs plan --closed --base "$PR_BASE" --head "$PR_HEAD" >> "$GITHUB_OUTPUT"
       - if: steps.plan.outputs.branch == 'filled' && steps.plan.outputs.prose != 'yes'
-        run: node .tropis/scripts/pipeline.mjs branch remove "$HEAD_REF"
+        run: node .tropis/scripts/pipeline.mjs branch remove "$HEAD_REF" --summary "$GITHUB_STEP_SUMMARY"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
@@ -688,7 +694,7 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
-      - run: node .tropis/scripts/pipeline.mjs branch sweep
+      - run: node .tropis/scripts/pipeline.mjs branch sweep --summary "$GITHUB_STEP_SUMMARY"
         env:
           GH_TOKEN: ${{ github.token }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}

@@ -89,6 +89,12 @@ root. `pipeline/framework.sh` is the project's own checks of framework files,
 and it runs after Tropis's checks in the framework stage. Tropis never writes
 or reads anything under `pipeline/` except to run it.
 
+A project that gives each pull request an environment fills `pipeline/branch/`, and
+also `pipeline/branch/list.sh`, copied from `.tropis/templates/branch-list.sh`, so the
+sweep can remove an environment its pull request's close did not. Once the slot is
+filled, `node .tropis/scripts/pipeline.mjs branch check` says what it still lacks: run
+it and show its lines.
+
 **The gate.** Ask whether the host should refuse a merge that has not passed the
 pipeline. On GitHub, print, with `<owner>/<name>` taken from `origin`:
 `gh api repos/<owner>/<name>/rulesets -X POST --input .tropis/templates/main-branch-ruleset.json`,

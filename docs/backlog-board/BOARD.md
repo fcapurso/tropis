@@ -4,7 +4,7 @@
 
 24 open, 207 shipped. Next: A changed test expectation is proved by running the old test (`a-changed-test-is-replayed`).
 
-127 of 954 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 827 are gaps.
+131 of 954 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 823 are gaps.
 
 ## In flight
 
@@ -71,10 +71,10 @@ Evidence: 2026-12-09 — scripts/pipeline.mjs:987 prints that nothing is swept w
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A failed removal is retried, as an install already is (three times, 30 seconds apart), either by pipeline.mjs or by the remove contract saying so; a removal that still fails says so on the run's summary. | gap |
-| 2 | A project that fills pipeline/branch/ is told at setup and on each run's summary while it has no list.sh, and Tropis ships a list.sh template stating the contract, names on stdout only, everything else on stderr, never a permanent name. | gap |
-| 3 | The branch sweep installs the project's tools through pipeline/install.sh before it runs list.sh, as every other script call does. | gap |
-| 4 | The update command tells a project set up before the sweep that its caller lacks the schedule and workflow_dispatch triggers. | gap |
+| 1 | A failed removal is retried, as an install already is (three times, 30 seconds apart), either by pipeline.mjs or by the remove contract saying so; a removal that still fails says so on the run's summary. | unit |
+| 2 | A project that fills pipeline/branch/ is told at setup and on each run's summary while it has no list.sh, and Tropis ships a list.sh template stating the contract, names on stdout only, everything else on stderr, never a permanent name. | unit |
+| 3 | The branch sweep installs the project's tools through pipeline/install.sh before it runs list.sh, as every other script call does. | unit |
+| 4 | The update command tells a project set up before the sweep that its caller lacks the schedule and workflow_dispatch triggers. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-12-branch-environment-net-cannot-fail-silently.md`
 

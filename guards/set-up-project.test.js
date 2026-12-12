@@ -180,6 +180,7 @@ describe('set-up-project.sh', () => {
         '.tropis/templates/staging-caller.yml',
         '.tropis/templates/one-test-caller.yml',
         '.tropis/templates/workflow-triggers.yaml',
+        '.tropis/templates/branch-list.sh',
         '.tropis/templates/main-branch-ruleset.json',
         '.tropis/templates/release-tag-ruleset.json',
         '.github/workflows/tropis-staging.yml',
