@@ -3716,3 +3716,30 @@ which leaves an old version unaware of every later one.
 host must serve each version's folder at `/<major.minor>/` and `versions.json` at the
 root, and the upload must leave earlier versions in place: the project supplies it.
 Built by the backlog item `product-docs-are-published-per-release`.
+
+## FW-109: A release publishes the user documentation through a shipped workflow and the project's own upload script
+
+**Context:** FW-108 builds a project's user documentation into one folder per
+major.minor version, and leaves the upload to the project. The backlog item
+`product-docs-are-published-per-release` also asks that a release publish it once,
+naming no host, and that nothing be built or published per pull request.
+
+**Decision:** Tropis ships `templates/github/tropis-docs.yml`, installed as
+`.github/workflows/tropis-docs.yml` and started only by `workflow_call`. A project's
+promote pipeline calls it with the tagged commit once the tag is pushed. It checks that
+commit out with its whole history and tags, runs `user-docs.mjs build`, and then
+`user-docs.mjs publish`, which runs the project's `pipeline/docs/publish.sh` with the
+built folder and the repository's secrets as a stage script gets them. Without that
+script, or with `publishing` in `userDocs.off`, the run says the documentation was
+built but not published and passes. `build` refuses a shallow clone, whose missing
+tags would leave the version picker listing only the version being built.
+
+**Alternatives considered:** a host adapter shipped by Tropis, which names a host;
+publishing from the pipeline on every push to `main`, which builds on every merge and
+publishes pages no release has shipped; letting each project write its own build step,
+which leaves the version list and the tag fetch to each project to get right.
+
+**Consequences:** A project adds one job to its promote pipeline and one script, and
+each release costs one job. The build needs the repository's full history, so its
+checkout is slower on a long one. Built by the backlog item
+`product-docs-are-published-per-release`.

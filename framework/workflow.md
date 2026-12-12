@@ -931,7 +931,10 @@ that had this; the rest is release-tool specific.
      (without `--staged` where the project does not deploy to staging) and stop on a
      refusal; run the full suite as a gate; tag `<commit>`; push only the tag; deploy
      the tag to production; publish the notes without the `Checked on staging` line;
-     and roll back on failure, as below. It never commits and never pushes a branch.
+     call `.github/workflows/tropis-docs.yml` with `<commit>` once the tag is pushed,
+     which builds the user documentation and publishes it through the project's
+     `pipeline/docs/publish.sh` unless the project has turned that off; and roll back
+     on failure, as below. It never commits and never pushes a branch.
 
   **Where the project leaves `pipeline/staging/` empty, there is no step 1 and no
   check.** `/release` commits the version with the notes, ending them

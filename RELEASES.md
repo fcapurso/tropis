@@ -17,9 +17,14 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+### What to do by hand
+
+**1. Let a release publish your user documentation.** `/update` never rewrites your promote pipeline, which is yours. Add a `docs` job to it that calls `.github/workflows/tropis-docs.yml` with the tagged commit once the tag is pushed, as the user documentation section of `.tropis/README.md` shows, and add a `pipeline/docs/publish.sh` that uploads the folder it is given to your host, keeping every earlier version there. Until you do, each release says it built the documentation but did not publish it (FW-109).
+
 ### What you can now do
 
 - **Your product's users can read its documentation for the version they have installed.** Setup writes a skeleton into `docs/user/`, Markdown with one page per section, and `npm --prefix .tropis run docs` opens it on your machine. `node .tropis/scripts/user-docs.mjs build --out <folder>` builds a release's version into its own folder with a version picker, a line on older versions linking the newest, search within the version, and release notes made from your notes file; you upload the folder to the host you choose. A plan that changes what your users can do now updates the page that carries it, and `"userDocs": { "off": [...] }` in `.tropis/project.json` turns any part off (FW-108).
+- **A release publishes your user documentation.** Add a `docs` job to your promote pipeline that calls `.github/workflows/tropis-docs.yml`, and a `pipeline/docs/publish.sh` that uploads the folder it is given; each release then builds its version with every earlier one in the picker and hands it to your script, and nothing builds it on a pull request or a push. Until then each release says it built the documentation but did not publish it (FW-109).
 - **A job on a runner of your own installs its packages fresh instead of downloading GitHub's cache.** On a self-hosted runner, no job restores or saves setup-node's npm cache or the `node_modules` your pipeline keeps; `pipeline/install.sh` installs them from your lock files instead. That download travels over your own internet connection, and in one project it took longer than installing from scratch and about a third of all job time. Jobs on GitHub's machines keep their caches as before. The keep step's log says when the caches were skipped and why (FW-107).
 
 ## [0.13.0] — 2026-12-10
