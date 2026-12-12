@@ -5,6 +5,7 @@
  *
  *   node .tropis/scripts/user-docs.mjs preview [--port <n>]
  *   node .tropis/scripts/user-docs.mjs build --out <dir> [--version <major.minor>] [--notes <file>]
+ *   node .tropis/scripts/user-docs.mjs publish --out <dir>
  *
  * `preview` serves the pages as the next version, reloading as they change. `build`
  * writes the version's pages to `<dir>/<major.minor>/`. Where that version is the newest
@@ -15,19 +16,27 @@
  * `vX.Y.Z`, as `X.Y`. A version is published when its newest release tag's tree holds
  * `docs/user/index.md`. The release notes page is built from the notes file, `RELEASES.md`
  * unless `--notes` names another, without its `## [Unreleased]` section or the
- * `Checked on staging` lines. Uploading `<dir>` is the project's: nothing here names a host.
+ * `Checked on staging` lines. `build` refuses a shallow clone: the picker lists every
+ * published version from the release tags, so it needs the whole history and its tags.
+ *
+ * `publish` hands a built `<dir>` to the project's own upload script,
+ * `pipeline/docs/publish.sh`, run from the project root with the folder's absolute path
+ * and the environment a pipeline stage gets. Uploading is the project's: nothing here
+ * names a host. Without the script, or with `publishing` turned off, it says the
+ * documentation was built but not published. What it says is also appended to
+ * `GITHUB_STEP_SUMMARY` when that is set.
  *
  * The generator, VitePress, is installed into `.tropis/docs-site/node_modules/` the first
  * time it is needed, from that folder's lock file. `.tropis/project.json` may turn the
  * documentation off: `"userDocs": { "off": ["all"] }` builds nothing, and naming
  * `release-notes` leaves the notes page as the project wrote it.
  *
- * Exit 0 when built or served (or when off, saying so), 1 with one `user-docs:` line on
- * stderr otherwise.
+ * Exit 0 when built, served or published (or when off, or with nothing to publish
+ * through, saying so), 1 with one `user-docs:` line on stderr otherwise.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import {
-  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync,
+  appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync,
   watch, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -305,23 +314,92 @@ function option(args, name) {
 }
 
 /**
+ * The environment for `pipeline/docs/publish.sh`: the JSON object in `TROPIS_SECRETS`
+ * supplies the variables not already set, and the payload itself is not passed on.
+ * The twin of `stageEnv` in pipeline.mjs, which cannot be imported: it runs its CLI on
+ * import. Change the two together.
+ */
+function publishEnv() {
+  const env = { ...process.env };
+  const raw = env.TROPIS_SECRETS;
+  delete env.TROPIS_SECRETS;
+  if (raw === undefined) return env;
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = null;
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    refuse('TROPIS_SECRETS is not a JSON object.');
+  }
+  for (const [key, value] of Object.entries(parsed)) {
+    if (key === 'TROPIS_SECRETS' || env[key] !== undefined || value == null) continue;
+    env[key] = String(value);
+  }
+  return env;
+}
+
+/** Prints a line saying what happened, and appends it to the job summary where there is one. */
+function report(line) {
+  process.stdout.write(`${line}\n`);
+  const summary = process.env.GITHUB_STEP_SUMMARY;
+  if (summary) appendFileSync(summary, `${line}\n\n`);
+}
+
+const OFF_LINE = 'user-docs: the user documentation is off ("userDocs": { "off": ["all"] } in .tropis/project.json), so nothing was built.';
+const PUBLISH_SCRIPT = 'pipeline/docs/publish.sh';
+
+/** `publish --out <dir>`: hands the built folder to the project's upload script. */
+function publish(root, args, off) {
+  if (off.includes('publishing')) {
+    report('user-docs: publishing is off ("userDocs": { "off": ["publishing"] } in .tropis/project.json): the documentation was built but not published.');
+    return 0;
+  }
+  const out = option(args, '--out');
+  if (!out) refuse('publish needs --out <dir>.');
+  const dest = resolve(root, out);
+  if (!existsSync(join(dest, 'versions.json'))) refuse(`${dest} holds no versions.json: build the documentation into it first.`);
+  if (!existsSync(join(root, PUBLISH_SCRIPT))) {
+    report(`user-docs: the documentation was built but not published: this project has no ${PUBLISH_SCRIPT}. Add one that uploads the folder it is given to your host, keeping every earlier version's folder there.`);
+    return 0;
+  }
+  const env = publishEnv();
+  const r = spawnSync('bash', [PUBLISH_SCRIPT, dest], { cwd: root, env, stdio: 'inherit' });
+  if (r.status !== 0) {
+    const line = `user-docs: ${PUBLISH_SCRIPT} exited ${r.status ?? r.signal}, so the documentation was not published.`;
+    const summary = process.env.GITHUB_STEP_SUMMARY;
+    if (summary) appendFileSync(summary, `${line}\n\n`);
+    throw new Refusal(line);
+  }
+  const dirs = readdirSync(dest, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && (VERSION.test(e.name) || e.name === 'latest'))
+    .map((e) => `${e.name}/`)
+    .sort();
+  report(`user-docs: published ${dirs.join(', ')} through ${PUBLISH_SCRIPT}.`);
+  return 0;
+}
+
+/**
  * Runs the command. Returns the exit status, or for `preview` a promise of it: the
  * server runs as a child while this process watches the pages, which a blocking wait
  * would stop.
  */
 export function main(argv, root) {
   const [command, ...args] = argv;
-  if (command !== 'build' && command !== 'preview') {
-    refuse('usage: user-docs.mjs preview [--port <n>] | build --out <dir> [--version <major.minor>] [--notes <file>]');
+  if (!['build', 'preview', 'publish'].includes(command)) {
+    refuse('usage: user-docs.mjs preview [--port <n>] | build --out <dir> [--version <major.minor>] [--notes <file>] | publish --out <dir>');
   }
   const settingsPath = join(root, '.tropis/project.json');
   const settingsText = existsSync(settingsPath) ? readFileSync(settingsPath, 'utf8') : null;
   const settings = settingsOf(settingsText);
   if (settings.error) refuse(settings.error);
   if (settings.off.includes('all')) {
-    process.stdout.write('user-docs: the user documentation is off ("userDocs": { "off": ["all"] } in .tropis/project.json), so nothing was built.\n');
+    if (command === 'publish') report(OFF_LINE);
+    else process.stdout.write(`${OFF_LINE}\n`);
     return 0;
   }
+  if (command === 'publish') return publish(root, args, settings.off);
   if (!existsSync(join(root, SOURCE, 'index.md'))) refuse(`${SOURCE}/index.md is missing: the documentation starts there.`);
   const site = join(root, '.tropis/docs-site');
   const notes = resolve(root, option(args, '--notes') ?? 'RELEASES.md');
@@ -367,6 +445,9 @@ export function main(argv, root) {
   const version = option(args, '--version') ?? versionAtHead(root);
   if (!version) refuse('build needs --version <major.minor>, or a release tag vX.Y.Z on HEAD.');
   if (!VERSION.test(version)) refuse(`--version ${version} is not a version like 1.4: one is major.minor.`);
+  if ((git(root, 'rev-parse', '--is-shallow-repository').stdout ?? '').trim() === 'true') {
+    refuse('this is a shallow clone, and the build needs the repository\'s whole history and tags: the version picker lists every published version from the release tags. In GitHub Actions, give actions/checkout fetch-depth: 0.');
+  }
   install(site);
   const tags = (git(root, 'tag', '--list', 'v*').stdout ?? '').split('\n').filter(Boolean);
   const hasDocs = (tag) => git(root, 'cat-file', '-e', `${tag}^{tree}:${SOURCE}/index.md`).status === 0;
