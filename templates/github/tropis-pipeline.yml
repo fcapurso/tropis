@@ -18,6 +18,11 @@ on:
 # the project's key. The gate installs nothing and leaves it off: every job keyed on
 # the same lock files shares one key, so an empty cache saved by a job that installs
 # nothing would be the one every stage restored.
+# On a self-hosted runner both caches are off in every job: setup-node's, its
+# automatic cache included, and the installed packages, for which pipeline.mjs keep
+# prints no key and says why in its log. Downloading GitHub's cache over the
+# runner's own connection is slower than installing fresh, so pipeline/install.sh
+# runs instead (FW-107).
 # Installed packages: each job that runs a project script (plan only when its
 # framework step will run pipeline/framework.sh) restores what
 # pipeline/install.sh installed, keyed on the project's lock files, install.sh,
@@ -75,7 +80,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('.tropis/package-lock.json') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('.tropis/package-lock.json') != '' && 'npm' || '' }}
           cache-dependency-path: .tropis/package-lock.json
       - id: plan
         env:
@@ -215,7 +221,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -256,7 +263,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -297,7 +305,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -345,7 +354,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -398,7 +408,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -438,7 +449,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -500,6 +512,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
       - id: gate
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -533,7 +546,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -579,7 +593,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -631,7 +646,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json

@@ -17,6 +17,7 @@ on:
 # npm cache: as in tropis-pipeline.yml, keyed on the project's lock files, and only
 # when one exists.
 # Installed packages: as in tropis-pipeline.yml.
+# On a self-hosted runner neither cache is used, as in tropis-pipeline.yml.
 # Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
 # label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
 # is unset or empty, or the repository is public, where a runner of your own would
@@ -45,7 +46,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -79,7 +81,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
