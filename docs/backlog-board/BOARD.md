@@ -4,11 +4,12 @@
 
 27 open, 204 shipped. Next: A stage's failure can be read without the job's log (`stage-failures-are-annotated`).
 
-119 of 936 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 817 are gaps.
+119 of 940 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 821 are gaps.
 
 ## In flight
 
 - The end-to-end stage's evidence is kept on passing runs too (`end-to-end-evidence-on-every-run`)
+- A branch environment's removal is retried, and its sweep cannot do nothing silently (`branch-environment-net-cannot-fail-silently`)
 - A set-up project's release tags cannot be moved (`release-tags-cannot-move`)
 - A session reading the merge token while another moves it never stops with an error (`merge-token-survives-a-racing-read`)
 
@@ -97,6 +98,28 @@ Evidence: 2026-12-09 — scripts/pipeline.mjs writes no ::error workflow command
 </details>
 
 <details>
+<summary><b>A branch environment's removal is retried, and its sweep cannot do nothing silently</b> · <code>branch-environment-net-cannot-fail-silently</code> · building · product · 4/4</summary>
+
+Worth doing next; several small parts, each worth having, none urgent while environments can be removed by hand.
+
+Value 4: Environments left on a test site cost money and confuse, and today one failed removal or a missing list.sh leaves them with only a log line. Effort 4: A retry, a list.sh template, a setup prompt, a summary line, an install step in the sweep and an update notice.
+
+A pull request's environment does not stay behind on a test site because one removal failed or the sweep meant to catch it quietly did nothing. In one project three environments stayed, one from a pull request closed in conflict and one whose removal failed once on a network fault, and the sweep removed none, saying so only in a log line, because the project had no list.sh, which setup neither asks for nor ships.
+
+Evidence: 2026-12-09 — scripts/pipeline.mjs:987 prints that nothing is swept without pipeline/branch/list.sh and exits 0; nothing under templates/ ships a list.sh.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | A failed removal is retried, as an install already is (three times, 30 seconds apart), either by pipeline.mjs or by the remove contract saying so; a removal that still fails says so on the run's summary. | gap |
+| 2 | A project that fills pipeline/branch/ is told at setup and on each run's summary while it has no list.sh, and Tropis ships a list.sh template stating the contract, names on stdout only, everything else on stderr, never a permanent name. | gap |
+| 3 | The branch sweep installs the project's tools through pipeline/install.sh before it runs list.sh, as every other script call does. | gap |
+| 4 | The update command tells a project set up before the sweep that its caller lacks the schedule and workflow_dispatch triggers. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-12-branch-environment-net-cannot-fail-silently.md`
+
+</details>
+
+<details>
 <summary><b>The end-to-end stage's evidence is kept on passing runs too</b> · <code>end-to-end-evidence-on-every-run</code> · building · product · 2/2</summary>
 
 Worth doing next, alongside the look-only manual checks it serves; small and self-contained.
@@ -132,26 +155,6 @@ A plan's claim that a behaviour changed on purpose is observed, not only stated.
 | 2 | The script leaves the plan's checkout as it found it. | — |
 | 3 | The planning rule requires that run for every changes row, its output in the handover, and the reviewer running it again; the review record's Tests changed section records each result. | — |
 | 4 | A changes test whose old version passes on the new code stops the merge until the plan or the test is corrected. | — |
-
-</details>
-
-<details>
-<summary><b>A branch environment's removal is retried, and its sweep cannot do nothing silently</b> · <code>branch-environment-net-cannot-fail-silently</code> · shaped · product · 4/4</summary>
-
-Worth doing next; several small parts, each worth having, none urgent while environments can be removed by hand.
-
-Value 4: Environments left on a test site cost money and confuse, and today one failed removal or a missing list.sh leaves them with only a log line. Effort 4: A retry, a list.sh template, a setup prompt, a summary line, an install step in the sweep and an update notice.
-
-A pull request's environment does not stay behind on a test site because one removal failed or the sweep meant to catch it quietly did nothing. In one project three environments stayed, one from a pull request closed in conflict and one whose removal failed once on a network fault, and the sweep removed none, saying so only in a log line, because the project had no list.sh, which setup neither asks for nor ships.
-
-Evidence: 2026-12-09 — scripts/pipeline.mjs:987 prints that nothing is swept without pipeline/branch/list.sh and exits 0; nothing under templates/ ships a list.sh.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | A failed removal is retried, as an install already is (three times, 30 seconds apart), either by pipeline.mjs or by the remove contract saying so; a removal that still fails says so on the run's summary. | — |
-| 2 | A project that fills pipeline/branch/ is told at setup and on each run's summary while it has no list.sh, and Tropis ships a list.sh template stating the contract, names on stdout only, everything else on stderr, never a permanent name. | — |
-| 3 | The branch sweep installs the project's tools through pipeline/install.sh before it runs list.sh, as every other script call does. | — |
-| 4 | The update command tells a project set up before the sweep that its caller lacks the schedule and workflow_dispatch triggers. | — |
 
 </details>
 

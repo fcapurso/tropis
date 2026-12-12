@@ -8648,7 +8648,7 @@
 # Raised by adopter-053214's upstream flush (2026-12-09). Builds on FW-087 and FW-088.
 - id: branch-environment-net-cannot-fail-silently
   title: A branch environment's removal is retried, and its sweep cannot do nothing silently
-  status: shaped
+  status: building
   value: A pull request's environment does not stay behind on a test site because one
     removal failed or the sweep meant to catch it quietly did nothing. In one project
     three environments stayed, one from a pull request closed in conflict and one whose
@@ -8668,7 +8668,8 @@
   type: bug
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-12-branch-environment-net-cannot-fail-silently.md
 
 # Raised by adopter-053214's upstream flush (2026-12-09).
 - id: merges-after-skips-later-items
