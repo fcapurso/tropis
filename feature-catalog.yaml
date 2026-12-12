@@ -8749,7 +8749,7 @@
 # Raised by adopter-053214's upstream flush (2026-12-09).
 - id: stage-failures-are-annotated
   title: A stage's failure can be read without the job's log
-  status: shaped
+  status: building
   value: A session that may not read Actions logs, as a Claude Code cloud session may not,
     still sees why a stage failed. Its proxy refuses the log routes while check runs and
     their annotations stay readable; one project diagnosed a lint failure only once its
@@ -8762,7 +8762,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-12-stage-failures-are-annotated.md
 
 # 2026-12-09, raised by the developer: a test edited in the same change as the code it
 # checks can hide a regression as an updated expectation. Shaped from the proposal the
