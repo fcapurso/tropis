@@ -429,3 +429,53 @@ Every file is in the File Structure table; this plan file is added by this commi
 
 - Nothing ran the workflow on GitHub: it is exercised only by the YAML assertions in the
   guards. Its first real run is a project's first release after this ships.
+
+## Review record
+
+Reviewed by the specifying session (Claude Code, Opus 5.5, `claude-opus-5-5`), as the
+plan's merge authority says, at `25367c4`. Git 2.43.0, Node v22.23.5, Linux x86_64, in a
+Claude Code cloud session.
+
+### Checks re-run
+
+- Scope: `git diff --stat origin/main...HEAD` lists 16 files, each in the File Structure
+  table.
+- `bash scripts/check-blueprint.sh --guard <name>`: `user-docs`, `runner-choice` and
+  `framework-checks-workflow` passed again after the fix below. The executor's full
+  self-check on `4a3554e` passed; the fix changes only the workflow file those three
+  guards read.
+
+### Found
+
+- `templates/github/tropis-docs.yml` spliced `${{ inputs.notes }}` into the build
+  command, so a caller's input would run as shell code. Understood and mechanical: fixed
+  on the branch by passing it through the environment, `NOTES`, as a commented step.
+- Nothing else. `publish` honours `all` and `publishing`, refuses a folder with no
+  `versions.json`, says "built but not published" without the script, and refuses
+  naming the script's status; the operator guide's snippet passes `secrets: inherit`,
+  which a called workflow needs to see the caller's secrets.
+
+### Tests changed
+
+- `guards/user-docs.test.js` adapts: adds the `publish` and shallow-clone cases and the
+  two workflow cases; no earlier test changed.
+- `guards/runner-choice.test.js`, `guards/framework-checks-workflow.test.js`,
+  `guards/installed-files.test.js`, `guards/set-up-project.test.js` and
+  `guards/framework-integrity.test.js` adapt: each lists the new workflow beside the
+  shipped ones.
+
+### Outstanding disposition
+
+- The workflow has never run on GitHub. Accepted: its first run is a project's first
+  release after this ships, and the guards pin its shape.
+
+### Learnings routed
+
+- No durable change beyond FW-109 and the operator guide. The overlap check naming a
+  plan's own backlog item through an already merged sibling plan is noted for the
+  developer, not filed here.
+
+### Merged because
+
+The publish step and its workflow do what criteria 3 and 9 ask, every guard passed, and
+the one defect found was mechanical and fixed on the branch.
