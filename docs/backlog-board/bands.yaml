@@ -16,7 +16,7 @@ a-changed-test-is-replayed:
   valueWhy: Turns a plan's claim that a behaviour changed on purpose into something observed, by running the old test against the new code.
   effort: 3
   effortWhy: A script that runs main's version of each marked test through the project's own unit stage and restores the checkout, plus the planning rule and review section.
-  verdict: "Do next, after a-changed-test-says-why, which it builds on; it adds a unit-stage run per changed test, so it costs a little CI."
+  verdict: "Do next: a-changed-test-says-why, which it builds on, has shipped, so nothing waits now. It adds a unit-stage run per changed test, so it costs a little CI."
   seen:
     status: shaped
     blockers: []
@@ -84,15 +84,14 @@ dependency-licences-are-checked:
     status: idea
     blockers: []
 document-rule-reaches-a-new-document:
-  band: D
+  band: C
   value: 3
   valueWhy: Hand-written current-state documents are the rot the framework exists to
     prevent, and the rule against them reaches no agent writing one.
   effort: 2
   effortWhy: A shipped area rule whose area each project names, generated for both
     tools like the others.
-  verdict: Decide first whether a shipped rule should name folders that each project
-    chooses for itself, before building it.
+  verdict: "Decide first: should a shipped rule name documentation folders that each project chooses for itself? Once that is answered it is small."
   seen:
     status: idea
     blockers: []
@@ -137,10 +136,7 @@ living-documents-stay-current:
   valueWhy: Every living document other than the README drifts unless someone remembers.
   effort: 4
   effortWhy: A refresh mechanism per document kind, after deciding which documents count.
-  verdict: "The second half of the README arc, but still an idea with no criteria:
-    which documents count as living, and what refreshes each, are undecided.
-    Shape it before anyone builds; finishing the arc does not lift it while that
-    is open."
+  verdict: "The second half of the README arc, but still an idea with no criteria: which documents count as living, and what refreshes each, are undecided. Shape it before anyone builds; product-docs-are-published-per-release already covers the product's user documentation, so its shaping can leave that out."
   seen:
     status: idea
     blockers: []
@@ -168,14 +164,15 @@ plan-folder-names-no-plugin:
     status: idea
     blockers: []
 plan-tier-is-chosen-against-the-tiers:
-  band: C
+  band: B
   value: 2
   valueWhy: A wrong tier sends a plan to a model that is too weak or too costly, and
     the author chooses it without the definitions in front of them.
   effort: 1
   effortWhy: A refusal in plan-binding.js beside the one --tier already has, and a
     pointer in planning.md.
-  verdict: A cheap win from the doc-delivery finding; batch it with other dispatch work.
+  verdict: "Do next, as a cheap win beside other dispatch work: nothing to decide, and a plan naming no real tier still goes out with no picks."
+  evidence: "2026-12-12: scripts/dispatch.mjs prints (no row for this tier) for a tier it does not know rather than refusing; only --tier checks isTier."
   seen:
     status: idea
     blockers: []
@@ -221,14 +218,13 @@ project-settings-are-listed-and-held-once:
     status: shaped
     blockers: []
 release-notes-stay-a-readable-size:
-  band: D
-  value: 1
+  band: C
+  value: 2
   valueWhy: Still readable at today's size.
   effort: 2
   effortWhy: Archiving or splitting, once decided.
-  verdict: "Real but slow-growing. Leave it until the file is a nuisance to open;
-    then decide archiving versus splitting."
-  evidence: "2026-10-30 — RELEASES.md is 649 lines with 12 second-level headings."
+  verdict: "Decide first: archive old releases into a second file, or split the notes per release? The file is now large enough that /release reads a lot of history to draft one entry."
+  evidence: "2026-12-12: RELEASES.md is 1,387 lines, about 86 KB."
   seen:
     status: idea
     blockers: []
@@ -244,14 +240,12 @@ release-tags-cannot-move:
     status: shaped
     blockers: []
 rule-is-measured-with-and-without:
-  band: C
+  band: B
   value: 3
   valueWhy: Would let rules be judged by evidence rather than memory.
   effort: 3
   effortWhy: A spike with repeated agent runs.
-  verdict: "Whether with-and-without measurement is reliable and cheap enough is
-    the question; the release trial runs one agent, and this would make it a
-    repeatable comparison."
+  verdict: "Do next among spikes: it needs no decision from the developer, only a measurement, and rule-pruning-keeps-pace (value 4) waits on its answer."
   seen:
     status: idea
     blockers: []
@@ -275,9 +269,7 @@ setup-offers-to-create-the-repository:
   valueWhy: Saves making the repository by hand.
   effort: 2
   effortWhy: One guarded step in setup.
-  verdict: "Creating a remote repository is outward-facing and hard to undo, so
-    whether setup should do it at all is the open question. Decide that before
-    shaping; it depends on project-has-one-display-name for the suggested name."
+  verdict: "Creating a remote repository is outward-facing and hard to undo, so whether setup should do it at all is the open question. Decide that before shaping; project-has-one-display-name, which gives it the name to suggest, has shipped."
   seen:
     status: idea
     blockers: []
