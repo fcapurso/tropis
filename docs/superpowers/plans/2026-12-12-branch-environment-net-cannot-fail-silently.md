@@ -530,3 +530,36 @@ plan from `origin/main` and made the worktree as the Repositories table says.
 
 - The specifying session's review, the backlog item's move to `shipped`, the pull
   request and the merge, as the plan's merge authority says.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (git 2.43.0, Node v22.23.5, Linux x86_64), on the executor's commit `96d7ba5`.
+
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Tests: 330 passed, 330 total`, `Guard pipeline passed against a clean composed project.`
+- Re-broken: a throwaway commit setting `REMOVE_ATTEMPTS` to 1, then the same guard: `Tests: 5 failed, 325 passed, 330 total`. The commit was dropped.
+- `git diff --stat origin/main...HEAD`: the File Structure files, the plan and the board.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; nothing.
+
+The code, the workflow step, the template and the three documents do what the plan asks. The executor's three judgment calls are sound: the operator guide's sentence on lost labels stays because it says something the new text does not; the shared-text test compares both writers against one constant; and `branch check` with no caller workflow says nothing is missing, which is right for a project on another host. The bootstrap and update edits add one instruction each to a command; they were read against the commands' neighbouring items and not probed separately, since they only run and show a command's output.
+
+### Outstanding disposition
+
+- The review, the move to `shipped`, the pull request and the merge: done here.
+
+### Learnings routed
+
+Nothing generalises beyond this plan: the item's lesson (a safety net that cannot run must say so where people look) is what the plan built.
+
+### Merged because
+
+Every criterion has a test that fails without its code, the full self-check passed on the executor's commit, and the guard passed again here.
+
+### Tests changed
+
+- `guards/pipeline.test.js` (**changes**): the sweep test "goes on to the next name when remove.sh fails for one, and exits 1" now expects `feature-x` tried three times, because a removal is retried (criterion 1); the `branch remove` and `branch sweep` step `run` strings now carry `--summary "$GITHUB_STEP_SUMMARY"` (criterion 1); the usage message ends `sweep or check` (criterion 4). `runPipeline` defaults `TROPIS_REMOVE_RETRY_SECONDS` to `0` so no test waits. Every other expectation is unchanged; the rest of the diff adds tests.
+- `guards/set-up-project.test.js` (**adapts**): read on its own, it adds `.tropis/templates/branch-list.sh` to the expected templates and moves no expectation.
