@@ -4,7 +4,7 @@
 
 29 open, 202 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-111 of 918 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 807 are gaps.
+112 of 918 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 806 are gaps.
 
 ## In flight
 
@@ -26,7 +26,7 @@ A project whose pipeline runs on its own machines stops spending a third of its 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
 | 1 | On a self-hosted runner, no job of the four shipped workflows restores or saves setup-node's npm cache, its automatic cache included, or the installed packages. | unit |
-| 2 | On a self-hosted runner, a job that runs a project script runs pipeline/install.sh, and the log of its keep step says the caches were skipped because the runner is self-hosted, and why. | gap |
+| 2 | On a self-hosted runner, a job that runs a project script runs pipeline/install.sh, and the log of its keep step says the caches were skipped because the runner is self-hosted, and why. | unit |
 | 3 | On a GitHub-hosted runner, every cache step restores and saves what it did before, under the same keys. | unit |
 | 4 | A job that runs no project script, such as the gate, installs and restores no packages on either kind of runner. | unit |
 
