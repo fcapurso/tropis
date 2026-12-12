@@ -74,6 +74,13 @@ None.
 |---|---|---|
 | `tropis` | execute here | `git worktree add ../tropis-user-docs -b plan/product-docs-build-a-versioned-site origin/main` |
 
+## Traps
+
+- **The build needs the repository's tags.** A clone without them lists only the version
+  being built in `versions.json`; the publishing plan fetches them.
+- **The guards never run VitePress.** It is installed only on first use, so the build and
+  the browser check are recorded by hand, in *What the specifying session verified*.
+
 ## Global Constraints
 
 - **Edit the source, never the installed release.** Nothing under `.claude/`,
