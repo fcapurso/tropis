@@ -271,7 +271,7 @@ self-hosted-runners-install-packages-fresh:
   effortWhy: One condition on the runner in each shipped job's cache inputs and in the keep step, with guards and a log line.
   verdict: "Do now: asked for with measurements, small, and GitHub's machines are unchanged."
   seen:
-    status: building
+    status: shipped
     blockers: []
 setup-offers-to-create-the-repository:
   band: C

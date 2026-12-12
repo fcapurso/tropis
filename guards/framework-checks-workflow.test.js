@@ -19,6 +19,11 @@
  * an exact hit; the gate does not, and plan and the framework checks restore them only
  * when the framework stage will run pipeline/framework.sh.
  *
+ * Also: on a self-hosted runner every setup-node step in the four shipped workflows
+ * leaves the npm cache off, its automatic cache included, and every restore of the
+ * installed packages waits on the key pipeline.mjs keep prints, which is empty there
+ * (FW-107). On a GitHub-hosted runner the inputs evaluate as before.
+ *
  * Checks the template in this repository, not a project: it is not installed.
  */
 import { readFileSync } from 'node:fs';
@@ -46,8 +51,9 @@ const parse = (name) => YAML.parse(readFileSync(resolve(here, '../templates/gith
 const NO_INSTALL = ['gate'];
 const PROJECT_LOCKS = ['**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**'];
 const FRAMEWORK_LOCKS = ['.tropis/package-lock.json'];
+const ON_GITHUB = "runner.environment != 'self-hosted'";
 const cacheOf = (patterns) =>
-  `\${{ hashFiles(${patterns.map((p) => `'${p}'`).join(', ')}) != '' && 'npm' || '' }}`;
+  `\${{ ${ON_GITHUB} && hashFiles(${patterns.map((p) => `'${p}'`).join(', ')}) != '' && 'npm' || '' }}`;
 const setupNodeSteps = () =>
   workflows.flatMap((name) =>
     Object.entries(parse(name).jobs).flatMap(([job, body]) =>
@@ -85,6 +91,7 @@ describe('the npm cache in the shipped workflows', () => {
     expect(plan.with['cache-dependency-path']).toBe(checks.with['cache-dependency-path']);
   });
 
+  // covers unit: self-hosted-runners-install-packages-fresh#4
   it('is off in the gate, which installs nothing', () => {
     const jobs = parse('tropis-pipeline.yml').jobs;
     for (const job of NO_INSTALL) {
@@ -158,6 +165,7 @@ describe('the installed packages in the shipped workflows', () => {
     }
   });
 
+  // covers unit: self-hosted-runners-install-packages-fresh#4
   it('are not restored in a job that runs no project script', () => {
     for (const { name, job, steps } of allJobs()) {
       if (steps.some((s) => PROJECT_SCRIPT.test(String(s.run ?? '')))) continue;
@@ -173,6 +181,36 @@ describe('the installed packages in the shipped workflows', () => {
         expect({ where: `${name} ${job}`, restoreKeys: step.with?.['restore-keys'] })
           .toEqual({ where: `${name} ${job}`, restoreKeys: undefined });
       }
+    }
+  });
+});
+
+const SHIPPED = [...workflows, 'tropis-one-test.yml'];
+const stepsOf = (name) =>
+  Object.entries(parse(name).jobs).flatMap(([job, body]) => (body.steps ?? []).map((step) => ({ name, job, step })));
+
+describe('the caches on a self-hosted runner', () => {
+  // covers unit: self-hosted-runners-install-packages-fresh#1, self-hosted-runners-install-packages-fresh#3
+  it('are off in every setup-node step, its automatic cache included, and as before on GitHub\'s machines', () => {
+    const setups = SHIPPED.flatMap(stepsOf).filter(({ step }) => /^actions\/setup-node@/.test(step.uses ?? ''));
+    expect([...new Set(setups.map((s) => s.name))].sort()).toEqual([...SHIPPED].sort());
+    for (const { name, job, step } of setups) {
+      const where = `${name} ${job}`;
+      expect({ where, auto: step.with?.['package-manager-cache'] }).toEqual({ where, auto: `\${{ ${ON_GITHUB} }}` });
+      if (step.with?.cache !== undefined) {
+        expect({ where, cache: step.with.cache.startsWith(`\${{ ${ON_GITHUB} && hashFiles(`) }).toEqual({ where, cache: true });
+      }
+    }
+  });
+
+  // covers unit: self-hosted-runners-install-packages-fresh#1
+  it('restore the installed packages only under the key keep prints, which is empty there', () => {
+    const caches = SHIPPED.flatMap(stepsOf).filter(({ step }) => /^actions\/cache(\/restore)?@/.test(step.uses ?? ''));
+    expect(caches.length).toBeGreaterThan(0);
+    for (const { name, job, step } of caches) {
+      const where = `${name} ${job}`;
+      expect({ where, if: step.if, key: step.with?.key })
+        .toEqual({ where, if: "${{ steps.keep.outputs.key != '' }}", key: '${{ steps.keep.outputs.key }}' });
     }
   });
 });

@@ -17,7 +17,9 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+### What you can now do
+
+- **A job on a runner of your own installs its packages fresh instead of downloading GitHub's cache.** On a self-hosted runner, no job restores or saves setup-node's npm cache or the `node_modules` your pipeline keeps; `pipeline/install.sh` installs them from your lock files instead. That download travels over your own internet connection, and in one project it took longer than installing from scratch and about a third of all job time. Jobs on GitHub's machines keep their caches as before. The keep step's log says when the caches were skipped and why (FW-107).
 
 ## [0.13.0] — 2026-12-10
 

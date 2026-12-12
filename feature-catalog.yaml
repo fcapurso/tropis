@@ -9096,9 +9096,10 @@
 # about a third of all job time, downloading at about 3 MB/s; setup-node's npm cache
 # took about 19 s to restore and 8 s to save; a fresh npm ci on the same runner with no
 # cache took 53 s. Decided in FW-107.
+# Criteria 1-4: guards/framework-checks-workflow.test.js and guards/pipeline.test.js.
 - id: self-hosted-runners-install-packages-fresh
   title: A job on a self-hosted runner installs its packages fresh instead of downloading GitHub's cache
-  status: building
+  status: shipped
   value: A project whose pipeline runs on its own machines stops spending a third of its
     job time downloading GitHub's package cache over its own internet connection, which
     measured slower than installing the packages fresh. Jobs on GitHub's machines keep
@@ -9115,6 +9116,11 @@
       packages on either kind of runner.
   type: improvement
   layer: framework
-  modules: []
+  modules:
+    - templates/github/tropis-pipeline.yml
+    - templates/github/tropis-staging.yml
+    - templates/github/tropis-framework-checks.yml
+    - templates/github/tropis-one-test.yml
+    - scripts/pipeline.mjs
   refs:
     - docs/superpowers/plans/2026-12-12-self-hosted-runners-install-packages-fresh.md

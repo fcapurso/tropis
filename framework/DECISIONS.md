@@ -3649,3 +3649,34 @@ file, so it shows in no diff; the guide says where to look. A self-hosted runner
 carry bash, git, curl, tar and `gh`. A fork's pull request in a public repository never
 reaches a project's own machine through these workflows. Built by the backlog item
 `project-chooses-where-its-jobs-run`.
+
+## FW-107: A job on a self-hosted runner installs its packages fresh instead of downloading GitHub's cache
+
+**Context:** Every job of the shipped workflows restored setup-node's npm cache and
+the installed packages from GitHub's cache, which is fast on GitHub's machines. Since
+FW-106 a project can run its jobs on a runner of its own, where that cache is
+downloaded over the runner owner's internet connection. Measured on a private
+adopting project with self-hosted Linux arm64 runners, over 61 jobs: restoring the
+kept `node_modules`, about 162 MB compressed, took 64 s on average and 182 s at most,
+about a third of all job time, at about 3 MB/s; setup-node's npm cache took about
+19 s to restore and 8 s to save; a fresh `npm ci` on the same runner with no cache
+took 53 s.
+
+**Decision:** When `runner.environment` is `self-hosted`, every setup-node step
+leaves `cache` empty and sets `package-manager-cache` to false, and `pipeline.mjs
+keep` prints no key and says why, so `actions/cache` neither restores nor saves and
+`pipeline/install.sh` runs before the job's first project script. On a GitHub-hosted
+runner every input evaluates as before. Nothing is configured.
+
+**Alternatives considered:** a repository variable choosing whether to cache, which
+nothing asks for yet and which the developer asked to avoid unless truly needed;
+restoring a partial key, or keeping `node_modules` on the runner's disk, either of
+which can hand a job packages other than the lock file's; a condition on the restore
+step alone, which leaves the keep step printing a key nothing uses and the log
+saying nothing about why.
+
+**Consequences:** A self-hosted job pays a fresh install where it paid a download,
+which measured faster. A project whose own runner has a fast link to GitHub loses
+the cache and owns the pipeline to get it back. `pipeline/keep.txt` is unused on a
+self-hosted runner. Built by the backlog item
+`self-hosted-runners-install-packages-fresh`.

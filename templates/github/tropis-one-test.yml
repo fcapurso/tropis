@@ -25,6 +25,7 @@ on:
 # takes it too: it runs the same stage script.
 # Nothing is left behind on the host: setup-node caches nothing, installed
 # packages are restored and never saved, and no artifact is uploaded.
+# On a self-hosted runner nothing is restored either, as in tropis-pipeline.yml.
 # Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
 # label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
 # is unset or empty, or the repository is public, where a runner of your own would
@@ -39,6 +40,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
       - id: keep
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept

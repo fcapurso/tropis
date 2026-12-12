@@ -468,6 +468,18 @@ the choice is a variable and not a line in `.github/workflows/pipeline.yml`: a p
 request putting the jobs back on GitHub's machines would itself wait for the runner
 that is off.
 
+On a runner of your own, no job downloads or saves GitHub's caches: neither
+`actions/setup-node`'s npm cache, its automatic one included, nor what
+`pipeline/install.sh` installed. That download goes over the runner's own internet
+connection, and in one project it took longer than installing from scratch, so each
+job that runs your scripts runs `pipeline/install.sh` instead; have it install exactly
+what your lock files say, as `npm ci` does. A job's log shows this: its keep step
+prints `keep: a self-hosted runner (RUNNER_ENVIRONMENT=self-hosted), so GitHub's
+caches are skipped` and the reason, and its setup-node step lists
+`package-manager-cache: false` among its inputs. `pipeline/keep.txt` is not used
+there: what it names stays on the runner's own disk between jobs, unless the runner
+starts clean each time. Jobs on GitHub's machines keep their caches.
+
 Tropis ships the pipeline and replaces its copy on update. To own the pipeline,
 copy `.github/workflows/tropis-pipeline.yml` to
 `.github/workflows/project-pipeline.yml` and point

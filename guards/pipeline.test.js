@@ -4281,7 +4281,7 @@ describe('installed packages', () => {
   // Built from scratch so a machine running these tests inside GitHub Actions leaks nothing in.
   function runClean(root, args, env = {}) {
     const base = { ...process.env };
-    for (const name of ['GITHUB_ENV', 'TROPIS_PACKAGES_READY', 'RUNNER_OS', 'RUNNER_ARCH', 'ImageOS']) delete base[name];
+    for (const name of ['GITHUB_ENV', 'TROPIS_PACKAGES_READY', 'RUNNER_OS', 'RUNNER_ARCH', 'ImageOS', 'RUNNER_ENVIRONMENT']) delete base[name];
     return spawnSync(process.execPath, [pipeline, ...args], { cwd: root, encoding: 'utf8', env: { ...base, ...env } });
   }
   const keyOf = (stdout) => /^key=(.*)$/m.exec(stdout)[1];
@@ -4320,6 +4320,27 @@ describe('installed packages', () => {
       expect(result.status).toBe(0);
       expect(result.stdout).toBe('key=\n');
       expect(result.stderr).toContain('keep: no lock file and no pipeline/keep.txt line, nothing kept');
+    });
+
+    // covers unit: self-hosted-runners-install-packages-fresh#1, self-hosted-runners-install-packages-fresh#2
+    it('keeps nothing on a self-hosted runner, and says why in its log', () => {
+      const root = projectWithLocks();
+      const result = runClean(root, ['keep'], { ...RUNNER, RUNNER_ENVIRONMENT: 'self-hosted' });
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe('key=\n');
+      expect(result.stderr).toContain("keep: a self-hosted runner (RUNNER_ENVIRONMENT=self-hosted), so GitHub's caches are skipped");
+      expect(result.stderr).toContain('slower than installing fresh');
+    });
+
+    // covers unit: self-hosted-runners-install-packages-fresh#3
+    it('keys a GitHub-hosted runner exactly as when the runner environment is unset', () => {
+      const root = projectWithLocks();
+      const unset = runClean(root, ['keep'], RUNNER);
+      const hosted = runClean(root, ['keep'], { ...RUNNER, RUNNER_ENVIRONMENT: 'github-hosted' });
+      expect(hosted.status).toBe(0);
+      expect(hosted.stdout).toBe(unset.stdout);
+      expect(keyOf(hosted.stdout)).not.toBe('');
+      expect(hosted.stderr).toBe(unset.stderr);
     });
 
     it('keys on the runner and Node, and keeps node_modules beside each project lock file', () => {
@@ -4398,6 +4419,15 @@ describe('installed packages', () => {
       expect(order(root)).toBe('install\nunit\n');
       expect(result.stdout).toContain('install: pipeline/install.sh\n');
       expect(readFileSync(githubEnv, 'utf8')).toContain('TROPIS_PACKAGES_READY=true\n');
+    });
+
+    // covers unit: self-hosted-runners-install-packages-fresh#2
+    it('runs pipeline/install.sh on a self-hosted runner, where nothing was restored', () => {
+      const root = stageProject('echo install > order.txt\n');
+      const result = runClean(root, ['run', 'unit'], { RUNNER_ENVIRONMENT: 'self-hosted' });
+      expect(result.status).toBe(0);
+      expect(order(root)).toBe('install\nunit\n');
+      expect(result.stdout).toContain('install: pipeline/install.sh\n');
     });
 
     it('does not run pipeline/install.sh when the packages are ready', () => {
