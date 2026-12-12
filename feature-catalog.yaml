@@ -9069,6 +9069,7 @@
   modules: []
   refs:
     - docs/superpowers/plans/2026-12-12-product-docs-build-a-versioned-site.md
+    - docs/superpowers/plans/2026-12-12-product-docs-published-by-the-release.md
 # 2026-12-12, the developer: drives Tropis in plain English from a Claude Project ("show me
 # the board", "propose a sprint", "release") and wants that to reach the right command
 # without typing it. Claude Code merged commands into skills, so a command file already
