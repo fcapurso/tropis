@@ -9089,3 +9089,32 @@
   layer: framework
   modules: []
   refs: []
+
+# 2026-12-12, asked for by the developer from measurements on a private adopting project
+# whose jobs run on self-hosted Linux arm64 runners (61 jobs, GitHub Actions): restoring
+# the kept node_modules (about 162 MB compressed) took 64 s on average and 182 s at most,
+# about a third of all job time, downloading at about 3 MB/s; setup-node's npm cache
+# took about 19 s to restore and 8 s to save; a fresh npm ci on the same runner with no
+# cache took 53 s. Decided in FW-107.
+- id: self-hosted-runners-install-packages-fresh
+  title: A job on a self-hosted runner installs its packages fresh instead of downloading GitHub's cache
+  status: building
+  value: A project whose pipeline runs on its own machines stops spending a third of its
+    job time downloading GitHub's package cache over its own internet connection, which
+    measured slower than installing the packages fresh. Jobs on GitHub's machines keep
+    their caches exactly as today.
+  acceptanceCriteria:
+    - On a self-hosted runner, no job of the four shipped workflows restores or saves
+      setup-node's npm cache, its automatic cache included, or the installed packages.
+    - On a self-hosted runner, a job that runs a project script runs pipeline/install.sh,
+      and the log of its keep step says the caches were skipped because the runner is
+      self-hosted, and why.
+    - On a GitHub-hosted runner, every cache step restores and saves what it did before,
+      under the same keys.
+    - A job that runs no project script, such as the gate, installs and restores no
+      packages on either kind of runner.
+  type: improvement
+  layer: framework
+  modules: []
+  refs:
+    - docs/superpowers/plans/2026-12-12-self-hosted-runners-install-packages-fresh.md

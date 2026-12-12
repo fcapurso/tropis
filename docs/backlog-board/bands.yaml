@@ -263,6 +263,16 @@ rule-pruning-keeps-pace:
   seen:
     status: idea
     blockers: [rule-is-measured-with-and-without]
+self-hosted-runners-install-packages-fresh:
+  band: A
+  value: 3
+  valueWhy: A project on its own runners stops spending about a third of its job time downloading GitHub's package cache.
+  effort: 2
+  effortWhy: One condition on the runner in each shipped job's cache inputs and in the keep step, with guards and a log line.
+  verdict: "Do now: asked for with measurements, small, and GitHub's machines are unchanged."
+  seen:
+    status: building
+    blockers: []
 setup-offers-to-create-the-repository:
   band: C
   value: 2
