@@ -211,7 +211,7 @@ const PUBLISHING_WORKFLOW = /actions\/deploy-pages|actions-gh-pages|gh-pages|mkd
  * @param {string} root
  * @returns {{ docs: string[], paths: string[] }}
  */
-export function adoptionFindings(root) {
+export const adoptionFindings = (root) => {
   const r = git(root, 'ls-files', '-z');
   if (r.status !== 0) return { docs: [], paths: [] };
   const files = r.stdout.split('\0').filter(Boolean);
@@ -237,7 +237,7 @@ export function adoptionFindings(root) {
     return workflow !== null && !workflow[1].startsWith('tropis-') && PUBLISHING_WORKFLOW.test(textOf(rel));
   });
   return { docs: docs.sort(), paths: paths.sort() };
-}
+};
 
 /** `X.Y` from the release tag on HEAD, or null. */
 function versionAtHead(root) {
