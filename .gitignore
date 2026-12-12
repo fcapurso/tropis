@@ -3,3 +3,4 @@
 .claude/settings.local.json
 docs/backlog-board/index.html
 coverage/
+.tropis/docs-site/node_modules/

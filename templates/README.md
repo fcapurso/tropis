@@ -179,6 +179,42 @@ Team members can also start in the other tool's command line:
 `node .tropis/scripts/sprint.mjs launch <id> --tool cursor` (or `claude`). They start on
 the Large tier's pick in that tool when the model picks give its command-line name.
 
+## The product's user documentation
+
+The documentation your product's users read lives in `docs/user/`, as Markdown: setup
+wrote one page per section, overview, getting started, install and licence, a guide per
+role in `guides/`, reference, troubleshooting, data and security, and release notes, each
+with a comment saying what it carries. Add pages and folders as you need; the sidebar
+lists the skeleton's sections first, then yours, and a folder is a group whose `index.md`
+is its own page. The release notes page is made from your release notes file, so write
+the notes there. A plan that changes what your users can do, or what they are told,
+updates the page that carries it, as the workflow's doc closeout says.
+
+    npm --prefix .tropis run docs
+
+opens it on your own machine, as the next version, and reloads as you edit. The first
+run installs the site generator, VitePress, into `.tropis/docs-site/node_modules/`; no
+other command or job installs it.
+
+    node .tropis/scripts/user-docs.mjs build --out <folder>
+
+builds the version tagged on `HEAD`, `vX.Y.Z` as `X.Y` (or the one `--version` names),
+into `<folder>/X.Y/`, and, when it is the newest, again into `<folder>/latest/` with an
+`index.html` that opens it. It always writes `<folder>/versions.json`, which every page
+reads to fill its version picker and, on an older version, to link the newest; a version
+counts as published when its release tag holds `docs/user/index.md`, so the build needs
+the repository's tags. Search finds pages of the version being read. Upload the folder to
+the host of your choice, adding to what is there: each earlier version's folder stays as
+it was. Tropis names no host.
+
+To turn any of it off, list it in `.tropis/project.json`:
+
+    { "userDocs": { "off": ["publishing"] } }
+
+`all` turns the whole of it off; `publishing`, `migration` and `closeout` turn off a
+part; a section's name, such as `troubleshooting` or `release-notes`, tells Tropis to
+leave that page to you.
+
 ## Where the framework lives
 
 This project was set up from the framework at `{{BLUEPRINT_URL}}`. General adoption,

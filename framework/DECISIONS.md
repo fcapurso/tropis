@@ -3680,3 +3680,39 @@ which measured faster. A project whose own runner has a fast link to GitHub lose
 the cache and owns the pipeline to get it back. `pipeline/keep.txt` is unused on a
 self-hosted runner. Built by the backlog item
 `self-hosted-runners-install-packages-fresh`.
+
+## FW-108: A project's user documentation is Markdown in docs/user/, built by VitePress into one folder per major.minor version
+
+**Context:** The backlog item `product-docs-are-published-per-release` asks that a
+product's users read the documentation of the version they have installed, with a
+version picker, one way of delivering it, no platform named, and publishing that costs
+one short CI job per release and nothing per pull request. The developer chose Markdown
+in the project's repository, built once per release into `/<version>/` with `latest`,
+and left the site generator to the plan: VitePress or Starlight.
+
+**Decision:** VitePress 1.6.4, pinned in `.tropis/docs-site/package-lock.json` with Vite
+overridden to 6.4.6 (VitePress asks for Vite 5, whose development server has open
+advisories; the override leaves `npm audit` at none). The pages are `docs/user/`,
+plain Markdown with a skeleton setup writes. `user-docs.mjs build` writes
+`<out>/<major.minor>/`, again under `latest/` when that version is the newest, and
+`versions.json`, which every page reads at the site's root when it opens: a picker on
+each page and, on an older version, a line linking the newest, without rebuilding old
+versions. VitePress's local search indexes each build alone, so it finds only the
+version being read. The release notes page is made from the notes file, and every
+version's notes page opens the one under `latest/`. The generator is installed only
+when the documentation is built or previewed, into its own folder, never by
+`npm --prefix .tropis ci`, so no other job pays for it.
+
+**Alternatives considered:** Starlight, whose accessibility defaults and Pagefind search
+are stronger, but whose pages each need a `title` front matter in a fixed folder
+layout, so a project's existing Markdown would need rewriting to move in; it also
+installed twice the packages (about 18 s and 204 MB against about 10 s and 103 MB, npm
+on Node 22, Linux x86_64), while both built a two-page site in 3 to 4 s. A versioning
+plugin that builds every version in one run, which rebuilds old versions from today's
+pages and grows the run with each release. Writing the version list into each build,
+which leaves an old version unaware of every later one.
+
+**Consequences:** VitePress 2 is still in alpha; moving to it is a later decision. A
+host must serve each version's folder at `/<major.minor>/` and `versions.json` at the
+root, and the upload must leave earlier versions in place: the project supplies it.
+Built by the backlog item `product-docs-are-published-per-release`.

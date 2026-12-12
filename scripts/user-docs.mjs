@@ -1,0 +1,409 @@
+// Shared machinery: no part of this file is project-owned.
+/**
+ * Builds the product's user documentation, `docs/user/`, into a versioned site, or opens
+ * it on the developer's own machine.
+ *
+ *   node .tropis/scripts/user-docs.mjs preview [--port <n>]
+ *   node .tropis/scripts/user-docs.mjs build --out <dir> [--version <major.minor>] [--notes <file>]
+ *
+ * `preview` serves the pages as the next version, reloading as they change. `build`
+ * writes the version's pages to `<dir>/<major.minor>/`. Where that version is the newest
+ * published, it writes them again under `<dir>/latest/`, and writes `<dir>/index.html`,
+ * which opens `latest/`. It always writes `<dir>/versions.json`, the published versions
+ * that every page reads when it opens, so an older version's pages, never rebuilt, still
+ * show each newer one in the picker. The version defaults to the release tag on HEAD,
+ * `vX.Y.Z`, as `X.Y`. A version is published when its newest release tag's tree holds
+ * `docs/user/index.md`. The release notes page is built from the notes file, `RELEASES.md`
+ * unless `--notes` names another, without its `## [Unreleased]` section or the
+ * `Checked on staging` lines. Uploading `<dir>` is the project's: nothing here names a host.
+ *
+ * The generator, VitePress, is installed into `.tropis/docs-site/node_modules/` the first
+ * time it is needed, from that folder's lock file. `.tropis/project.json` may turn the
+ * documentation off: `"userDocs": { "off": ["all"] }` builds nothing, and naming
+ * `release-notes` leaves the notes page as the project wrote it.
+ *
+ * Exit 0 when built or served (or when off, saying so), 1 with one `user-docs:` line on
+ * stderr otherwise.
+ */
+import { spawn, spawnSync } from 'node:child_process';
+import {
+  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync,
+  watch, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** What a project may turn off in `.tropis/project.json`, under `userDocs.off`. */
+export const PARTS = ['all', 'publishing', 'migration', 'closeout'];
+
+/**
+ * The skeleton's pages, in the order the sidebar lists them. A folder is a group of
+ * pages; its `index.md` is the group's own page.
+ */
+export const SKELETON = [
+  { name: 'overview', path: 'index.md' },
+  { name: 'getting-started', path: 'getting-started.md' },
+  { name: 'install', path: 'install.md' },
+  { name: 'guides', path: 'guides' },
+  { name: 'reference', path: 'reference.md' },
+  { name: 'troubleshooting', path: 'troubleshooting.md' },
+  { name: 'data-and-security', path: 'data-and-security.md' },
+  { name: 'release-notes', path: 'release-notes.md' },
+];
+
+const SOURCE = 'docs/user';
+const RELEASE_TAG = /^v(\d+)\.(\d+)\.(\d+)$/;
+const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
+class Refusal extends Error {}
+const refuse = (message) => { throw new Refusal(`user-docs: ${message}`); };
+
+/**
+ * The parts `.tropis/project.json` turns off, from `userDocs.off`: each of `PARTS` or a
+ * skeleton page's name. A missing file or key turns nothing off.
+ * @param {string|null} text The file's text, or null when it is absent.
+ * @returns {{ off: string[] } | { error: string }}
+ */
+export function settingsOf(text) {
+  if (text === null) return { off: [] };
+  let doc;
+  try {
+    doc = JSON.parse(text);
+  } catch {
+    return { error: '.tropis/project.json is not valid JSON.' };
+  }
+  const docs = doc?.userDocs;
+  if (docs === undefined) return { off: [] };
+  const off = docs?.off;
+  if (docs === null || typeof docs !== 'object' || Array.isArray(docs)
+    || (off !== undefined && !(Array.isArray(off) && off.every((p) => typeof p === 'string')))) {
+    return { error: '"userDocs" in .tropis/project.json must be an object whose "off" is a list of names.' };
+  }
+  const known = [...PARTS, ...SKELETON.map((p) => p.name)];
+  const unknown = (off ?? []).filter((p) => !known.includes(p));
+  if (unknown.length) {
+    return { error: `"userDocs.off" in .tropis/project.json names ${unknown.map((p) => `"${p}"`).join(', ')}, which is none of: ${known.join(', ')}.` };
+  }
+  return { off: off ?? [] };
+}
+
+/**
+ * The published versions, newest first, and the newest: each `major.minor` with a
+ * release tag whose tree holds the documentation, and the version being built.
+ * @param {string[]} tags Every tag name.
+ * @param {(tag: string) => boolean} hasDocs Whether that tag's tree holds `docs/user/index.md`.
+ * @param {string} version The version being built.
+ */
+export function publishedVersions(tags, hasDocs, version) {
+  const found = new Set([version]);
+  for (const tag of tags) {
+    const m = RELEASE_TAG.exec(tag);
+    if (m && hasDocs(tag)) found.add(`${m[1]}.${m[2]}`);
+  }
+  const versions = [...found].sort((a, b) => {
+    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+    return y[0] - x[0] || y[1] - x[1];
+  });
+  return { latest: versions[0], versions };
+}
+
+/**
+ * The release notes as published: without the `## [Unreleased]` section, which holds what
+ * no release has shipped, and without the `Checked on staging:` lines /release writes for
+ * the maintainer (and `Checked on the release candidate:`, from earlier releases). A file
+ * with no first-level heading gets `# Release notes`.
+ * @param {string} text
+ */
+export function publishedNotes(text) {
+  const out = [];
+  let skipping = false;
+  let fenced = false;
+  for (const line of text.split('\n')) {
+    if (!fenced && /^## /.test(line)) skipping = /^## \[?Unreleased\]?(\s|$)/i.test(line);
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    if (skipping) continue;
+    if (!fenced && /^Checked on (staging|the release candidate):/.test(line)) continue;
+    out.push(line);
+  }
+  const body = `${out.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
+  return /^# /m.test(body) ? body : `# Release notes\n\n${body}`;
+}
+
+/** A page's title: its first `# ` heading, or its file name. */
+export function titleOf(text, file) {
+  const m = /^# +(.+?)\s*#*\s*$/m.exec(text.replace(/^---\n[\s\S]*?\n---\n/, ''));
+  if (m) return m[1];
+  const stem = basename(file, '.md');
+  return stem.charAt(0).toUpperCase() + stem.slice(1).replace(/-/g, ' ');
+}
+
+const link = (path) => `/${path.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')}`;
+
+/** Whether a folder holds a page at any depth. VitePress's `public/` holds none it lists. */
+function holdsPages(dir) {
+  return readdirSync(dir, { withFileTypes: true }).some((e) => (e.isDirectory()
+    ? !e.name.startsWith('.') && holdsPages(join(dir, e.name))
+    : e.name.endsWith('.md')));
+}
+
+/**
+ * The sidebar, from the pages under `dir`: the skeleton's pages first, in its order,
+ * then any other page or folder, by name. A folder holding pages is a group: its
+ * `index.md` is the group's link, and its other pages and folders its items, in name
+ * order. A folder with no page, such as one of images, and `public/` are left out.
+ * @param {string} dir
+ */
+export function sidebarOf(dir) {
+  const read = (rel) => readFileSync(join(dir, rel), 'utf8');
+  const listed = (rel) => readdirSync(join(dir, rel), { withFileTypes: true })
+    .filter((e) => !e.name.startsWith('.') && (e.isDirectory()
+      ? !(rel === '' && e.name === 'public') && holdsPages(join(dir, rel, e.name))
+      : e.name.endsWith('.md')))
+    .map((e) => (rel ? `${rel}/${e.name}` : e.name));
+  const entry = (rel) => {
+    if (statSync(join(dir, rel)).isDirectory()) {
+      const inside = listed(rel).sort();
+      const index = `${rel}/index.md`;
+      const group = {
+        text: titleOf(inside.includes(index) ? read(index) : '', rel.split('/').pop()),
+        items: inside.filter((p) => p !== index).map(entry),
+      };
+      if (inside.includes(index)) group.link = link(index);
+      return group;
+    }
+    return { text: titleOf(read(rel), rel), link: link(rel) };
+  };
+  const known = SKELETON.map((p) => p.path);
+  const present = listed('');
+  const ordered = [
+    ...known.filter((p) => present.includes(p)),
+    ...present.filter((p) => !known.includes(p)).sort(),
+  ];
+  return ordered.map(entry);
+}
+
+function git(root, ...args) {
+  return spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+}
+
+/** `X.Y` from the release tag on HEAD, or null. */
+function versionAtHead(root) {
+  const r = git(root, 'tag', '--points-at', 'HEAD');
+  const tag = (r.stdout ?? '').split('\n').find((t) => RELEASE_TAG.test(t));
+  if (!tag) return null;
+  const m = RELEASE_TAG.exec(tag);
+  return `${m[1]}.${m[2]}`;
+}
+
+function siteTitle(root, settingsText) {
+  try {
+    const name = JSON.parse(settingsText ?? 'null')?.name;
+    if (typeof name === 'string' && name.trim()) return name.trim();
+  } catch { /* the name falls back to the folder's */ }
+  return basename(root);
+}
+
+/** Installs the generator from `.tropis/docs-site/package-lock.json` when it is missing. */
+function install(site) {
+  if (!existsSync(join(site, 'package.json'))) refuse(`${site} is missing. Update Tropis to get the documentation site.`);
+  if (existsSync(join(site, 'node_modules/vitepress/package.json'))) return;
+  process.stderr.write('user-docs: installing the site generator into .tropis/docs-site/node_modules (once)\n');
+  const r = spawnSync('npm', ['ci', '--no-audit', '--no-fund'], { cwd: site, stdio: ['ignore', 'inherit', 'inherit'] });
+  if (r.status !== 0) refuse('npm ci in .tropis/docs-site failed: see above.');
+}
+
+/**
+ * A scratch folder VitePress builds from: `src/`, a copy of the pages with the release
+ * notes page made from the notes file, and `.vitepress/`, the configuration and the
+ * shipped theme. Each call brings it up to date, writing only what changed, so a running
+ * preview reloads a page rather than restarting for every save.
+ */
+function stage({ root, site, work, version, base, title, notes, off }) {
+  const src = join(work, 'src');
+  const made = !off.includes('release-notes') && existsSync(notes)
+    ? publishedNotes(readFileSync(notes, 'utf8')) : null;
+  mirror(join(root, SOURCE), src, made === null ? {} : { 'release-notes.md': made });
+  const modules = join(site, 'node_modules');
+  const config = {
+    title,
+    base,
+    srcDir: src,
+    cleanUrls: false,
+    // The pages are outside the generator's folder, so Vue is named where it is installed.
+    vite: {
+      resolve: {
+        alias: {
+          'vue/server-renderer': join(modules, 'vue/server-renderer'),
+          vue: join(modules, 'vue'),
+        },
+      },
+    },
+    themeConfig: {
+      tropisVersion: version,
+      search: { provider: 'local' },
+      sidebar: sidebarOf(src),
+      outline: 'deep',
+    },
+  };
+  mkdirSync(join(work, '.vitepress/theme'), { recursive: true });
+  writeIfChanged(join(work, '.vitepress/config.mjs'), `export default ${JSON.stringify(config, null, 2)};\n`);
+  writeIfChanged(join(work, '.vitepress/theme/index.mjs'), `export { default } from ${JSON.stringify(join(site, 'theme/index.mjs'))};\n`);
+}
+
+function writeIfChanged(path, text) {
+  if (existsSync(path) && readFileSync(path, 'utf8') === text) return;
+  writeFileSync(path, text);
+}
+
+/**
+ * Makes `to` hold what `from` holds, with `made` (relative path to text) written over it:
+ * changed files are written, removed ones deleted, unchanged ones left alone.
+ */
+function mirror(from, to, made) {
+  const want = new Map();
+  const walk = (rel) => {
+    for (const e of readdirSync(join(from, rel), { withFileTypes: true })) {
+      const path = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) walk(path);
+      else want.set(path, null);
+    }
+  };
+  walk('');
+  for (const path of Object.keys(made)) want.set(path, made[path]);
+  const have = [];
+  const seen = (rel) => {
+    if (!existsSync(join(to, rel))) return;
+    for (const e of readdirSync(join(to, rel), { withFileTypes: true })) {
+      const path = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) seen(path);
+      else have.push(path);
+    }
+  };
+  seen('');
+  for (const path of have) if (!want.has(path)) rmSync(join(to, path));
+  for (const [path, text] of want) {
+    const target = join(to, path);
+    mkdirSync(dirname(target), { recursive: true });
+    const bytes = text === null ? readFileSync(join(from, path)) : Buffer.from(text);
+    if (existsSync(target) && readFileSync(target).equals(bytes)) continue;
+    writeFileSync(target, bytes);
+  }
+}
+
+const generator = (site) => join(site, 'node_modules/vitepress/bin/vitepress.js');
+
+function vitepress(site, work, args, stdio = 'inherit') {
+  return spawnSync(process.execPath, [generator(site), ...args], { cwd: work, stdio });
+}
+
+function option(args, name) {
+  const i = args.indexOf(name);
+  if (i < 0) return undefined;
+  if (i + 1 >= args.length || args[i + 1].startsWith('--')) refuse(`${name} needs a value.`);
+  return args[i + 1];
+}
+
+/**
+ * Runs the command. Returns the exit status, or for `preview` a promise of it: the
+ * server runs as a child while this process watches the pages, which a blocking wait
+ * would stop.
+ */
+export function main(argv, root) {
+  const [command, ...args] = argv;
+  if (command !== 'build' && command !== 'preview') {
+    refuse('usage: user-docs.mjs preview [--port <n>] | build --out <dir> [--version <major.minor>] [--notes <file>]');
+  }
+  const settingsPath = join(root, '.tropis/project.json');
+  const settingsText = existsSync(settingsPath) ? readFileSync(settingsPath, 'utf8') : null;
+  const settings = settingsOf(settingsText);
+  if (settings.error) refuse(settings.error);
+  if (settings.off.includes('all')) {
+    process.stdout.write('user-docs: the user documentation is off ("userDocs": { "off": ["all"] } in .tropis/project.json), so nothing was built.\n');
+    return 0;
+  }
+  if (!existsSync(join(root, SOURCE, 'index.md'))) refuse(`${SOURCE}/index.md is missing: the documentation starts there.`);
+  const site = join(root, '.tropis/docs-site');
+  const notes = resolve(root, option(args, '--notes') ?? 'RELEASES.md');
+  const title = siteTitle(root, settingsText);
+
+  if (command === 'preview') {
+    const port = option(args, '--port') ?? '5173';
+    install(site);
+    const work = mkdtempSync(join(tmpdir(), 'tropis-docs-'));
+    const again = () => stage({ root, site, work, version: 'next', base: '/', title, notes, off: settings.off });
+    again();
+    // The copy follows the pages: each change is copied again, and VitePress reloads it.
+    // A page that vanishes mid-copy, as an editor's temporary file does, is copied on
+    // the next change rather than ending the preview.
+    let timer = null;
+    const later = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        try { again(); } catch (e) { process.stderr.write(`user-docs: ${e.message}\n`); }
+      }, 100);
+    };
+    const watchers = [watch(join(root, SOURCE), { recursive: true }, later)];
+    if (existsSync(notes)) watchers.push(watch(notes, later));
+    process.stdout.write('user-docs: the next version, from docs/user/. Stop with Ctrl-C.\n');
+    const child = spawn(process.execPath, [generator(site), 'dev', '.', '--port', port], { cwd: work, stdio: 'inherit' });
+    // Stopped by a signal sent to this process alone, the server stops too; once it has,
+    // nothing holds this process open.
+    const forward = (signal) => child.kill(signal);
+    for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, forward);
+    return new Promise((done) => {
+      child.on('exit', (code) => {
+        clearTimeout(timer);
+        for (const w of watchers) w.close();
+        for (const signal of ['SIGINT', 'SIGTERM']) process.off(signal, forward);
+        rmSync(work, { recursive: true, force: true });
+        done(code ?? 0);
+      });
+    });
+  }
+
+  const out = option(args, '--out');
+  if (!out) refuse('build needs --out <dir>.');
+  const version = option(args, '--version') ?? versionAtHead(root);
+  if (!version) refuse('build needs --version <major.minor>, or a release tag vX.Y.Z on HEAD.');
+  if (!VERSION.test(version)) refuse(`--version ${version} is not a version like 1.4: one is major.minor.`);
+  install(site);
+  const tags = (git(root, 'tag', '--list', 'v*').stdout ?? '').split('\n').filter(Boolean);
+  const hasDocs = (tag) => git(root, 'cat-file', '-e', `${tag}^{tree}:${SOURCE}/index.md`).status === 0;
+  const published = publishedVersions(tags, hasDocs, version);
+  const dest = resolve(out);
+  const work = mkdtempSync(join(tmpdir(), 'tropis-docs-'));
+  const builds = [[`/${version}/`, version]];
+  if (published.latest === version) builds.push(['/latest/', 'latest']);
+  try {
+    for (const [base, dir] of builds) {
+      stage({ root, site, work, version, base, title, notes, off: settings.off });
+      rmSync(join(dest, dir), { recursive: true, force: true });
+      const r = vitepress(site, work, ['build', '.', '--outDir', join(dest, dir)], ['ignore', 'ignore', 'inherit']);
+      if (r.status !== 0) refuse(`VitePress could not build ${dir}: see above.`);
+    }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+  writeFileSync(join(dest, 'versions.json'), `${JSON.stringify(published, null, 2)}\n`);
+  if (published.latest === version) {
+    writeFileSync(join(dest, 'index.html'), '<!doctype html>\n<meta charset="utf-8">\n<title>Documentation</title>\n<meta http-equiv="refresh" content="0; url=/latest/">\n<a href="/latest/">The documentation for the newest version</a>\n');
+  }
+  const where = published.latest === version
+    ? `${version}/ and latest/`
+    : `${version}/ only: ${published.latest} is newer, so latest/ stays on it`;
+  process.stdout.write(`user-docs: built version ${version} into ${dest}: ${where}, and versions.json (${published.versions.join(', ')}). Upload the folder without removing other versions.\n`);
+  return 0;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // .tropis/scripts/, two levels below the project root.
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+  try {
+    process.exitCode = await main(process.argv.slice(2), root);
+  } catch (e) {
+    if (!(e instanceof Refusal)) throw e;
+    process.stderr.write(`${e.message}\n`);
+    process.exitCode = 1;
+  }
+}

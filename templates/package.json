@@ -10,6 +10,7 @@
     "dispatch": "node ./scripts/dispatch.mjs",
     "sprint": "node ./scripts/sprint.mjs",
     "rules": "node ./scripts/generate-rules.mjs",
+    "docs": "node ./scripts/user-docs.mjs preview",
     "prepare": "node ./scripts/install-board-hooks.mjs"
   },
   "devDependencies": {
