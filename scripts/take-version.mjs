@@ -26,6 +26,12 @@
  * with a `.claude/rule-additions/` file, is kept as the project's own rule in
  * `.claude/rules/`, with the area it had, so the rule generator still finishes.
  *
+ * The take that brings `.tropis/scripts/user-docs.mjs` (the release that ships versioned user
+ * documentation) also writes the `docs/user/` skeleton where the project has no such folder
+ * and files backlog items, once, to move the user documentation the project already has
+ * there and to retire each other way it builds or publishes documentation, honouring
+ * `userDocs.off` in `.tropis/project.json`.
+ *
  * Exit 0 with a report on stdout, or exit 1 with one `take-version:` line on stderr.
  *
  * Library callers use `takeVersion()`, and `appendMissingLines()`, for the ignore files.
@@ -34,7 +40,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import {
-  chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
+  appendFileSync, chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
   renameSync, rmSync, statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -44,6 +50,7 @@ import {
   blocks, carryFillIns, fingerprint, recordOf,
 } from './installed-files.js';
 import { joinAdditions } from './rule-areas.js';
+import { SKELETON, adoptionFindings, settingsOf } from './user-docs.mjs';
 
 const tropis = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -376,6 +383,11 @@ export function takeVersion({ project, from = null, acceptBreaking = false }) {
   const projectAreas = existsSync(areasPath) ? readJson(areasPath, `${project}/.claude/rule-areas.json`) : null;
 
   const move = settingsToMove(project);
+  // The settings as they will stand after the take: the moved file's keys included.
+  const userDocs = settingsOf(move.settings !== null
+    ? JSON.stringify(move.settings)
+    : readText(join(project, '.tropis/project.json')));
+  if (userDocs.error) refuse(userDocs.error);
 
   const tmp = mkdtempSync(join(tmpdir(), 'take-version-'));
   try {
@@ -387,7 +399,7 @@ export function takeVersion({ project, from = null, acceptBreaking = false }) {
     const nextFiles = recordOf(next, target).files;
     const applied = apply({
       project, target, held, fromRecord, baseline, next, nextFiles, projectSettings,
-      projectAreas, move,
+      projectAreas, move, userDocsOff: userDocs.off,
     });
     return {
       status: applied.status,
@@ -529,6 +541,91 @@ function entryFiles(project) {
     ...lines.map((line) => `    ${line}`),
   ].join('\n');
   return { reports, decision };
+}
+
+const SETTINGS = 'userDocs.off in .tropis/project.json';
+
+/** A catalog id from a path: lower-cased, each run outside a-z0-9 one `-`, trimmed. */
+const slugOf = (path) => path.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** One backlog item as the catalog's YAML, `value` as a JSON string so no `: ` breaks it. */
+function catalogItem(id, title, value, today) {
+  return [
+    `# Filed by /update on ${today}, taking the Tropis release that brings versioned user`,
+    `# documentation. "migration" in ${SETTINGS} stops it.`,
+    `- id: ${id}`,
+    `  title: ${title}`,
+    '  status: idea',
+    `  value: ${JSON.stringify(value)}`,
+    '  acceptanceCriteria: []',
+    '  type: chore',
+    '  layer: product',
+    '  modules: []',
+    '  refs: []',
+    '',
+  ].join('\n');
+}
+
+/**
+ * Run on the take that brings user-docs.mjs, and only then, so a project that removed
+ * docs/user/ or kept another delivery path on purpose is not asked again. Writes the
+ * skeleton from this checkout's templates/user-docs/ where docs/user/ is absent, and
+ * appends to feature-catalog.yaml an item per finding of `adoptionFindings` whose id the
+ * catalog lacks. Returns the report's lines.
+ * @param {string} project
+ * @param {string[]} off The names in userDocs.off.
+ */
+function adoptUserDocs(project, off) {
+  if (off.includes('all')) {
+    return [`the user documentation is off ("all" in ${SETTINGS}): no docs/user/ and no backlog items.`];
+  }
+  const lines = [];
+  const docsDir = join(project, 'docs/user');
+  if (existsSync(docsDir)) {
+    lines.push('docs/user/ already exists, so it was left as it is.');
+  } else {
+    const wrote = [];
+    for (const { name, path } of SKELETON) {
+      if (off.includes(name)) continue;
+      cpSync(join(tropis, 'templates/user-docs', path), join(docsDir, path), { recursive: true });
+      wrote.push(path === 'guides' ? 'guides/' : path);
+    }
+    lines.push(`wrote the docs/user/ skeleton: ${wrote.join(', ')}`);
+    const sectionsOff = SKELETON.filter((p) => off.includes(p.name)).map((p) => p.name);
+    if (sectionsOff.length) lines.push(`sections off, not written: ${sectionsOff.join(', ')}`);
+  }
+  if (off.includes('migration')) {
+    lines.push(`filed no backlog items: "migration" is in ${SETTINGS}.`);
+  } else {
+    const { docs, paths } = adoptionFindings(project);
+    const catalogPath = join(project, 'feature-catalog.yaml');
+    const catalog = readText(catalogPath) ?? '';
+    const have = new Set([...catalog.matchAll(/^- id: *(\S+)/gm)].map((m) => m[1]));
+    const today = new Date().toISOString().slice(0, 10);
+    const items = [];
+    if (docs.length) {
+      items.push(['user-docs-move-into-docs-user',
+        "Move the product's existing user documentation into docs/user",
+        `The product's user documentation is published from docs/user/ alone, one build per version. This project already has pages for its users elsewhere: ${docs.join(', ')}. Each page for the product's users moves into the section of docs/user/ that carries it, so one build publishes it per version, and any such page this list missed moves too.`]);
+    }
+    for (const path of paths) {
+      items.push([`user-docs-retire-${slugOf(path)}`,
+        `Retire ${path} as a way to deliver user documentation`,
+        `Only docs/user/ publishes the product's user documentation. ${path} builds or publishes documentation another way. Once its pages are in docs/user/, it is removed, or this item says why it stays.`]);
+    }
+    const filed = items.filter(([id]) => !have.has(id));
+    if (filed.length) {
+      const lead = catalog === '' ? '' : `${catalog.endsWith('\n') ? '' : '\n'}\n`;
+      appendFileSync(catalogPath, `${lead}${filed.map(([id, title, value]) => catalogItem(id, title, value, today)).join('\n')}`);
+      lines.push(`filed in feature-catalog.yaml: ${filed.map(([id]) => id).join(', ')}`);
+    } else if (items.length) {
+      lines.push('filed no backlog items: feature-catalog.yaml already holds each one.');
+    } else {
+      lines.push('found no user documentation to move and no other way of delivering it: filed no backlog items.');
+    }
+  }
+  if (off.length) lines.push(`off (${SETTINGS}): ${off.join(', ')}`);
+  return lines;
 }
 
 /**
@@ -741,6 +838,10 @@ function apply(input) {
     if (after !== before) writeFileSync(join(project, file), after);
   }
 
+  const userDocs = added.includes('.tropis/scripts/user-docs.mjs')
+    ? adoptUserDocs(project, input.userDocsOff ?? [])
+    : [];
+
   const entry = entryFiles(project);
 
   const result = {
@@ -788,6 +889,7 @@ function apply(input) {
   list('Rule areas added', areasAdded);
   list('Rule areas removed', areasRemoved);
   list('Moved', moved);
+  list('User documentation', userDocs);
   list('Fill-ins', fillInLines(fillIns));
   list('Needs a decision', [
     ...removedByProject.map((p) => `${p} — removed by the project, not restored`),

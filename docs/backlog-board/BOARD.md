@@ -212,8 +212,8 @@ A project's customer-facing documentation lives as Markdown beside the code it d
 | 4 | Every published page has a version picker listing each published version with the latest marked, a page of an older version says a newer one exists and links to it, and search finds pages of the version being read only. | unit |
 | 5 | The release notes page is built from the project's release notes file and reads the same on every version. | unit |
 | 6 | A developer can build and open the documentation on their own machine, as the next version, with one command and no CI. | gap |
-| 7 | Taking the release that brings this, /update adds backlog items to the project's own backlog - one to move the user documentation it already has into the structure, and one to retire each other place that delivers the same documentation - each naming the files it found. | unit |
-| 8 | The project records in one settings file which parts it opts out of - all of it, publishing, the migration items, the closeout row, or single skeleton sections - and /update, the closeout and the release each honour it and say which parts are off. | unit |
+| 7 | Taking the release that brings this, /update adds backlog items to the project's own backlog - one to move the user documentation it already has into the structure, and one to retire each other place that delivers the same documentation - each naming the files it found. | unit, integration |
+| 8 | The project records in one settings file which parts it opts out of - all of it, publishing, the migration items, the closeout row, or single skeleton sections - and /update, the closeout and the release each honour it and say which parts are off. | unit, integration |
 | 9 | Tropis builds the versioned site and names no host. The project supplies the step that uploads it to the host its maintainer chose, and a release without that step says the documentation was built but not published. | unit |
 | 10 | The site generator is recorded in DECISIONS.md with the alternatives weighed. | gap |
 
