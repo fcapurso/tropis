@@ -1332,15 +1332,22 @@ function stageEnv() {
 const KEEP_EOF = 'TROPIS_KEEP_EOF';
 const LOCK_NAMES = ['package-lock.json', 'npm-shrinkwrap.json'];
 
+// A self-hosted runner downloads GitHub's cache over its owner's connection, which
+// measured slower than installing fresh (FW-107).
+export const SELF_HOSTED_REASON =
+  "keep: a self-hosted runner (RUNNER_ENVIRONMENT=self-hosted), so GitHub's caches are skipped: no installed packages or npm cache are restored or saved, because downloading them over the runner's own connection is slower than installing fresh; pipeline/install.sh, where there is one, installs the packages from the lock files";
+
 /**
  * What a job keeps between runs, and the cache key it keeps it under. Pure: `read(path)`
  * returns a file's bytes relative to the root, or null when it is absent. `keepText` is
  * pipeline/keep.txt or null. Returns `{ key: '' , reason }` when nothing is kept,
- * `{ error }` for a malformed keep.txt, and otherwise `{ key, paths }`.
+ * `{ error }` for a malformed keep.txt, and otherwise `{ key, paths }`. On a
+ * self-hosted runner (`env.RUNNER_ENVIRONMENT`) nothing is kept, before any other check.
  * @param {{ installScript: boolean, lockFiles: string[], keepText: string | null,
  *   read: (path: string) => Buffer | null, env: Record<string, string | undefined>, node: string }} input
  */
 export function keepPlan({ installScript, lockFiles, keepText, read, env, node }) {
+  if (env.RUNNER_ENVIRONMENT === 'self-hosted') return { key: '', reason: SELF_HOSTED_REASON };
   if (!installScript) return { key: '', reason: 'keep: no pipeline/install.sh, nothing kept' };
   const locks = lockFiles
     .filter((path) => LOCK_NAMES.includes(path.split('/').at(-1)))
