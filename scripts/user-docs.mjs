@@ -196,6 +196,49 @@ function git(root, ...args) {
   return spawnSync('git', args, { cwd: root, encoding: 'utf8' });
 }
 
+const NOT_USER_DOCS_UNDER = /^(docs\/(user|superpowers|backlog-board|history|readme)\/|\.claude\/|\.cursor\/|\.tropis\/|\.github\/)|(^|\/)node_modules\//;
+const NOT_USER_DOCS_FILE = /^(docs\/verification-log\.md|docs\/model-picks\.md|README[^/]*|AGENTS\.md|CLAUDE\.md|RELEASES\.md|CHANGELOG[^/]*|CONTRIBUTING[^/]*|CODE_OF_CONDUCT[^/]*|SECURITY[^/]*|LICENSE[^/]*)$/;
+const USER_DOCS_WORDS = /(user|guide|manual|handbook|help|faq|getting[-_ ]?started|tutorial|how[-_]?to|privacy|terms|licen[cs]e|install|troubleshoot|support)/;
+const SITE_CONFIG = /(^|\/)(mkdocs\.ya?ml|book\.toml|antora\.yml|antora-playbook\.yml|hugo\.toml|_config\.yml|\.readthedocs\.ya?ml|docusaurus\.config\.[^/]+)$/;
+const PUBLISHING_WORKFLOW = /actions\/deploy-pages|actions-gh-pages|gh-pages|mkdocs gh-deploy|docusaurus deploy|readthedocs/i;
+
+/**
+ * What a project already has that `docs/user/` is to replace, from its tracked files:
+ * `docs`, the pages that look written for the product's users (by path or first heading),
+ * and `paths`, the other files that build or publish documentation — a site generator's
+ * configuration, or a workflow that deploys pages. Both sorted, relative to `root`.
+ * `take-version.mjs` files a backlog item for each, once.
+ * @param {string} root
+ * @returns {{ docs: string[], paths: string[] }}
+ */
+export function adoptionFindings(root) {
+  const r = git(root, 'ls-files', '-z');
+  if (r.status !== 0) return { docs: [], paths: [] };
+  const files = r.stdout.split('\0').filter(Boolean);
+  const textOf = (rel) => {
+    try {
+      return readFileSync(join(root, rel), 'utf8');
+    } catch {
+      return '';
+    }
+  };
+  const docs = files.filter((rel) => {
+    if (!/\.mdx?$/.test(rel) || NOT_USER_DOCS_UNDER.test(rel) || NOT_USER_DOCS_FILE.test(rel)) return false;
+    if (USER_DOCS_WORDS.test(rel.toLowerCase())) return true;
+    const heading = /^# +(.+)$/m.exec(textOf(rel));
+    return heading !== null && USER_DOCS_WORDS.test(heading[1].toLowerCase());
+  });
+  const paths = files.filter((rel) => {
+    if (rel.startsWith('.tropis/')) return false;
+    if (SITE_CONFIG.test(rel)) return true;
+    if (/(^|\/)docs\/conf\.py$/.test(rel)) return true;
+    if (/(^|\/)\.vitepress\/config\.[^/]+$/.test(rel)) return true;
+    const workflow = /^\.github\/workflows\/([^/]+)$/.exec(rel);
+    return workflow !== null && !workflow[1].startsWith('tropis-') && PUBLISHING_WORKFLOW.test(textOf(rel));
+  });
+  return { docs: docs.sort(), paths: paths.sort() };
+}
+
 /** `X.Y` from the release tag on HEAD, or null. */
 function versionAtHead(root) {
   const r = git(root, 'tag', '--points-at', 'HEAD');
