@@ -143,13 +143,13 @@ living-documents-stay-current:
 merge-token-survives-a-racing-read:
   band: B
   value: 3
-  valueWhy: A take --once or a release that loses the race exits 2 as though the token were unreachable, so a cloud session goes on without the token or leaves it held; a waiting take only loses one interval.
+  valueWhy: A release that loses the race exits 2 as though the token were unreachable, so a cloud session leaves it held; a take, --once included, loses one interval.
   effort: 2
   effortWhy: The stage lock's fix already shows the shape - read a commit not yet fetched as a moved token and read again - and its guard's git shim reproduces the race.
   verdict: "Do next: rare and recoverable by hand, but cheap, and the same race the stage lock just had fixed."
   evidence: "2026-12-12: scripts/merge-token.mjs readMarker runs ls-remote, then fetch, then git log on the listed sha, and returns an error when that log fails; nothing reads again."
   seen:
-    status: idea
+    status: shipped
     blockers: []
 plan-folder-names-no-plugin:
   band: C

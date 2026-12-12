@@ -28,6 +28,10 @@ For the full development history, see the git log.
 - **Taking this release adds `docs/user/` to your project and files backlog items to move your existing user documentation there.** Where your project has no `docs/user/`, `/update` writes the skeleton; it also files backlog items, once, to move the user documentation it finds into `docs/user/` and to retire each other way your project builds or publishes documentation, so one way remains. `"migration"` in `userDocs.off` turns the items off, and the update's report says which parts are off (FW-110).
 - **A job on a runner of your own installs its packages fresh instead of downloading GitHub's cache.** On a self-hosted runner, no job restores or saves setup-node's npm cache or the `node_modules` your pipeline keeps; `pipeline/install.sh` installs them from your lock files instead. That download travels over your own internet connection, and in one project it took longer than installing from scratch and about a third of all job time. Jobs on GitHub's machines keep their caches as before. The keep step's log says when the caches were skipped and why (FW-107).
 
+### Smaller corrections
+
+- **A session reading the merge token just as another moves it no longer stops with an error.** A release that read the token at that moment exited 2 with `bad object`, and a take waited 30 seconds before reading again; both now read the token again at once, as the stage lock already did.
+
 ## [0.13.0] — 2026-12-10
 
 This release cuts what your pipeline costs on GitHub again. A draft pull request costs nothing until it is ready, a pull request of paperwork alone is checked in one short job, paperwork lands about once a day instead of one pull request per step, closing a pull request without an environment starts no job, and a private project can run its jobs on machines of its own. Your own workflows' triggers are now on record with what they bill, and stages that share one resource take turns instead of failing at random.

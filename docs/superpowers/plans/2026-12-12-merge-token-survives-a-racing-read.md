@@ -280,3 +280,66 @@ branch. Stop.
 - The helper's shell lines are joined with `'\n'` inside a JavaScript string: write it as
   shown, an escaped newline in the source, not a literal line break.
 - Do not change any other case.
+
+## Handover report
+
+### Task completion
+
+Tasks 1 to 3 done as written: `readMarker` reads again (up to five attempts) when the listed commit is missing after the fetch; the helper and two cases added to the merge-token guard; the release note added under a new *Smaller corrections* heading. Task 4 run as below.
+
+### Verification results
+
+Run with git 2.43.0, Node 22.23.5, Linux x86_64.
+
+- `bash scripts/check-blueprint.sh --guard merge-token`: `Tests: 54 passed, 54 total`, `Guard merge-token passed against a clean composed project.`
+- Re-break (the `cat-file` line deleted in a throwaway commit, then dropped): `Tests: 2 failed, 52 passed, 54 total`. The take case failed on the bound, received 30181; the release case printed `Merge token: could not release — fatal: bad object ac5fe0a….`
+- `bash scripts/check-blueprint.sh`: `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+
+### Scope
+
+`git diff --stat origin/main...HEAD`: RELEASES.md, guards/merge-token.test.js, scripts/merge-token.mjs, and this plan; nothing else. Worktree: the sibling worktree `tropis-merge-token-read`.
+
+### Judgment calls
+
+None. No named source: written against this repository's own `readLock` shape as the plan describes.
+
+### What the plan got wrong
+
+Nothing found; the code and tests applied verbatim and behaved as the plan predicted.
+
+### Outstanding
+
+Nothing for the executor. Pull request, backlog move and merge are the specifying session's.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (git 2.43.0, Node v22.23.5, Linux x86_64), on the executor's commit `d5cc211`.
+
+- `bash scripts/check-blueprint.sh --guard merge-token`, three times in a row: `Tests: 54 passed, 54 total` and `Guard merge-token passed against a clean composed project.` each time.
+- Before the plan was written, the two new cases ran against the unchanged script and failed as the plan records (the take 30154 ms against the 15000 ms bound, the release with `bad object`); the executor's re-break reproduced both.
+- `git diff --stat origin/main...HEAD` after rebasing on the claim: the plan's three files and the plan; with this record, the backlog, the bands file and the board.
+
+### Found
+
+The diff applies the plan verbatim. Public exposure: the diff was read for names, home paths, hostnames and other projects; nothing.
+
+The plan's File Structure row for the guard lacked the **adapts** mark the plan check requires of a test already on the main branch, so the claim's first pipeline run failed `plan-dispatchable`. Fixed by the specifying session in a paperwork step on the main branch and in this branch's copy of the plan; mechanical, no behaviour.
+
+### Tests changed
+
+- `guards/merge-token.test.js` adapts: read alone, its diff adds the `moveAfterListing`
+  helper and two cases inside `against a local origin`; no expectation moves.
+
+### Outstanding disposition
+
+- The pull request, the move to `shipped` and the merge: done here.
+
+### Learnings routed
+
+No durable change: the race and its shape were already recorded by stage-lock-survives-a-racing-run, and the missed **adapts** mark is already a rule (`rules/planning.md`) that the plan check enforced as designed.
+
+### Merged because
+
+Both new cases fail without the fix exactly as the backlog item describes, pass with it three runs in a row, and the full self-check passed on the executor's commit.
