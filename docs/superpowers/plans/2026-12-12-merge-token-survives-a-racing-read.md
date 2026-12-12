@@ -107,7 +107,7 @@ clean tree, use it as it is.
 | Path | Change |
 |---|---|
 | `scripts/merge-token.mjs` | Modify: `readMarker` reads again when the listed commit was not fetched |
-| `guards/merge-token.test.js` | Modify: one helper and two new cases (no existing test edited) |
+| `guards/merge-token.test.js` | **adapts** — one helper and two new cases; no existing case edited |
 | `RELEASES.md` | Modify: one line under `## [Unreleased]` |
 
 ## Task 1 — the script
