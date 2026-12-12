@@ -43,17 +43,6 @@ branch-environment-net-cannot-fail-silently:
   seen:
     status: shaped
     blockers: []
-candidate-try-runs-in-a-cloud-session:
-  band: A
-  value: 4
-  valueWhy: The candidate try is the release's rehearsal, and from a cloud session it never runs; 0.12.1 shipped untried.
-  effort: 3
-  effortWhy: Three routes (another way to push the tag, try before the push, or try in CI), and the plan has to pick one and prove it from a cloud session.
-  verdict: "Do now, before the next release: releases are cut from cloud sessions, and each one until this lands ships without its rehearsal."
-  evidence: "2026-12-08: .github/scripts/try-candidate.mjs pushes the candidate tag before the try and stops if the push fails."
-  seen:
-    status: shipped
-    blockers: []
 commands-reach-cursor:
   band: D
   value: 1
@@ -155,45 +144,16 @@ living-documents-stay-current:
   seen:
     status: idea
     blockers: []
-merge-token-reads-a-raced-lease-as-lost:
+merge-token-survives-a-racing-read:
   band: B
   value: 3
-  valueWhy: A session that loses a simultaneous take exits as though the token were unreachable and goes on without it.
-  effort: 1
-  effortWhy: Add the remote's raced-update refusal to the phrases merge-token.mjs counts as a lost lease, as stage-lock.mjs already does, with a test.
-  verdict: "Do next: a small bug fix; it costs no CI minutes but sprints with many sessions will hit it."
+  valueWhy: A take --once or a release that loses the race exits 2 as though the token were unreachable, so a cloud session goes on without the token or leaves it held; a waiting take only loses one interval.
+  effort: 2
+  effortWhy: The stage lock's fix already shows the shape - read a commit not yet fetched as a moved token and read again - and its guard's git shim reproduces the race.
+  verdict: "Do next: rare and recoverable by hand, but cheap, and the same race the stage lock just had fixed."
+  evidence: "2026-12-12: scripts/merge-token.mjs readMarker runs ls-remote, then fetch, then git log on the listed sha, and returns an error when that log fails; nothing reads again."
   seen:
-    status: shipped
-    blockers: []
-paperwork-lands-once-a-day-unless-work-waits:
-  band: A
-  value: 4
-  valueWhy: Paperwork pipeline runs were a quarter of one project's billed minutes; landing it about once a day cuts the number of runs, not only their cost.
-  effort: 4
-  effortWhy: Changes how every session lands prose, plus a way for dispatch and sprint add to land the queue at once; shaping picks between agent judgement and commands landing it.
-  verdict: "Do now, after paperwork-pull-request-runs-one-job: the two multiply, fewer paperwork runs each billed one minute."
-  seen:
-    status: shipped
-    blockers: []
-paperwork-pull-request-runs-one-job:
-  band: A
-  value: 4
-  valueWhy: Cuts a paperwork pull request from about three billed minutes to one; 159 such runs cost 447 minutes in 4 days in one project.
-  effort: 3
-  effortWhy: Fold plan, framework checks and gate into one job when the plan says prose, keeping the required check name the ruleset reads.
-  verdict: "Do now: a large, measured saving on the most frequent kind of pull request, with the gate unchanged."
-  seen:
-    status: shipped
-    blockers: []
-pipeline-runs-when-a-pull-request-is-ready:
-  band: A
-  value: 5
-  valueWhy: Runs before a branch's last one were about half of all pull-request minutes in two projects, 1,027 in 4 days, the largest saving measured so far.
-  effort: 3
-  effortWhy: Builds on the ready_for_review run FW-097 just shipped; shaping must settle how an agent signals ready and how it asks for one run while working.
-  verdict: "Do now: the biggest CI saving in the backlog, and the draft-then-ready route it needs has just shipped."
-  seen:
-    status: shipped
+    status: idea
     blockers: []
 plan-folder-names-no-plugin:
   band: C
@@ -219,6 +179,16 @@ plan-tier-is-chosen-against-the-tiers:
   seen:
     status: idea
     blockers: []
+product-docs-are-published-per-release:
+  band: B
+  value: 4
+  valueWhy: The developer asked for it - every product built with Tropis gets customer documentation readable for the version installed, one way to deliver it, and no cost per pull request.
+  effort: 5
+  effortWhy: A skeleton, a versioned site build, a release step, a closeout row, /update migration items and an opt-out settings file, across product and framework, with a generator to choose.
+  verdict: "Do next: shaped, with every open question answered by the developer; nothing is waiting on it, so it does not need to jump the queue. Its opt-out settings file should be listed wherever project-settings-are-listed-and-held-once lists a project's settings."
+  seen:
+    status: shaped
+    blockers: []
 project-chooses-its-repository-host:
   band: B
   value: 3
@@ -235,16 +205,6 @@ project-chooses-its-repository-host:
     commands/next.md:13 runs gh pr list."
   seen:
     status: shaped
-    blockers: []
-project-chooses-where-its-jobs-run:
-  band: B
-  value: 4
-  valueWhy: A project with its own runner stops counting its private repository's jobs against GitHub's billed minutes.
-  effort: 3
-  effortWhy: A runner setting the shipped workflows read in every job, defaulting to GitHub's machines, with a guard that no job names a runner directly.
-  verdict: "Do next: it saves only once a project sets up a runner of its own, and the other savings cut minutes for everyone first."
-  seen:
-    status: shipped
     blockers: []
 project-settings-are-listed-and-held-once:
   band: C
@@ -321,17 +281,6 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
-setup-records-a-real-version-and-source:
-  band: A
-  value: 4
-  valueWhy: Every project set up from a copy without tags or a remote is stuck at its first /update, and one adopter already had its record fixed by hand.
-  effort: 2
-  effortWhy: The set-up script asks for what it cannot find, and /update treats "unknown" or a vanished folder as no record, each with a test.
-  verdict: "Do now: it breaks the first update of exactly the projects set up the quick way, and the fix is small and contained."
-  evidence: "2026-12-08: scripts/set-up-project.sh falls back to version=unknown when git describe finds nothing, and to the copy's own path when it has no origin."
-  seen:
-    status: shipped
-    blockers: []
 shipping-an-item-closes-its-issues:
   band: B
   value: 2
@@ -352,17 +301,6 @@ stage-failures-are-annotated:
   evidence: "2026-12-09 — scripts/pipeline.mjs writes no ::error workflow command."
   seen:
     status: shaped
-    blockers: []
-stage-lock-survives-a-racing-run:
-  band: A
-  value: 3
-  valueWhy: A guard that fails at random turns the self-check and the pipeline red with nothing wrong, and the same race can fail a real run that shares a resource.
-  effort: 2
-  effortWhy: Reproduce the race in the guard, then make the lock read a commit it has not fetched as a lost lease and try again, as merge-token-reads-a-raced-lease-as-lost does for the token.
-  verdict: "Do now: a check that passes on a rerun is a bug, and every later sprint's self-check runs this guard."
-  evidence: "2026-12-10: failed once at 411fc88 (bad object, exit 2), passed at 397c03c with no script changed."
-  seen:
-    status: shipped
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
