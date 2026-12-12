@@ -470,3 +470,38 @@ Commands run from `/home/user/tropis-e2e-evidence` at committed HEAD (`d36c722`)
   and `bands.yaml`, all out of scope for this executor.
 - Merge criteria the reviewer re-runs: the four named guards and the full self-check,
   as listed under Verification results.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux x86_64), on the executor's commits plus the review fix below.
+
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Tests: 312 passed, 312 total` (the executor's figure; re-run in the full self-check after the rebase below).
+- Re-broken: a throwaway commit setting the deployed job's evidence upload back to `if: failure()`, then `--guard pipeline`: `Tests: 1 failed, 311 passed, 312 total`. Dropped.
+- `node .tropis/scripts/build-backlog-board.mjs --file-only`: the board changed by 4 lines for the new `covers` tags, which no commit hook had written on the executor's branch; committed with the review fix.
+- `git diff --stat origin/main...HEAD`: the files of *File Structure* only.
+- The full self-check after the rebase on `origin/main`: see *Merged because*.
+
+### Tests changed
+
+- `guards/pipeline.test.js` (**changes**): the test `tests the pull request's own deployed commit in a job of its own, which the gate waits for` no longer expects the deployed job's evidence upload to run only on `failure()` and be its last step; its expected commands gain the summary link. Stops holding: evidence kept only on failure. Allowed by: criterion 1, FW-111. The upload's name, path, retention and `if-no-files-found` are now asserted for both jobs by the new test `keeps what the end-to-end stage wrote on every run that was not cancelled, in both of its jobs, and links it from the summary`.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; the adopting project is named only as "one adopting project", and nothing else was found.
+
+The operator guide's example (the plan's own text) nested backticks inside a single-backtick code span, which closes the span early when rendered; fixed on the branch with a double-backtick span, a mechanical fix the guard does not read. The handover's verification results do not name the platform; the re-runs above do. The executor changed its commits' co-author line to its own model, which is accurate and needs nothing. `artifact-url` being empty when nothing was uploaded rests on `actions/upload-artifact@v7`'s `action.yml` and its ignore path; it is first observed on an adopting project's run once a release carrying this is installed.
+
+### Outstanding disposition
+
+- Nothing outstanding from the handover: the review record, the move to `shipped` and the merge are done here.
+- Observed by the developer: on an adopting project after the next release, a passing end-to-end run lists `end-to-end-evidence` among its artifacts and its summary links it.
+
+### Learnings routed
+
+None generalises beyond this plan: FW-111 and the operator guide record what changed.
+
+### Merged because
+
+Every criterion is held by a guard that goes red without the change, and the full self-check passed after the rebase.
