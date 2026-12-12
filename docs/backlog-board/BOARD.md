@@ -4,7 +4,7 @@
 
 26 open, 205 shipped. Next: A changed test expectation is proved by running the old test (`a-changed-test-is-replayed`).
 
-121 of 954 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 833 are gaps.
+124 of 954 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 830 are gaps.
 
 ## In flight
 
@@ -141,9 +141,9 @@ Evidence: 2026-12-09 — templates/github/tropis-pipeline.yml:436 uploads end-to
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | The end-to-end job uploads the stage's evidence folder on every run, not only on failure, and a failing run keeps it as today. | gap |
-| 2 | The stage contract documents that folder and how a stage lists its files on the run's summary. | gap |
-| 3 | An empty evidence folder uploads nothing, retention stays 7 days, and the stage contract says evidence kept on passing runs counts against the repository's Actions storage, so a stage writes there only what a person will look at. | gap |
+| 1 | The end-to-end job uploads the stage's evidence folder on every run, not only on failure, and a failing run keeps it as today. | unit |
+| 2 | The stage contract documents that folder and how a stage lists its files on the run's summary. | unit |
+| 3 | An empty evidence folder uploads nothing, retention stays 7 days, and the stage contract says evidence kept on passing runs counts against the repository's Actions storage, so a stage writes there only what a person will look at. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-12-end-to-end-evidence-on-every-run.md`
 

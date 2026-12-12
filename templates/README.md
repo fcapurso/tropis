@@ -290,7 +290,7 @@ trace for a failure, or a screenshot of each screen a pull request changed besid
 main branch's, for a check of how it looks. To say on the summary page what each
 file is, have the script append Markdown to the file `$GITHUB_STEP_SUMMARY` names,
 which is set only on GitHub, as in
-`[ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo '- `login.png`: the sign-in page' >> "$GITHUB_STEP_SUMMARY"`.
+`` [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo '- `login.png`: the sign-in page' >> "$GITHUB_STEP_SUMMARY" ``.
 Evidence kept from passing runs counts against the repository's storage for GitHub
 Actions, which a private repository pays for beyond its plan's allowance, so write
 there only what someone will look at.
