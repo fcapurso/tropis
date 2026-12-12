@@ -8598,7 +8598,7 @@
 # Raised by adopter-053214's upstream flush (2026-12-09). Extends FW-074.
 - id: end-to-end-evidence-on-every-run
   title: The end-to-end stage's evidence is kept on passing runs too
-  status: shaped
+  status: building
   value: A stage that makes something for a person to look at on a passing run, such as
     screenshots of each changed screen beside the main branch's, has a place the run keeps
     and links from its summary. FW-074 keeps end-to-end evidence only on failure, which
@@ -8616,7 +8616,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-12-end-to-end-evidence-on-every-run.md
 
 # Raised by adopter-053214's upstream flush (2026-12-09).
 # Shipped by docs/superpowers/plans/2026-12-10-ask-github-reads-large-answers.md.
