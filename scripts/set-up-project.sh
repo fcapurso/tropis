@@ -3,7 +3,8 @@
 #
 # Sets this framework up inside a project's own repository: rules, framework documents,
 # commands and hook wiring in .claude/, the framework's code in .tropis/, the entry
-# file and the backlog at the root, and the lines that keep all of it out of an
+# file and the backlog at the root, the skeleton of the product's user documentation in
+# docs/user/ unless that folder exists, and the lines that keep all of it out of an
 # exported copy. Every command the framework offers then runs from .tropis/. The
 # last step writes .tropis/installed.json.
 #
@@ -139,6 +140,14 @@ cp "$BP"/templates/pipeline-caller.yml "$BP"/templates/staging-caller.yml "$BP"/
    "$BP"/templates/workflow-triggers.yaml \
    "$BP"/templates/github/main-branch-ruleset.json "$PROJECT/.tropis/templates/"
 cp "$BP"/templates/backlog-board.html "$BP"/templates/backlog-bands.yaml "$PROJECT/.tropis/templates/"
+# The site generator for the product's user documentation, installed only when it is
+# built or previewed, and the documentation's skeleton, unless the project has its own.
+mkdir -p "$PROJECT/.tropis/docs-site"
+cp -R "$BP"/templates/docs-site/. "$PROJECT/.tropis/docs-site/"
+if [ ! -e "$PROJECT/docs/user" ]; then
+  mkdir -p "$PROJECT/docs/user"
+  cp -R "$BP"/templates/user-docs/. "$PROJECT/docs/user/"
+fi
 mkdir -p "$PROJECT/docs/backlog-board"
 cp "$BP"/templates/backlog-bands.yaml "$PROJECT/docs/backlog-board/bands.yaml"
 # Bytes outside a-z and 0-9 become hyphens on any platform; a name with none falls back to the folder's.
@@ -179,6 +188,7 @@ export_ignore_once() {
   append_once .gitattributes "/$path export-ignore"
 }
 append_once .gitignore '.tropis/node_modules/'
+append_once .gitignore '.tropis/docs-site/node_modules/'
 append_once .gitignore '.claude/settings.local.json'
 append_once .gitignore 'docs/backlog-board/index.html'
 append_once .gitignore 'coverage/'

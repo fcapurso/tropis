@@ -36,3 +36,4 @@ subscriptions.js
 today.js
 ci-minutes.mjs
 workflow-triggers.js
+user-docs.mjs
