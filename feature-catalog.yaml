@@ -6623,9 +6623,11 @@
     - docs/superpowers/plans/2026-11-05-readme-follows-the-developers-role.md
 
 # 2026-11-05, raised by first-adopter's upstream flush, from its queue entry of 2026-10-27.
+# Shaped and claimed 2026-12-12 in sprint 2026-12-12: its criteria already read as observable
+# conditions; the plan reads npm lock files so the framework stage checks without an install.
 - id: dependency-licences-are-checked
   title: Every production dependency's licence is checked by the pipeline and credited in a file
-  status: idea
+  status: building
   value: A project whose product is closed-source learns at build time, not in a
     procurement review, that a dependency's licence would oblige it to publish its
     source. Today no check reads a licence, so such a dependency reaches main with
@@ -6653,7 +6655,8 @@
   type: feature
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-12-dependency-licences-are-checked.md
 
 # 2026-11-05, raised by first-adopter's upstream flush, from its queue entry of 2026-11-05.
 # Claimed 2026-11-05 in the readme-outline bundle's session, after

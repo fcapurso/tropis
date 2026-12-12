@@ -4,10 +4,11 @@
 
 27 open, 204 shipped. Next: A changed test expectation is proved by running the old test (`a-changed-test-is-replayed`).
 
-119 of 947 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 828 are gaps.
+119 of 954 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 835 are gaps.
 
 ## In flight
 
+- Every production dependency's licence is checked by the pipeline and credited in a file (`dependency-licences-are-checked`)
 - Shipping a backlog item closes the issues it answers (`shipping-an-item-closes-its-issues`)
 - The end-to-end stage's evidence is kept on passing runs too (`end-to-end-evidence-on-every-run`)
 - A branch environment's removal is retried, and its sweep cannot do nothing silently (`branch-environment-net-cannot-fail-silently`)
@@ -124,6 +125,31 @@ Refs: `docs/superpowers/plans/2026-12-12-branch-environment-net-cannot-fail-sile
 </details>
 
 <details>
+<summary><b>Every production dependency's licence is checked by the pipeline and credited in a file</b> · <code>dependency-licences-are-checked</code> · building · product · 3/3</summary>
+
+Worth doing, with no deadline: it matters to every closed-source project, and its criteria already settle where the allowed list lives.
+
+Value 3: A closed-source product today learns of a copyleft dependency only in review, and permissive licences' attribution is met by accident. Effort 3: A pipeline check, a notices generator, its guard and a rule clause, all new.
+
+A project whose product is closed-source learns at build time, not in a procurement review, that a dependency's licence would oblige it to publish its source. Today no check reads a licence, so such a dependency reaches main with nothing objecting, and the attribution permissive licences require is met only when a bundler happens to keep library banners. The pipeline checks every production dependency's licence against the project's own allowed list, and a notices file, kept current by a guard, credits each with its licence text.
+
+Evidence: 2026-11-05 — nothing in scripts/, guards/ or commands/ reads a dependency's licence; FW-045 is in framework/DECISIONS.md as the entry describes.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | The pipeline fails when a production dependency carries a licence outside the project's allowed list, and names the package and the licence that stopped it. | gap |
+| 2 | The allowed list is a product-owned file at the repository root, beside the notices file, read by the shared check rather than restated inside it. It is not a framework setting under FW-045: like a project's README skeleton or staging pipeline, it holds the project's own content and lives where that content belongs, and an update never writes to it. | gap |
+| 3 | A third-party notices file is generated from the installed tree, credits every production dependency with its licence, and is committed. | gap |
+| 4 | Regenerating the notices file is one command, and a guard compares the committed copy with a fresh run, as other generated documents are compared. | gap |
+| 5 | Development-only dependencies are out of scope, and the check says so. | gap |
+| 6 | Nothing in the check or the generator names a product; a project adopts it by writing its allowed list. | gap |
+| 7 | Adding a licence or an exception to the allowed list is the developer's decision, and the rule that carries the check says an agent never makes it. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-12-dependency-licences-are-checked.md`
+
+</details>
+
+<details>
 <summary><b>The end-to-end stage's evidence is kept on passing runs too</b> · <code>end-to-end-evidence-on-every-run</code> · building · product · 2/2</summary>
 
 Worth doing next, alongside the look-only manual checks it serves; small and self-contained.
@@ -159,29 +185,6 @@ A plan's claim that a behaviour changed on purpose is observed, not only stated.
 | 2 | The script leaves the plan's checkout as it found it. | — |
 | 3 | The planning rule requires that run for every changes row, its output in the handover, and the reviewer running it again; the review record's Tests changed section records each result. | — |
 | 4 | A changes test whose old version passes on the new code stops the merge until the plan or the test is corrected. | — |
-
-</details>
-
-<details>
-<summary><b>Every production dependency's licence is checked by the pipeline and credited in a file</b> · <code>dependency-licences-are-checked</code> · idea · product · 3/3</summary>
-
-Worth doing, with no deadline: it matters to every closed-source project, and its criteria already settle where the allowed list lives.
-
-Value 3: A closed-source product today learns of a copyleft dependency only in review, and permissive licences' attribution is met by accident. Effort 3: A pipeline check, a notices generator, its guard and a rule clause, all new.
-
-A project whose product is closed-source learns at build time, not in a procurement review, that a dependency's licence would oblige it to publish its source. Today no check reads a licence, so such a dependency reaches main with nothing objecting, and the attribution permissive licences require is met only when a bundler happens to keep library banners. The pipeline checks every production dependency's licence against the project's own allowed list, and a notices file, kept current by a guard, credits each with its licence text.
-
-Evidence: 2026-11-05 — nothing in scripts/, guards/ or commands/ reads a dependency's licence; FW-045 is in framework/DECISIONS.md as the entry describes.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | The pipeline fails when a production dependency carries a licence outside the project's allowed list, and names the package and the licence that stopped it. | — |
-| 2 | The allowed list is a product-owned file at the repository root, beside the notices file, read by the shared check rather than restated inside it. It is not a framework setting under FW-045: like a project's README skeleton or staging pipeline, it holds the project's own content and lives where that content belongs, and an update never writes to it. | — |
-| 3 | A third-party notices file is generated from the installed tree, credits every production dependency with its licence, and is committed. | — |
-| 4 | Regenerating the notices file is one command, and a guard compares the committed copy with a fresh run, as other generated documents are compared. | — |
-| 5 | Development-only dependencies are out of scope, and the check says so. | — |
-| 6 | Nothing in the check or the generator names a product; a project adopts it by writing its allowed list. | — |
-| 7 | Adding a licence or an exception to the allowed list is the developer's decision, and the rule that carries the check says an agent never makes it. | — |
 
 </details>
 
