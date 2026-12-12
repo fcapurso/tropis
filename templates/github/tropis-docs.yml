@@ -49,7 +49,11 @@ jobs:
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
           cache: ${{ runner.environment != 'self-hosted' && hashFiles('.tropis/docs-site/package-lock.json') != '' && 'npm' || '' }}
           cache-dependency-path: .tropis/docs-site/package-lock.json
-      - run: node .tropis/scripts/user-docs.mjs build --out "$RUNNER_TEMP/tropis-docs" --notes "${{ inputs.notes }}"
+      # The notes path reaches the shell through the environment, never spliced into
+      # the command, so a caller's input is never run as shell code.
+      - run: node .tropis/scripts/user-docs.mjs build --out "$RUNNER_TEMP/tropis-docs" --notes "$NOTES"
+        env:
+          NOTES: ${{ inputs.notes }}
       - run: node .tropis/scripts/user-docs.mjs publish --out "$RUNNER_TEMP/tropis-docs"
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
