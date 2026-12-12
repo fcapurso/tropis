@@ -21,6 +21,21 @@ Nothing in this band.
 Worth doing, no deadline.
 
 <details>
+<summary><b>A plan's tier is chosen against the five tier definitions</b> · <code>plan-tier-is-chosen-against-the-tiers</code> · idea · product · 2/1</summary>
+
+Do next, as a cheap win beside other dispatch work: nothing to decide, and a plan naming no real tier still goes out with no picks.
+
+Value 2: A wrong tier sends a plan to a model that is too weak or too costly, and the author chooses it without the definitions in front of them. Effort 1: A refusal in plan-binding.js beside the one --tier already has, and a pointer in planning.md.
+
+The session writing a plan chooses its model tier knowing what each tier can be trusted with, and a plan naming a tier that does not exist is refused at dispatch instead of being handed over with no picks.
+
+Evidence: 2026-12-12: scripts/dispatch.mjs prints (no row for this tier) for a tier it does not know rather than refusing; only --tier checks isTier.
+
+No acceptance criteria yet.
+
+</details>
+
+<details>
 <summary><b>A session reading the merge token while another moves it never stops with an error</b> · <code>merge-token-survives-a-racing-read</code> · idea · framework · 3/2</summary>
 
 Do next: rare and recoverable by hand, but cheap, and the same race the stage lock just had fixed.
@@ -75,7 +90,7 @@ Evidence: 2026-12-09 — scripts/pipeline.mjs writes no ::error workflow command
 <details>
 <summary><b>A changed test expectation is proved by running the old test</b> · <code>a-changed-test-is-replayed</code> · shaped · product · 3/3</summary>
 
-Do next, after a-changed-test-says-why, which it builds on; it adds a unit-stage run per changed test, so it costs a little CI.
+Do next: a-changed-test-says-why, which it builds on, has shipped, so nothing waits now. It adds a unit-stage run per changed test, so it costs a little CI.
 
 Value 3: Turns a plan's claim that a behaviour changed on purpose into something observed, by running the old test against the new code. Effort 3: A script that runs main's version of each marked test through the project's own unit stage and restores the checkout, plus the planning rule and review section.
 
@@ -149,6 +164,19 @@ Evidence: 2026-12-09 — templates/github/tropis-pipeline.yml:436 uploads end-to
 | 1 | The end-to-end job uploads the stage's evidence folder on every run, not only on failure, and a failing run keeps it as today. | — |
 | 2 | The stage contract documents that folder and how a stage lists its files on the run's summary. | — |
 | 3 | An empty evidence folder uploads nothing, retention stays 7 days, and the stage contract says evidence kept on passing runs counts against the repository's Actions storage, so a stage writes there only what a person will look at. | — |
+
+</details>
+
+<details>
+<summary><b>Find out whether measuring a rule with and without it is worth doing here</b> · <code>rule-is-measured-with-and-without</code> · idea · product · 3/3</summary>
+
+Do next among spikes: it needs no decision from the developer, only a measurement, and rule-pruning-keeps-pace (value 4) waits on its answer.
+
+Value 3: Would let rules be judged by evidence rather than memory. Effort 3: A spike with repeated agent runs.
+
+Someone deciding whether a rule earns its place could run the same task with and without it and compare what agents do, instead of judging from one run or from memory. This spike answers whether that measurement is reliable enough and cheap enough to use here, and how it would fit beside the trial in rules-are-retired-on-evidence.
+
+No acceptance criteria yet.
 
 </details>
 
@@ -239,13 +267,13 @@ Evidence: 2026-10-19 — templates/settings.json:54 gates the hook on Bash(gh pr
 An open question only the developer can answer stands in the way.
 
 <details>
-<summary><b>A plan's tier is chosen against the five tier definitions</b> · <code>plan-tier-is-chosen-against-the-tiers</code> · idea · product · 2/1</summary>
+<summary><b>An agent writing a document is told what a document may contain</b> · <code>document-rule-reaches-a-new-document</code> · idea · product · 3/2</summary>
 
-A cheap win from the doc-delivery finding; batch it with other dispatch work.
+Decide first: should a shipped rule name documentation folders that each project chooses for itself? Once that is answered it is small.
 
-Value 2: A wrong tier sends a plan to a model that is too weak or too costly, and the author chooses it without the definitions in front of them. Effort 1: A refusal in plan-binding.js beside the one --tier already has, and a pointer in planning.md.
+Value 3: Hand-written current-state documents are the rot the framework exists to prevent, and the rule against them reaches no agent writing one. Effort 2: A shipped area rule whose area each project names, generated for both tools like the others.
 
-The session writing a plan chooses its model tier knowing what each tier can be trusted with, and a plan naming a tier that does not exist is refused at dispatch instead of being handed over with no picks.
+An agent adding or changing a document in a project's documentation folders gets, at that moment, the rule that a document either states timeless rules or is generated from code and guarded, so a hand-written description of the current state is not written in the first place.
 
 No acceptance criteria yet.
 
@@ -254,7 +282,7 @@ No acceptance criteria yet.
 <details>
 <summary><b>Every document a project keeps current is refreshed like the README</b> · <code>living-documents-stay-current</code> · idea · product · 4/4</summary>
 
-The second half of the README arc, but still an idea with no criteria: which documents count as living, and what refreshes each, are undecided. Shape it before anyone builds; finishing the arc does not lift it while that is open.
+The second half of the README arc, but still an idea with no criteria: which documents count as living, and what refreshes each, are undecided. Shape it before anyone builds; product-docs-are-published-per-release already covers the product's user documentation, so its shaping can leave that out.
 
 Value 4: Every living document other than the README drifts unless someone remembers. Effort 4: A refresh mechanism per document kind, after deciding which documents count.
 
@@ -267,13 +295,15 @@ Refs: `docs/superpowers/specs/2026-10-20-readme-stays-current-design.md`
 </details>
 
 <details>
-<summary><b>Find out whether measuring a rule with and without it is worth doing here</b> · <code>rule-is-measured-with-and-without</code> · idea · product · 3/3</summary>
+<summary><b>The release notes file stays a readable size as releases accumulate</b> · <code>release-notes-stay-a-readable-size</code> · idea · product · 2/2</summary>
 
-Whether with-and-without measurement is reliable and cheap enough is the question; the release trial runs one agent, and this would make it a repeatable comparison.
+Decide first: archive old releases into a second file, or split the notes per release? The file is now large enough that /release reads a lot of history to draft one entry.
 
-Value 3: Would let rules be judged by evidence rather than memory. Effort 3: A spike with repeated agent runs.
+Value 2: Still readable at today's size. Effort 2: Archiving or splitting, once decided.
 
-Someone deciding whether a rule earns its place could run the same task with and without it and compare what agents do, instead of judging from one run or from memory. This spike answers whether that measurement is reliable enough and cheap enough to use here, and how it would fit beside the trial in rules-are-retired-on-evidence.
+Someone opening the release notes finds the recent releases without scrolling past every release there has ever been, and an agent drafting the next notes does not read the whole history to do it. Today every release adds to one file and nothing ever takes anything out, so it grows without limit.
+
+Evidence: 2026-12-12: RELEASES.md is 1,387 lines, about 86 KB.
 
 No acceptance criteria yet.
 
@@ -282,7 +312,7 @@ No acceptance criteria yet.
 <details>
 <summary><b>The setup offers to create the project's GitHub repository</b> · <code>setup-offers-to-create-the-repository</code> · idea · product · 2/2</summary>
 
-Creating a remote repository is outward-facing and hard to undo, so whether setup should do it at all is the open question. Decide that before shaping; it depends on project-has-one-display-name for the suggested name.
+Creating a remote repository is outward-facing and hard to undo, so whether setup should do it at all is the open question. Decide that before shaping; project-has-one-display-name, which gives it the name to suggest, has shipped.
 
 Value 2: Saves making the repository by hand. Effort 2: One guarded step in setup.
 
@@ -396,19 +426,6 @@ Refs: `docs/superpowers/specs/2026-10-09-framework-updates-like-a-dependency-des
 </details>
 
 <details>
-<summary><b>An agent writing a document is told what a document may contain</b> · <code>document-rule-reaches-a-new-document</code> · idea · product · 3/2</summary>
-
-Decide first whether a shipped rule should name folders that each project chooses for itself, before building it.
-
-Value 3: Hand-written current-state documents are the rot the framework exists to prevent, and the rule against them reaches no agent writing one. Effort 2: A shipped area rule whose area each project names, generated for both tools like the others.
-
-An agent adding or changing a document in a project's documentation folders gets, at that moment, the rule that a document either states timeless rules or is generated from code and guarded, so a hand-written description of the current state is not written in the first place.
-
-No acceptance criteria yet.
-
-</details>
-
-<details>
 <summary><b>An update says when the closed-source README skeleton changed</b> · <code>update-names-a-changed-closed-skeleton</code> · idea · product · 2/2</summary>
 
 Leave it until the closed-source skeleton changes in a release; until then there is nothing for an update to say.
@@ -429,21 +446,6 @@ Leave it until someone with Cursor can run the measurement: the developer droppe
 Value 1: Cursor stays a supported tool, but the developer no longer holds a Cursor subscription (2026-12-02), so no one is waiting on the answer. Effort 2: A measurement in Cursor on the developer's machine, then a projection of the commands if they are missing.
 
 A developer in Cursor, in the editor or on the command line, can run /dispatch, /next, /sprint and the other commands as one in Claude Code can, or is told by the framework that they cannot and what to run instead.
-
-No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>The release notes file stays a readable size as releases accumulate</b> · <code>release-notes-stay-a-readable-size</code> · idea · product · 1/2</summary>
-
-Real but slow-growing. Leave it until the file is a nuisance to open; then decide archiving versus splitting.
-
-Value 1: Still readable at today's size. Effort 2: Archiving or splitting, once decided.
-
-Someone opening the release notes finds the recent releases without scrolling past every release there has ever been, and an agent drafting the next notes does not read the whole history to do it. Today every release adds to one file and nothing ever takes anything out, so it grows without limit.
-
-Evidence: 2026-10-30 — RELEASES.md is 649 lines with 12 second-level headings.
 
 No acceptance criteria yet.
 
