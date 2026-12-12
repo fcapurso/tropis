@@ -207,6 +207,23 @@ the repository's tags. Search finds pages of the version being read. Upload the 
 the host of your choice, adding to what is there: each earlier version's folder stays as
 it was. Tropis names no host.
 
+A release publishes it. Your promote pipeline calls `.github/workflows/tropis-docs.yml`
+after it pushes the tag, with a job such as
+
+      docs:
+        needs: <the job that pushes the tag>
+        uses: ./.github/workflows/tropis-docs.yml
+        secrets: inherit
+        with:
+          commit: <the tagged commit>
+
+That job checks the commit out with its tags, builds it, and runs
+`pipeline/docs/publish.sh <folder>`, with your repository's secrets as environment
+variables, as a stage script gets them. Your script uploads the folder to the host you
+chose, adding to what is there. Without the script, the run says the documentation was
+built but not published. Nothing builds it on a pull request or a push, so it costs one
+job per release.
+
 To turn any of it off, list it in `.tropis/project.json`:
 
     { "userDocs": { "off": ["publishing"] } }

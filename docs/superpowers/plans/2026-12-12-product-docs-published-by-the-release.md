@@ -321,3 +321,161 @@ its output and the tool, version, OS and architecture, Scope with `git diff --st
 origin/main...HEAD` and the worktree path, Judgment calls, What the plan got wrong,
 Outstanding), commit it, and run `bash scripts/check-blueprint.sh --guard user-docs` once
 more on that commit. Stop there.
+
+## Handover report
+
+### Task completion
+
+- **Task 1** — done, commit `65893e1`. `user-docs.mjs publish --out <dir>` and the
+  shallow-clone refusal in `build`; `describe('publish', …)` with the six cases and the
+  shallow-clone test in `guards/user-docs.test.js`. The commit hook regenerated
+  `docs/backlog-board/BOARD.md` (criterion 9 now `unit`).
+- **Task 2** — done, commit `629a11e`. `templates/github/tropis-docs.yml`; `SHIPPED_PATHS`,
+  `WORKFLOWS`, `SHIPPED`, the installed-files and set-up-project lists; the two workflow
+  tests in `guards/user-docs.test.js` (describe `the shipped workflow`).
+- **Task 3** — done, commit `4a3554e`. `framework/workflow.md`, `commands/release.md`,
+  `templates/README.md`, FW-109, `RELEASES.md` (a new `### What to do by hand` with step 1,
+  and a bullet under `### What you can now do`), and the integrity exemption for
+  `.github/workflows/tropis-docs.yml`.
+- **Task 4** — done. Full self-check passed; the board rebuilt with no change.
+- **Task 5** — this report.
+
+### Verification results
+
+All run with git 2.43.0 and Node v22.23.5 on Linux x86_64, in a Claude Code cloud session.
+
+- `bash scripts/check-blueprint.sh --guard user-docs` on `65893e1`:
+  `Tests: 21 passed, 21 total` / `Guard user-docs passed against a clean composed project.`
+- Red check: a throwaway commit replacing the `spawnSync('bash', [PUBLISH_SCRIPT, dest], …)`
+  call with `{ status: 0 }`, then the same guard:
+  `● publish › runs pipeline/docs/publish.sh once with the folder and the secrets, never the payload`,
+  `● publish › refuses, naming its status, when the script fails`,
+  `Tests: 2 failed, 19 passed, 21 total` / `Guard user-docs FAILED against a clean composed project.`
+  The throwaway commit was dropped with `git reset --hard HEAD~1`.
+- On `629a11e`, `--guard` for each:
+  `user-docs` 23 passed; `runner-choice` 7 passed; `framework-checks-workflow` 11 passed;
+  `installed-files` 24 passed; `set-up-project` 29 passed — each `Guard <name> passed
+  against a clean composed project.`
+- `--guard framework-integrity` after Task 3's text, before the exemption: failed with
+  `DECISIONS.md → .github/workflows/tropis-docs.yml`, `workflow.md → …`, `release.md → …`
+  (backticked `pipeline/docs/publish.sh` was not flagged, so it is not exempted). After
+  the exemption: `Tests: 1 passed, 1 total`.
+- `bash scripts/check-blueprint.sh` on `4a3554e`: exit 0, ending `Self-check passed: every
+  guard caught its defect, the clean baseline passed, and the framework repository's own
+  guards passed.`
+- `node .tropis/scripts/build-backlog-board.mjs --file-only`: no change to `BOARD.md`. It
+  also printed that `plain-english-requests-reach-the-right-command` has no band and that
+  `bands.yaml` still bands `self-hosted-runners-install-packages-fresh`; both predate this
+  plan and `bands.yaml` is outside it.
+- `bash scripts/check-blueprint.sh --guard user-docs` on this report's commit: see the
+  reply to the dispatching session (run after committing it).
+
+### Scope
+
+Worktree: `/home/user/tropis-docs-publishing`, branch
+`plan/product-docs-published-by-the-release`. `git diff --stat origin/main...HEAD` before
+this report:
+
+```
+ RELEASES.md                              |   5 ++
+ commands/release.md                      |  13 ++-
+ docs/backlog-board/BOARD.md              |   4 +-
+ framework/DECISIONS.md                   |  27 ++++++
+ framework/workflow.md                    |   5 +-
+ guards/framework-checks-workflow.test.js |   2 +-
+ guards/framework-integrity.test.js       |   1 +
+ guards/installed-files.test.js           |   2 +
+ guards/runner-choice.test.js             |   2 +-
+ guards/set-up-project.test.js            |   1 +
+ guards/user-docs.test.js                 | 148 ++++++++++++++++++++++++++++++-
+ scripts/installed-files.js               |   1 +
+ scripts/user-docs.mjs                    |  95 ++++++++++++++++++--
+ templates/README.md                      |  17 ++++
+ templates/github/tropis-docs.yml         |  55 ++++++++++++
+ 15 files changed, 361 insertions(+), 17 deletions(-)
+```
+
+Every file is in the File Structure table; this plan file is added by this commit.
+
+### Judgment calls
+
+- `publish` runs before the check that `docs/user/index.md` exists: publishing needs only
+  the built folder. With `publishing` off it says so before looking at `--out`.
+- The refusal when `publish.sh` fails is also appended to `GITHUB_STEP_SUMMARY`, so the
+  job summary says why nothing was published; the other lines appended are the off,
+  publishing-off, no-script and published lines.
+- The `published` line lists the version directories and `latest/` present in the
+  folder, sorted, such as `published 1.0/, latest/ through pipeline/docs/publish.sh.`
+- A malformed `TROPIS_SECRETS` refuses with `user-docs: TROPIS_SECRETS is not a JSON
+  object.` (the `stageEnv` wording under this script's prefix).
+- In `commands/release.md`, "Stop." moved from the end of the paragraph saying what the
+  promote pipeline does to the end of the new paragraph, so the agent says which case
+  holds before stopping.
+- The workflow's npm cache comment says it is keyed on the generator's lock file rather
+  than copying `tropis-staging.yml`'s line about the project's lock files, which does
+  not apply; the installed-packages cache line was left out because the job keeps none.
+- `SHIPPED` in `framework-checks-workflow.test.js` gained the file, not `workflows`, as
+  the plan says: `workflows` feeds other describes about the pipeline's jobs.
+- Source of the code: nothing outside this repository; `publishEnv` is written from
+  `stageEnv` in `scripts/pipeline.mjs`, as the plan asks.
+
+### What the plan got wrong
+
+- Nothing untrue found. Task 3, item 6 was needed only for
+  `.github/workflows/tropis-docs.yml`: the integrity guard does not check
+  `pipeline/...` paths, so `pipeline/docs/publish.sh` needs no exemption.
+
+### Outstanding
+
+- Nothing ran the workflow on GitHub: it is exercised only by the YAML assertions in the
+  guards. Its first real run is a project's first release after this ships.
+
+## Review record
+
+Reviewed by the specifying session (Claude Code, Opus 5.5, `claude-opus-5-5`), as the
+plan's merge authority says, at `25367c4`. Git 2.43.0, Node v22.23.5, Linux x86_64, in a
+Claude Code cloud session.
+
+### Checks re-run
+
+- Scope: `git diff --stat origin/main...HEAD` lists 16 files, each in the File Structure
+  table.
+- `bash scripts/check-blueprint.sh --guard <name>`: `user-docs`, `runner-choice` and
+  `framework-checks-workflow` passed again after the fix below. The executor's full
+  self-check on `4a3554e` passed; the fix changes only the workflow file those three
+  guards read.
+
+### Found
+
+- `templates/github/tropis-docs.yml` spliced `${{ inputs.notes }}` into the build
+  command, so a caller's input would run as shell code. Understood and mechanical: fixed
+  on the branch by passing it through the environment, `NOTES`, as a commented step.
+- Nothing else. `publish` honours `all` and `publishing`, refuses a folder with no
+  `versions.json`, says "built but not published" without the script, and refuses
+  naming the script's status; the operator guide's snippet passes `secrets: inherit`,
+  which a called workflow needs to see the caller's secrets.
+
+### Tests changed
+
+- `guards/user-docs.test.js` adapts: adds the `publish` and shallow-clone cases and the
+  two workflow cases; no earlier test changed.
+- `guards/runner-choice.test.js`, `guards/framework-checks-workflow.test.js`,
+  `guards/installed-files.test.js`, `guards/set-up-project.test.js` and
+  `guards/framework-integrity.test.js` adapt: each lists the new workflow beside the
+  shipped ones.
+
+### Outstanding disposition
+
+- The workflow has never run on GitHub. Accepted: its first run is a project's first
+  release after this ships, and the guards pin its shape.
+
+### Learnings routed
+
+- No durable change beyond FW-109 and the operator guide. The overlap check naming a
+  plan's own backlog item through an already merged sibling plan is noted for the
+  developer, not filed here.
+
+### Merged because
+
+The publish step and its workflow do what criteria 3 and 9 ask, every guard passed, and
+the one defect found was mechanical and fixed on the branch.

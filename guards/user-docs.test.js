@@ -2,9 +2,11 @@
 /**
  * The product's user documentation: the skeleton setup writes into docs/user/, and what
  * scripts/user-docs.mjs decides before VitePress runs — the settings, the published
- * versions, the release notes as published, the sidebar. The build itself needs the
- * generator installed, so it is not run here; the plan that added it records a build
- * and a browser check of the picker, the newer-version line and the search.
+ * versions, the release notes as published, the sidebar, how `publish` hands a built
+ * folder to the project's upload script, and the shipped workflow that runs the two. The
+ * build itself needs the generator installed, so it is not run here; the plan that added
+ * it records a build and a browser check of the picker, the newer-version line and the
+ * search.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -13,6 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import YAML from 'yaml';
 import {
   PARTS, SKELETON, main, publishedNotes, publishedVersions, settingsOf, sidebarOf, titleOf,
 } from '../scripts/user-docs.mjs';
@@ -204,5 +207,144 @@ describe('the sidebar', () => {
   it('titles a page by its first heading, or its file name', () => {
     expect(titleOf('Intro\n\n# Data and security\n', 'x.md')).toBe('Data and security');
     expect(titleOf('', 'data-and-security.md')).toBe('Data and security');
+  });
+});
+
+describe('publish', () => {
+  const project = ({ script, settings } = {}) => {
+    const root = mkdtempSync(join(tmpdir(), 'user-docs-publish-'));
+    mkdirSync(join(root, 'docs/user'), { recursive: true });
+    writeFileSync(join(root, 'docs/user/index.md'), '# Overview\n');
+    const built = join(root, 'built');
+    mkdirSync(join(built, '1.0'), { recursive: true });
+    writeFileSync(join(built, 'versions.json'), '{"latest":"1.0","versions":["1.0"]}\n');
+    writeFileSync(join(built, '1.0/index.html'), '<p>1.0</p>\n');
+    if (settings) {
+      mkdirSync(join(root, '.tropis'));
+      writeFileSync(join(root, '.tropis/project.json'), `${JSON.stringify(settings)}\n`);
+    }
+    if (script) {
+      mkdirSync(join(root, 'pipeline/docs'), { recursive: true });
+      writeFileSync(join(root, 'pipeline/docs/publish.sh'), script);
+    }
+    return { root, built, record: join(root, 'record.txt') };
+  };
+  const recorder = (record) => `printf '%s|%s|%s\\n' "$*" "\${HOST_TOKEN-unset}" "\${TROPIS_SECRETS-unset}" >> '${record}'\n`;
+
+  const saved = {};
+  const keys = ['TROPIS_SECRETS', 'HOST_TOKEN', 'GITHUB_STEP_SUMMARY'];
+  let out;
+  let write;
+  beforeEach(() => {
+    for (const k of keys) { saved[k] = process.env[k]; delete process.env[k]; }
+    out = [];
+    write = process.stdout.write;
+    process.stdout.write = (s) => { out.push(String(s)); return true; };
+  });
+  afterEach(() => {
+    process.stdout.write = write;
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  });
+
+  // covers unit: product-docs-are-published-per-release#3, product-docs-are-published-per-release#9
+  it('runs pipeline/docs/publish.sh once with the folder and the secrets, never the payload', () => {
+    const p = project();
+    mkdirSync(join(p.root, 'pipeline/docs'), { recursive: true });
+    writeFileSync(join(p.root, 'pipeline/docs/publish.sh'), recorder(p.record));
+    process.env.TROPIS_SECRETS = '{"HOST_TOKEN":"t"}';
+    expect(main(['publish', '--out', 'built'], p.root)).toBe(0);
+    expect(readFileSync(p.record, 'utf8')).toBe(`${p.built}|t|unset\n`);
+    expect(out.join('')).toBe('user-docs: published 1.0/ through pipeline/docs/publish.sh.\n');
+  });
+
+  // covers unit: product-docs-are-published-per-release#9
+  it('without pipeline/docs/publish.sh, says the documentation was built but not published', () => {
+    const p = project();
+    expect(main(['publish', '--out', p.built], p.root)).toBe(0);
+    expect(out.join('')).toMatch(/^user-docs: the documentation was built but not published: this project has no pipeline\/docs\/publish\.sh\. Add one/);
+    expect(existsSync(p.record)).toBe(false);
+    expect(readdirSync(p.root).sort()).toEqual(['built', 'docs']);
+  });
+
+  // covers unit: product-docs-are-published-per-release#9
+  it('with publishing off, runs nothing and says so', () => {
+    const p = project({ settings: { userDocs: { off: ['publishing'] } } });
+    mkdirSync(join(p.root, 'pipeline/docs'), { recursive: true });
+    writeFileSync(join(p.root, 'pipeline/docs/publish.sh'), recorder(p.record));
+    expect(main(['publish', '--out', p.built], p.root)).toBe(0);
+    expect(existsSync(p.record)).toBe(false);
+    expect(out.join('')).toMatch(/publishing is off .*built but not published\./);
+  });
+
+  // covers unit: product-docs-are-published-per-release#9
+  it('refuses, naming its status, when the script fails', () => {
+    const p = project({ script: 'exit 3\n' });
+    expect(() => main(['publish', '--out', p.built], p.root)).toThrow(/publish\.sh exited 3/);
+  });
+
+  // covers unit: product-docs-are-published-per-release#9
+  it('refuses a folder nothing was built into', () => {
+    const p = project({ script: 'exit 0\n' });
+    const empty = join(p.root, 'empty');
+    mkdirSync(empty);
+    expect(() => main(['publish', '--out', empty], p.root)).toThrow(/no versions\.json/);
+  });
+
+  // covers unit: product-docs-are-published-per-release#9
+  it('writes what it says into the job summary', () => {
+    const p = project();
+    process.env.GITHUB_STEP_SUMMARY = join(p.root, 'summary.md');
+    expect(main(['publish', '--out', p.built], p.root)).toBe(0);
+    expect(readFileSync(process.env.GITHUB_STEP_SUMMARY, 'utf8'))
+      .toMatch(/^user-docs: the documentation was built but not published: .*\n\n$/);
+  });
+
+  // covers unit: product-docs-are-published-per-release#3
+  it('cannot run on a shallow clone: build refuses one and says how to fetch the tags', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'user-docs-shallow-'));
+    const git = (cwd, ...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' });
+    git(repo, 'init', '-q', '-b', 'main');
+    mkdirSync(join(repo, 'docs/user'), { recursive: true });
+    writeFileSync(join(repo, 'docs/user/index.md'), '# Overview\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-qm', 'one');
+    writeFileSync(join(repo, 'docs/user/index.md'), '# Overview, again\n');
+    git(repo, 'commit', '-qam', 'two');
+    const clone = join(mkdtempSync(join(tmpdir(), 'user-docs-clone-')), 'clone');
+    expect(git(repo, 'clone', '-q', '--depth', '1', `file://${repo}`, clone).status).toBe(0);
+    expect(() => main(['build', '--out', join(clone, 'site'), '--version', '1.0'], clone))
+      .toThrow('fetch-depth: 0');
+  });
+});
+
+describe('the shipped workflow', () => {
+  const workflows = join(blueprint, 'templates/github');
+
+  // covers unit: product-docs-are-published-per-release#3
+  it('runs only when a promote pipeline calls it, with the tags, building then publishing one folder', () => {
+    const doc = YAML.parse(readFileSync(join(workflows, 'tropis-docs.yml'), 'utf8'));
+    expect(Object.keys(doc.on)).toEqual(['workflow_call']);
+    const steps = Object.values(doc.jobs).flatMap((j) => j.steps);
+    const checkout = steps.find((s) => String(s.uses ?? '').startsWith('actions/checkout@'));
+    expect(checkout.with['fetch-depth']).toBe(0);
+    const runs = steps.map((s) => s.run ?? '');
+    const build = runs.findIndex((r) => /user-docs\.mjs build\b/.test(r));
+    const pub = runs.findIndex((r) => /user-docs\.mjs publish\b/.test(r));
+    expect(build).toBeGreaterThanOrEqual(0);
+    expect(pub).toBeGreaterThan(build);
+    const outOf = (r) => /--out\s+(\S+)/.exec(r)?.[1];
+    expect(outOf(runs[pub])).toBe(outOf(runs[build]));
+    expect(outOf(runs[build])).toBeTruthy();
+  });
+
+  // covers unit: product-docs-are-published-per-release#3
+  it('is the only workflow that builds the documentation, so a pull request or push builds none', () => {
+    const others = readdirSync(workflows)
+      .filter((f) => f !== 'tropis-docs.yml')
+      .filter((f) => readFileSync(join(workflows, f), 'utf8').includes('user-docs.mjs'));
+    expect(others).toEqual([]);
   });
 });

@@ -30,6 +30,7 @@ export const SHIPPED_PATHS = [
   '.github/workflows/tropis-framework-checks.yml',
   '.github/workflows/tropis-staging.yml',
   '.github/workflows/tropis-one-test.yml',
+  '.github/workflows/tropis-docs.yml',
 ];
 
 /**
