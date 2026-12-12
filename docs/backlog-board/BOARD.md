@@ -4,11 +4,11 @@
 
 27 open, 204 shipped. Next: A set-up project's release tags cannot be moved (`release-tags-cannot-move`).
 
-119 of 928 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 809 are gaps.
+119 of 931 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 812 are gaps.
 
 ## In flight
 
-Nothing is being built.
+- The end-to-end stage's evidence is kept on passing runs too (`end-to-end-evidence-on-every-run`)
 
 ## A — Do now
 
@@ -88,6 +88,27 @@ Evidence: 2026-12-09 — scripts/pipeline.mjs writes no ::error workflow command
 </details>
 
 <details>
+<summary><b>The end-to-end stage's evidence is kept on passing runs too</b> · <code>end-to-end-evidence-on-every-run</code> · building · product · 2/2</summary>
+
+Worth doing next, alongside the look-only manual checks it serves; small and self-contained.
+
+Value 2: Gives screenshots for look-only manual checks a home on passing runs. Effort 2: One upload condition in the pipeline template and a paragraph in the stage contract.
+
+A stage that makes something for a person to look at on a passing run, such as screenshots of each changed screen beside the main branch's, has a place the run keeps and links from its summary. FW-074 keeps end-to-end evidence only on failure, which fits evidence meant for troubleshooting; look-only manual checks are the new case, in one project screenshots needed exactly when the run passes, which had to borrow the coverage folder.
+
+Evidence: 2026-12-09 — templates/github/tropis-pipeline.yml:436 uploads end-to-end-evidence only if: failure().
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | The end-to-end job uploads the stage's evidence folder on every run, not only on failure, and a failing run keeps it as today. | gap |
+| 2 | The stage contract documents that folder and how a stage lists its files on the run's summary. | gap |
+| 3 | An empty evidence folder uploads nothing, retention stays 7 days, and the stage contract says evidence kept on passing runs counts against the repository's Actions storage, so a stage writes there only what a person will look at. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-12-end-to-end-evidence-on-every-run.md`
+
+</details>
+
+<details>
 <summary><b>A changed test expectation is proved by running the old test</b> · <code>a-changed-test-is-replayed</code> · shaped · product · 3/3</summary>
 
 Do next: a-changed-test-says-why, which it builds on, has shipped, so nothing waits now. It adds a unit-stage run per changed test, so it costs a little CI.
@@ -145,25 +166,6 @@ Evidence: 2026-11-05 — nothing in scripts/, guards/ or commands/ reads a depen
 | 5 | Development-only dependencies are out of scope, and the check says so. | — |
 | 6 | Nothing in the check or the generator names a product; a project adopts it by writing its allowed list. | — |
 | 7 | Adding a licence or an exception to the allowed list is the developer's decision, and the rule that carries the check says an agent never makes it. | — |
-
-</details>
-
-<details>
-<summary><b>The end-to-end stage's evidence is kept on passing runs too</b> · <code>end-to-end-evidence-on-every-run</code> · shaped · product · 2/2</summary>
-
-Worth doing next, alongside the look-only manual checks it serves; small and self-contained.
-
-Value 2: Gives screenshots for look-only manual checks a home on passing runs. Effort 2: One upload condition in the pipeline template and a paragraph in the stage contract.
-
-A stage that makes something for a person to look at on a passing run, such as screenshots of each changed screen beside the main branch's, has a place the run keeps and links from its summary. FW-074 keeps end-to-end evidence only on failure, which fits evidence meant for troubleshooting; look-only manual checks are the new case, in one project screenshots needed exactly when the run passes, which had to borrow the coverage folder.
-
-Evidence: 2026-12-09 — templates/github/tropis-pipeline.yml:436 uploads end-to-end-evidence only if: failure().
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | The end-to-end job uploads the stage's evidence folder on every run, not only on failure, and a failing run keeps it as today. | — |
-| 2 | The stage contract documents that folder and how a stage lists its files on the run's summary. | — |
-| 3 | An empty evidence folder uploads nothing, retention stays 7 days, and the stage contract says evidence kept on passing runs counts against the repository's Actions storage, so a stage writes there only what a person will look at. | — |
 
 </details>
 
