@@ -237,6 +237,77 @@ describe('against a local origin', () => {
     expect(marker(origin.bare)).toContain('holder: other');
   });
 
+  /**
+   * Puts a git first on PATH that, after the first ls-remote only, points the token at a
+   * new marker commit made in the bare origin with `text`, as another session's push
+   * would. Marker commits have no parent, so the clone never fetches the listed one.
+   */
+  function moveAfterListing(origin, text) {
+    const empty = git(origin.bare, ['hash-object', '-t', 'tree', '-w', '--stdin']);
+    const identity = {
+      ...ENV,
+      GIT_AUTHOR_NAME: 'Seed', GIT_AUTHOR_EMAIL: 'seed@example.com',
+      GIT_COMMITTER_NAME: 'Seed', GIT_COMMITTER_EMAIL: 'seed@example.com',
+    };
+    const next = git(origin.bare, ['commit-tree', empty, '-m', text], identity);
+    const realGit = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+    const shim = join(origin.dir, 'shim');
+    const once = join(origin.dir, 'move-once');
+    mkdirSync(shim);
+    writeFileSync(once, '');
+    writeFileSync(join(shim, 'git'), [
+      '#!/bin/sh',
+      `"${realGit}" "$@"; status=$?`,
+      `if [ "$1" = ls-remote ] && [ -e "${once}" ]; then`,
+      `  rm -f "${once}"`,
+      `  "${realGit}" --git-dir="${origin.bare}" update-ref ${REF} ${next}`,
+      'fi',
+      'exit $status',
+      '',
+    ].join('\n'));
+    chmodSync(join(shim, 'git'), 0o755);
+    return { once, env: { ...ENV, PATH: `${shim}:${process.env.PATH}` } };
+  }
+
+  // covers integration: merge-token-survives-a-racing-read#1
+  // covers integration: merge-token-survives-a-racing-read#2
+  it('reads the token again when another session moves it between the listing and the fetch, in a take --once', () => {
+    const origin = makeOrigin();
+    const a = makeClone(origin, 'a');
+    const b = makeClone(origin, 'b');
+    // Made after b was cloned, so b has neither marker commit.
+    expect(run(a, ['take', '--holder', 'a']).status).toBe(0);
+    const taken = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const { once, env } = moveAfterListing(origin, token.markerMessage({ holder: 'other', kind: 'branch', taken }));
+
+    // A read error would make the take sleep its 30 s interval before it read again.
+    const began = Date.now();
+    const result = run(b, ['take', '--holder', 'b', '--once'], env);
+
+    expect(Date.now() - began).toBeLessThan(15000);
+    expect(existsSync(once)).toBe(false);
+    expect(result.stdout).toBe('Still waiting: the merge token is held by other.\n');
+    expect(result.status).toBe(5);
+  });
+
+  // covers integration: merge-token-survives-a-racing-read#1
+  // covers integration: merge-token-survives-a-racing-read#2
+  it('reads the token again when another session moves it between the listing and the fetch, in a release', () => {
+    const origin = makeOrigin();
+    const a = makeClone(origin, 'a');
+    const b = makeClone(origin, 'b');
+    expect(run(a, ['take', '--holder', 'a']).status).toBe(0);
+    const taken = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const { once, env } = moveAfterListing(origin, token.markerMessage({ holder: 'b', kind: 'branch', taken }));
+
+    const result = run(b, ['release', '--holder', 'b'], env);
+
+    expect(existsSync(once)).toBe(false);
+    expect(result.stdout).toBe('Merge token: released by b.\n');
+    expect(result.status).toBe(0);
+    expect(marker(origin.bare)).toContain('holder: none');
+  });
+
   it('gets the token when the holder releases while it waits', async () => {
     const origin = makeOrigin();
     const a = makeClone(origin, 'a');

@@ -64,6 +64,7 @@ export const QUEUE_MINUTES = 45;
 export const REFRESH_MINUTES = 10;
 const LINE = 'Merge token:';
 const FREE = 'none';
+const READ_ATTEMPTS = 5;
 const REF_PATTERN = /^refs\/heads\/[A-Za-z0-9._/-]+$/;
 const TAKEN_PATTERN = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
 
@@ -174,21 +175,27 @@ function open(root, env, ref = TOKEN_REF) {
 /**
  * { state: 'free', sha?, waiting } | { state: 'held', sha, holder, kind, taken, waiting,
  * known } | { error }. `waiting` is the line as written, stale entries included; `known`
- * is false when the message named no holder.
+ * is false when the message named no holder. Another session can move the branch between
+ * the listing and the fetch. A marker commit has no parent, so the listed one is then
+ * never fetched, and the read starts again.
  */
 function readMarker(ctx) {
-  const listed = git(ctx, ['ls-remote', '--exit-code', 'origin', ctx.ref]);
-  if (listed.status === 2) return { state: 'free', waiting: [] };
-  if (listed.status !== 0) return { error: noStop(firstLine(listed.stderr) ?? 'git ls-remote failed') };
-  const sha = listed.stdout.split(/\s+/)[0];
-  const fetched = git(ctx, ['fetch', '--quiet', '--no-write-fetch-head', 'origin', ctx.ref]);
-  if (fetched.status !== 0) return { error: noStop(firstLine(fetched.stderr) ?? 'git fetch failed') };
-  const logged = git(ctx, ['log', '-1', '--format=%B', sha]);
-  if (logged.status !== 0) return { error: noStop(firstLine(logged.stderr) ?? 'git log failed') };
-  const parsed = parseMarker(logged.stdout);
-  const marker = { waiting: [], ...(parsed ?? { holder: '(unknown)', kind: 'branch', taken: null }) };
-  if (marker.holder === FREE) return { state: 'free', sha, waiting: marker.waiting };
-  return { state: 'held', sha, known: parsed !== null, ...marker };
+  for (let attempt = 0; attempt < READ_ATTEMPTS; attempt += 1) {
+    const listed = git(ctx, ['ls-remote', '--exit-code', 'origin', ctx.ref]);
+    if (listed.status === 2) return { state: 'free', waiting: [] };
+    if (listed.status !== 0) return { error: noStop(firstLine(listed.stderr) ?? 'git ls-remote failed') };
+    const sha = listed.stdout.split(/\s+/)[0];
+    const fetched = git(ctx, ['fetch', '--quiet', '--no-write-fetch-head', 'origin', ctx.ref]);
+    if (fetched.status !== 0) return { error: noStop(firstLine(fetched.stderr) ?? 'git fetch failed') };
+    if (git(ctx, ['cat-file', '-e', `${sha}^{commit}`]).status !== 0) continue;
+    const logged = git(ctx, ['log', '-1', '--format=%B', sha]);
+    if (logged.status !== 0) return { error: noStop(firstLine(logged.stderr) ?? 'git log failed') };
+    const parsed = parseMarker(logged.stdout);
+    const marker = { waiting: [], ...(parsed ?? { holder: '(unknown)', kind: 'branch', taken: null }) };
+    if (marker.holder === FREE) return { state: 'free', sha, waiting: marker.waiting };
+    return { state: 'held', sha, known: parsed !== null, ...marker };
+  }
+  return { error: 'the token kept moving while it was read' };
 }
 
 /** Writes the empty tree into the local object store; { tree } or { error }. */
