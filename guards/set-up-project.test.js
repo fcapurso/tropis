@@ -182,6 +182,7 @@ describe('set-up-project.sh', () => {
         '.tropis/templates/main-branch-ruleset.json',
         '.github/workflows/tropis-staging.yml',
         '.github/workflows/tropis-one-test.yml',
+        '.github/workflows/tropis-docs.yml',
         '.github/workflows/tropis-framework-checks.yml',
         '.github/workflows/tropis-pipeline.yml',
         'docs/backlog-board/bands.yaml',

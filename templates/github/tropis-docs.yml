@@ -1,0 +1,55 @@
+# Tropis's file, replaced on update. Called by the project's promote pipeline once per
+# release, after it has pushed the release tag: it builds that commit's user
+# documentation, docs/user/, and publishes it through the project's own
+# pipeline/docs/publish.sh, which uploads the folder to the project's host. Tropis names
+# no host. Without that script, or with publishing turned off in .tropis/project.json,
+# the run says the documentation was built but not published. Nothing else builds the
+# documentation: a pull request or a push to the main branch costs nothing here.
+
+name: Tropis user documentation
+
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: The tagged commit to build the documentation of, in full.
+        type: string
+        required: true
+      notes:
+        description: The release notes file the release notes page is built from.
+        type: string
+        default: RELEASES.md
+      node-version:
+        description: Node.js version for the run
+        type: string
+        default: '22'
+
+# npm cache: keyed on the site generator's lock file, and only when it exists.
+# On a self-hosted runner the cache is not used, as in tropis-pipeline.yml.
+# Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
+# label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
+# is unset or empty, or the repository is public, where a runner of your own would
+# run any fork's code. The operator guide's pipeline section says how to choose.
+jobs:
+  docs:
+    runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
+    concurrency:
+      group: tropis-docs-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      # The whole history and every tag: the version picker lists each published
+      # version from the release tags, and the build refuses a shallow clone.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('.tropis/docs-site/package-lock.json') != '' && 'npm' || '' }}
+          cache-dependency-path: .tropis/docs-site/package-lock.json
+      - run: node .tropis/scripts/user-docs.mjs build --out "$RUNNER_TEMP/tropis-docs" --notes "${{ inputs.notes }}"
+      - run: node .tropis/scripts/user-docs.mjs publish --out "$RUNNER_TEMP/tropis-docs"
+        env:
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}

@@ -16,7 +16,7 @@ import YAML from 'yaml';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const blueprint = resolve(here, '..');
-const WORKFLOWS = ['tropis-pipeline', 'tropis-framework-checks', 'tropis-staging', 'tropis-one-test'];
+const WORKFLOWS = ['tropis-pipeline', 'tropis-framework-checks', 'tropis-staging', 'tropis-one-test', 'tropis-docs'];
 const RUNS_ON = "${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}";
 
 const jobsOf = (name) =>

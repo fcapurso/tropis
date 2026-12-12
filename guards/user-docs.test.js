@@ -2,10 +2,11 @@
 /**
  * The product's user documentation: the skeleton setup writes into docs/user/, and what
  * scripts/user-docs.mjs decides before VitePress runs — the settings, the published
- * versions, the release notes as published, the sidebar, and how `publish` hands a
- * built folder to the project's upload script. The build itself needs the generator
- * installed, so it is not run here; the plan that added it records a build and a
- * browser check of the picker, the newer-version line and the search.
+ * versions, the release notes as published, the sidebar, how `publish` hands a built
+ * folder to the project's upload script, and the shipped workflow that runs the two. The
+ * build itself needs the generator installed, so it is not run here; the plan that added
+ * it records a build and a browser check of the picker, the newer-version line and the
+ * search.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -14,6 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import YAML from 'yaml';
 import {
   PARTS, SKELETON, main, publishedNotes, publishedVersions, settingsOf, sidebarOf, titleOf,
 } from '../scripts/user-docs.mjs';
@@ -318,3 +320,31 @@ describe('publish', () => {
   });
 });
 
+describe('the shipped workflow', () => {
+  const workflows = join(blueprint, 'templates/github');
+
+  // covers unit: product-docs-are-published-per-release#3
+  it('runs only when a promote pipeline calls it, with the tags, building then publishing one folder', () => {
+    const doc = YAML.parse(readFileSync(join(workflows, 'tropis-docs.yml'), 'utf8'));
+    expect(Object.keys(doc.on)).toEqual(['workflow_call']);
+    const steps = Object.values(doc.jobs).flatMap((j) => j.steps);
+    const checkout = steps.find((s) => String(s.uses ?? '').startsWith('actions/checkout@'));
+    expect(checkout.with['fetch-depth']).toBe(0);
+    const runs = steps.map((s) => s.run ?? '');
+    const build = runs.findIndex((r) => /user-docs\.mjs build\b/.test(r));
+    const pub = runs.findIndex((r) => /user-docs\.mjs publish\b/.test(r));
+    expect(build).toBeGreaterThanOrEqual(0);
+    expect(pub).toBeGreaterThan(build);
+    const outOf = (r) => /--out\s+(\S+)/.exec(r)?.[1];
+    expect(outOf(runs[pub])).toBe(outOf(runs[build]));
+    expect(outOf(runs[build])).toBeTruthy();
+  });
+
+  // covers unit: product-docs-are-published-per-release#3
+  it('is the only workflow that builds the documentation, so a pull request or push builds none', () => {
+    const others = readdirSync(workflows)
+      .filter((f) => f !== 'tropis-docs.yml')
+      .filter((f) => readFileSync(join(workflows, f), 'utf8').includes('user-docs.mjs'));
+    expect(others).toEqual([]);
+  });
+});

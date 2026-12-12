@@ -185,7 +185,7 @@ describe('the installed packages in the shipped workflows', () => {
   });
 });
 
-const SHIPPED = [...workflows, 'tropis-one-test.yml'];
+const SHIPPED = [...workflows, 'tropis-one-test.yml', 'tropis-docs.yml'];
 const stepsOf = (name) =>
   Object.entries(parse(name).jobs).flatMap(([job, body]) => (body.steps ?? []).map((step) => ({ name, job, step })));
 
