@@ -9066,3 +9066,26 @@
   layer: product
   modules: []
   refs: []
+# 2026-12-12, the developer: drives Tropis in plain English from a Claude Project ("show me
+# the board", "propose a sprint", "release") and wants that to reach the right command
+# without typing it. Claude Code merged commands into skills, so a command file already
+# takes when_to_use and Claude may invoke it, but which one it picks is its judgment and
+# nothing measures it. Options weighed the same day - a UserPromptSubmit hook that routes
+# phrases was set aside (it can only add context, not run a command, and runs on every
+# prompt in every project); moving commands to the skills format is a separate question.
+- id: plain-english-requests-reach-the-right-command
+  title: What the developer says in plain words starts the right Tropis command, and a probe
+    measures it
+  status: idea
+  value: The developer can ask for the board, a sprint, a release or a lesson captured in
+    their own words, without typing a slash command, and know how often those words start
+    the intended command. Each command the developer uses lists the phrasings they really
+    say, and before a release a probe sends each phrasing from the user guide to a fresh
+    agent and checks that the command it starts is the intended one, so a phrasing that
+    goes elsewhere, such as "remember that" landing in Claude's own memory instead of a
+    Tropis rule, is found and fixed rather than discovered in use.
+  acceptanceCriteria: []
+  type: improvement
+  layer: framework
+  modules: []
+  refs: []
