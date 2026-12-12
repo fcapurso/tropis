@@ -493,3 +493,40 @@ Nothing found. Every anchor the plan names matched the file, every count matched
 
 - The specifying session owns the review record, the move of `self-hosted-runners-install-packages-fresh` to `shipped` in `feature-catalog.yaml` and `docs/backlog-board/bands.yaml`, and the merge.
 - Not run: `npm --prefix .tropis test` and the board or next reports. The plan does not ask for them, and they test the installed release, not this source.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux x86_64), on the executor's commit `0a6867b`.
+
+- `bash scripts/check-blueprint.sh --guard framework-checks-workflow`: `Tests: 11 passed, 11 total`.
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Tests: 310 passed, 310 total`.
+- Re-broken: a throwaway commit deleting the `RUNNER_ENVIRONMENT === 'self-hosted'` line from `keepPlan`, then `--guard pipeline`: `Tests: 1 failed, 309 passed, 310 total`. Dropped.
+- Re-broken: a throwaway commit deleting `package-manager-cache` from the gate's setup-node step, then `--guard framework-checks-workflow`: `Tests: 1 failed, 10 passed, 11 total`. Dropped.
+- `git diff --stat origin/main...HEAD`: the files of *File Structure* only.
+- The full self-check passed on the executor's run; the pull request's required check runs it again on the merged commit.
+
+### Tests changed
+
+- `guards/framework-checks-workflow.test.js` (**changes**): `cacheOf`, which the tests `is on in every job that installs or runs the project, keyed on its lock files` and `is keyed in the pipeline's plan job on the framework's lock file, as in the framework checks workflow` compare against, now expects `runner.environment != 'self-hosted' &&` in front. Stops holding: the npm cache input is on whatever the runner. Allowed by: criterion 1, FW-107. The rest of the old expression is unchanged, so on a GitHub-hosted runner it evaluates as before (criterion 3).
+- `guards/pipeline.test.js` (**adapts**): read on its own, `runClean` now also deletes `RUNNER_ENVIRONMENT` from the inherited environment; no expectation moves, and it keeps a run on a self-hosted CI runner from emptying every key in the existing tests.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; the measurements name an adopting project only as "a private adopting project", and nothing else was found.
+
+The handover's verification results do not name the tool, version and platform that ran them; the re-runs above do. The criterion-2 install test passes with or without the change (install.sh already runs whenever `TROPIS_PACKAGES_READY` is unset); it documents the self-hosted path, and the keep test is the one that goes red. No runner of this public repository is self-hosted, so `runner.environment` evaluating to `self-hosted` is taken from GitHub's documentation and setup-node v7's source, as the plan records; it is first observed on a private project's own runner after a release carrying this is installed.
+
+### Outstanding disposition
+
+- Nothing outstanding from the handover: the review record, the move to `shipped` and the merge are done here.
+- Observed by the developer: on a project with self-hosted runners, after the next release is installed, a stage job's keep step prints the self-hosted line and the job's time drops.
+
+### Learnings routed
+
+None generalises beyond this plan: the operator guide and FW-107 record what changed.
+
+### Merged because
+
+Every criterion is held by a guard that goes red without the change, and GitHub-hosted runners' cache inputs are the old expressions behind a term that is true there.
