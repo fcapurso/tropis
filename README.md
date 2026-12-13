@@ -25,11 +25,11 @@ things are the way they are.
 
 - **Sprints that deliver themselves.** You agree a sprint, and a team of agent sessions
   takes each backlog item from idea to merged change: planned by one session, built by
-  another on the cheapest included model that can do it, reviewed and merged, stopping
-  only when it needs you.
+  another on the cheapest included model, reviewed and merged, stopping only when it
+  needs you.
 - **You always know what to do next.** `/next`, and a backlog board kept in the
   repository by every commit, show what is in flight, ready and blocked, ranked by value
-  over effort, and which acceptance criteria each test level covers.
+  over effort.
 - **Rules and lessons reach the agent when they apply.** A rule arrives when the agent
   touches its area, and what a change taught is written where the next agent will meet
   it.
@@ -38,11 +38,12 @@ things are the way they are.
   agent reads what it commits for private material.
 - **A main branch that takes only checked changes, cheaply.** One pipeline for every
   project, which runs only what a change needs and reports what it costs, a host that
-  refuses a merge whose checks have not passed, and agents that see each merge through
-  to a green main branch, even with several sessions at once.
+  refuses a merge whose checks have not passed, dependencies held to the licences you
+  allow, and agents that see each merge through to a green main branch.
 - **Releases you can take safely.** `/update` runs your project's own checks against a
   release before you take it, and its notes say briefly what changed and in full what
-  you must do.
+  you must do. Each of your own releases can publish your product's user documentation
+  for that version.
 
 ## Who it is for
 
