@@ -118,7 +118,7 @@ plain-english-requests-reach-the-right-command:
     the probe method is known, but it is still an idea with no criteria, so shape it first."
   evidence: "2026-12-13: no file under commands/ sets when_to_use (grep)."
   seen:
-    status: idea
+    status: building
     blockers: []
 plan-folder-names-no-plugin:
   band: C
@@ -230,8 +230,7 @@ tropis-releases-publish-its-user-docs:
   verdict: "Do next, after user-docs-move-into-docs-user: until then there is nothing worth publishing. Costs one short job per release and nothing on pull requests."
   seen:
     status: shaped
-    blockers:
-      - user-docs-move-into-docs-user
+    blockers: [user-docs-move-into-docs-user]
 update-names-a-changed-closed-skeleton:
   band: D
   value: 2

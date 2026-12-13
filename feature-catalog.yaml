@@ -9137,10 +9137,12 @@
 # nothing measures it. Options weighed the same day - a UserPromptSubmit hook that routes
 # phrases was set aside (it can only add context, not run a command, and runs on every
 # prompt in every project); moving commands to the skills format is a separate question.
+# Shaped 2026-12-13 for sprint 2026-12-13: the phrasings live only in the command files'
+# when_to_use, and the probe is this repository's own, run by its /release (FW-116).
 - id: plain-english-requests-reach-the-right-command
   title: What the developer says in plain words starts the right Tropis command, and a probe
     measures it
-  status: idea
+  status: building
   value: The developer can ask for the board, a sprint, a release or a lesson captured in
     their own words, without typing a slash command, and know how often those words start
     the intended command. Each command the developer uses lists the phrasings they really
@@ -9148,11 +9150,26 @@
     agent and checks that the command it starts is the intended one, so a phrasing that
     goes elsewhere, such as "remember that" landing in Claude's own memory instead of a
     Tropis rule, is found and fixed rather than discovered in use.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - Each command the developer starts by asking - idea, next, refresh-board, sprint,
+      release, update, capture-learning, flush-upstream, scope, refresh-readme and
+      refresh-model-tiers - has a when_to_use naming at least two phrasings the developer
+      says, each in double quotes, and capture-learning's include one starting "remember
+      that". Every other command is named, with why, as one an agent runs, and a check
+      fails when a command is neither.
+    - Run before a release, the probe sets a project up from this checkout, sends each
+      phrasing to a fresh agent with its tool calls visible, and prints for each the
+      command meant and, on a miss, the command started or that it started none, then how
+      many of all started the one meant and on which tool, version, operating system and
+      architecture. It exits 1 on any miss, and 2, recording nothing, when the agent did
+      not run.
+    - Each run is appended to docs/trigger-probes.md, and this repository's /release runs
+      the probe before its Stage 1 and says what to do with a miss.
   type: improvement
   layer: framework
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-13-plain-english-requests-reach-the-right-command.md
 
 # 2026-12-12, asked for by the developer from measurements on a private adopting project
 # whose jobs run on self-hosted Linux arm64 runners (61 jobs, GitHub Actions): restoring
