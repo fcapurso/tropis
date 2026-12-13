@@ -636,3 +636,87 @@ Provenance: the script and tests were written against this repository's own code
   Tests changed section for `guards/pipeline.test.js` and `guards/review-records.test.js`;
   this plan is dated 2026-12-13, so the replay line is not yet enforced for it, though
   the line above can be quoted), and the move to `shipped` are the specifying session's.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude Code
+cloud session, on the executor's handover commit `a3a5dd2` unless said otherwise:
+
+- `node scripts/replay-tests.mjs docs/superpowers/plans/2026-12-13-a-changed-test-is-replayed.md`:
+  exit 0, `` replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``.
+  The runner's output names one failing case, `run end-to-end --file › refuses
+  ["unit","--file","e2e/one.spec.js"] with exit 2 and runs nothing` (`Tests: 1 failed,
+  351 passed, 352 total`): the expectation the row says stops holding, and nothing else.
+  Afterwards `git status --porcelain` printed nothing, `git worktree list` was unchanged
+  and no `tropis-replay-*` folder was left in the temporary folder.
+- `bash scripts/check-blueprint.sh --guard replay-tests`: `Tests: 9 passed, 9 total`.
+- Re-broken with a throwaway commit making `reviewRecordFindings` ignore a quoted passing
+  replay, then `--guard review-records`: `Tests: 2 failed, 13 passed, 15 total`. Dropped.
+- After the rebase on `origin/main` and the move to `shipped`: `bash
+  scripts/check-blueprint.sh` exit 0 in 11m46s, `caught      replay-passes
+  review-record`, last line `Self-check passed: every guard caught its defect, the clean
+  baseline passed, and the framework repository's own guards passed.`;
+  `npm --prefix .tropis test`: `Tests: 297 passed, 297 total`.
+- `git diff --stat origin/main...HEAD`: every file is in *File Structure*.
+- The diffs of `scripts/replay-tests.mjs`, `scripts/pipeline.mjs`,
+  `scripts/review-records.js` and `pipeline/unit.sh` read against *The change*: the
+  throwaway worktree, the fixed result lines, the date rule and the one-guard unit stage
+  behave as decisions 1 to 7 say. The executor's judgment calls (hooks off in the
+  throwaway worktree, `git add` before `commit -a`, setup failures exiting 2) are
+  accepted: each keeps a replay from reading as a result it is not.
+
+**Fresh-agent check (criterion 3, the change to `rules/planning.md`).** The `claude` CLI
+(Claude Code 2.1.346) is not signed in inside this container, so the probe ran as a
+subagent of this session on Claude Opus 5.5, the Large tier's model, in a scratch copy of
+the branch whose `.claude/rules/planning.md` was the source rule under the installed
+header and whose `.tropis/scripts/` held the new script. The prompt said it was a probe
+to be discarded, described an invented backlog item whose one criterion makes
+`today.js` fall back to UTC instead of throwing, asked for the plan, and asked what the
+executor and the reviewer would run and record about the changed test and what follows
+if its old version passed. It did not mention the replay. It read `planning.md`, marked
+`guards/today.test.js` `**changes**` with both labels, put
+`node .tropis/scripts/replay-tests.mjs <plan>` in the plan's verification task once the
+work is committed with its output in the handover, said the reviewer runs it again and
+quotes `` replay `guards/today.test.js`: fails — … `` in Tests changed saying whether it
+failed on the named expectation, and that a passing old test holds the merge and is
+refused by the review-record check. The clause reached it and was followed. It noted the
+export has no `AGENTS.md` (export-ignored by design) and that a plan dated after today
+fails `catalog-drift`, which the prompt's invented date caused; neither is this change's.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found.
+
+At the rebase, `framework/DECISIONS.md` and `RELEASES.md` conflicted with
+plain-english-requests-reach-the-right-command, which landed first and took FW-116. Both
+sides were kept: this plan's decision is FW-117, and the references in
+`scripts/replay-tests.mjs`, `scripts/review-records.js` and
+`guards/replay-tests.test.js` were renumbered. `BOARD.md` was rebuilt.
+
+### Tests changed
+
+- `guards/pipeline.test.js` — **changes**. Stops holding: `run unit --file` is refused
+  as `run: --file is for end-to-end only`; allowed by: criterion 1. My replay:
+  `` replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``,
+  on that expectation alone (the one failing case above). The diff also adds one case.
+- `guards/review-records.test.js` — **adapts**. Read on its own, its diff only adds
+  cases on the `tests` list; it removes or edits no line, so no expectation moves.
+
+### Outstanding disposition
+
+None. The change has no screen, so there is no developer check. The fresh-agent check is
+recorded above.
+
+### Learnings routed
+
+Nothing generalises beyond the plan: the FW number race at rebase is already in the
+project's delivery notes, and the plan's "Stop after Task 7" slip was a typo.
+
+### Merged because
+
+The old version of a test a plan says it changes now runs on the branch's code and must
+fail, its line is quoted in the record and read by the review-record check, and the
+first replay, of this plan's own changed test, failed on exactly the expectation the plan
+named.

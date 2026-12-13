@@ -10,16 +10,6 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
-a-changed-test-is-replayed:
-  band: B
-  value: 3
-  valueWhy: Turns a plan's claim that a behaviour changed on purpose into something observed, by running the old test against the new code.
-  effort: 3
-  effortWhy: A script that runs main's version of each marked test through the project's own unit stage and restores the checkout, plus the planning rule and review section.
-  verdict: "Do next: a-changed-test-says-why, which it builds on, has shipped, so nothing waits now. It adds a unit-stage run per changed test, so it costs a little CI."
-  seen:
-    status: shaped
-    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3
