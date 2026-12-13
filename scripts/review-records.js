@@ -102,6 +102,18 @@ function executedOnMain(root, name) {
   return /^## Handover report/m.test(stripFences(result.stdout));
 }
 
+/**
+ * Plans dated from this day owe a replay line for each changes test (FW-117); earlier
+ * plans were reviewed before replay-tests.mjs existed.
+ */
+export const REPLAY_FROM = '2026-12-14';
+
+/** Whether a plan file owes replay lines: dated on or after REPLAY_FROM, or undated. */
+function replayOwed(name) {
+  const date = /^(\d{4}-\d{2}-\d{2})-/.exec(name);
+  return !date || date[1] >= REPLAY_FROM;
+}
+
 /** A project with no plans directory yet has no plans. */
 function planFiles(root) {
   const plansDir = resolve(root, 'docs/superpowers/plans');
@@ -124,7 +136,13 @@ export function onPullRequest(env = process.env) {
  *   tests        `<plan>: a review record with no Tests changed section`, or
  *                `<plan>: Tests changed does not name <path>` for each test the plan's
  *                File Structure marks and the section leaves out. Presence only: what
- *                the section says of an adapts file is the reviewer's.
+ *                the section says of an adapts file is the reviewer's. For each
+ *                changes test, `<plan>: the main-branch version of <path> passes on
+ *                the new code; correct the plan or the test and replay it` when the
+ *                section quotes a replay that passed, whatever the plan's date, and
+ *                `<plan>: Tests changed has no replay result for <path>; run
+ *                replay-tests.mjs and quote its line` when it quotes no failed replay
+ *                and the plan is dated from REPLAY_FROM, or undated.
  */
 export function reviewRecordFindings(root, { pullRequest = false } = {}) {
   const missing = [];
@@ -178,6 +196,13 @@ export function reviewRecordFindings(root, { pullRequest = false } = {}) {
         const section = next ? rest.slice(0, next.index) : rest;
         for (const { path } of marked) {
           if (!section.includes(`\`${path}\``)) tests.push(`${name}: Tests changed does not name ${path}`);
+        }
+        for (const { path } of marked.filter((t) => t.mark === 'changes')) {
+          if (section.includes(`replay \`${path}\`: passes`)) {
+            tests.push(`${name}: the main-branch version of ${path} passes on the new code; correct the plan or the test and replay it`);
+          } else if (replayOwed(name) && !section.includes(`replay \`${path}\`: fails`)) {
+            tests.push(`${name}: Tests changed has no replay result for ${path}; run replay-tests.mjs and quote its line`);
+          }
         }
       }
     }

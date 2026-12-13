@@ -128,6 +128,51 @@ describe('review-record findings', () => {
     ]);
   });
 
+  describe('replay results in Tests changed', () => {
+    const structure = '\n## File Structure\n\n| File | Change |\n|---|---|\n'
+      + '| `src/thing.test.js` | **changes** — stops holding: the thing is one; allowed by: criterion 1 |\n';
+    const FAILS = 'replay `src/thing.test.js`: fails — its main-branch version fails on this branch\'s code (exit 1)';
+    const PASSES = 'replay `src/thing.test.js`: passes — its main-branch version passes on this branch\'s code; correct the plan or the test';
+    /** A complete plan on main whose Tests changed section names the test, with `line` under it. */
+    const findings = (name, line) => {
+      const section = `\n### Tests changed\n\n- \`src/thing.test.js\` **changes**: the thing is one; criterion 1.${line ? `\n  ${line}` : ''}\n`;
+      writePlan(name, header + structure + handover + record() + section);
+      pointMain();
+      return reviewRecordFindings(repo, { pullRequest: true }).tests;
+    };
+
+    // covers unit: a-changed-test-is-replayed#4
+    it('accepts a replay that failed, for a plan dated from 2026-12-14', () => {
+      expect(findings('2026-12-14-a.md', FAILS)).toEqual([]);
+    });
+
+    // covers unit: a-changed-test-is-replayed#4
+    it('refuses a replay that passed', () => {
+      expect(findings('2026-12-14-a.md', PASSES)).toEqual([
+        '2026-12-14-a.md: the main-branch version of src/thing.test.js passes on the new code; correct the plan or the test and replay it',
+      ]);
+    });
+
+    // covers unit: a-changed-test-is-replayed#4
+    it('owes no replay line from a plan dated before 2026-12-14', () => {
+      expect(findings('2026-12-13-a.md', null)).toEqual([]);
+    });
+
+    // covers unit: a-changed-test-is-replayed#4
+    it.each(['2026-12-14-a.md', 'a.md'])('refuses %s with no replay line', (name) => {
+      expect(findings(name, null)).toEqual([
+        `${name}: Tests changed has no replay result for src/thing.test.js; run replay-tests.mjs and quote its line`,
+      ]);
+    });
+
+    // covers unit: a-changed-test-is-replayed#4
+    it('refuses a replay that passed in an earlier plan too', () => {
+      expect(findings('2026-12-01-a.md', PASSES)).toEqual([
+        '2026-12-01-a.md: the main-branch version of src/thing.test.js passes on the new code; correct the plan or the test and replay it',
+      ]);
+    });
+  });
+
   // covers unit: review-record-check-fails-on-the-pull-request#1
   it('reads a pull request event from GITHUB_EVENT_NAME', () => {
     expect(onPullRequest({ GITHUB_EVENT_NAME: 'pull_request' })).toBe(true);

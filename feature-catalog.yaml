@@ -8867,9 +8867,13 @@
     - rules/tests.md
   refs:
     - docs/superpowers/plans/2026-12-10-a-changed-test-says-why.md
+# Shipped 2026-12-13, decided in FW-117. Criteria 1 and 2: guards/replay-tests.test.js,
+# and guards/pipeline.test.js for run unit --file. Criterion 3: rules/planning.md and the
+# fresh-agent check in the squash commit's body. Criterion 4: scripts/review-records.js,
+# guards/review-records.test.js and the replay-passes defect fixture.
 - id: a-changed-test-is-replayed
   title: A changed test expectation is proved by running the old test
-  status: building
+  status: shipped
   after:
     - a-changed-test-says-why
   value: A plan's claim that a behaviour changed on purpose is observed, not only
@@ -8889,7 +8893,11 @@
       plan or the test is corrected.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/replay-tests.mjs
+    - scripts/review-records.js
+    - scripts/pipeline.mjs
+    - rules/planning.md
   refs:
     - docs/superpowers/plans/2026-12-13-a-changed-test-is-replayed.md
 # Decided in FW-105. Amends FW-076.
