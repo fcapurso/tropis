@@ -65,8 +65,8 @@ code.
 - **Optional: GitHub.** The pipeline runs there as CI, and the host can refuse a merge
   that has not passed it. On another host, you put the pipeline's commands in its CI
   yourself, and nothing refuses an unchecked merge.
-- **Optional: the `gh` command.** The merge steps, `/next`'s look at open pull requests
-  and `/flush-upstream` use it; everything else works without it.
+- **Optional: the `gh` command.** On GitHub, the merge steps and the pipeline's status
+  use it, and `/flush-upstream` does on any host; git alone runs everything else.
 
 ## Getting started
 

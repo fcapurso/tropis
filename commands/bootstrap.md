@@ -80,6 +80,20 @@ review record says the diff was read, and `/release` lists anything private in t
 before drafting. On no, write nothing: a project whose `.tropis/project.json` holds no `"public": true` is
 not public.
 
+**The merge commands.** From the host's answer, write the project's merge commands into
+the `merge` block of `.claude/framework/workflow.md` (*Merge and clean up*); later
+updates keep them. On GitHub, leave the block as shipped. On GitLab, replace its
+`gh pr merge …` lines with
+`glab mr merge <N> --squash --remove-source-branch --yes --squash-message "<subject>"$'\n\n'"<body>"`,
+and the last line with the command that waits for the project's CI, or none. glab sets
+the merge request to merge itself while a pipeline is running, so the block pulls `main`
+only once `glab mr view <N>` shows it merged. On a host
+with no command-line tool, such as Bitbucket, replace the code block with one sentence:
+`Merge on the website: choose squash, paste the subject and body, and tick the option
+that deletes the source branch.` keeping its first two lines and `git checkout main &&
+git pull origin main` as a code block before it. Show the block and commit it with the
+setup.
+
 **GitHub.** Offer to write `.github/workflows/pipeline.yml` from
 `.tropis/templates/pipeline-caller.yml` and `.github/workflow-triggers.yaml` from
 `.tropis/templates/workflow-triggers.yaml`, and to create `pipeline/` holding a

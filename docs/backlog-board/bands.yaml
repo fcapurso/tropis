@@ -160,7 +160,7 @@ project-chooses-its-repository-host:
     merge *); scripts/capture-at-merge.sh:31 matches gh pr merge;
     commands/next.md:13 runs gh pr list."
   seen:
-    status: building
+    status: shipped
     blockers: []
 project-settings-are-listed-and-held-once:
   band: C

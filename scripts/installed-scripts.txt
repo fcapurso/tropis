@@ -29,6 +29,7 @@ auto-merge.mjs
 plan-overlap.mjs
 merge-token.mjs
 paperwork.mjs
+plan-branches.mjs
 stage-lock.mjs
 sprint.mjs
 team-member-cli.mjs

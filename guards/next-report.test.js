@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const shipped = resolve(here, '../scripts');
 // What the report imports, copied beside it into .tropis/scripts/ in every staged project.
-const REPORT_FILES = ['next.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'main-status.mjs',
+const REPORT_FILES = ['next.mjs', 'plan-branches.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'main-status.mjs',
   'merge-token.mjs', 'paperwork.mjs', 'auto-merge.mjs', 'pipeline.mjs'];
 
 const HEADER_ONLY_BANDS = `# Bands and verdicts, with no rows yet.
@@ -291,6 +291,7 @@ Last flushed: 2026-10-01
   const EXPECTED_WITHOUT_BANDS = `Main branch: could not tell — no remote named origin.
 Merge token: could not tell — no remote named origin.
 Paperwork: could not read the queue — no remote named origin.
+Plan branches on origin: could not tell (fatal: 'origin' does not appear to be a git repository).
 
 == Product work ==
 
@@ -904,10 +905,11 @@ exec "${realGit}" "$@"
         encoding: 'utf8',
       });
       expect(stderr).toBe('');
-      expect(stdout.split('\n').slice(0, 7)).toEqual([
+      expect(stdout.split('\n').slice(0, 8)).toEqual([
         'Main branch: red — the pipeline failed on bad0000 (break it). Run: https://github.com/acme/example/actions/runs/1',
         'Merge token: free.',
         'Paperwork: nothing queued.',
+        'Plan branches on origin: none.',
         '',
         '== Product work ==',
         '',
@@ -916,5 +918,83 @@ exec "${realGit}" "$@"
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  describe('the plan branches on origin, read through git alone', () => {
+    const dirs = [];
+    afterAll(() => {
+      for (const d of dirs) rmSync(d, { recursive: true, force: true });
+    });
+
+    /** A staged project with a git repository; `remote` adds a bare origin holding `branches`. */
+    function stagePlanBranches({ remote = true, branches = [] } = {}) {
+      const dir = mkdtempSync(join(tmpdir(), 'next-plan-branches-'));
+      dirs.push(dir);
+      const fw = join(dir, '.tropis');
+      mkdirSync(join(fw, 'scripts'), { recursive: true });
+      for (const file of REPORT_FILES) copyFileSync(join(shipped, file), join(fw, 'scripts', file));
+      writeFileSync(join(fw, 'package.json'), '{"type":"module"}\n');
+      writeFileSync(join(dir, 'feature-catalog.yaml'), CATALOG);
+      symlinkSync(resolve(here, '../node_modules'), join(fw, 'node_modules'));
+      const git = (...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+      git('init', '-q', '-b', 'main');
+      git('add', 'feature-catalog.yaml');
+      git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'catalog');
+      if (remote) {
+        const bare = join(dir, 'origin.git');
+        spawnSync('git', ['init', '-q', '--bare', bare]);
+        git('remote', 'add', 'origin', bare);
+        git('push', '-q', 'origin', 'main');
+        for (const b of branches) git('push', '-q', 'origin', `main:refs/heads/${b}`);
+      }
+      return { dir, fw };
+    }
+
+    const report = ({ dir, fw }, env = process.env) =>
+      spawnSync(process.execPath, [join(fw, 'scripts/next.mjs')], { cwd: dir, env, encoding: 'utf8' });
+    const planLine = (stdout) => stdout.split('\n')[3];
+
+    // covers unit: project-chooses-its-repository-host#4
+    it('names the plan branches pushed to origin, sorted', () => {
+      const r = report(stagePlanBranches({ branches: ['plan/b', 'plan/a', 'paperwork/x'] }));
+      expect(r.status).toBe(0);
+      expect(planLine(r.stdout)).toBe('Plan branches on origin: plan/a, plan/b.');
+    });
+
+    // covers unit: project-chooses-its-repository-host#4
+    it('says none when origin holds no plan branch', () => {
+      const r = report(stagePlanBranches());
+      expect(r.status).toBe(0);
+      expect(planLine(r.stdout)).toBe('Plan branches on origin: none.');
+    });
+
+    // covers unit: project-chooses-its-repository-host#4
+    it('says it could not tell when there is no origin, and still reports', () => {
+      const r = report(stagePlanBranches({ remote: false }));
+      expect(r.status).toBe(0);
+      expect(planLine(r.stdout).startsWith('Plan branches on origin: could not tell (')).toBe(true);
+      expect(r.stdout).toContain('== Product work ==');
+    });
+
+    // covers unit: project-chooses-its-repository-host#4
+    it('prints all four status lines where gh is not installed', () => {
+      const staged = stagePlanBranches({ branches: ['plan/a'] });
+      const bin = join(staged.dir, 'bin');
+      mkdirSync(bin);
+      for (const tool of ['bash', 'git']) {
+        const found = spawnSync('bash', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).stdout.trim();
+        expect(found).not.toBe('');
+        symlinkSync(found, join(bin, tool));
+      }
+      const env = { ...process.env, PATH: bin };
+      expect(spawnSync(join(bin, 'bash'), ['-c', 'command -v gh'], { env, encoding: 'utf8' }).status).not.toBe(0);
+      const r = report(staged, env);
+      expect(r.status).toBe(0);
+      const lines = r.stdout.split('\n');
+      expect(lines[0]).toMatch(/^Main branch: /);
+      expect(lines[1]).toMatch(/^Merge token: /);
+      expect(lines[2]).toMatch(/^Paperwork: /);
+      expect(lines[3]).toBe('Plan branches on origin: plan/a.');
+    });
   });
 });

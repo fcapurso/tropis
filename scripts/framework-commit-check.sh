@@ -154,10 +154,9 @@ if [ -n "$elsewhere" ]; then
   if [ "$ungated" != yes ]; then
     cat <<'EOF'
 This project's main branch is gated: .tropis/project.json records no "ungated", so
-nothing reaches main except through a pull request (workflow.md, Branching). Commit on
-a branch, push it, open a pull request, and run gh pr merge <N> --auto --squash with
---subject and --body; then run node .tropis/scripts/main-status.mjs --pull-request <N>,
-which waits until it has merged and says whether main is green.
+nothing reaches main except through a pull or merge request (workflow.md, Branching).
+Commit on a branch, push it, open the request, and set it to merge itself once green
+with an explicit subject and body (workflow.md, Merge and clean up).
 EOF
   else
     cat <<'EOF'

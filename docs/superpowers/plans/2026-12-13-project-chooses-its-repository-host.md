@@ -134,14 +134,18 @@ project-chooses-its-repository-host
 | `guards/take-version.test.js` | **changes** the one `if` assertion; stops holding: the capture-at-merge hook carries `if: Bash(gh pr merge *)`; allowed by: criterion 3 |
 | `scripts/next.mjs` | a fourth status line: plan branches on `origin`, through git |
 | `commands/next.md` | lists in-flight work with git, not `gh api` |
-| `guards/next-report.test.js` | **adapts**: adds the plan-branch cases; no existing expectation moves (if one must, say so in the handover as a plan error) |
+| `guards/next-report.test.js` | **changes**: adds the plan-branch cases, and the report's expected opening gains a fourth status line; stops holding: the report opens with three status lines; allowed by: criterion 4 (mark corrected at review from adapts) |
 | `framework/workflow.md` | *Merge and clean up* host-neutral, its commands in a `merge` block, the GitHub specifics under `### On GitHub` |
 | `commands/bootstrap.md` | Stage 3b writes the `merge` block for the project's host |
 | `scripts/framework-commit-check.sh` | the gated message names no host command |
 | `scripts/check-prerequisites.sh` | gh optional, for GitHub and the flush |
 | `README.md` | the gh prerequisite line |
 | `guards/host-neutral.test.js` | new: the GitHub-only list and the check on it |
-| `framework/DECISIONS.md` | FW-116 |
+| `scripts/plan-branches.mjs` | new: the plan-branches line, kept out of `next.mjs` (added at review: `next.mjs` may run no process) |
+| `scripts/installed-scripts.txt` | ships `plan-branches.mjs` (added at review) |
+| `guards/release.test.js` | **changes** the `/next` half of `lists open pull requests through the REST pulls route`; stops holding: `/next` lists open pull requests through `gh api`; allowed by: criterion 4 (added at review) |
+| `guards/set-up-project.test.js` | **adapts**: lists `.claude/framework/workflow.md` among files with project-owned blocks (added at review) |
+| `framework/DECISIONS.md` | FW-118 |
 | `RELEASES.md` | a by-hand step and bullets under `## [Unreleased]` |
 | `feature-catalog.yaml` | criteria rewritten and the item moved to `building` (claim), then `shipped`; a new idea `pipeline-runs-on-gitlab` (the specifying session) |
 | `docs/backlog-board/bands.yaml` | the new idea's band row; the item's seen status (the specifying session) |
@@ -436,14 +440,14 @@ say so in the handover.
 
 ## Task 6 — the documents
 
-**`framework/DECISIONS.md`.** Append, after the last entry, `## FW-116: A project keeps
+**`framework/DECISIONS.md`.** Append, after the last entry, `## FW-118: A project keeps
 its repository on any git host; what needs GitHub is listed` in the shape of FW-115:
 the date 2026-12-13, the context (the item shaped in October against three GitHub
 uses, Tropis built more on GitHub since), the decision (the host-neutral core of
 *Why*, the reminder on the token's take, the `merge` block, the list in
 `guards/host-neutral.test.js`), the alternatives rejected (*Why*) and the consequence
 (a GitLab project gets the core but no pipeline wiring until pipeline-runs-on-gitlab;
-`main-status.mjs` says "could not tell" there). If FW-116 is taken when you rebase,
+`main-status.mjs` says "could not tell" there). If FW-118 is taken when you rebase,
 take the next free number.
 
 **`RELEASES.md`**, under `## [Unreleased]`, replacing `_Nothing yet._` if it is still
@@ -499,3 +503,219 @@ Commit after each task, then:
 - **A plan header field sits on one line**: do not wrap this plan's header fields.
 - **The paths under `scripts/` and `.claude/` named in backticks in a framework document
   must exist** (`framework-integrity`); the new text names none that do not.
+
+## Handover report
+
+### Task completion
+
+- **Task 1 — done.** `scripts/capture-at-merge.sh` fires on `merge-token.mjs take` (installed
+  and source forms) at command position for a holder on `plan/` (from `--holder` or the
+  checked-out branch), with the new first line; the Delivers list reads the holder's
+  plan. `templates/settings.json` lost the hook's `if`. `take-version`'s assertion moved
+  to `hooks[2].if` / `Bash(git commit *)`. The rule-delivery cases were converted and the
+  five new cases added (plus one for `--holder=`). Red first recorded below.
+- **Task 2 — done, with the line built in a new module** (see *What the plan got wrong*):
+  `scripts/plan-branches.mjs` exports `planBranchesLine(root)`; `scripts/next.mjs`
+  imports it and prints it fourth. `commands/next.md` edited as specified. Four new
+  cases in `guards/next-report.test.js`.
+- **Task 3 — done.** `framework/workflow.md` *Merge and clean up* replaced as given, the
+  GitHub paragraphs kept verbatim under `### On GitHub`; `commands/bootstrap.md` Stage 3b
+  gained *The merge commands*; the commit check's gated message replaced; rule-delivery's
+  gated-message assertion changed.
+- **Task 4 — done.** gh optional in `scripts/check-prerequisites.sh`; git confirmed a
+  required check already (`gone git …` under *Required*, counted in `missing`, exit 1).
+  README line changed — one word shorter than the plan's text (see below).
+- **Task 5 — done.** `guards/host-neutral.test.js` with the 21 listed entries and the six
+  tests. Red first recorded below. The first test listed nothing beyond the plan's list
+  once Tasks 1-4 were in.
+- **Task 6 — done.** FW-116 appended (free on `origin/main` at d3ece1e; renumbered FW-118 by the reviewer at rebase, since the plain-English and replay items took FW-116 and FW-117);
+  RELEASES.md `## [Unreleased]` holds the by-hand step and three bullets.
+- **Task 7 — done**, results below.
+
+### Verification results
+
+All on git 2.43.0, node v22.23.5, Linux x86_64 (a Claude Code cloud session).
+
+- Red first, Task 1: guard changes alone committed (b9c24fe);
+  `bash scripts/check-blueprint.sh --guard rule-delivery` → `Tests: 11 failed, 192 passed,
+  203 total`. Failing: the seven capture-at-merge take cases (including `no longer fires
+  on gh pr merge`, `fires where gh is not installed`, the wake command, `--holder=`,
+  `names the review record`), the four Delivers cases, and the cross-tool case. After the
+  hook (939825f): `1 failed` — `fires where gh is not installed`, `SyntaxError:
+  Unexpected token 'T', "Taking the"... is not valid JSON` (hook-reply.sh needs `mktemp`
+  and `rm`); after adding them (c4a11e2): `Tests: 203 passed, 203 total`.
+- Red first, Task 5: throwaway commit restoring `framework/workflow.md` from `origin/main`,
+  `--guard host-neutral` → `● … the merge step names no host outside its block`,
+  `Expected: > 34053, Received: -1` (no `### On GitHub`), `Tests: 1 failed, 5 passed, 6
+  total`; commit dropped with `git reset --hard HEAD~1`.
+- Check 1, `git diff --stat origin/main...HEAD` (before this report): 20 files, 489
+  insertions, 62 deletions — README.md, RELEASES.md, commands/bootstrap.md,
+  commands/next.md, docs/backlog-board/BOARD.md, framework/DECISIONS.md,
+  framework/workflow.md, guards/host-neutral.test.js, guards/next-report.test.js,
+  guards/release.test.js, guards/rule-delivery.test.js, guards/set-up-project.test.js,
+  guards/take-version.test.js, scripts/capture-at-merge.sh, scripts/check-prerequisites.sh,
+  scripts/framework-commit-check.sh, scripts/installed-scripts.txt, scripts/next.mjs,
+  scripts/plan-branches.mjs, templates/settings.json.
+- Check 2, each `bash scripts/check-blueprint.sh --guard <name>` from committed HEAD:
+  rule-delivery `Tests: 203 passed, 203 total`; next-report `44 passed, 44 total`;
+  host-neutral `6 passed, 6 total`; take-version `68 passed, 68 total`;
+  framework-integrity `1 passed, 1 total`. Also release `1 skipped, 106 passed, 107
+  total` (the skip is its full-copy describe, as before), readme-usable `14 passed`,
+  set-up-project `29 passed`, check-prerequisites `8 passed`, rule-claims `1 passed`.
+- Check 3, `bash scripts/check-blueprint.sh`: first run on 1d1fafa exit 1 — clean baseline
+  failed on `set-up-project › ships project-owned blocks only where a project fills
+  something in`, and `readme-usable › the page is within the length its skeleton sets`
+  (`words: 1201, within: false`). Fixed in the next commit; second run exit 0: `ok clean
+  baseline`, `Self-check passed: every guard caught its defect, the clean baseline
+  passed, and the framework repository's own guards passed.` Re-run on the report's
+  first commit (c49a5a5): exit 0, `ok clean baseline` and the same pass line; run again
+  on the commit that records this, before pushing, with the same result.
+- Check 4, `npm --prefix .tropis test` → `Test Suites: 16 passed, 16 total`, `Tests: 296
+  passed, 296 total`.
+
+### Scope
+
+Worktree used: `/home/user/tropis-repo-host-exec`, branch
+`plan/project-chooses-its-repository-host` from `origin/main` at d3ece1e. Diff stat as
+above plus this plan file. Files outside the File Structure table:
+`scripts/plan-branches.mjs` (new), `scripts/installed-scripts.txt`,
+`guards/release.test.js`, `guards/set-up-project.test.js` — each forced by the plan, see
+next sections. `docs/backlog-board/BOARD.md` was regenerated by the commit hook when the
+new `covers` tags landed (criteria 1, 2, 3, 4, 6, 8 now `unit`), and committed with
+them, as the dispatch said.
+
+### Judgment calls
+
+- `planBranchesLine` runs git with `GIT_TERMINAL_PROMPT=0`, so an origin needing
+  credentials answers "could not tell" instead of waiting at a prompt.
+- An extra rule-delivery case for `--holder=plan/…`, since the hook accepts both forms.
+- The no-gh case checks gh is absent by running `command -v gh` with the symlinked bash
+  on that PATH; Task 2's no-gh case symlinks only `bash` and `git` (node is run as
+  `process.execPath`).
+- `EXPECTED_WITHOUT_BANDS` gains the fourth line literally:
+  `Plan branches on origin: could not tell (fatal: 'origin' does not appear to be a git
+  repository).` — git's own message, stable for years; the case already assumed the temp
+  folder is outside any repository.
+- The commit check's gated message no longer names `main-status.mjs --pull-request <N>`
+  (the plan's replacement text drops it), so rule-delivery's second assertion on that
+  message changed from `main-status.mjs --pull-request <N>` to
+  `(workflow.md, Merge and clean up)`.
+- FW-118 also lists, among alternatives, the shaping's trigger on worktree removal or
+  branch deletion, from *Why*.
+- Code written against this repository's own names; no outside source used.
+
+### What the plan got wrong
+
+- **`next.mjs` may not run a process.** `guards/next-report.test.js` *never runs the flush
+  itself* asserts `next.mjs` does not mention `child_process`. Defining
+  `planBranchesLine` in `next.mjs`, as Task 2 says, fails it. The function moved to a new
+  `scripts/plan-branches.mjs`, which then had to be added to
+  `scripts/installed-scripts.txt` (or an installed `next.mjs` cannot import it) and to
+  the guard's `REPORT_FILES`. Neither file was in the table.
+- **`guards/release.test.js` asserted `/next` lists pull requests through REST**
+  (`expect(next).toContain(LIST)`), which Task 2's edit of `commands/next.md` removes. Its
+  `/next` half now asserts `/next` contains no `gh api` and names the plan branches on
+  `origin`; its `/release` half is unchanged. Not in the table.
+- **`guards/set-up-project.test.js` lists the shipped files that hold project-owned
+  blocks**; the `merge` block adds `.claude/framework/workflow.md` to it. Not in the
+  table; the list gained that one entry.
+- **The README text as given pushed the page to 1201 words**, one over the skeleton's
+  limit (`readme-usable`). "`/flush-upstream` uses it on any host" became
+  "`/flush-upstream` does on any host".
+- **Task 1's no-gh PATH was short of two tools**: `hook-reply.sh`, which every hook
+  sources, runs `mktemp` and `rm`; without them the reply came out as plain text. Added
+  both.
+- The rule-delivery cross-tool case's line number (~288) and the commit-check assertion
+  (~495) had moved by the time of editing; found by text.
+
+### Outstanding
+
+- The fresh-agent check the plan owes for `framework/workflow.md` is the specifying
+  session's, at review.
+- Moving the backlog item to `shipped`, the review record, the idea
+  `pipeline-runs-on-gitlab` and its band row are the specifying session's.
+- Criteria 5 and 7 carry no test tag (the plan asked for none); the board shows them as
+  gaps.
+
+## Review record
+
+### Checks re-run
+
+All on `034f859` after rebasing onto `origin/main` at `4e31058` (git 2.43, node v22,
+Linux x86_64, a Claude Code cloud session):
+
+- `bash scripts/check-blueprint.sh --guard <name>`: `host-neutral` 8 passed,
+  `rule-delivery` 203 passed, `next-report` 44 passed, `take-version` 68 passed,
+  `release` 106 passed and 2 skipped, `set-up-project` 29 passed, `framework-integrity`
+  1 passed, `readme-usable` 14 passed.
+- Re-broken: a throwaway commit putting `'gh pr merge'` back as the hook's only match:
+  `rule-delivery` 10 failed, 193 passed; `host-neutral` 2 failed, 6 passed. Dropped.
+- Scope: `git diff --stat origin/main...HEAD` lists the files of *File Structure*, four
+  of them added to the table at review (below).
+- The whole self-check and `npm --prefix .tropis test` are left to the pull request's
+  required check, which runs both on the same commit.
+
+### Found
+
+Public exposure: the diff was read for names, paths and hosts; nothing.
+
+- The handover's four additions are right, and the table was wrong to omit them:
+  `next.mjs` may start no process (next-report's own check), so the line lives in
+  `scripts/plan-branches.mjs`, shipped through `scripts/installed-scripts.txt`;
+  `guards/release.test.js` asserted `/next`'s `gh api` line; `guards/set-up-project.test.js`
+  lists every shipped file with a project-owned block. Added to *File Structure*.
+- `guards/next-report.test.js` was marked adapts, but its expected opening lines gain a
+  fourth: corrected to changes.
+- At rebase the plain-English and replay items had taken FW-116 and FW-118; this plan's decision is FW-118, with
+  its references in two guard comments. RELEASES.md and the decision record were merged
+  keeping both sides.
+- Criteria 5 and 7 had no covering test. **Fixed by the reviewer**: two cases in
+  `guards/host-neutral.test.js`, reading the prerequisite check and bootstrap's host
+  paragraphs. Mechanical; no behaviour changed.
+- Fresh-agent check of `framework/workflow.md` (a general-purpose subagent of Claude
+  Code, Opus 5.5, the session model, since `dispatch.mjs --tier Large` names no pick in
+  this container; Linux x86_64; given only a `git archive` export and an invented
+  GitLab project with a plan ready to merge). It found the `merge` block, the `glab`
+  commands bootstrap writes there, that updates keep it, and that the reminder appears
+  when the plan's branch takes the token. It found that `glab mr merge` sets the merge
+  request to merge itself while a pipeline runs, so the block's pull could come before
+  the merge. **Fixed by the reviewer**: one sentence in bootstrap's *The merge
+  commands*. Its other findings are about GitLab beyond this item's core: no command to
+  open a merge request, a GitLab main branch that can refuse red merges recorded as
+  ungated, release wired only for GitHub, no command to wait for GitLab CI. They are in
+  the comment above the idea `pipeline-runs-on-gitlab`.
+
+### Outstanding disposition
+
+- Fresh-agent check: done, above.
+- Catalog and board moves, and the idea `pipeline-runs-on-gitlab` with its band: done
+  by the reviewer in this branch (the idea landed with the claim).
+- No manual check: nothing has a screen.
+
+### Learnings routed
+
+- The GitLab gaps the probe found go to `pipeline-runs-on-gitlab` (above).
+- That a report script may start no process is already a guard (next-report); the plan
+  missed it, which a read of that guard would have shown. Nothing new to route: the
+  planning rule already says to grep for what consumes a changed shape.
+
+### Tests changed
+
+- `guards/rule-delivery.test.js` (changes): the merge reminder no longer fires on
+  `gh pr merge`, and the gated commit message no longer names it; allowed by criteria 3
+  and 2.
+- `guards/take-version.test.js` (changes): the hook carries no `if`; allowed by
+  criterion 3.
+- `guards/next-report.test.js` (changes): the report opens with four status lines, not
+  three; allowed by criterion 4.
+- `guards/release.test.js` (changes): `/next` lists plan branches through git, not open
+  pull requests through `gh api`; allowed by criterion 4.
+- `guards/set-up-project.test.js` (adapts): read on its own, it adds one path to the
+  list of shipped files with project-owned blocks and moves no expectation.
+
+### Merged because
+
+Every criterion has its text and a test that goes red without the change, the fresh-agent
+check followed the new merge step on an invented GitLab project, and the one defect it
+found in this item's own text was fixed.
+

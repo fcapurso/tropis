@@ -22,7 +22,7 @@ import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
   mkdtempSync, rmSync, readdirSync, readFileSync, existsSync,
-  mkdirSync, writeFileSync, copyFileSync,
+  mkdirSync, writeFileSync, copyFileSync, symlinkSync,
 } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, join } from 'node:path';
@@ -40,12 +40,13 @@ const freshSession = () => `p13-${randomUUID()}`;
  * Run capture-at-merge.sh the way Claude Code does for Bash PreToolUse.
  * @param {string} command The Bash tool_input.command string.
  * @param {NodeJS.ProcessEnv} [env] Environment override; defaults to inheriting.
+ * @param {string} [cwd] Where the hook runs; defaults to the project root.
  */
-function runMergeHook(command, env) {
+function runMergeHook(command, env, cwd = root) {
   const payload = JSON.stringify({ tool_name: 'Bash', tool_input: { command } });
   const result = spawnSync('bash', [mergeHook], {
     input: payload,
-    cwd: root,
+    cwd,
     encoding: 'utf8',
     ...(env ? { env } : {}),
   });
@@ -139,9 +140,12 @@ describe('rule delivery', () => {
 
   describe('capture-at-merge fires on a plan merge and stays silent otherwise', () => {
     // A text-level check cannot tell whether this hook runs. A script that emits
-    // nothing looks exactly like one that works.
-    it('emits the routing questions for gh pr merge', () => {
-      const { stdout, status } = runMergeHook('gh pr merge 21 --squash');
+    // nothing looks exactly like one that works. It fires when a plan's branch takes
+    // the merge token, which every merge does first on every host.
+    const take = 'node .tropis/scripts/merge-token.mjs take --holder plan/some-plan';
+
+    it('emits the routing questions when a plan takes the merge token', () => {
+      const { stdout, status } = runMergeHook(take);
       expect(status).toBe(0);
       const said = contextOf(stdout);
       expect(said).toContain('Learnings routed');
@@ -155,28 +159,82 @@ describe('rule delivery', () => {
     });
 
     it('names the review record the merging party owes', () => {
-      const { stdout } = runMergeHook('gh pr merge 27 --squash --delete-branch');
+      const { stdout } = runMergeHook(`${take} --once`);
       const said = contextOf(stdout);
       expect(said).toContain('Review record');
       expect(said).toMatch(/self-merg/i);
     });
 
-    it('stays silent when a search only mentions gh pr merge', () => {
-      const { stdout, status } = runMergeHook("grep -rn 'gh pr merge' docs/");
+    it('stays silent when a search only mentions merge-token.mjs take', () => {
+      const { stdout, status } = runMergeHook("grep -rn 'merge-token.mjs take' docs/");
       expect(status).toBe(0);
       expect(stdout).toBe('');
     });
 
-    it('stays silent when a commit message only mentions gh pr merge', () => {
-      const { stdout, status } = runMergeHook('git commit -m "say when to gh pr merge"');
+    it('stays silent when a commit message only mentions merge-token.mjs take', () => {
+      const { stdout, status } = runMergeHook('git commit -m "say when to run node .tropis/scripts/merge-token.mjs take"');
       expect(status).toBe(0);
       expect(stdout).toBe('');
     });
 
-    it('emits the routing questions for gh pr merge with a pull request number', () => {
-      const { stdout, status } = runMergeHook('gh pr merge 3 --squash');
+    it('emits the routing questions when the holder is given with =', () => {
+      const { stdout, status } = runMergeHook('node .tropis/scripts/merge-token.mjs take --holder=plan/some-plan');
       expect(status).toBe(0);
       expect(contextOf(stdout)).toContain('Learnings routed');
+    });
+
+    // covers unit: project-chooses-its-repository-host#3
+    it('fires where gh is not installed', () => {
+      // hook-reply.sh, which every hook sources, needs mktemp and rm besides these.
+      const bin = mkdtempSync(join(tmpdir(), 'merge-hook-no-gh-'));
+      try {
+        for (const tool of ['bash', 'git', 'python3', 'node', 'dirname', 'cat', 'mktemp', 'rm']) {
+          const found = spawnSync('bash', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).stdout.trim();
+          expect(found).not.toBe('');
+          symlinkSync(found, join(bin, tool));
+        }
+        const env = { ...process.env, PATH: bin };
+        const gh = spawnSync(join(bin, 'bash'), ['-c', 'command -v gh'], { env, encoding: 'utf8' });
+        expect(gh.status).not.toBe(0);
+        const { stdout, status } = runMergeHook(
+          'node .tropis/scripts/merge-token.mjs take --once --holder plan/x', env);
+        expect(status).toBe(0);
+        expect(contextOf(stdout)).toContain('Learnings routed');
+      } finally {
+        rmSync(bin, { recursive: true, force: true });
+      }
+    });
+
+    // covers unit: project-chooses-its-repository-host#3
+    it('fires on the command a wake runs from another checkout', () => {
+      const { stdout, status } = runMergeHook(
+        'cd ../tropis-x && node .tropis/scripts/merge-token.mjs take --once --holder plan/x');
+      expect(status).toBe(0);
+      expect(contextOf(stdout)).toContain('Learnings routed');
+    });
+
+    // covers unit: project-chooses-its-repository-host#3
+    it.each([
+      ['the paperwork queue', 'node .tropis/scripts/merge-token.mjs take --holder tropis/paperwork'],
+      ['a paperwork step', 'node .tropis/scripts/merge-token.mjs take --holder paperwork/2026-12-13-x'],
+    ])('stays silent when %s takes the token', (_, command) => {
+      const { stdout, status } = runMergeHook(command);
+      expect(status).toBe(0);
+      expect(stdout).toBe('');
+    });
+
+    // covers unit: project-chooses-its-repository-host#3
+    it('stays silent when a plan releases the token', () => {
+      const { stdout, status } = runMergeHook('node .tropis/scripts/merge-token.mjs release --holder plan/x');
+      expect(status).toBe(0);
+      expect(stdout).toBe('');
+    });
+
+    // covers unit: project-chooses-its-repository-host#3
+    it('no longer fires on gh pr merge', () => {
+      const { stdout, status } = runMergeHook('gh pr merge 21 --squash');
+      expect(status).toBe(0);
+      expect(stdout).toBe('');
     });
   });
 
@@ -204,7 +262,10 @@ describe('rule delivery', () => {
 
     /** What the hook said from its Delivers line on, when merging in `dir`. */
     function deliversSaid(dir) {
-      const payload = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'gh pr merge 5 --squash' } });
+      const payload = JSON.stringify({
+        tool_name: 'Bash',
+        tool_input: { command: 'node .tropis/scripts/merge-token.mjs take --holder plan/a-fix' },
+      });
       const r = spawnSync('bash', [mergeHook], { input: payload, cwd: dir, encoding: 'utf8' });
       if (r.error) throw r.error;
       expect(r.status).toBe(0);
@@ -286,7 +347,7 @@ describe('rule delivery', () => {
     });
 
     it('capture-at-merge sends the same reply with and without Claude Code', () => {
-      const cmd = 'gh pr merge 29 --squash';
+      const cmd = 'node .tropis/scripts/merge-token.mjs take --holder plan/some-plan';
       const inClaude = runMergeHook(cmd, asClaudeCode());
       const elsewhere = runMergeHook(cmd, withoutClaudeCode());
 
@@ -492,8 +553,8 @@ describe('rule delivery', () => {
       expect(said).toContain('feature-catalog.yaml');
       expect(said).toContain('belong on a branch');
       expect(said).toContain('main branch is gated');
-      expect(said).toContain('gh pr merge <N> --auto --squash');
-      expect(said).toContain('main-status.mjs --pull-request <N>');
+      expect(said).toContain('set it to merge itself once green');
+      expect(said).toContain('(workflow.md, Merge and clean up)');
     });
 
     it('on a gated main names docs too', () => {
