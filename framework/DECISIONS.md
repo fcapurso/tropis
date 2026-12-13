@@ -3896,3 +3896,61 @@ edit starts none. A paperwork pull request that moves an item with issues to
 `shipped` is refused the same way until its description closes them; `paperwork.mjs
 land` does not write the lines. Hosts other than GitHub get no check. Built by the
 backlog item `shipping-an-item-closes-its-issues`.
+## FW-115: A production dependency's licence is checked against the product's own list, and a generated file credits each
+
+**Date:** 2026-12-12 · **Status:** Accepted; built by the backlog item
+`dependency-licences-are-checked`, raised by first-adopter's upstream flush from its
+queue entry of 2026-10-27.
+
+**Context:** A project whose product is closed-source learns at build time, not in a
+procurement review, that a dependency's licence would oblige it to publish its source.
+No check read a licence, so such a dependency reached the main branch with nothing
+objecting, and the attribution permissive licences require (MIT, for one, requires its
+copyright and permission notice in every copy) was met only when a bundler happened to
+keep library banners.
+
+**Decision:** `.tropis/scripts/dependency-licences.mjs`, run by the installed guard
+`.tropis/guards/dependency-licences.test.js` in the framework stage, checks every
+production dependency of the project's npm lock files against the product's list, and
+`npm --prefix .tropis run notices` writes `THIRD-PARTY-NOTICES.md`.
+
+- **Licences are read from npm lock files, not from the installed tree.** A lock file of
+  version 2 or 3 records, for each package, its version, its declared licence and
+  whether it is development-only. The framework stage installs only `.tropis/`'s own
+  packages, so reading the lock file lets the check run there on every pipeline run at
+  no extra cost.
+- **The notices file is generated from the installed tree**, because licence text is
+  not in the lock file.
+- **The guard compares what the notices file credits — each package's name, version and
+  licence — with the lock files**, not the licence text. A version published to npm
+  never changes, so the same name and version mean the same licence text.
+- **Optional packages are credited without their licence text.** npm installs only the
+  one for the current platform, so copying their text would make the file differ
+  between machines.
+- **The allowed list is the product's file at the repository root**,
+  `allowed-licences.yaml`, beside `THIRD-PARTY-NOTICES.md`. It is not a framework
+  setting under FW-045: it holds the product's own decisions, and an update never
+  writes to it. Setup ships a template into `.tropis/templates/` and writes nothing at
+  the root; a project adopts the check by writing the file. Without it, nothing is
+  checked.
+- **A new shipped rule, `dependencies`**, delivered for package manifests, lock files,
+  the allowed list and the notices file, carries the check and says an agent never adds
+  to the list.
+- **Lock files are found by walking the tree**, skipping `node_modules` and every folder
+  whose name starts with a dot. Not with git: the self-check's export has no `.git`.
+- **A licence expression is read as SPDX writes it**: `A OR B` is allowed when either
+  side is, `A AND B` when both are, `AND` binding tighter than `OR`, parentheses
+  grouping, and `X WITH Y` one identifier. Identifiers compare without regard to case.
+
+**Alternatives considered:** a licence-checking package, such as `license-checker`,
+which adds a dependency and reads the installed tree the framework stage does not have;
+installing the product's dependencies in the framework stage to compare the full text,
+which costs an install on every pipeline run for a difference a published version
+cannot have; reading lock files other than npm's (`yarn.lock`, `pnpm-lock.yaml`), which
+no project using Tropis has; listing permissive licences in the shipped template, when
+which licences a product may ship is the developer's decision, so the template lists
+none and every dependency fails until the developer chooses.
+
+**Consequences:** A project is checked only once it writes its list. The framework stage
+needs no install of the product's dependencies. A change to a lock file needs the notices
+regenerated with the dependencies installed. A lock file other than npm's is not read.

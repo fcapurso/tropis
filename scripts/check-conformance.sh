@@ -83,6 +83,7 @@ clause-unknown-entry:rule-claims
 orphan-assertion:rule-claims
 undrained-flush:flush-drained
 unrecorded-trigger:workflow-triggers
+disallowed-licence:dependency-licences
 }"
 
 fail=0

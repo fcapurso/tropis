@@ -38,3 +38,4 @@ ci-minutes.mjs
 workflow-triggers.js
 user-docs.mjs
 closing-issues.mjs
+dependency-licences.mjs

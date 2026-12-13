@@ -1,5 +1,6 @@
 {
   "catalogs": ["feature-catalog.yaml"],
+  "dependencies": ["package.json", "**/package.json", "package-lock.json", "**/package-lock.json", "npm-shrinkwrap.json", "**/npm-shrinkwrap.json", "allowed-licences.yaml", "THIRD-PARTY-NOTICES.md"],
   "harness-scripts": [".tropis/**"],
   "learnings": ["DECISIONS.md", ".claude/framework/**", ".claude/rules/**", ".claude/commands/**"],
   "planning": ["docs/superpowers/plans/**", "docs/superpowers/specs/**"],

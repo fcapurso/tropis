@@ -22,4 +22,13 @@ describe('the default rule areas', () => {
     const missing = ['pipeline/**', '.github/workflows/**'].filter((g) => !areas.tests.includes(g));
     expect(missing).toEqual([]);
   });
+
+  // covers unit: dependency-licences-are-checked#7
+  it('hand the dependencies rule to whoever edits a manifest, a lock file, the allowed list or the notices', () => {
+    const globs = [
+      'package.json', '**/package.json', 'package-lock.json', '**/package-lock.json',
+      'npm-shrinkwrap.json', '**/npm-shrinkwrap.json', 'allowed-licences.yaml', 'THIRD-PARTY-NOTICES.md',
+    ];
+    expect(globs.filter((g) => !(areas.dependencies ?? []).includes(g))).toEqual([]);
+  });
 });

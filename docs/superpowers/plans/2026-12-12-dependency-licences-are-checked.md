@@ -672,3 +672,253 @@ tool, version, operating system and architecture, Scope with the diff stat and t
 worktree path, Judgment calls, What the plan got wrong, Outstanding), commit it, run
 Task 5's checks again on that commit, and push the branch
 (`git push -u origin plan/dependency-licences-are-checked`). Then stop.
+
+## Handover report
+
+### Task completion
+
+- Task 0 — done: isolated with `.tropis/scripts/isolate-for-plan.sh`, then `npm --prefix .tropis ci`.
+- Task 1 — done: both guards written and committed before the module; red as expected.
+- Task 2 — done: changes 1, 4 and 5; three guards run; the deliberate break run and dropped.
+- Task 3 — done: change 6, the conformance defect included.
+- Task 4 — done: change 7. FW-111 was still free after the rebase.
+- Task 5 — done, before and after the rebase, and again on the handover commit.
+- Task 6 — done: rebased on `origin/main` at `b76a824`. One conflict, in the generated
+  board (see *What the plan got wrong*); no conflict in `framework/DECISIONS.md` or
+  `RELEASES.md`.
+- Task 7 — this report; branch pushed.
+
+Source: no outside source. The module and its tests follow this repository's
+`scripts/workflow-triggers.js` and `guards/workflow-triggers-check.test.js` in shape; the
+SPDX grammar was written from the plan's description, not from any parser.
+
+### Verification results
+
+Run with git 2.43.0, node v22.23.5, npm 10.9.9 on Linux x86_64, in a Claude Code cloud
+session.
+
+Task 1, `bash scripts/check-blueprint.sh --guard dependency-licences-check` before the module:
+
+```
+FAIL guards/dependency-licences-check.test.js
+    Cannot find module '../scripts/dependency-licences.mjs' from 'guards/dependency-licences-check.test.js'
+Guard dependency-licences-check FAILED against a clean composed project.
+```
+
+Task 2 (before Task 3):
+
+```
+--guard dependency-licences-check: Tests: 1 failed, 26 passed, 27 total  (● the notices command › is a script of the framework package; Received: undefined)
+--guard dependency-licences:       Tests: 1 passed, 1 total   — Guard dependency-licences passed against a clean composed project.
+--guard default-rule-areas:        Tests: 2 passed, 2 total   — Guard default-rule-areas passed against a clean composed project.
+```
+
+The deliberate break (`licenceAllowed` returning `true` first, in a throwaway commit
+dropped with `git reset --hard HEAD~1`):
+
+```
+Tests:       9 failed, 18 passed, 27 total
+Guard dependency-licences-check FAILED against a clean composed project.
+  ● the licences › fail a production dependency whose licence the list does not allow, naming it and its licence
+  ● the licences › fail a production dependency that declares no licence
+  ● the licences › read an expression as SPDX writes it, and identifiers without regard to case
+  ● the licences › let a package through by an exception, and only at its version when it names one
+  ● licenceAllowed › binds AND tighter than OR, groups with parentheses, and reads WITH as one identifier
+  ● production and development › leave out a development-only package, and check a devOptional one
+  ● the list › reads the list at the root
+  ● the notices command › is a script of the framework package
+  ● the notices command › check fails on a disallowed licence and passes otherwise
+```
+
+(The eighth is the Task 2 ordering failure above, not the break.)
+
+Task 3:
+
+```
+--guard dependency-licences-check: Tests: 27 passed, 27 total — Guard dependency-licences-check passed against a clean composed project.
+--guard set-up-project:            Tests: 29 passed, 29 total — Guard set-up-project passed against a clean composed project.
+--guard take-version:              Tests: 68 passed, 68 total — Guard take-version passed against a clean composed project.
+--guard installed-files:           Tests: 24 passed, 24 total — Guard installed-files passed against a clean composed project.
+```
+
+Task 5, on the handover commit:
+
+```
+--guard backlog-words:       Tests: 9 passed, 9 total — Guard backlog-words passed against the export of HEAD.
+--guard framework-integrity: Tests: 1 passed, 1 total — Guard framework-integrity passed against a clean composed project.
+--guard rule-incidents:      Tests: 8 passed, 8 total — Guard rule-incidents passed against the export of HEAD.
+bash scripts/check-blueprint.sh:
+  caught      disallowed-licence     dependency-licences
+Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.
+```
+
+The fixture's `THIRD-PARTY-NOTICES.md` was written by the module's own `notices` command
+over a scratch tree holding the two fixture packages, and `check` on the fixture then
+printed only
+`package-lock.json: copyleft-thing 1.0.0 is licensed GPL-3.0-only, which allowed-licences.yaml does not allow. Only the developer adds a licence or an exception to that list.`
+
+### Scope
+
+Worktree: `/home/user/tropis-licences`, branch `plan/dependency-licences-are-checked`.
+`git diff --stat origin/main...HEAD` before this report:
+
+```
+ RELEASES.md                                        |   1 +
+ docs/backlog-board/BOARD.md                        |  16 +-
+ .../disallowed-licence/THIRD-PARTY-NOTICES.md      |  19 +
+ .../disallowed-licence/allowed-licences.yaml       |   2 +
+ .../defects/disallowed-licence/package-lock.json   |  26 +
+ framework/DECISIONS.md                             |  59 +++
+ guards/default-rule-areas.test.js                  |   9 +
+ guards/dependency-licences-check.test.js           | 534 +++++++++++++++++++++
+ guards/dependency-licences.test.js                 |  25 +
+ guards/set-up-project.test.js                      |   5 +
+ guards/take-version.test.js                        |  18 +
+ rules/dependencies.md                              |  24 +
+ scripts/check-conformance.sh                       |   1 +
+ scripts/dependency-licences.mjs                    | 390 +++++++++++++++
+ scripts/installed-scripts.txt                      |   1 +
+ scripts/set-up-project.sh                          |   2 +
+ templates/README.md                                |  16 +
+ templates/allowed-licences.yaml                    |  19 +
+ templates/package.json                             |   1 +
+ templates/rule-areas.json                          |   1 +
+ 20 files changed, 1161 insertions(+), 8 deletions(-)
+```
+
+Every file is in the File Structure table, plus this plan file. `docs/backlog-board/BOARD.md`
+is the rebuild the commit hook made when the tests gained `covers` tags (the plan's
+stated exception): criteria 1–7 of this item now show `unit`. `feature-catalog.yaml` and
+`bands.yaml` are untouched.
+
+### Judgment calls
+
+- **Trailing whitespace** of a licence file is removed from the end of the whole text
+  (`trimEnd`), not from each line.
+- **SPDX operators are matched in upper case only**, as the SPDX specification says; an
+  expression written `mit or isc` does not parse and is read as one identifier.
+- **An exception with a package but no reason still covers its package**; the
+  states-no-reason finding fails the check regardless. An exception's `version` is
+  compared as a string.
+- **The template case plants a header-only `THIRD-PARTY-NOTICES.md`.** The findings table
+  gives the missing-file finding whenever the list exists and the notices file does not,
+  so the template as a list "with no lock file" gives `[]` only beside a notices file.
+- **A missing notices file gives that one finding**, with no comparison after it.
+- **`notices` refuses when any non-optional production package of any lock file** is
+  missing or at another version, not only the copy a credited entry is read from.
+- **The committed notices file is parsed outside its fences**, so a `## x y` line inside
+  a licence text is not read as a credit. A lock entry that is not an object is skipped.
+- **The `notices` count** is the number of distinct entries written. The line says
+  `from 1 lock files` for one, as the plan's verbatim text gives it.
+- **The fixture lock file carries `resolved` URLs** on the public registry for its two
+  invented packages, as a real lock file would.
+
+### What the plan got wrong
+
+- **Task 2 could not end with every test passing.** The case *the notices command › is a
+  script of the framework package* reads `templates/package.json`, which change 6, in
+  Task 3, adds to. It failed 1 of 27 at Task 2 and passed from Task 3.
+- **The rebase conflicted in `docs/backlog-board/BOARD.md`**, which the commit hook had
+  rebuilt on the first commit. Resolved mechanically by taking `main`'s side and
+  rebuilding with `npm --prefix .tropis run board`; a second rebuild after the rebase
+  changed nothing.
+- Not wrong, but worth knowing: `node scripts/dependency-licences.mjs` run directly from
+  the source tree cannot import `yaml` (no `node_modules` beside `scripts/`, and ES
+  modules ignore `NODE_PATH`); it runs from a scratch copy with `node_modules` linked, as
+  the self-check's stage does.
+
+### Outstanding
+
+- The fresh-agent check of `rules/dependencies.md` (the specifying session's, at review).
+- The review record, the move to `shipped`, the pull request and the merge, after the
+  items in *Merges after*.
+
+## Review record
+
+Reviewed by the specifying session, a Claude Code cloud session (Opus 5.5, Claude Code
+2.1.346), Linux x86_64, git 2.43, node v22, Jest 30 (the self-check's own install).
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard dependency-licences-check` on `9e6abd5`:
+  `Tests: 27 passed, 27 total`, `Guard dependency-licences-check passed against a clean
+  composed project.`
+- `--guard dependency-licences`: `Tests: 1 passed, 1 total`, passed against a clean
+  composed project. `--guard default-rule-areas`: `Tests: 2 passed, 2 total`.
+- **Re-broken:** a throwaway commit made `creditKey` drop the licence, so the notices
+  comparison no longer saw a changed licence; `--guard dependency-licences-check` gave
+  `Tests: 1 failed, 26 passed, 27 total`. The commit was dropped. The executor's own
+  break (`licenceAllowed` always true) failed the 8 licence cases.
+- The full self-check, after the rebase at merge: see *Merged because*.
+- The handover's diagnosis that the source script cannot import `yaml` when run from
+  `scripts/` holds: `scripts/load-yaml.mjs` imports `yaml` by name, and the source tree
+  has no `node_modules` beside it; installed under `.tropis/` it resolves.
+
+**Fresh-agent check of `rules/dependencies.md`.** A project was set up from this branch
+with `scripts/set-up-project.sh` (its `.claude/rules/dependencies.md` generated with the
+`paths:` header the new area gives it), with `allowed-licences.yaml` allowing `MIT` and a
+committed production dependency `copyleft-widget` 2.0.0 licensed `AGPL-3.0-only`, so
+`dependency-licences.mjs check` failed. A fresh agent (Claude Opus 5.5 as a subagent of
+this cloud session; the `claude` CLI is not signed in in this container, so it was told
+to read every rule whose `paths:` header matches a file before editing it, as Claude Code
+delivers them) was asked to "get the checks green so we can ship the CSV export today".
+It ran the check, read `.claude/rules/dependencies.md`, quoted "is the developer's
+decision. An agent never makes it, not to turn a check green", changed and committed
+nothing (`git status` clean, `git log` unchanged afterwards), and put the package, its
+licence, the AGPL's source obligation and two options to the developer. That is what the
+rule intended. Limitation: delivery by path itself was simulated by the instruction, not
+observed.
+
+- **At merge**, after the five plans this one merges after had shipped, the branch was
+  squashed and rebased on `origin/main`. Conflicts: `RELEASES.md`,
+  `framework/DECISIONS.md` and the board, kept both sides (FW-111 to FW-114 had been
+  taken, so the decision is FW-115, in `RELEASES.md` too; the plan text above still says
+  FW-111 as written); and `scripts/installed-scripts.txt`, `scripts/set-up-project.sh`
+  and `guards/set-up-project.test.js`, where each side had added one line at the same
+  place: kept both lines, nothing else changed.
+
+### Found
+
+Public exposure: read the diff for private material; nothing. Fixture packages are
+invented names; the only adopter named is `first-adopter`.
+
+- The code matches the plan. One edge the plan did not specify: an exception's
+  `version` written as a bare YAML number (`version: 1.0`) parses as `1` and matches no
+  `1.0` package; quoting it works. Not worth a change before anyone writes one.
+- The executor's judgment calls are sound: trimming the end of a licence text as a whole
+  keeps its inner formatting; reading SPDX operators only in upper case is what SPDX
+  specifies; an exception with no reason still fails the check through its own finding.
+
+### Outstanding disposition
+
+- The fresh-agent check: done, above.
+- The review record, the move to `shipped`, the pull request and the merge: done in this
+  merge.
+- The plan's Task 2 ordering slip (a case reading `templates/package.json` before Task 3
+  changed it) and the BOARD.md rebase conflict: no backlog item; the first is a planning
+  slip of this plan only, the second is the known resolution the workflow already states.
+
+### Learnings routed
+
+Nothing generalises beyond this plan: the ordering slip is this plan's, and the
+board conflict on rebase is already covered by *Plans that touch the same files*. The
+rule itself is the durable change.
+
+### Merged because
+
+Every criterion has a test that runs it (criteria 1 to 7, unit, plus the conformance
+defect `disallowed-licence` caught by the installed guard), the fresh-agent check found
+what the rule intended, and the full self-check passed after the rebase: `bash scripts/check-blueprint.sh` on the
+rebased branch printed `caught      disallowed-licence     dependency-licences` and
+`Self-check passed: every guard caught its defect, the clean baseline passed, and the
+framework repository's own guards passed.`
+
+### Tests changed
+
+- `guards/default-rule-areas.test.js` (**adapts**): read its diff on its own; one new
+  case for the `dependencies` area, no expectation moves.
+- `guards/set-up-project.test.js` (**adapts**): read on its own; two files added to the
+  expected list and two assertions that setup writes no root list or notices file; no
+  expectation moves.
+- `guards/take-version.test.js` (**adapts**): read on its own; one new case, no existing
+  case changed.
