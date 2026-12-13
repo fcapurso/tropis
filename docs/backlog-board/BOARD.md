@@ -97,17 +97,23 @@ No acceptance criteria yet.
 </details>
 
 <details>
-<summary><b>Each Tropis release publishes its user documentation</b> · <code>tropis-releases-publish-its-user-docs</code> · idea · product · 3/3</summary>
+<summary><b>Each Tropis release publishes its user documentation</b> · <code>tropis-releases-publish-its-user-docs</code> · shaped · product · 3/3</summary>
 
-Waits for the developer to choose a host, and for user-docs-move-into-docs-user: until then there is nothing worth publishing.
+Do next, after user-docs-move-into-docs-user: until then there is nothing worth publishing. Costs one short job per release and nothing on pull requests.
 
 Value 3: Adopters on any release read that release's documentation online instead of the repository's newest README. Effort 3: A docs job in ci.yml, a publish.sh that writes into a gh-pages branch keeping earlier versions, and its test.
 
 Blocked by `user-docs-move-into-docs-user`.
 
-A release of Tropis publishes the docs/user/ pages for its version beside every earlier version's, so an adopter on an older release reads what that release does. ci.yml gains a docs job calling tropis-docs.yml with the tagged commit, and pipeline/docs/publish.sh uploads the built folder to the chosen host, keeping what is there. Until then each release says it built the documentation but did not publish it. The developer will choose the host later (2026-12-13); it stays an idea until then.
+A release of Tropis publishes the docs/user/ pages for its version beside every earlier version's, so an adopter on an older release reads what that release does. ci.yml gains a docs job calling tropis-docs.yml with the tagged commit, and pipeline/docs/publish.sh uploads the built folder to the chosen host, keeping what is there. Until then each release says it built the documentation but did not publish it. Host chosen by the developer on 2026-12-13 - GitHub Pages, served from a gh-pages branch, since the repository is public and its site carries no business.
 
-No acceptance criteria yet.
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | ci.yml's release job, once it has pushed the tag, calls tropis-docs.yml with the tagged commit, and the run's summary says the documentation was published. | — |
+| 2 | pipeline/docs/publish.sh publishes the built folder to the gh-pages branch, replacing that version's folder, latest/, index.html and versions.json and keeping every other version's folder; a test runs it against a local bare repository holding an earlier version. | — |
+| 3 | A pull request or a push to main builds no documentation. | — |
+| 4 | README.md links to the published address, and the release notes' by-hand steps tell the maintainer to turn GitHub Pages on for the gh-pages branch once. | — |
+| 5 | After the first release that carries it, the published address shows that release's pages with the version picker listing it, recorded as a pass in docs/verification-log.md. | — |
 
 </details>
 
