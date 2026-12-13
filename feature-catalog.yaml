@@ -2706,39 +2706,61 @@
 # hooks the same way.
 # 2026-10-22, from the developer: this entry also brings the pipeline's wiring to other
 # hosts, and at planning time sweeps everything Tropis then ships that leans on GitHub.
+# 2026-12-13, at claim: narrowed to a host-neutral core. Since the shaping, the gated main
+# branch, auto-merge, main-status, the paperwork queue and the pipeline were all built on
+# GitHub, so "gh is named only by the flush" and "a wiring file for each host" became
+# several plans with no GitLab project to test against. The GitHub-only parts are listed
+# in guards/host-neutral.test.js with why; the GitLab wiring is pipeline-runs-on-gitlab.
+# The reminder moved to the merge token's take, not a git step: in a cloud session no
+# local branch is deleted before the merge.
 - id: project-chooses-its-repository-host
   title: A project can keep its repository on any git host
-  status: shaped
+  status: building
   value: Someone whose project lives on GitLab, Bitbucket or any other git host gets the
-    whole workflow, not most of it. Today the merge steps are written for GitHub's
-    command-line tool, the reminder that asks what a plan taught and demands its review record
-    before the merge fires only on GitHub's merge command — so on any other host it never
-    fires and says nothing — and the backlog report's list of work in flight comes from
-    GitHub. Git is required; where the origin is hosted is the project's choice.
+    core of the workflow, and can see what still needs GitHub. Today the merge steps are
+    written for GitHub's command-line tool, the reminder that asks what a plan taught and
+    demands its review record before the merge fires only on GitHub's merge command — so
+    on any other host it never fires and says nothing — and the backlog report's list of
+    work in flight comes from GitHub. Git is required; where the origin is hosted is the
+    project's choice.
   acceptanceCriteria:
-    - The setup asks where the project's repository is hosted and records the project's
-      merge command from the answer; GitHub's is the default, and a host with no
-      command-line tool gets an instruction to merge on the website.
+    - The setup asks where the project's repository is hosted and writes the project's
+      merge commands from the answer into a block of the workflow document the project
+      owns; GitHub's are the default, GitLab's use its command-line tool, and a host with
+      no command-line tool gets an instruction to merge on the website.
     - The workflow document describes the merge step without naming a host — squash-merge
       the pull or merge request with an explicit subject and body, then delete the remote
-      branch — and the command itself sits in a block the project owns, kept across
-      updates.
-    - The merge-time reminder fires on a git step the merge sequence runs before the
-      merge, so it fires on every host, including one where the merge happens in a
-      browser; a test shows it firing with no gh installed, and going quiet with the
-      trigger reverted.
-    - The backlog report lists work in flight from the remote's unmerged plan branches
-      using git alone, and runs with no host tool installed.
-    - The prerequisite check requires git and no longer warns about gh for the merge
-      steps; gh is named only by the commands that send changes back to the framework.
-    - A check fails when shipped source outside those commands and the default merge
-      block names gh.
-    - The pipeline from setup-offers-ci-for-its-host gets a wiring file for each host this
-      entry supports, mapping the stages to that host's jobs, and setup offers the one for
-      the project's host.
-    - When this entry is planned, everything Tropis then ships that depends on GitHub is
-      listed, and each item is either made host-neutral or supported on at least two
-      hosts; none is left GitHub-only without the plan saying why.
+      branch — and the command itself sits in that block, kept across updates.
+    - The merge-time reminder fires when a plan's branch takes the merge token, which every
+      merge does first on every host, including one where the merge happens in a browser;
+      a test shows it firing with no gh installed, and going quiet on the old trigger.
+    - The backlog report lists the plan branches on the remote using git alone, and runs
+      with no host tool installed.
+    - The prerequisite check requires git and names gh as optional, needed on GitHub and to
+      send changes back to the framework.
+    - A check fails when a shipped file names gh and is not on a list of GitHub-only files,
+      each with the reason it needs GitHub and what it does elsewhere; the merge step
+      outside its block names no host.
+    - Setup offers the pipeline's GitHub wiring on GitHub and, on any other host, the
+      commands to put in that host's CI; another host's wiring is its own backlog item.
+    - Everything Tropis ships that depends on GitHub is listed, and each item is either
+      made host-neutral or says why it stays GitHub-only and what it does elsewhere.
+  type: feature
+  layer: product
+  modules: []
+  refs:
+    - docs/superpowers/plans/2026-12-13-project-chooses-its-repository-host.md
+# Split from project-chooses-its-repository-host on 2026-12-13, which made the workflow's
+# core host-neutral and left the pipeline's wiring GitHub-only.
+- id: pipeline-runs-on-gitlab
+  title: A project on GitLab gets the pipeline's wiring
+  status: idea
+  value: Someone whose project lives on GitLab gets the same pipeline a GitHub project
+    gets, its stages in the same order and nothing deployed unless all passed, from a
+    wiring file setup offers, instead of putting the pipeline's commands into GitLab CI by
+    hand. The gate, the merge status and the paperwork queue's merge request would follow
+    on GitLab too.
+  acceptanceCriteria: []
   type: feature
   layer: product
   modules: []
