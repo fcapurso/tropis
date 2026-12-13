@@ -696,7 +696,7 @@ describe('take-version.mjs', () => {
       'bash .tropis/hooks/branch-in-worktree.sh',
       'bash .tropis/hooks/public-exposure-check.sh',
     ]);
-    expect(afterBash[0].hooks[1].if).toBe('Bash(gh pr merge *)');
+    expect(afterBash[0].hooks[2].if).toBe('Bash(git commit *)');
     expect(groups.map((g) => g.matcher).sort()).toEqual([
       'Bash', 'Edit', 'Read', 'Write', 'mcp__.*__(interrupt_session|archive_session)',
     ]);

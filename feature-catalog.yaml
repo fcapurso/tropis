@@ -2713,9 +2713,11 @@
 # in guards/host-neutral.test.js with why; the GitLab wiring is pipeline-runs-on-gitlab.
 # The reminder moved to the merge token's take, not a git step: in a cloud session no
 # local branch is deleted before the merge.
+# Shipped 2026-12-13, decided in FW-118. Criteria 1 to 8: guards/host-neutral.test.js;
+# criterion 3 also guards/rule-delivery.test.js, criterion 4 guards/next-report.test.js.
 - id: project-chooses-its-repository-host
   title: A project can keep its repository on any git host
-  status: building
+  status: shipped
   value: Someone whose project lives on GitLab, Bitbucket or any other git host gets the
     core of the workflow, and can see what still needs GitHub. Today the merge steps are
     written for GitHub's command-line tool, the reminder that asks what a plan taught and
@@ -2747,11 +2749,23 @@
       made host-neutral or says why it stays GitHub-only and what it does elsewhere.
   type: feature
   layer: product
-  modules: []
+  modules:
+    - scripts/capture-at-merge.sh
+    - scripts/plan-branches.mjs
+    - scripts/next.mjs
+    - scripts/check-prerequisites.sh
+    - framework/workflow.md
+    - commands/bootstrap.md
+    - commands/next.md
   refs:
     - docs/superpowers/plans/2026-12-13-project-chooses-its-repository-host.md
 # Split from project-chooses-its-repository-host on 2026-12-13, which made the workflow's
 # core host-neutral and left the pipeline's wiring GitHub-only.
+# Its review's fresh-agent check, reading as a GitLab project, also found: the workflow
+# names no command to open a merge request; a GitLab main branch can refuse red merges
+# ("pipelines must succeed") yet setup records every non-GitHub host as ungated; the
+# release section is wired only for GitHub; and nothing names a command that waits for
+# GitLab CI after the merge. Each belongs here when this is shaped.
 - id: pipeline-runs-on-gitlab
   title: A project on GitLab gets the pipeline's wiring
   status: idea

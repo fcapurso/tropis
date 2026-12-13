@@ -4033,3 +4033,55 @@ suite, which still answers the question, slower. A stage that needs packages ins
 them in each throwaway worktree through `pipeline/install.sh`. Uncommitted work is not
 replayed. This repository's own `pipeline/unit.sh` runs one guard with
 `check-blueprint.sh --guard` when `TROPIS_TEST_FILE` names one.
+
+## FW-118: A project keeps its repository on any git host; what needs GitHub is listed
+
+**Date:** 2026-12-13 · **Status:** Accepted; built by the backlog item
+`project-chooses-its-repository-host`, its criteria narrowed at claim to a host-neutral
+core.
+
+**Context:** The backlog item was shaped on 2026-10-17, when three places assumed
+GitHub: the workflow's merge command, the merge-time reminder (a hook keyed on
+`gh pr merge`) and `/next`'s list of open pull requests. Since then Tropis built more on
+GitHub: its gated main branch, auto-merge, the merge token's staleness check, the
+paperwork queue's pull request, `main-status.mjs` and the pipeline. The criteria as
+shaped — `gh` named only by the commands that send changes back to the framework, and a
+wiring file for each host — would have needed all of that rebuilt for a second host,
+over several plans, with no GitLab project to test against.
+
+**Decision:** the workflow's core works on any git host, and every part that still
+needs GitHub is listed.
+
+- **The merge step names no host.** *Merge and clean up* describes the sequence, and its
+  commands sit in a project-owned `merge` block of the workflow document, GitHub's by
+  default, which updates keep. `/bootstrap`'s Stage 3b writes the block from the
+  host's answer: GitHub's as shipped, GitLab's with `glab mr merge`, or, where the host
+  has no command-line tool, an instruction to merge on the website. GitHub's gate,
+  auto-merge and cloud-session route sit under *On GitHub*.
+- **The merge reminder fires when a plan's branch takes the merge token**, which every
+  merge runs first, on every host and from every session, so it fires where the merge
+  itself happens in a browser. It fires only for a holder on `plan/`: a claim and the
+  paperwork queue take the token too, and "what did this plan teach" is wrong for them.
+  The hook's `if` in the settings is gone; the script decides alone.
+- **`/next` lists the plan branches on `origin` through `git ls-remote`**, and asks GitHub
+  for no pull requests.
+- **The prerequisite check requires git and calls `gh` optional**, needed on GitHub and
+  by `/flush-upstream`.
+- **The list is a guard**, `guards/host-neutral.test.js`: each shipped file that names
+  `gh` is listed with what it needs GitHub for and what happens elsewhere, a file naming
+  it unlisted fails, and an entry that no longer names it fails too.
+
+**Alternatives considered:** keeping `gh pr merge` as a second trigger for the reminder,
+which double-fires on GitHub and adds nothing the take does not; a `"host"` key in
+`.tropis/project.json`, which nothing would read, since the block holds the commands and
+the scripts that need GitHub already tell it from `origin`'s address; a GitLab CI
+wiring file written here untested; triggering the reminder on removing the plan's
+worktree or deleting its local branch, which a cloud session does not do before its
+pull request merges itself.
+
+**Consequences:** A GitLab project gets the core workflow but no pipeline wiring until
+the idea `pipeline-runs-on-gitlab` is built; there, and on any host other than GitHub,
+`main-status.mjs` says it could not tell, and the project's own CI and host settings
+stand in for the gate. A project on another host replaces the `merge` block's commands
+once, by hand or through `/bootstrap`. A new use of `gh` in a shipped file must be
+listed with its reason before it can merge.

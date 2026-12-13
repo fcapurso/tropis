@@ -17,12 +17,27 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+### What to do by hand
+
+**1. If your repository is not on GitHub, write your merge commands.** `/update` adds a
+`merge` block to `.claude/framework/workflow.md` holding GitHub's commands. Replace
+them with your host's, as `/bootstrap`'s *The merge commands* shows; updates keep what
+you write there.
+
 ### What you can now do
 
 - Ask for a Tropis command in your own words, such as "show me the board", "propose a
   sprint" or "remember that …": each command you start by asking now lists the
   phrasings it answers to, so the agent picks the right one more often (FW-116).
 - **A test a plan says it changes is run in its old form on the new code.** `node .tropis/scripts/replay-tests.mjs <plan>` runs the main-branch version of each test the plan marks **changes** through your unit stage, which now receives the file in `TROPIS_TEST_FILE` (`pipeline.mjs run unit --file <path>`); each must fail. The handover and the review record quote its results, and the review-record check refuses a record whose old test passes. Pass `TROPIS_TEST_FILE` to your test tool in `pipeline/unit.sh`, or each replay runs your whole unit suite.
+- **Your repository can live on any git host.** The merge step names no host, its
+  commands are your own, and setup writes them for GitHub, GitLab or a host where you
+  merge on the website.
+- **The reminder of what a plan taught appears on every host.** It fires when a plan
+  takes the merge token, which every merge does first, so it reaches a merge done in a
+  browser too.
+- **`/next` lists the plan branches on your remote with git alone**, so it shows work
+  in flight on any host and without `gh`.
 
 ## [0.14.0] — 2026-12-13
 

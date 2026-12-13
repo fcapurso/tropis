@@ -1,6 +1,11 @@
 // Shared machinery: no part of this file is project-owned.
 /**
- * Prints what is next from the backlog: in flight, ready, blocked.
+ * Prints what is next from the backlog: in flight, ready, blocked. It opens with four
+ * status lines: whether the main branch is red, who holds the merge token, what
+ * paperwork waits to land, and the plan branches on `origin`, read through git alone so
+ * the line answers on any host. A plan branch on a host that deletes merged branches is
+ * gone once merged; one still there is in flight or was never deleted, and either is
+ * worth a look.
  *
  * Reads `feature-catalog.yaml` at the repository root. Wire it to a named command
  * (`npm run next` or your language's equivalent) — see bootstrap.md step 6.
@@ -23,6 +28,7 @@ import { readmeFreshnessAt } from './readme-freshness.js';
 import { mainStatus } from './main-status.mjs';
 import { tokenStatus } from './merge-token.mjs';
 import { paperworkStatus } from './paperwork.mjs';
+import { planBranchesLine } from './plan-branches.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -42,6 +48,8 @@ console.log(mainStatus(root).line);
 console.log(tokenStatus(root).line);
 // Then what paperwork waits to land: paperwork.mjs.
 console.log(paperworkStatus(root).line);
+// Then the plan branches on origin, through git, which every host speaks: plan-branches.mjs.
+console.log(planBranchesLine(root));
 
 // Plans not yet executed, by the entry ids they deliver. A catalog entry's refs name
 // only its design, so this is the only way a waiting plan shows up.

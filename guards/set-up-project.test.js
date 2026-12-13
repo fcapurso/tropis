@@ -443,6 +443,7 @@ describe('set-up-project.sh', () => {
         '.claude/commands/next.md',
         '.claude/commands/refresh-board.md',
         '.claude/commands/release.md',
+        '.claude/framework/workflow.md',
         '.tropis/guards/rule-claims.test.js',
         '.tropis/hooks/framework-commit-check.sh',
       ]);

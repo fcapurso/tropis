@@ -2,10 +2,12 @@
 # Shared machinery: no part of this file is project-owned.
 # capture-at-merge.sh — PreToolUse hook for Bash.
 #
-# Fires when a plan is being merged. Surfaces the routing questions that the
-# review record's "Learnings routed" section owes, and points at the
-# documentation closeout table. The `if` in settings.json is an optimisation;
-# this script still checks the command itself and exits silently otherwise.
+# Fires when a plan's branch takes the merge token (merge-token.mjs take), which
+# every merge runs first, on every host and from every session, so it fires even
+# where the merge itself happens in a browser. Surfaces the routing questions
+# that the review record's "Learnings routed" section owes, and points at the
+# documentation closeout table. settings.json carries no `if` for it: this
+# script decides alone, and exits silently for any other command or holder.
 
 set -u
 
@@ -26,12 +28,25 @@ except Exception:
     print('')
 " 2>/dev/null || echo "")
 
-# Match a plan merge at command position (command-at-position.py). Do not rely
-# on settings.json `if` alone.
-printf '%s' "$command" | python3 "$(dirname "${BASH_SOURCE[0]}")/command-at-position.py" 'gh pr merge' || exit 0
+# The token's take at command position (command-at-position.py): installed, the
+# script is run from .tropis/scripts/; in the framework's source, from scripts/.
+printf '%s' "$command" | python3 "$(dirname "${BASH_SOURCE[0]}")/command-at-position.py" \
+  'node .tropis/scripts/merge-token.mjs take' 'node scripts/merge-token.mjs take' || exit 0
+
+# The holder is --holder's value where the command names one (a wake's command
+# runs from another checkout and must), otherwise the checked-out branch, as
+# merge-token.mjs itself decides. Only a plan's branch owes a review record: a
+# claim or the paperwork queue takes the token too.
+holder_re='--holder[= ]+([^ ;&|]+)'
+if [[ "$command" =~ $holder_re ]]; then
+  holder="${BASH_REMATCH[1]}"
+else
+  holder=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
+fi
+[[ "$holder" == plan/* ]] || exit 0
 
 cat <<'EOF'
-Merging a plan — what did it teach, and what did it build?
+Taking the merge token for a plan — what did it teach, and what did it build?
 
 - What did this teach that is true beyond this plan?
 - What did it build — a command, a guard, a script — that a set-up project would want? That owes an upstream queue entry, exactly as a lesson does.
@@ -51,7 +66,7 @@ project_root=$(CDPATH= cd -- "$script_dir/../.." && pwd)
 if toplevel=$(git rev-parse --show-toplevel 2>/dev/null); then
   project_root="$toplevel"
 fi
-branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
+branch="$holder"
 plans_dir="$project_root/docs/superpowers/plans"
 
 if [ -d "$plans_dir" ] && [[ "$branch" == plan/* ]]; then

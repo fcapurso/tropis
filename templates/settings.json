@@ -56,8 +56,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .tropis/hooks/capture-at-merge.sh",
-            "if": "Bash(gh pr merge *)"
+            "command": "bash .tropis/hooks/capture-at-merge.sh"
           },
           {
             "type": "command",

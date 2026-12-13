@@ -816,7 +816,9 @@ describe('/next and /release where gh pr is refused', () => {
   });
 
   it('lists open pull requests through the REST pulls route', () => {
-    expect(next).toContain(LIST);
+    // /next lists the plan branches on origin through git instead, on any host (FW-118).
+    expect(next).not.toContain('gh api');
+    expect(next).toContain('plan branches on `origin`');
     expect(release).toContain(LIST);
   });
 
