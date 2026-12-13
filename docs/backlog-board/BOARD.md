@@ -97,6 +97,49 @@ No acceptance criteria yet.
 </details>
 
 <details>
+<summary><b>Each Tropis release publishes its user documentation</b> · <code>tropis-releases-publish-its-user-docs</code> · shaped · product · 3/3</summary>
+
+Do next, after user-docs-move-into-docs-user: until then there is nothing worth publishing. Costs one short job per release and nothing on pull requests.
+
+Value 3: Adopters on any release read that release's documentation online instead of the repository's newest README. Effort 3: A docs job in ci.yml, a publish.sh that writes into a gh-pages branch keeping earlier versions, and its test.
+
+Blocked by `user-docs-move-into-docs-user`.
+
+A release of Tropis publishes the docs/user/ pages for its version beside every earlier version's, so an adopter on an older release reads what that release does. ci.yml gains a docs job calling tropis-docs.yml with the tagged commit, and pipeline/docs/publish.sh uploads the built folder to the chosen host, keeping what is there. Until then each release says it built the documentation but did not publish it. Host proposed on 2026-12-13, awaiting the developer - GitHub Pages, served from a gh-pages branch, since the repository is public and its site carries no business.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | ci.yml's release job, once it has pushed the tag, calls tropis-docs.yml with the tagged commit, and the run's summary says the documentation was published. | — |
+| 2 | pipeline/docs/publish.sh publishes the built folder to the gh-pages branch, replacing that version's folder, latest/, index.html and versions.json and keeping every other version's folder; a test runs it against a local bare repository holding an earlier version. | — |
+| 3 | A pull request or a push to main builds no documentation. | — |
+| 4 | README.md links to the published address, and the release notes' by-hand steps tell the maintainer to turn GitHub Pages on for the gh-pages branch once. | — |
+| 5 | After the first release that carries it, the published address shows that release's pages with the version picker listing it, recorded as a pass in docs/verification-log.md. | — |
+
+</details>
+
+<details>
+<summary><b>Tropis's own users read its documentation in docs/user</b> · <code>user-docs-move-into-docs-user</code> · shaped · product · 4/5</summary>
+
+Do next: the first adopter of the docs feature should be Tropis itself. Stops once for the developer to approve the topic map before any page is filled.
+
+Value 4: Tropis ships per-version user documentation but its own docs/user pages are an empty skeleton; this fills them without a second copy of the README or operator guide. Effort 5: A topic map the developer approves, eight pages drawn from README.md and the operator guide, and a check against repeated paragraphs.
+
+Someone adopting Tropis reads, per version, how to set a project up, start work and update it, from the docs/user/ pages that taking v0.14.0 wrote as a bare skeleton. What those pages carry today lives in README.md and in the operator guide each project receives (templates/README.md, installed as .tropis/README.md); the item decides which of it moves, which stays where it is, and fills every skeleton page or removes it.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | Before any page is filled, a topic map in the item's refs names one owner for each topic README.md and the operator guide carry today (a docs/user page, the README or the operator guide), and the developer has approved it. Nothing is removed from README.md or the operator guide that the approved map does not move. | — |
+| 2 | docs/user holds an overview and getting started page, an install and update page (/update included), a guide each for the developer, the maintainer and the contributor, a reference, a troubleshooting page and a data and security page, each filled; no skeleton placeholder text is left, and a skeleton page with nothing to carry is removed. | — |
+| 3 | The troubleshooting page lists each STOPPED line the merge token, overlap and sprint waits print, and each reason main-status gives for a pull request that did not merge, with what the reader does about it. | — |
+| 4 | README.md stays a short front door that says what Tropis is, how to start and where the published documentation is. | — |
+| 5 | No paragraph lives in two places. A reference page includes the operator guide's section when the site is built, or links to it, and a check fails when a page under docs/user repeats a paragraph of README.md or templates/README.md. | — |
+| 6 | CONTRIBUTING.md, framework/, the decision records and plans stay off the site; the contributor guide links to CONTRIBUTING.md. | — |
+| 7 | node .tropis/scripts/user-docs.mjs build builds the site with no dead link, and its release notes page shows the versions RELEASES.md has released. | — |
+| 8 | The developer has read the site in preview and recorded a pass in docs/verification-log.md. | — |
+
+</details>
+
+<details>
 <summary><b>A project can keep its repository on any git host</b> · <code>project-chooses-its-repository-host</code> · shaped · product · 3/5</summary>
 
 Shaped with checkable criteria; today a project off GitHub silently loses the merge-time reminder and the in-flight list. The GitHub-only surface has grown since it was shaped - the main-branch ruleset and the pipeline's host check - so its last criterion's inventory is larger than when it was written.
@@ -337,26 +380,6 @@ Someone running the self-check can trust a red result to mean something is wrong
 No acceptance criteria yet.
 
 Refs: `docs/superpowers/plans/2026-10-16-framework-moves-to-tropis.md`
-
-</details>
-
-<details>
-<summary><b>Each Tropis release publishes its user documentation</b> · <code>tropis-releases-publish-its-user-docs</code> · idea · product</summary>
-
-Blocked by `user-docs-move-into-docs-user`.
-
-A release of Tropis publishes the docs/user/ pages for its version beside every earlier version's, so an adopter on an older release reads what that release does. ci.yml gains a docs job calling tropis-docs.yml with the tagged commit, and pipeline/docs/publish.sh uploads the built folder to the chosen host, keeping what is there. Until then each release says it built the documentation but did not publish it.
-
-No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>Tropis's own users read its documentation in docs/user</b> · <code>user-docs-move-into-docs-user</code> · idea · product</summary>
-
-Someone adopting Tropis reads, per version, how to set a project up, start work and update it, from the docs/user/ pages that taking v0.14.0 wrote as a bare skeleton. What those pages carry today lives in README.md and in the operator guide each project receives (templates/README.md, installed as .tropis/README.md); the item decides which of it moves, which stays where it is, and fills every skeleton page or removes it.
-
-No acceptance criteria yet.
 
 </details>
 
