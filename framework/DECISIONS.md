@@ -3866,3 +3866,33 @@ stage's findings unstructured.
 **Consequences:** Outside GitHub Actions only the two new stderr lines change. A
 project whose stage scripts do not annotate still gets which script failed and its
 status. Built by the backlog item `stage-failures-are-annotated`.
+## FW-114: Shipping a backlog item closes the issues it names, and the pipeline refuses a pull request that does not
+
+**Context:** A backlog item raised from an issue on the project's host had nothing
+tying it to the issue, so the issue stayed open after the work shipped unless someone
+remembered to close it. The catalog's `externalRef` holds one free-form tracker link
+that nothing reads. Raised from a project's flush, where a workflow opened an issue at
+each failure on the main branch and only a comment asked the shipping pull request to
+say "Closes #<n>".
+
+**Decision:** A backlog item may name `issues`, a list of issue numbers on the
+project's own host; `/idea` and `/feature` ask for them when the item comes from an
+issue. A pull request ships an item when it moves it to `shipped` in
+`feature-catalog.yaml`, and its description then says `Closes #<n>` for each issue,
+as `closing-issues.mjs lines` prints them, which GitHub reads to close them on merge.
+The pipeline's plan job runs `closing-issues.mjs check` after the framework checks on
+every pull request run; it reads the current description through the API, asks
+nothing when no shipped item names an issue, and its failure counts as the framework
+checks failing, so the gate holds.
+
+**Alternatives considered:** reading `externalRef`, which is free-form and may name
+any tracker; a check in `auto-merge.mjs`, which only one of the routes to auto-merge
+passes through; a check in the plan step, which runs before the framework's packages
+are installed; starting the pipeline on `edited`, which would run every title edit;
+writing the lines into the squash commit, a second place to keep in step.
+
+**Consequences:** Fixing a refused description needs a re-run of the run, since an
+edit starts none. A paperwork pull request that moves an item with issues to
+`shipped` is refused the same way until its description closes them; `paperwork.mjs
+land` does not write the lines. Hosts other than GitHub get no check. Built by the
+backlog item `shipping-an-item-closes-its-issues`.

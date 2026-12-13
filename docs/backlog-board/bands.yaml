@@ -291,7 +291,7 @@ shipping-an-item-closes-its-issues:
   effortWhy: A backlog field, a prompt when raising, a pull request body and a check.
   verdict: "Worth doing, no deadline."
   seen:
-    status: shaped
+    status: shipped
     blockers: []
 stage-failures-are-annotated:
   band: B

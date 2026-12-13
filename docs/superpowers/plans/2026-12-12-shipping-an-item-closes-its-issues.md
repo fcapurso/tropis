@@ -498,3 +498,168 @@ branch (`git push -u origin plan/shipping-an-item-closes-its-issues`).
   Commit the regenerated board with the commit that caused it.
 - **The framework step must keep no `GH_TOKEN`.** The token goes on the `issues` step
   only.
+
+## Handover report
+
+### Task completion
+
+- **Task 1** done: `scripts/closing-issues.mjs`, exporting `shippedIssues`, `missingClosures`,
+  `closingLines` (plus `parseArgs`, `check`, `lines` for the command line), YAML through
+  `./load-yaml.mjs`. Commit 39ff02f.
+- **Task 2** done: `guards/closing-issues.test.js`, 16 tests, and `closing-issues.mjs` as the
+  last line of `scripts/installed-scripts.txt`. The commit hook regenerated
+  `docs/backlog-board/BOARD.md` into the same commit. Commit de85151.
+- **Task 3** done: catalog template, `catalog-entries` tests and header, `/idea` step 6 (steps
+  renumbered, the region's step now 8, markers untouched), `/feature` shaping sentence and the
+  paragraph after the `ship-requires` region. Commits cbf66b2 and 31ad870 (see *What the plan
+  got wrong*).
+- **Task 4** done: the `issues` step, the combined `framework-result` and gate step, comments,
+  and the `pipeline.test.js` changes and new test. Commit 85a74b8.
+- **Task 5** done: workflow.md step 4, the operator guide paragraph (in *The pipeline*, after
+  the paragraph on the plan job deciding the gate: the guide has no section on the backlog
+  file's fields), FW-111, the release note. Commit 3cb15ab.
+- **Task 6** done: checks below, this report, push.
+
+### Verification results
+
+Run with git 2.43.0, node v22.23.5, on Linux x86_64, in a Claude Code cloud session, all
+on committed HEAD 3cb15ab (before this report's commit).
+
+- `bash scripts/check-blueprint.sh --guard closing-issues`: `Tests: 16 passed, 16 total` …
+  `Guard closing-issues passed against a clean composed project.`
+- `bash scripts/check-blueprint.sh --guard catalog-entries`: `Guard catalog-entries passed
+  against a clean composed project.` (on 31ad870; it failed on cbf66b2, see below).
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Tests: 311 passed, 311 total` …
+  `Guard pipeline passed against a clean composed project.`
+- `bash scripts/check-blueprint.sh --guard private-material`: `Guard private-material passed
+  against the full copy of HEAD.`
+- `bash scripts/check-blueprint.sh --guard operator-page-closeout`: `Guard
+  operator-page-closeout passed against the export of HEAD.`
+- `bash scripts/check-blueprint.sh` (6m46s): `ok clean baseline`; `passed private-material /
+  absorb-flush / release on the full copy of HEAD`; last line `Self-check passed: every guard
+  caught its defect, the clean baseline passed, and the framework repository's own guards
+  passed.` Exit 0.
+- `npm --prefix .tropis test`: `Test Suites: 15 passed, 15 total`, `Tests: 289 passed, 289
+  total`.
+- After committing this report (0d38db3), run again: `bash scripts/check-blueprint.sh` exit 0,
+  `Self-check passed: …`; `npm --prefix .tropis test` `Tests: 289 passed, 289 total`.
+- Red check of the keyword: in a scratch copy of the script and test (with the installed
+  `yaml` linked beside it, Jest from `.tropis/node_modules`), the regular expression in
+  `missingClosures` was cut to `(?<![A-Za-z0-9_])#${n}(?!\d)`, ignoring the keyword. Result:
+  `Tests: 2 failed, 14 passed, 16 total`, the failures `missingClosures › does not count
+  another number, a mention without a keyword, or a second number after one keyword` and
+  `closing-issues.mjs check › refuses a description that leaves out an issue, naming the item
+  and the issue`. Restored: `16 passed`. `npx --prefix .tropis jest --rootDir .
+  guards/closing-issues.test.js` does not run here as is, because nothing above `scripts/`
+  holds a `node_modules` with `yaml`; hence the scratch copy.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` before this report:
+
+```
+ RELEASES.md                          |   1 +
+ commands/feature.md                  |   9 +-
+ commands/idea.md                     |   8 +-
+ docs/backlog-board/BOARD.md          |  12 +-
+ framework/DECISIONS.md               |  31 +++++
+ framework/workflow.md                |   5 +-
+ guards/catalog-entries.test.js       |  26 ++++-
+ guards/closing-issues.test.js        | 217 +++++++++++++++++++++++++++++++++++
+ guards/pipeline.test.js              |  24 +++-
+ scripts/closing-issues.mjs           | 209 +++++++++++++++++++++++++++++++++
+ scripts/installed-scripts.txt        |   1 +
+ templates/README.md                  |   9 ++
+ templates/catalog.yaml               |   4 +
+ templates/github/tropis-pipeline.yml |  25 +++-
+ 14 files changed, 560 insertions(+), 21 deletions(-)
+```
+
+Every file is in File Structure; this report adds the plan file. `feature-catalog.yaml` and
+`docs/backlog-board/bands.yaml` are untouched. Worktree used: `../tropis-closing-issues`, on
+branch `plan/shipping-an-item-closes-its-issues`, created by the dispatching session from
+`origin/main`.
+
+### Judgment calls
+
+- **Root resolution.** The command line resolves the repository root with
+  `git rev-parse --show-toplevel`, falling back to two levels above the script, as
+  `paperwork.mjs` does and the harness-scripts rule asks, never the working directory.
+- **`lines` without ids** reads `origin/main` and `HEAD` with the same absent-file handling as
+  `check`.
+- **`check` refuses an ambiguous command line**: both or neither of `--pull-request` and
+  `--body-file`, a repeated flag, or a pull request number that is not a positive integer,
+  exit 2 with the usage.
+- **The #5 test proves no description read with a stub `gh` first on `PATH`** that logs every
+  call and exits 1, and asserts the log was never written; a companion `#4` test shows the
+  same stub is called (and its failure reported as exit 2) when an item does name issues, so
+  the absence of the log means something.
+- **The CLI `refuses` test's description mentions `#13` without a keyword** (`after #13`), so
+  the CLI test too goes red when the keyword is ignored, not only the unit test.
+- **Extra tests** beyond the plan's list: an unknown id for `lines` (exit 2), a base commit
+  without a catalog, and an unknown command line.
+- **The operator guide paragraph sits in *The pipeline***, since `templates/README.md` has no
+  section on the backlog file's fields.
+- The docs commit's body says no fresh-agent check was run: `framework/workflow.md` is the
+  next release's source, not the installed `.claude/framework/`; whether one is owed before
+  release is for the specifying session.
+
+### What the plan got wrong
+
+- **The `/idea` and `/feature` test as specified could not pass.** Task 3 asks the test to
+  find `` `issues` `` (the name in backticks, closed) in both commands, but the text Task 3
+  gives for `commands/idea.md` names the field only as `` `issues: [<number>]` ``. The guard
+  failed with `Received: ["idea"]`. Fixed within the table: the test matches
+  `` /`issues[`:]/ ``, as the test above it matches each required field
+  (`` `${field}[`:] ``). Commit 31ad870.
+- **"Run `npx --prefix .tropis jest --rootDir . guards/closing-issues.test.js` if that runs
+  here"**: it does not, since `scripts/load-yaml.mjs` cannot resolve `yaml` from `scripts/`
+  in this checkout. The plan offered `--guard` as the alternative; that ran, and the red check
+  was done on a scratch copy instead of a throwaway commit.
+
+### Outstanding
+
+- Nothing ran on GitHub: the `issues` step's behaviour on a real pull request run (its `gh api`
+  read with the job's token under `pull-requests: read`, and the combined outcome holding the
+  gate) is checked only by the YAML-shape test in `guards/pipeline.test.js`. The first pull
+  request in a project that ships an item with `issues` exercises it.
+- The move to `shipped`, the review record and the pull request are the specifying session's.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux x86_64).
+
+- On the executor's branch: `bash scripts/check-blueprint.sh --guard closing-issues`: `Tests: 16 passed, 16 total`; `--guard catalog-entries`: `Tests: 14 passed, 14 total`; `--guard pipeline`: `Tests: 311 passed, 311 total`.
+- After rebasing on `origin/main` (four sprint plans that touch the pipeline had merged): re-broken with a throwaway commit removing `&& steps.issues.outcome != 'failure'` from the plan job's gate step, then `--guard pipeline`: `Tests: 1 failed, 351 passed, 352 total`. Dropped.
+- After the rebase and the move to `shipped`: `bash scripts/check-blueprint.sh` exit 0 in 6m27s, `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- The executor's red check of the keyword (handover) was on a scratch copy; the reasoning holds (`See #12`, `after #13` and `Closes #123` cases in the tests fail when the keyword is ignored).
+- `git diff --stat origin/main...HEAD`: 17 files, every one in *File Structure*.
+
+### Tests changed
+
+- `guards/pipeline.test.js` (**changes**): `runs the framework checks in the plan job, between the plan and host steps` now expects an `issues` step between `framework` and `gate`, and `framework-result` to be `issues` failure or else the framework step's outcome; `decides the gate in the plan job when the plan starts no stage job` now expects the gate step to hold on an `issues` failure and to read the combined outcome. Stops holding: the plan job goes straight from the framework step to the gate, and reads the framework step's outcome alone. Allowed by: criterion 4, FW-114. Every other expectation, the framework step's lack of `GH_TOKEN` included, is unchanged.
+- `guards/catalog-entries.test.js` (**adapts**): read on its own, it gains two tests and a header line; no expectation it held moves.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; it names none. The flush that raised the item is referred to only as "a project's flush".
+
+- **Decision number.** The plan said FW-111; three sprint plans merged first and took FW-111 to FW-113, so this is FW-114 (DECISIONS.md, RELEASES.md, the script, the workflow comment and the guards' comments). The plan's own text keeps FW-111 as written.
+- **The release note** landed under *Smaller corrections* on rebase; moved to *What you can now do*.
+- **Fresh-agent check** of the workflow clause (Claude Code subagent, Claude Opus 5.5, Linux x86_64), asked to deliver an invented item raised from issue 214, with the source documents only. It found the `issues` field, the `Closes #214` line and `closing-issues.mjs lines <id>` from workflow.md step 4 and the commands. It reported three gaps in the clause as the plan wrote it: it sat after the merge wait though the description must be right when the pull request opens; workflow.md otherwise forbids re-running a failed check, so the re-run a fixed description needs was not permitted there; and it named no route to edit a description where `gh pr` is refused. Fixed here (mechanical, by the specifying session, commit `686cfe1` before the squash): the clause now comes at the opening of the pull request, names the paperwork queue's pull request too, gives `gh api -X PATCH` for the edit, and permits `gh run rerun <run id> --failed` because that re-run checks the new description and hides no failure.
+- The executor's fix to the `/idea` test (`` /`issues[`:]/ ``) is right: the plan's wording for idea.md writes the field only as `issues: [<number>]`.
+
+### Outstanding disposition
+
+- The `issues` step has not run on GitHub: this repository runs its installed release, and no adopting project has the step yet. The first pull request that ships an item with `issues` in a project on the next release exercises the `gh api` read under `pull-requests: read` and the gate holding. Dropped as a backlog item: it is the ordinary first use of a release, and a failure there is red and names itself.
+- The probe also noted that an item whose `issues` was never recorded at shaping ships without closing anything, silently. Dropped: nothing can know an issue the backlog does not name; `/idea` and `/feature` now ask.
+
+### Learnings routed
+
+None generalises beyond this plan: FW-114, the operator guide and workflow.md record what changed. The sprint-delivery note on parallel plans racing for decision numbers already covers the renumbering.
+
+### Merged because
+
+Every criterion is held by a guard that goes red without the change, the full self-check passed on the rebased commit, and the one design gap the fresh-agent check found in the workflow clause was fixed before merge.

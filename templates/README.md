@@ -319,6 +319,15 @@ below; read is enough for a project without `pipeline/branch/`);
 `node .tropis/scripts/pipeline.mjs permissions` says what yours withholds. Where the check cannot ask, nothing is skipped
 and the plan job's summary warns, naming the permission.
 
+A backlog item raised from an issue records its number in `issues: [<n>]` in
+`feature-catalog.yaml`, and the pull request that ships it closes the issue: its
+description says `Closes #<n>` for each, as `node .tropis/scripts/closing-issues.mjs
+lines <id>` prints them. On every pull request run the plan job checks this after the
+framework checks, and refuses a pull request that moves such an item to `shipped`
+without those lines, naming the issue. Editing a description starts no run, so after
+fixing it re-run the failed run with `gh run rerun <run id> --failed`. An item without
+`issues` is not checked.
+
 Each stage starts from a shallow checkout of the commit, with no submodules and no ref
 for the base branch. The framework stage has `.tropis/` installed. A stage script that
 reads git history, such as a file as it stands on the main branch, fetches that history
