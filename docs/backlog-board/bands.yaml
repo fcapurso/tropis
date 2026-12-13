@@ -32,17 +32,6 @@ adopt-into-a-project-with-its-own-framework:
   seen:
     status: idea
     blockers: []
-branch-environment-net-cannot-fail-silently:
-  band: B
-  value: 4
-  valueWhy: Environments left on a test site cost money and confuse, and today one failed removal or a missing list.sh leaves them with only a log line.
-  effort: 4
-  effortWhy: A retry, a list.sh template, a setup prompt, a summary line, an install step in the sweep and an update notice.
-  verdict: "Worth doing next; several small parts, each worth having, none urgent while environments can be removed by hand."
-  evidence: "2026-12-09 — scripts/pipeline.mjs:987 prints that nothing is swept without pipeline/branch/list.sh and exits 0; nothing under templates/ ships a list.sh."
-  seen:
-    status: shipped
-    blockers: []
 commands-reach-cursor:
   band: D
   value: 1
@@ -69,20 +58,6 @@ cursor-rules-return-after-summarize:
   seen:
     status: idea
     blockers: []
-dependency-licences-are-checked:
-  band: B
-  value: 3
-  valueWhy: A closed-source product today learns of a copyleft dependency only in review,
-    and permissive licences' attribution is met by accident.
-  effort: 3
-  effortWhy: A pipeline check, a notices generator, its guard and a rule clause, all new.
-  verdict: "Worth doing, with no deadline: it matters to every closed-source project, and
-    its criteria already settle where the allowed list lives."
-  evidence: "2026-11-05 — nothing in scripts/, guards/ or commands/ reads a dependency's
-    licence; FW-045 is in framework/DECISIONS.md as the entry describes."
-  seen:
-    status: shipped
-    blockers: []
 document-rule-reaches-a-new-document:
   band: C
   value: 3
@@ -94,17 +69,6 @@ document-rule-reaches-a-new-document:
   verdict: "Decide first: should a shipped rule name documentation folders that each project chooses for itself? Once that is answered it is small."
   seen:
     status: idea
-    blockers: []
-end-to-end-evidence-on-every-run:
-  band: B
-  value: 2
-  valueWhy: Gives screenshots for look-only manual checks a home on passing runs.
-  effort: 2
-  effortWhy: One upload condition in the pipeline template and a paragraph in the stage contract.
-  verdict: "Worth doing next, alongside the look-only manual checks it serves; small and self-contained."
-  evidence: "2026-12-09 — templates/github/tropis-pipeline.yml:436 uploads end-to-end-evidence only if: failure()."
-  seen:
-    status: shipped
     blockers: []
 framework-calls-itself-one-thing:
   band: C
@@ -140,16 +104,21 @@ living-documents-stay-current:
   seen:
     status: idea
     blockers: []
-merge-token-survives-a-racing-read:
+plain-english-requests-reach-the-right-command:
   band: B
   value: 3
-  valueWhy: A release that loses the race exits 2 as though the token were unreachable, so a cloud session leaves it held; a take, --once included, loses one interval.
-  effort: 2
-  effortWhy: The stage lock's fix already shows the shape - read a commit not yet fetched as a moved token and read again - and its guard's git shim reproduces the race.
-  verdict: "Do next: rare and recoverable by hand, but cheap, and the same race the stage lock just had fixed."
-  evidence: "2026-12-12: scripts/merge-token.mjs readMarker runs ls-remote, then fetch, then git log on the listed sha, and returns an error when that log fails; nothing reads again."
+  valueWhy: The developer drives Tropis in plain words from a Claude Project, and which
+    command those words start is the model's judgment, unmeasured; a phrasing that goes
+    elsewhere is found only in use.
+  effort: 3
+  effortWhy: A when_to_use line with real phrasings in each command the developer uses,
+    and a pre-release probe that sends each phrasing to a fresh agent and reads which
+    skill it called.
+  verdict: "Do next: nothing to decide, since command files already take when_to_use and
+    the probe method is known, but it is still an idea with no criteria, so shape it first."
+  evidence: "2026-12-13: no file under commands/ sets when_to_use (grep)."
   seen:
-    status: shipped
+    status: idea
     blockers: []
 plan-folder-names-no-plugin:
   band: C
@@ -175,16 +144,6 @@ plan-tier-is-chosen-against-the-tiers:
   evidence: "2026-12-12: scripts/dispatch.mjs prints (no row for this tier) for a tier it does not know rather than refusing; only --tier checks isTier."
   seen:
     status: idea
-    blockers: []
-product-docs-are-published-per-release:
-  band: B
-  value: 4
-  valueWhy: The developer asked for it - every product built with Tropis gets customer documentation readable for the version installed, one way to deliver it, and no cost per pull request.
-  effort: 5
-  effortWhy: A skeleton, a versioned site build, a release step, a closeout row, /update migration items and an opt-out settings file, across product and framework, with a generator to choose.
-  verdict: "Do next: shaped, with every open question answered by the developer; nothing is waiting on it, so it does not need to jump the queue. Its opt-out settings file should be listed wherever project-settings-are-listed-and-held-once lists a project's settings."
-  seen:
-    status: shipped
     blockers: []
 project-chooses-its-repository-host:
   band: B
@@ -228,17 +187,6 @@ release-notes-stay-a-readable-size:
   seen:
     status: idea
     blockers: []
-release-tags-cannot-move:
-  band: B
-  value: 3
-  valueWhy: A moved release tag puts other code under a version production ran, and set-up projects have nothing that stops it.
-  effort: 2
-  effortWhy: A ruleset file setup applies, a paragraph on why creation and deletion stay open, and a line in the host check.
-  verdict: "Worth doing next: Tropis already protects its own tags this way, so the design is known."
-  evidence: "2026-12-09 — scripts/set-up-project.sh:101 ships only main-branch-ruleset.json."
-  seen:
-    status: shipped
-    blockers: []
 rule-is-measured-with-and-without:
   band: B
   value: 3
@@ -263,16 +211,6 @@ rule-pruning-keeps-pace:
   seen:
     status: idea
     blockers: [rule-is-measured-with-and-without]
-self-hosted-runners-install-packages-fresh:
-  band: A
-  value: 3
-  valueWhy: A project on its own runners stops spending about a third of its job time downloading GitHub's package cache.
-  effort: 2
-  effortWhy: One condition on the runner in each shipped job's cache inputs and in the keep step, with guards and a log line.
-  verdict: "Do now: asked for with measurements, small, and GitHub's machines are unchanged."
-  seen:
-    status: shipped
-    blockers: []
 setup-offers-to-create-the-repository:
   band: C
   value: 2
@@ -282,27 +220,6 @@ setup-offers-to-create-the-repository:
   verdict: "Creating a remote repository is outward-facing and hard to undo, so whether setup should do it at all is the open question. Decide that before shaping; project-has-one-display-name, which gives it the name to suggest, has shipped."
   seen:
     status: idea
-    blockers: []
-shipping-an-item-closes-its-issues:
-  band: B
-  value: 2
-  valueWhy: Issues stay open after their work ships unless someone remembers.
-  effort: 3
-  effortWhy: A backlog field, a prompt when raising, a pull request body and a check.
-  verdict: "Worth doing, no deadline."
-  seen:
-    status: shipped
-    blockers: []
-stage-failures-are-annotated:
-  band: B
-  value: 3
-  valueWhy: A cloud session that cannot read Actions logs can still tell why a stage failed.
-  effort: 2
-  effortWhy: Annotations for pipeline.mjs's own failures and a clause each in the stage contract and the tests rule.
-  verdict: "Worth doing next: small, and it shortens every red run a cloud session has to diagnose."
-  evidence: "2026-12-09 — scripts/pipeline.mjs writes no ::error workflow command."
-  seen:
-    status: shipped
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D

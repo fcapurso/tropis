@@ -54,6 +54,21 @@ A plan's claim that a behaviour changed on purpose is observed, not only stated.
 </details>
 
 <details>
+<summary><b>What the developer says in plain words starts the right Tropis command, and a probe measures it</b> · <code>plain-english-requests-reach-the-right-command</code> · idea · framework · 3/3</summary>
+
+Do next: nothing to decide, since command files already take when_to_use and the probe method is known, but it is still an idea with no criteria, so shape it first.
+
+Value 3: The developer drives Tropis in plain words from a Claude Project, and which command those words start is the model's judgment, unmeasured; a phrasing that goes elsewhere is found only in use. Effort 3: A when_to_use line with real phrasings in each command the developer uses, and a pre-release probe that sends each phrasing to a fresh agent and reads which skill it called.
+
+The developer can ask for the board, a sprint, a release or a lesson captured in their own words, without typing a slash command, and know how often those words start the intended command. Each command the developer uses lists the phrasings they really say, and before a release a probe sends each phrasing from the user guide to a fresh agent and checks that the command it starts is the intended one, so a phrasing that goes elsewhere, such as "remember that" landing in Claude's own memory instead of a Tropis rule, is found and fixed rather than discovered in use.
+
+Evidence: 2026-12-13: no file under commands/ sets when_to_use (grep).
+
+No acceptance criteria yet.
+
+</details>
+
+<details>
 <summary><b>Find out whether measuring a rule with and without it is worth doing here</b> · <code>rule-is-measured-with-and-without</code> · idea · product · 3/3</summary>
 
 Do next among spikes: it needs no decision from the developer, only a measurement, and rule-pruning-keeps-pace (value 4) waits on its answer.
@@ -309,15 +324,6 @@ Shelved 2026-10-16 because the framework is distributed as a Node package (frame
 | 4 | A newly set-up project is green on a machine that has git, bash, and python3 and does not have Node. | — |
 
 Refs: `first-adopter-harness:docs/superpowers/specs/2026-08-14-harness-sidecar-design.md`
-
-</details>
-
-<details>
-<summary><b>What the developer says in plain words starts the right Tropis command, and a probe measures it</b> · <code>plain-english-requests-reach-the-right-command</code> · idea · framework</summary>
-
-The developer can ask for the board, a sprint, a release or a lesson captured in their own words, without typing a slash command, and know how often those words start the intended command. Each command the developer uses lists the phrasings they really say, and before a release a probe sends each phrasing from the user guide to a fresh agent and checks that the command it starts is the intended one, so a phrasing that goes elsewhere, such as "remember that" landing in Claude's own memory instead of a Tropis rule, is found and fixed rather than discovered in use.
-
-No acceptance criteria yet.
 
 </details>
 
