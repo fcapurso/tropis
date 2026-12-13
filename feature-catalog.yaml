@@ -9321,7 +9321,7 @@
 # setting; the first release tagged with that installed is the first to publish.
 - id: tropis-releases-publish-its-user-docs
   title: Each Tropis release publishes its user documentation
-  status: building
+  status: shipped
   value: A release of Tropis publishes the docs/user/ pages for its version beside every
     earlier version's, so an adopter on an older release reads what that release does.
     ci.yml gains a docs job calling tropis-docs.yml with the tagged commit, and
@@ -9344,8 +9344,11 @@
       docs/verification-log.md.
   type: chore
   layer: product
-  modules: []
+  modules:
+    - .github/workflows/ci.yml
+    - .github/scripts/release.mjs
+    - pipeline/docs/publish.sh
+    - scripts/user-docs.mjs
+    - templates/docs-site/theme/
   refs:
     - docs/superpowers/plans/2026-12-13-tropis-releases-publish-its-user-docs.md
-  blockedBy:
-    - user-docs-move-into-docs-user

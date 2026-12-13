@@ -19,7 +19,9 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import YAML from 'yaml';
-import { checkReleased, nextVersion, promote } from '../.github/scripts/release.mjs';
+import {
+  checkReleased, docsReady, nextVersion, promote,
+} from '../.github/scripts/release.mjs';
 import {
   entry as candidateEntry, insertEntry, nextCandidate, passed as candidatePassed, recordEntry,
 } from '../.github/scripts/try-candidate.mjs';
@@ -142,7 +144,7 @@ describe('the release job', () => {
   const tagStep = after.findIndex((st) => (st.run ?? '').includes('git tag'));
 
   it('commits nothing, pushes only the tag, and checks before it tags', () => {
-    expect(Object.keys(workflow.jobs)).toEqual(['release']);
+    expect(Object.keys(workflow.jobs)).toEqual(['release', 'docs']);
     const inputs = workflow.on.workflow_dispatch.inputs;
     expect(Object.keys(inputs)).toEqual(['version', 'commit']);
     expect(inputs.version.required).toBe(true);
@@ -227,7 +229,14 @@ describe('the release job', () => {
         const r = spawnSync('bash', ['-e', '-c', st.run], {
           cwd: work,
           encoding: 'utf8',
-          env: { ...process.env, VERSION: version, COMMIT: given },
+          // The job's own output and summary files, never those of a run this guard is in.
+          env: {
+            ...process.env,
+            VERSION: version,
+            COMMIT: given,
+            GITHUB_OUTPUT: join(dir, 'output'),
+            GITHUB_STEP_SUMMARY: join(dir, 'summary'),
+          },
         });
         output = `${r.stdout}${r.stderr}`;
         if (r.status !== 0) {
@@ -320,6 +329,231 @@ describe('the release job', () => {
     expect(r.stoppedAt).toBe(notesStep);
     expect(r.checked).toBeNull();
     expect(r.originTags).toBe('');
+  });
+});
+
+// Backs tropis-releases-publish-its-user-docs: once the tag is pushed, ci.yml calls the
+// shipped tropis-docs.yml with the tagged commit, when the installed release can build the
+// site under userDocs.root; nothing else builds the documentation.
+describe('the docs job', () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const workflow = YAML.parse(readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8'));
+
+  // covers unit: tropis-releases-publish-its-user-docs#1
+  it('calls tropis-docs.yml with the tagged commit after the release job, when it can publish', () => {
+    const docs = workflow.jobs.docs;
+    expect(docs.needs).toBe('release');
+    expect(docs.if).toBe("needs.release.outputs.docs == 'true'");
+    expect(docs.uses).toBe('./.github/workflows/tropis-docs.yml');
+    expect(docs.with).toEqual({ commit: '${{ inputs.commit }}' });
+    expect(docs.secrets).toBe('inherit');
+    expect(docs.permissions).toEqual({ contents: 'write' });
+    const { steps, outputs } = workflow.jobs.release;
+    expect(outputs).toEqual({ docs: '${{ steps.docs.outputs.publish }}' });
+    const last = steps[steps.length - 1];
+    expect(last.id).toBe('docs');
+    expect(last.run.trim()).toBe('node .github/scripts/release.mjs docs-ready');
+    expect(steps.findIndex((st) => (st.run ?? '').includes('git push origin'))).toBe(steps.length - 2);
+  });
+
+  // covers unit: tropis-releases-publish-its-user-docs#3
+  it('runs only when started by hand, and the pipeline builds no documentation', () => {
+    expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch']);
+    const pipeline = readFileSync(join(root, '.github/workflows/pipeline.yml'), 'utf8');
+    expect(pipeline).not.toContain('tropis-docs.yml');
+    expect(pipeline).not.toContain('user-docs.mjs');
+  });
+});
+
+// Backs tropis-releases-publish-its-user-docs: whether the release installed at the tagged
+// commit builds the site under userDocs.root, in scratch project folders.
+describe('docsReady', () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const project = ({ script = null, settings = null, installed = null } = {}) => {
+    const dir = mkdtempSync(join(tmpdir(), 'docs-ready-'));
+    mkdirSync(join(dir, '.tropis/scripts'), { recursive: true });
+    if (script === 'source') copyFileSync(join(root, 'scripts/user-docs.mjs'), join(dir, '.tropis/scripts/user-docs.mjs'));
+    else if (script !== null) writeFileSync(join(dir, '.tropis/scripts/user-docs.mjs'), script);
+    if (settings !== null) writeFileSync(join(dir, '.tropis/project.json'), JSON.stringify(settings));
+    if (installed !== null) writeFileSync(join(dir, '.tropis/installed.json'), JSON.stringify(installed));
+    return dir;
+  };
+  const older = 'export function settingsOf() { return { off: [] }; }\n';
+  const atRoot = { userDocs: { root: '/tropis/' } };
+
+  // covers unit: tropis-releases-publish-its-user-docs#1
+  it('publishes only where the installed user-docs.mjs builds under the configured root', async () => {
+    expect(await docsReady(project())).toEqual({ publish: false, why: 'the installed release has no user-docs.mjs' });
+    expect(await docsReady(project({ script: older }))).toEqual({ publish: true, why: '' });
+    expect(await docsReady(project({ script: older, settings: { userDocs: { root: '/' } } })))
+      .toEqual({ publish: true, why: '' });
+    const old = await docsReady(project({ script: older, settings: atRoot, installed: { version: 'v0.14.0' } }));
+    expect(old.publish).toBe(false);
+    expect(old.why).toMatch(/v0\.14\.0.*\/tropis\//);
+    expect((await docsReady(project({ script: older, settings: atRoot }))).why).toMatch(/an older release/);
+    expect(await docsReady(project({ script: 'source', settings: atRoot }))).toEqual({ publish: true, why: '' });
+  });
+
+  // covers unit: tropis-releases-publish-its-user-docs#1
+  it('writes the answer to GITHUB_OUTPUT and why not to the job summary', () => {
+    const dir = project({ script: older, settings: atRoot, installed: { version: 'v0.14.0' } });
+    const output = join(dir, 'output');
+    const summary = join(dir, 'summary');
+    const r = spawnSync(process.execPath, [join(root, '.github/scripts/release.mjs'), 'docs-ready'], {
+      cwd: dir, encoding: 'utf8', env: { ...process.env, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary },
+    });
+    expect(r.status).toBe(0);
+    expect(readFileSync(output, 'utf8')).toBe('publish=false\n');
+    expect(readFileSync(summary, 'utf8')).toMatch(/^The documentation was not built: .*v0\.14\.0.*\. The first release tagged with a newer release installed publishes it\.\n/);
+    expect(r.stdout).toMatch(/The documentation was not built/);
+    const ready = project({ script: 'source', settings: atRoot });
+    const ok = spawnSync(process.execPath, [join(root, '.github/scripts/release.mjs'), 'docs-ready'], {
+      cwd: ready, encoding: 'utf8', env: { ...process.env, GITHUB_OUTPUT: join(ready, 'output'), GITHUB_STEP_SUMMARY: join(ready, 'summary') },
+    });
+    expect(ok.status).toBe(0);
+    expect(readFileSync(join(ready, 'output'), 'utf8')).toBe('publish=true\n');
+    expect(existsSync(join(ready, 'summary'))).toBe(false);
+  });
+});
+
+// Backs tropis-releases-publish-its-user-docs: this repository's own upload for
+// `user-docs.mjs publish`, run in a scratch clone whose origin is a bare repository beside
+// it, so nothing real is pushed.
+describe('the gh-pages publish script', () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const ident = {
+    GIT_AUTHOR_NAME: 'tropis-docs', GIT_AUTHOR_EMAIL: 'docs@example.com',
+    GIT_COMMITTER_NAME: 'tropis-docs', GIT_COMMITTER_EMAIL: 'docs@example.com',
+  };
+  const run = (cwd, cmd, args, env = {}) => spawnSync(cmd, args, {
+    cwd, encoding: 'utf8', env: { ...process.env, ...ident, ...env },
+  });
+  const git = (cwd, ...args) => {
+    const r = run(cwd, 'git', args);
+    if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  const put = (dir, files) => {
+    for (const [rel, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, rel)), { recursive: true });
+      writeFileSync(join(dir, rel), text);
+    }
+  };
+
+  // A bare origin; a project clone holding the script; gh-pages seeded with `seed` when
+  // given; a built folder holding `built`.
+  const world = (seed, built) => {
+    const dir = mkdtempSync(join(tmpdir(), 'publish-docs-'));
+    const origin = join(dir, 'origin.git');
+    const project = join(dir, 'project');
+    git(dir, 'init', '-q', '--bare', origin);
+    git(dir, 'init', '-q', '-b', 'main', project);
+    mkdirSync(join(project, 'pipeline/docs'), { recursive: true });
+    copyFileSync(join(root, 'pipeline/docs/publish.sh'), join(project, 'pipeline/docs/publish.sh'));
+    git(project, 'add', '-A');
+    git(project, 'commit', '-qm', 'the project');
+    git(project, 'remote', 'add', 'origin', origin);
+    git(project, 'push', '-q', 'origin', 'main');
+    let seeded = null;
+    if (seed) {
+      const pages = join(dir, 'pages');
+      git(dir, 'init', '-q', '-b', 'gh-pages', pages);
+      put(pages, seed);
+      git(pages, 'add', '-A');
+      git(pages, 'commit', '-qm', 'docs: an earlier version');
+      git(pages, 'push', '-q', origin, 'gh-pages');
+      seeded = git(pages, 'rev-parse', 'HEAD');
+    }
+    const out = join(dir, 'out');
+    put(out, built);
+    const publish = () => run(project, 'bash', ['pipeline/docs/publish.sh', out], { TROPIS_DOCS_REMOTE: '' });
+    const onPages = (...args) => run(origin, 'git', args).stdout.trim();
+    return { dir, origin, project, seeded, publish, onPages };
+  };
+
+  const built = {
+    '0.16/b.html': 'b 0.16\n',
+    'latest/b.html': 'b latest\n',
+    'index.html': 'new index\n',
+    'versions.json': '{"latest":"0.16"}\n',
+  };
+
+  // covers unit: tropis-releases-publish-its-user-docs#2
+  it('replaces the built version, latest/, index.html and versions.json, and keeps every other version', () => {
+    const w = world({
+      '0.15/a.html': 'a 0.15\n',
+      '0.16/stale.html': 'stale\n',
+      'latest/a.html': 'a latest\n',
+      'latest/old.html': 'old\n',
+      'index.html': 'old index\n',
+      'versions.json': '{"latest":"0.15"}\n',
+    }, built);
+    try {
+      const r = w.publish();
+      expect({ status: r.status, stderr: r.status === 0 ? '' : r.stderr }).toEqual({ status: 0, stderr: '' });
+      expect(r.stdout).toMatch(/publish\.sh: pushed [0-9a-f]+ to gh-pages: /);
+      expect(w.onPages('ls-tree', '-r', '--name-only', 'gh-pages').split('\n').sort()).toEqual([
+        '.nojekyll', '0.15/a.html', '0.16/b.html', 'index.html', 'latest/b.html', 'versions.json',
+      ]);
+      expect(w.onPages('show', 'gh-pages:0.15/a.html')).toBe('a 0.15');
+      expect(w.onPages('show', 'gh-pages:latest/b.html')).toBe('b latest');
+      expect(w.onPages('show', 'gh-pages:index.html')).toBe('new index');
+      expect(w.onPages('show', 'gh-pages:versions.json')).toBe('{"latest":"0.16"}');
+      expect(w.onPages('rev-parse', 'gh-pages^')).toBe(w.seeded);
+      expect(git(w.project, 'worktree', 'list').split('\n')).toHaveLength(1);
+      expect(git(w.project, 'status', '--porcelain')).toBe('');
+    } finally {
+      rmSync(w.dir, { recursive: true, force: true });
+    }
+  });
+
+  // covers unit: tropis-releases-publish-its-user-docs#2
+  it('creates gh-pages with no parent when there is none, holding only the built folder', () => {
+    const w = world(null, built);
+    try {
+      const r = w.publish();
+      expect({ status: r.status, stderr: r.status === 0 ? '' : r.stderr }).toEqual({ status: 0, stderr: '' });
+      expect(w.onPages('ls-tree', '-r', '--name-only', 'gh-pages').split('\n').sort()).toEqual([
+        '.nojekyll', '0.16/b.html', 'index.html', 'latest/b.html', 'versions.json',
+      ]);
+      expect(w.onPages('rev-list', '--count', 'gh-pages')).toBe('1');
+      expect(git(w.project, 'worktree', 'list').split('\n')).toHaveLength(1);
+    } finally {
+      rmSync(w.dir, { recursive: true, force: true });
+    }
+  });
+
+  // covers unit: tropis-releases-publish-its-user-docs#2
+  it('pushes nothing when gh-pages already holds the same documentation', () => {
+    const w = world(null, built);
+    try {
+      expect(w.publish().status).toBe(0);
+      const first = w.onPages('rev-parse', 'gh-pages');
+      const r = w.publish();
+      expect(r.status).toBe(0);
+      expect(r.stdout).toMatch(/already holds/);
+      expect(w.onPages('rev-parse', 'gh-pages')).toBe(first);
+    } finally {
+      rmSync(w.dir, { recursive: true, force: true });
+    }
+  });
+
+  // covers unit: tropis-releases-publish-its-user-docs#2
+  it('refuses a folder with no versions.json, and leaves no worktree when the push fails', () => {
+    const w = world(null, { '0.16/b.html': 'b\n' });
+    try {
+      const r = w.publish();
+      expect(r.status).not.toBe(0);
+      expect(r.stderr).toMatch(/versions\.json/);
+      put(join(w.dir, 'out'), { 'versions.json': '{}\n' });
+      const failed = run(w.project, 'bash', ['pipeline/docs/publish.sh', join(w.dir, 'out')], {
+        TROPIS_DOCS_REMOTE: join(w.dir, 'nowhere.git'),
+      });
+      expect(failed.status).not.toBe(0);
+      expect(git(w.project, 'worktree', 'list').split('\n')).toHaveLength(1);
+    } finally {
+      rmSync(w.dir, { recursive: true, force: true });
+    }
   });
 });
 

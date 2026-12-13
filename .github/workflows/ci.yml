@@ -4,8 +4,9 @@
 # nothing: it tags the commit it is given, checked to be on main, checks that the
 # notes at that commit name the version and that it is not tagged yet,
 # self-checks that very commit, and pushes only the tag. Anything merged after
-# that commit waits for the next release. It is started by hand, on main, by the
-# developer — never by an agent:
+# that commit waits for the next release. After the tag, the docs job publishes the
+# release's documentation to gh-pages through tropis-docs.yml, when the installed
+# release can. It is started by hand, on main, by the developer — never by an agent:
 #   gh workflow run ci.yml --ref main -f version=<X.Y.Z> -f commit=<full hash>
 name: Self-check and release
 
@@ -26,6 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      docs: ${{ steps.docs.outputs.publish }}
     steps:
       - name: Releases are cut from main only
         if: github.ref != 'refs/heads/main'
@@ -79,3 +82,18 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "v$VERSION" "$COMMIT" -m "Release v$VERSION"
           git push origin "v$VERSION"
+      # Whether the installed release at the tagged commit builds the site under
+      # userDocs.root: v0.14.0 cannot, so the release tagged with it publishes nothing.
+      - name: Whether this release's documentation can be published
+        id: docs
+        run: node .github/scripts/release.mjs docs-ready
+
+  docs:
+    needs: release
+    if: needs.release.outputs.docs == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/tropis-docs.yml
+    with:
+      commit: ${{ inputs.commit }}
+    secrets: inherit

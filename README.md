@@ -59,8 +59,9 @@ your machine needs, and the same path in full, are in the [documentation](docs/u
 
 ## Where to go next
 
-- **Documentation:** [docs/user](docs/user/index.md), for each version, from getting
-  started to troubleshooting.
+- **Documentation:** [fcapurso.github.io/tropis](https://fcapurso.github.io/tropis/),
+  for each version, from getting started to troubleshooting; its source is
+  [docs/user](docs/user/index.md).
 - [`framework/workflow.md`](framework/workflow.md), the development workflow, and
   [`framework/DECISIONS.md`](framework/DECISIONS.md), why it works the way it does.
 - [RELEASES.md](RELEASES.md): what each release changed.

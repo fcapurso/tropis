@@ -29,7 +29,9 @@
  * The generator, VitePress, is installed into `.tropis/docs-site/node_modules/` the first
  * time it is needed, from that folder's lock file. `.tropis/project.json` may turn the
  * documentation off: `"userDocs": { "off": ["all"] }` builds nothing, and naming
- * `release-notes` leaves the notes page as the project wrote it.
+ * `release-notes` leaves the notes page as the project wrote it. `"userDocs": { "root": … }`
+ * names the path the site is served under, such as `/tropis/` for a GitHub Pages project
+ * site; the default is `/`.
  *
  * Exit 0 when built, served or published (or when off, or with nothing to publish
  * through, saying so), 1 with one `user-docs:` line on stderr otherwise.
@@ -95,6 +97,46 @@ export function settingsOf(text) {
     return { error: `"userDocs.off" in .tropis/project.json names ${unknown.map((p) => `"${p}"`).join(', ')}, which is none of: ${known.join(', ')}.` };
   }
   return { off: off ?? [] };
+}
+
+const ROOT = /^\/(?:[A-Za-z0-9._~-]+\/)*$/;
+
+/**
+ * The path the site is served under, from `userDocs.root`: `/` unless set. It starts and
+ * ends with `/`, holds only letters, digits, `.`, `_`, `~`, `-` and `/`, and has no `.`
+ * or `..` segment. Text that is not JSON gives `/`: `settingsOf` refuses it.
+ * @param {string|null} text The file's text, or null when it is absent.
+ * @returns {{ root: string } | { error: string }}
+ */
+export function rootOf(text) {
+  if (text === null) return { root: '/' };
+  let doc;
+  try {
+    doc = JSON.parse(text);
+  } catch {
+    return { root: '/' };
+  }
+  const root = doc?.userDocs?.root;
+  if (root === undefined) return { root: '/' };
+  if (typeof root !== 'string' || !ROOT.test(root)
+    || root.split('/').some((segment) => segment === '.' || segment === '..')) {
+    return { error: '"userDocs.root" in .tropis/project.json must be a path such as "/" or "/docs/": it starts and ends with "/".' };
+  }
+  return { root };
+}
+
+/**
+ * Where a version is built and where `index.html` sends a reader, under the site root:
+ * the version's own folder, and `latest/` too when it is the newest.
+ * @param {string} root The site root, from `rootOf`.
+ * @param {string} version
+ * @param {boolean} isLatest
+ * @returns {{ builds: [string, string][], redirect: string }} Each build is [VitePress base, folder].
+ */
+export function sitePaths(root, version, isLatest) {
+  const builds = [[`${root}${version}/`, version]];
+  if (isLatest) builds.push([`${root}latest/`, 'latest']);
+  return { builds, redirect: `${root}latest/` };
 }
 
 /**
@@ -286,7 +328,7 @@ function install(site) {
  * shipped theme. Each call brings it up to date, writing only what changed, so a running
  * preview reloads a page rather than restarting for every save.
  */
-function stage({ root, site, work, version, base, title, notes, off }) {
+function stage({ root, site, work, version, base, siteRoot, title, notes, off }) {
   const src = join(work, 'src');
   const made = !off.includes('release-notes') && existsSync(notes)
     ? shownAsWritten(publishedNotes(readFileSync(notes, 'utf8'))) : null;
@@ -308,6 +350,8 @@ function stage({ root, site, work, version, base, title, notes, off }) {
     },
     themeConfig: {
       tropisVersion: version,
+      // The theme prefixes every path from the site's root with it: versions.json, the picker, latest/.
+      tropisRoot: siteRoot,
       search: { provider: 'local' },
       sidebar: sidebarOf(src),
       outline: 'deep',
@@ -452,6 +496,8 @@ export function main(argv, root) {
   const settingsText = existsSync(settingsPath) ? readFileSync(settingsPath, 'utf8') : null;
   const settings = settingsOf(settingsText);
   if (settings.error) refuse(settings.error);
+  const siteRoot = rootOf(settingsText);
+  if (siteRoot.error) refuse(siteRoot.error);
   if (settings.off.includes('all')) {
     if (command === 'publish') report(OFF_LINE);
     else process.stdout.write(`${OFF_LINE}\n`);
@@ -467,7 +513,7 @@ export function main(argv, root) {
     const port = option(args, '--port') ?? '5173';
     install(site);
     const work = mkdtempSync(join(tmpdir(), 'tropis-docs-'));
-    const again = () => stage({ root, site, work, version: 'next', base: '/', title, notes, off: settings.off });
+    const again = () => stage({ root, site, work, version: 'next', base: '/', siteRoot: '/', title, notes, off: settings.off });
     again();
     // The copy follows the pages: each change is copied again, and VitePress reloads it.
     // A page that vanishes mid-copy, as an editor's temporary file does, is copied on
@@ -512,11 +558,10 @@ export function main(argv, root) {
   const published = publishedVersions(tags, hasDocs, version);
   const dest = resolve(out);
   const work = mkdtempSync(join(tmpdir(), 'tropis-docs-'));
-  const builds = [[`/${version}/`, version]];
-  if (published.latest === version) builds.push(['/latest/', 'latest']);
+  const { builds, redirect } = sitePaths(siteRoot.root, version, published.latest === version);
   try {
     for (const [base, dir] of builds) {
-      stage({ root, site, work, version, base, title, notes, off: settings.off });
+      stage({ root, site, work, version, base, siteRoot: siteRoot.root, title, notes, off: settings.off });
       rmSync(join(dest, dir), { recursive: true, force: true });
       const r = vitepress(site, work, ['build', '.', '--outDir', join(dest, dir)], ['ignore', 'ignore', 'inherit']);
       if (r.status !== 0) refuse(`VitePress could not build ${dir}: see above.`);
@@ -526,7 +571,7 @@ export function main(argv, root) {
   }
   writeFileSync(join(dest, 'versions.json'), `${JSON.stringify(published, null, 2)}\n`);
   if (published.latest === version) {
-    writeFileSync(join(dest, 'index.html'), '<!doctype html>\n<meta charset="utf-8">\n<title>Documentation</title>\n<meta http-equiv="refresh" content="0; url=/latest/">\n<a href="/latest/">The documentation for the newest version</a>\n');
+    writeFileSync(join(dest, 'index.html'), `<!doctype html>\n<meta charset="utf-8">\n<title>Documentation</title>\n<meta http-equiv="refresh" content="0; url=${redirect}">\n<a href="${redirect}">The documentation for the newest version</a>\n`);
   }
   const where = published.latest === version
     ? `${version}/ and latest/`

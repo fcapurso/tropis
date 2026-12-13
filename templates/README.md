@@ -207,6 +207,11 @@ the repository's tags. Search finds pages of the version being read. Upload the 
 the host of your choice, adding to what is there: each earlier version's folder stays as
 it was. Tropis names no host.
 
+A site served under a path rather than at its domain's root, such as a GitHub Pages
+project site at `https://<owner>.github.io/<repository>/`, sets
+`"userDocs": { "root": "/<repository>/" }` in `.tropis/project.json`, so every link, the
+version picker and the `index.html` redirect stay inside it. The default is `/`.
+
 A release publishes it. Your promote pipeline calls `.github/workflows/tropis-docs.yml`
 after it pushes the tag, with a job such as
 
