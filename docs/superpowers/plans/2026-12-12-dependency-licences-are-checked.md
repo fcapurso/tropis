@@ -908,7 +908,10 @@ rule itself is the durable change.
 
 Every criterion has a test that runs it (criteria 1 to 7, unit, plus the conformance
 defect `disallowed-licence` caught by the installed guard), the fresh-agent check found
-what the rule intended, and the full self-check passed after the rebase.
+what the rule intended, and the full self-check passed after the rebase: `bash scripts/check-blueprint.sh` on the
+rebased branch printed `caught      disallowed-licence     dependency-licences` and
+`Self-check passed: every guard caught its defect, the clean baseline passed, and the
+framework repository's own guards passed.`
 
 ### Tests changed
 
