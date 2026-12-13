@@ -277,10 +277,14 @@
   "marks": {
     "user-docs-move-into-docs-user": {
       "state": "planning"
+    },
+    "tropis-releases-publish-its-user-docs": {
+      "state": "planning"
     }
   },
   "notes": {},
   "moved": {
-    "user-docs-move-into-docs-user": "2026-12-13T14:16:42Z"
+    "user-docs-move-into-docs-user": "2026-12-13T14:16:42Z",
+    "tropis-releases-publish-its-user-docs": "2026-12-13T14:16:46Z"
   }
 }
