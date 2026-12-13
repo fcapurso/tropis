@@ -386,6 +386,22 @@ jobs:
           name: tropis-coverage-end-to-end
           path: coverage/end-to-end/
           if-no-files-found: ignore
+      # Keeps what the stage wrote to end-to-end-evidence/ on every run that was not
+      # cancelled, passed or failed: screenshots for a check of how a screen looks are
+      # needed exactly when the run passes. An absent or empty folder uploads nothing.
+      - id: evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: end-to-end-evidence
+          path: end-to-end-evidence/
+          retention-days: 7
+          if-no-files-found: ignore
+      # Links the kept evidence from the run's summary page, when there is any.
+      - if: ${{ !cancelled() && steps.evidence.outputs.artifact-url != '' }}
+        run: echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 days." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
 
   # Opening or reopening a pull request that is not prose creates the environment,
   # and so does the first push that gives a prose pull request other changes, once
@@ -486,13 +502,22 @@ jobs:
           name: tropis-coverage-end-to-end
           path: coverage/end-to-end/
           if-no-files-found: ignore
-      - if: failure()
+      # Keeps what the stage wrote to end-to-end-evidence/ on every run that was not
+      # cancelled, passed or failed: screenshots for a check of how a screen looks are
+      # needed exactly when the run passes. An absent or empty folder uploads nothing.
+      - id: evidence
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: end-to-end-evidence
           path: end-to-end-evidence/
           retention-days: 7
           if-no-files-found: ignore
+      # Links the kept evidence from the run's summary page, when there is any.
+      - if: ${{ !cancelled() && steps.evidence.outputs.artifact-url != '' }}
+        run: echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 days." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
 
   # A condition with no status function is combined with success(), which is
   # false once an empty stage was skipped. always() runs the gate anyway.

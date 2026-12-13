@@ -3486,6 +3486,9 @@ describe('cancelled-create', () => {
   });
 });
 
+// The summary line an end-to-end job writes when it kept evidence (FW-111).
+const EVIDENCE_LINK = 'echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 days." >> "$GITHUB_STEP_SUMMARY"';
+
 // A run step other than the two that restore installed packages (pipeline.mjs keep and
 // the TROPIS_PACKAGES_READY line), which framework-checks-workflow.test.js checks.
 const isProjectRun = (step) => Boolean(step.run) && step.id !== 'keep' && !String(step.run).includes('TROPIS_PACKAGES_READY');
@@ -4052,17 +4055,8 @@ describe('GitHub workflow', () => {
       'node .tropis/scripts/pipeline.mjs branch deploy "$HEAD_REF"',
       'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$HEAD_REF"',
       'node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"',
+      EVIDENCE_LINK,
     ]);
-    const upload = job.steps.at(-1);
-    expect(upload.if).toBe('failure()');
-    expect(upload.uses).toBe('actions/upload-artifact@v7');
-    expect(upload.with).toEqual({
-      name: 'end-to-end-evidence',
-      path: 'end-to-end-evidence/',
-      'retention-days': 7,
-      'if-no-files-found': 'ignore',
-    });
-    expect(job.steps.indexOf(upload)).toBe(job.steps.length - 1);
     expect(String(jobs['end-to-end'].if)).toContain("end-to-end-on != 'environment'");
     expect([].concat(jobs['end-to-end'].needs)).toEqual(['plan']);
     expect(jobs.plan.outputs['end-to-end-on']).toBe('${{ steps.plan.outputs.end-to-end-on }}');
@@ -4070,6 +4064,44 @@ describe('GitHub workflow', () => {
     expect(planRun).toContain('--event "$EVENT_NAME"');
     const gateRun = String(jobs.gate.steps.find((step) => step.id === 'gate').run);
     expect(gateRun).toContain('end-to-end-deployed=$END_TO_END_DEPLOYED');
+  });
+
+  // covers unit: end-to-end-evidence-on-every-run#1, end-to-end-evidence-on-every-run#3
+  it('keeps what the end-to-end stage wrote on every run that was not cancelled, in both of its jobs, and links it from the summary', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    for (const name of ['end-to-end', 'end-to-end-deployed']) {
+      const steps = jobs[name].steps;
+      const stage = steps.findIndex((step) => String(step.run).startsWith('node .tropis/scripts/pipeline.mjs run end-to-end'));
+      expect(stage).toBeGreaterThan(-1);
+      const uploads = steps.filter((step) => step.with?.path === 'end-to-end-evidence/');
+      expect(uploads).toHaveLength(1);
+      const [upload] = uploads;
+      expect(steps.indexOf(upload)).toBeGreaterThan(stage);
+      expect(upload.id).toBe('evidence');
+      expect(upload.if).toBe('${{ !cancelled() }}');
+      expect(upload.uses).toBe('actions/upload-artifact@v7');
+      expect(upload.with).toEqual({
+        name: 'end-to-end-evidence',
+        path: 'end-to-end-evidence/',
+        'retention-days': 7,
+        'if-no-files-found': 'ignore',
+      });
+      const link = steps[steps.indexOf(upload) + 1];
+      expect(link.if).toBe("${{ !cancelled() && steps.evidence.outputs.artifact-url != '' }}");
+      expect(link.run).toBe(EVIDENCE_LINK);
+      expect(link.env).toEqual({ EVIDENCE_URL: '${{ steps.evidence.outputs.artifact-url }}' });
+      expect(steps.at(-1)).toBe(link);
+    }
+  });
+
+  // covers unit: end-to-end-evidence-on-every-run#2, end-to-end-evidence-on-every-run#3
+  it('tells the project where the end-to-end stage keeps evidence, how to list it on the summary, and what keeping it costs', () => {
+    const guide = readFileSync(join(blueprint, 'templates/README.md'), 'utf8').replace(/\s+/g, ' ');
+    expect(guide).toContain('wrote to `end-to-end-evidence/` at the project root is kept as an artifact named `end-to-end-evidence` for 7 days on every run that was not cancelled, passed or failed');
+    expect(guide).toContain('An absent or empty folder uploads nothing');
+    expect(guide).toContain('append Markdown to the file `$GITHUB_STEP_SUMMARY` names');
+    expect(guide).toContain('counts against the repository\'s storage for GitHub Actions');
+    expect(guide).not.toContain('If the stage fails, whatever it wrote to `end-to-end-evidence/`');
   });
 
   it('keeps what a failed integration stage wrote, and tells the project where to write it', () => {

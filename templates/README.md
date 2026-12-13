@@ -282,6 +282,19 @@ If the integration stage fails on GitHub, whatever `pipeline/integration.sh` wro
 `integration-evidence` for 7 days: a log, a response, a dump of the service it talked
 to. A run that writes no such folder uploads nothing, and fails nothing for it.
 
+Whatever `pipeline/end-to-end.sh` wrote to `end-to-end-evidence/` at the project
+root is kept as an artifact named `end-to-end-evidence` for 7 days on every run that
+was not cancelled, passed or failed, and the run's summary page links it. An absent
+or empty folder uploads nothing. Write there what a person will look at: a log or a
+trace for a failure, or a screenshot of each screen a pull request changed beside the
+main branch's, for a check of how it looks. To say on the summary page what each
+file is, have the script append Markdown to the file `$GITHUB_STEP_SUMMARY` names,
+which is set only on GitHub, as in
+`` [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo '- `login.png`: the sign-in page' >> "$GITHUB_STEP_SUMMARY" ``.
+Evidence kept from passing runs counts against the repository's storage for GitHub
+Actions, which a private repository pays for beyond its plan's allowance, so write
+there only what someone will look at.
+
 On GitHub, a push to a pull request skips the four filled stages when only prose and
 framework files changed since that pull request's last green run, and so does the push
 to the main branch when its tree is what the merged pull request's green run tested;
@@ -407,16 +420,14 @@ for the next release. `node .tropis/scripts/stage-lock.mjs status <name>` says w
 the lock and which runs wait for a re-run.
 
 When the branch slot is filled and `pipeline/end-to-end.sh` exists, a pull request's
-end-to-end stage tests that pull request's own code in its environment. It starts
-once sanity, unit and integration have passed or were empty and the environment
-exists, deploys the head commit with `deploy.sh`, and runs `end-to-end.sh` with
+end-to-end stage tests that pull request's own code in its environment. It starts once
+sanity, unit and integration have passed or were empty and the environment exists,
+deploys the head commit with `deploy.sh`, and runs `end-to-end.sh` with
 `TROPIS_ENVIRONMENT` and `TROPIS_BRANCH` set, while no other run can deploy to that
-environment. The run then does not deploy the same commit again. If the stage fails,
-whatever it wrote to `end-to-end-evidence/` is kept as an artifact for 7 days. Run it
-locally against an environment with
-`node .tropis/scripts/pipeline.mjs run end-to-end --branch <branch>`. On a push to
-the main branch, and where either is missing, the end-to-end stage runs beside the
-others as before.
+environment. The run then does not deploy the same commit again. Run it locally against
+an environment with `node .tropis/scripts/pipeline.mjs run end-to-end --branch
+<branch>`. On a push to the main branch, and where either is missing, the end-to-end
+stage runs beside the others as before.
 
 To run one end-to-end test file on a pull request's environment without a pipeline run,
 copy `.tropis/templates/one-test-caller.yml` to `.github/workflows/one-test.yml` and add

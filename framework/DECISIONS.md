@@ -2465,6 +2465,8 @@ deploy between them).
 that script can now read the environment it tests. The required check is still the
 gate, which needs both end-to-end jobs.
 
+**Amended 2026-12-12** — the end-to-end stage's evidence is kept on every run that was not cancelled, in both end-to-end jobs; FW-111.
+
 ## FW-075: The branch hook judges the repository a command acts on
 
 **Date:** 2026-11-07 · **Status:** Accepted; built by the backlog item
@@ -3777,3 +3779,29 @@ keeps a path an item named, simply drops the item; nothing asks again. A project
 skipped this release and takes a later one still gets the adoption on that take, since
 its added list then includes `user-docs.mjs`. Built by the backlog item
 `product-docs-are-published-per-release`.
+
+## FW-111: The end-to-end stage's evidence is kept on every run, not only on a failing one
+
+**Context:** FW-074 kept `end-to-end-evidence/` only when the deployed end-to-end
+job failed, and the runner-side end-to-end job did not keep it at all: evidence was
+for troubleshooting. A check of how a screen looks needs evidence exactly when the
+run passes; in one adopting project, screenshots of each changed screen beside the
+main branch's had to borrow the coverage folder, which is kept on every run.
+
+**Decision:** Both end-to-end jobs upload `end-to-end-evidence/` as the artifact
+`end-to-end-evidence` on every run that was not cancelled, for 7 days, uploading
+nothing for an absent or empty folder, and write one line on the run's summary
+linking the artifact when there is one. A stage lists its files on the summary by
+appending Markdown to `$GITHUB_STEP_SUMMARY`. The operator guide says that evidence
+kept from passing runs counts against the repository's Actions storage, so a stage
+writes there only what a person will look at.
+
+**Alternatives considered:** a second folder for evidence kept on passing runs,
+which gives a stage two places to choose between for no gain; a setting to keep
+evidence on passing runs, which nothing asks for and which hides the storage cost
+behind a switch; listing the folder's files from the workflow, which would print
+every log a failing run kept, when the stage knows which files a person needs.
+
+**Consequences:** A stage that already writes logs to the folder on every run now
+has them kept on passing runs too, and pays their storage; it should write them only
+on failure. Built by the backlog item `end-to-end-evidence-on-every-run`.

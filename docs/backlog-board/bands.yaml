@@ -104,7 +104,7 @@ end-to-end-evidence-on-every-run:
   verdict: "Worth doing next, alongside the look-only manual checks it serves; small and self-contained."
   evidence: "2026-12-09 — templates/github/tropis-pipeline.yml:436 uploads end-to-end-evidence only if: failure()."
   seen:
-    status: shaped
+    status: shipped
     blockers: []
 framework-calls-itself-one-thing:
   band: C

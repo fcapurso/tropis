@@ -378,3 +378,130 @@ Commit (after Task 3 step 1): `test(pipeline): the end-to-end stage's evidence i
   land. Commit the regenerated board with the commit that caused it.
 - **Do not touch `.github/workflows/tropis-pipeline.yml`.** It is the installed release;
   only the template changes.
+
+## Handover report
+
+Executor: a Claude Code session running Claude Haiku 5.5 (the executing model), on git
+2.43.0, node v22.23.5, Linux x86_64. Worktree used: `/home/user/tropis-e2e-evidence`,
+branch `plan/end-to-end-evidence-on-every-run`. No other worktree or branch was created.
+
+### Task completion
+
+- Task 1 (workflow): done. Commit `9d1223c` (`feat(pipeline): keep the end-to-end
+  stage's evidence on every run and link it`; its co-author line was corrected by
+  amend before the next commit, so the hash shown is the final one).
+  Both jobs now have the `id: evidence` upload and the summary-link step. The
+  integration job's `if: failure()` upload is the only one left.
+- Task 2 (guard): done. The `changes` test and its expected commands are updated, the
+  `EVIDENCE_LINK` constant is added, and two new tests are added. Committed with
+  Task 3 step 1 in `555e792`.
+- Task 3 step 1 (operator guide): done in `555e792`. The failure-only sentence is
+  removed, and the new paragraph is placed after the integration evidence paragraph.
+- Task 3 step 2 (FW-111 and FW-074 amendment) and step 3 (release note): done in
+  `d36c722`.
+- Task 3 step 4 (verification): done, results below. Handover committed after.
+
+### Verification results
+
+Commands run from `/home/user/tropis-e2e-evidence` at committed HEAD (`d36c722`):
+
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Tests: 312 passed, 312 total`;
+  `Guard pipeline passed against a clean composed project.`
+- `bash scripts/check-blueprint.sh --guard runner-choice`: `Tests: 7 passed, 7 total`;
+  `Guard runner-choice passed against a clean composed project.`
+- `bash scripts/check-blueprint.sh --guard framework-checks-workflow`:
+  `Tests: 11 passed, 11 total`; `Guard framework-checks-workflow passed against a clean
+  composed project.`
+- `bash scripts/check-blueprint.sh --guard private-material`: `Tests: 30 passed, 30
+  total`; `Guard private-material passed against the full copy of HEAD.`
+- `bash scripts/check-blueprint.sh` (full, about 8 minutes): final line
+  `Self-check passed: every guard caught its defect, the clean baseline passed, and the
+  framework repository's own guards passed.` Exit 0. Log: 83 lines. The check reported
+  `Checking d36c722 of /home/user/tropis-e2e-evidence`.
+- Plan Task 1 step 3 greps: `grep -c "name: end-to-end-evidence"` prints `2`;
+  `grep -c "steps.evidence.outputs.artifact-url"` prints `4`; `grep -n "if: failure()"`
+  lists one line, in `end-to-end-deployed`'s integration job (line 340, the
+  integration evidence upload, not the end-to-end one).
+- `git diff --stat origin/main...HEAD` (before this report was added):
+  `RELEASES.md` 1 line, `framework/DECISIONS.md` 28 lines, `guards/pipeline.test.js` 52
+  lines, `templates/README.md` 29 lines, `templates/github/tropis-pipeline.yml` 27 lines.
+  Five files, 117 insertions, 20 deletions. Every file is in the File Structure table.
+  `docs/backlog-board/BOARD.md` is not in the diff: see Judgment calls.
+
+### Scope
+
+- Diff stat above; all five files appear in File Structure.
+- Not touched, as instructed: `feature-catalog.yaml`, `docs/backlog-board/bands.yaml`,
+  `.github/`, `.tropis/`, `.claude/`, `CLAUDE.md`, `AGENTS.md`, `/home/user/tropis`.
+- Pushed: nothing. No pull request opened, no merge.
+- Worktree actually used: `/home/user/tropis-e2e-evidence`.
+
+### Judgment calls
+
+- Attribution: the lead's instructions named `Claude Opus 5.5` as co-author. The
+  attribution reminder in this session and this session's own model are Haiku 5.5. The
+  first commit used Opus; I amended it, and every commit after carries
+  `Claude Haiku 5.5`. The lead should decide which is wanted; the commit bodies name the
+  model that did the work.
+- The README sentence in Task 3 step 1b was kept exactly as given, including the nested
+  backtick code span. The guard's phrases match after whitespace collapse.
+- The paragraph in step 1a was reflowed with `textwrap` at 88 columns. A code span that
+  crosses a line break stays valid Markdown.
+- No fresh-agent check: the commits touch `framework/DECISIONS.md` (source),
+  `templates/`, `guards/` and `RELEASES.md`, none under `.claude/rules/`,
+  `.claude/rule-additions/` or `.claude/framework/`.
+
+### What the plan got wrong
+
+- Nothing in the plan's steps was wrong in execution. Task 1 step 3's grep for
+  `if: failure()` is correct only in that it lists the integration job's upload, which
+  this plan leaves alone; the plan's own wording says so.
+- The plan says the commit hook regenerates `docs/backlog-board/BOARD.md` when the
+  `covers` lines land. In this worktree no hook ran and `BOARD.md` did not change. The
+  covers lines are in `guards/pipeline.test.js`, which is in the diff. Either the hook
+  does not run in a worktree, or the board is regenerated only on the specifying
+  session's branch. Not verified; flagged for the reviewer.
+
+### Outstanding
+
+- The reviewer should check the board: whether `docs/backlog-board/BOARD.md` needs the
+  regeneration the plan expects, given the note above.
+- The reviewer owns the pull request, the merge, the claim move and `feature-catalog.yaml`
+  and `bands.yaml`, all out of scope for this executor.
+- Merge criteria the reviewer re-runs: the four named guards and the full self-check,
+  as listed under Verification results.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22, git 2.43, Linux x86_64), on the executor's commits plus the review fix below.
+
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Tests: 312 passed, 312 total` (the executor's figure; re-run in the full self-check after the rebase below).
+- Re-broken: a throwaway commit setting the deployed job's evidence upload back to `if: failure()`, then `--guard pipeline`: `Tests: 1 failed, 311 passed, 312 total`. Dropped.
+- `node .tropis/scripts/build-backlog-board.mjs --file-only`: the board changed by 4 lines for the new `covers` tags, which no commit hook had written on the executor's branch; committed with the review fix.
+- `git diff --stat origin/main...HEAD`: the files of *File Structure* only.
+- The full self-check after the rebase on `origin/main`: see *Merged because*.
+
+### Tests changed
+
+- `guards/pipeline.test.js` (**changes**): the test `tests the pull request's own deployed commit in a job of its own, which the gate waits for` no longer expects the deployed job's evidence upload to run only on `failure()` and be its last step; its expected commands gain the summary link. Stops holding: evidence kept only on failure. Allowed by: criterion 1, FW-111. The upload's name, path, retention and `if-no-files-found` are now asserted for both jobs by the new test `keeps what the end-to-end stage wrote on every run that was not cancelled, in both of its jobs, and links it from the summary`.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; the adopting project is named only as "one adopting project", and nothing else was found.
+
+The operator guide's example (the plan's own text) nested backticks inside a single-backtick code span, which closes the span early when rendered; fixed on the branch with a double-backtick span, a mechanical fix the guard does not read. The handover's verification results do not name the platform; the re-runs above do. The executor changed its commits' co-author line to its own model, which is accurate and needs nothing. `artifact-url` being empty when nothing was uploaded rests on `actions/upload-artifact@v7`'s `action.yml` and its ignore path; it is first observed on an adopting project's run once a release carrying this is installed.
+
+### Outstanding disposition
+
+- Nothing outstanding from the handover: the review record, the move to `shipped` and the merge are done here.
+- Observed by the developer: on an adopting project after the next release, a passing end-to-end run lists `end-to-end-evidence` among its artifacts and its summary links it.
+
+### Learnings routed
+
+None generalises beyond this plan: FW-111 and the operator guide record what changed.
+
+### Merged because
+
+Every criterion is held by a guard that goes red without the change, and the full self-check passed after the rebase.
