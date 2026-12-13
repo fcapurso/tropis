@@ -657,12 +657,19 @@ session the developer started by hand — runs the whole of this document, in th
 3. Dispatch an executor on the model the plan's tier calls for — a subagent or session
    where the tool can start one, otherwise yourself — and review its branch.
 4. Merge as *Merging* says: wait for what the plan merges after, take the token, rebase,
-   re-run the merge criteria, and open the pull request. Before setting it to merge
-   itself, commit the backlog item's move to `shipped`, with its `modules`, on the
-   plan's branch beside the review record, so the merge and the move become true
-   together and a pull request that never merges moved nothing. Then wait for the main
-   branch and release the token. A move that has to wait for something only the main
-   branch can show is added to the paperwork queue.
+   re-run the merge criteria, and open the pull request. Where the backlog item names
+   `issues`, its description says `Closes #<n>` for each from the start, as
+   `node .tropis/scripts/closing-issues.mjs lines <id>` prints them, so merging it
+   closes them. The pipeline refuses a pull request that ships the item without them,
+   the paperwork queue's included: add the lines to the description (where `gh pr` is
+   refused, `gh api -X PATCH 'repos/{owner}/{repo}/pulls/<N>' -f body=...`), then
+   re-run the failed run with `gh run rerun <run id> --failed`. An edit starts no run,
+   and that re-run checks the new description, so it hides no failure. Before setting
+   it to merge itself, commit the backlog item's move to `shipped`, with its
+   `modules`, on the plan's branch beside the review record, so the merge and the move
+   become true together and a pull request that never merges moved nothing. Then wait
+   for the main branch and release the token. A move that has to wait for something
+   only the main branch can show is added to the paperwork queue.
 5. End with exactly one line: `SHIPPED`, `PARKED: <why>` or `STOPPED: <why>`. `STOPPED`
    is for a wait that ran out, a usage limit, or an error you could not get past; the
    lines the overlap and token waits print are `STOPPED` lines. In a sprint, record a
@@ -730,6 +737,7 @@ Before the work is considered done, update the durable artifact the change affec
 | changed module boundaries or data flow | the architecture document, diagrams included |
 | alters what someone developing the project is told about working with the framework (the framework commands it names, how to set up a working copy) | the project's operator guide, `.tropis/README.md` (and any guard that asserts those claims) |
 | alters what the product's users are told to do or how they start | nothing in the plan: the product's README is refreshed as a whole page by `/refresh-readme`, on its own or from `/release`. A plan does not patch it, except to correct a command, file or link the README names that the plan removed or renamed — correcting the reference and adding nothing |
+| alters what the product's users can do, or what they are told | the user documentation in `docs/user/`, in the same plan: the page whose comment says it carries that, or a new page beside it. Unless `.tropis/project.json` lists `closeout` or `all` under `userDocs.off`; say so then, in the plan |
 | fixed a defect in a file the blueprint also ships — path resolution, payload parsing, control flow, anything that would be wrong in any project | the blueprint upstream queue (**not** project-specific content: a namespaced marker directory, a comment naming a local backlog id — those are customisation and travel nowhere) |
 | taught **or built** something portable to any project — a lesson, or a command, guard or script a set-up project would want | the upstream queue. One inbox for both: the flush decides whether a line travels as an edit or as a shaped backlog item, each in its own pull request to the framework — not the author, at write time |
 | alters how a contribution reaches the framework — the upstream queue, the flush, its pull requests and the branches they come from, how the maintainer takes them in, CI for them | `CONTRIBUTING.md`, in the same plan. Only the framework's own repository has it |
@@ -930,7 +938,10 @@ that had this; the rest is release-tool specific.
      (without `--staged` where the project does not deploy to staging) and stop on a
      refusal; run the full suite as a gate; tag `<commit>`; push only the tag; deploy
      the tag to production; publish the notes without the `Checked on staging` line;
-     and roll back on failure, as below. It never commits and never pushes a branch.
+     call `.github/workflows/tropis-docs.yml` with `<commit>` once the tag is pushed,
+     which builds the user documentation and publishes it through the project's
+     `pipeline/docs/publish.sh` unless the project has turned that off; and roll back
+     on failure, as below. It never commits and never pushes a branch.
 
   **Where the project leaves `pipeline/staging/` empty, there is no step 1 and no
   check.** `/release` commits the version with the notes, ending them

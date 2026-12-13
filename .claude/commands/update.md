@@ -96,6 +96,12 @@ Show, before you ask anything:
   what to do by hand, or else each paragraph that starts like a numbered step), so
   the user sees what it asks. Never show an update as having no steps while `unread`
   names a version
+- when the project has no `.tropis/scripts/user-docs.mjs`, so this target is the release
+  that first brings versioned user documentation: that the take will add the `docs/user/`
+  skeleton where the project has no such folder, and file backlog items in
+  `feature-catalog.yaml` to move the user documentation the project already has into
+  `docs/user/` and to retire each other way it builds or publishes documentation, once,
+  honouring `userDocs.off` in `.tropis/project.json`
 
 Then ask, and go on only for the answer named here. Anything else is an abort
 (Stage 9). The branch does not exist yet, so aborting here only discards the clone.
@@ -188,6 +194,12 @@ Do these in order. The take's report is the list: `Next:`, then *Needs a decisio
    applies the ruleset and the two settings, for the developer to run once this branch
    has merged, or write the reason they give into `.tropis/project.json`, so it is
    committed with the update. Never apply the ruleset yourself.
+10. **The tag ruleset, when the take's Added list includes
+   `.tropis/templates/release-tag-ruleset.json`**, `.tropis/project.json` records no
+   `ungated`, and `git tag --list 'v*'` names a `vX.Y.Z` tag. From this release the
+   pipeline fails on every run until the tags are protected, so print
+   `gh api repos/<owner>/<name>/rulesets -X POST --input .tropis/templates/release-tag-ruleset.json`
+   for the developer to run once this branch has merged. Never apply it yourself.
 
 ## Stage 7 — Check again
 
@@ -235,12 +247,17 @@ Then discard the clone. Print:
 - the files the take moved, from its *Moved* list: say that the project's settings and
   worktree setup now live under `.tropis/`, where releases before this one kept them in
   `.claude/`
+- the take's *User documentation* section, when it printed one, as it printed it
 - when the take's Replaced list includes .tropis/templates/readme-skeleton.md and the
   project has docs/readme/skeleton.md: say that the default README skeleton changed in this
   release, and offer to show the difference between the two
 - when the take's Replaced list includes `.github/workflows/tropis-pipeline.yml` and the
   project has `.github/workflows/project-pipeline.yml`: say that Tropis's pipeline changed
   in this release, and offer to show the difference between the two
+- the lines `node .tropis/scripts/pipeline.mjs branch check` prints, run in the
+  worktree after the commit, when it prints anything but the line saying there is no
+  `pipeline/branch/` or the line saying nothing is missing: say that they are for the
+  developer to act on, and that the update did not do them
 - how to merge, in these words: `Review the branch, then merge
   update/<target> the way this project merges a branch, and remove its worktree,
   ../<the folder>-update-<target>, once it has merged.`

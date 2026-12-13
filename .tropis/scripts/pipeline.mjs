@@ -8,13 +8,17 @@
  * and the gate does not deploy again. A pull request of prose and framework
  * files alone, counting every commit on it, gets no environment: the plan says
  * `prose=yes` and `create=skipped`, and one that later gains other changes is
- * created on the first push that carries them. `branch sweep` removes the
+ * created on the first push that carries them. `branch remove` and `branch
+ * sweep` try remove.sh three times, 30 seconds apart, before reporting an
+ * environment not removed. `branch sweep` removes the
  * environments of closed pull requests whose close started no run, where the
- * project lists its environments in pipeline/branch/list.sh. `branch ready`
+ * project lists its environments in pipeline/branch/list.sh; `branch check`
+ * says what a filled slot still lacks for the sweep. `branch ready`
  * deploys a pull request's environment only when it is missing or not on the
  * checked-out commit, for a run of one end-to-end test started by hand. `plan`
  * decides which stages run from the diff, and the block at the bottom runs
  * only when this file is the program.
+ * In GitHub Actions a failing command also ends with an error annotation carrying what it said.
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -561,6 +565,18 @@ function originBranches(root) {
 export const ENVIRONMENT_LABEL = 'tropis-environment';
 
 const BRANCH_ACTIONS = ['create', 'deploy', 'remove'];
+
+/**
+ * How often `branch remove` and `branch sweep` run remove.sh for one environment
+ * before reporting it not removed, and the seconds between attempts. remove.sh must
+ * succeed when run again, so a retry is safe. `TROPIS_REMOVE_RETRY_SECONDS`, a whole
+ * number, replaces the wait: the guard sets it to 0.
+ */
+export const REMOVE_ATTEMPTS = 3;
+export const REMOVE_RETRY_SECONDS = 30;
+
+/** The run-summary paragraph for a filled slot without list.sh; the workflow's plan job writes the same words. */
+const NO_LIST_SUMMARY = '**No environment was swept.** pipeline/branch/ has no list.sh, so an environment whose removal failed, or whose pull request closed in merge conflict, stays. Copy .tropis/templates/branch-list.sh to pipeline/branch/list.sh and fill it.';
 const STAGING_SCRIPTS = ['reset.sh', 'deploy.sh'];
 
 /** Every file under dir, as paths relative to it, in sorted order. */
@@ -975,24 +991,69 @@ function listPullRequests(repository, query, maxPages = Infinity) {
 }
 
 /**
- * `branch sweep [--dry-run]`: removes, through remove.sh, each environment
- * pipeline/branch/list.sh prints that sweepDecisions says to remove, and prints
- * one line per environment. Without list.sh it sweeps nothing and exits 0.
- * list.sh runs before GitHub is asked, so a pull request opened meanwhile is seen
- * as open. When list.sh fails or the pull requests cannot be listed, nothing is
- * removed and it exits 1; a failed removal is reported and the sweep goes on,
- * exiting 1 at the end.
+ * Runs pipeline/branch/remove.sh for `env.TROPIS_ENVIRONMENT` up to REMOVE_ATTEMPTS
+ * times, stopping at the first success, waiting between attempts and saying so on
+ * stderr. When every attempt fails and `summary` is given, appends a paragraph naming
+ * the environment to it.
+ * @param {string} root
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string | undefined} summary
+ * @returns {number} the last attempt's status
+ */
+function removeEnvironment(root, env, summary) {
+  const configured = process.env.TROPIS_REMOVE_RETRY_SECONDS;
+  const seconds = typeof configured === 'string' && /^[0-9]+$/.test(configured)
+    ? Number(configured)
+    : REMOVE_RETRY_SECONDS;
+  const script = join(root, 'pipeline', 'branch', 'remove.sh');
+  let status = 1;
+  for (let attempt = 1; attempt <= REMOVE_ATTEMPTS; attempt += 1) {
+    status = runScript(root, script, env);
+    if (status === 0) return 0;
+    if (attempt < REMOVE_ATTEMPTS) {
+      process.stderr.write(`branch: remove.sh exited ${status} for ${env.TROPIS_ENVIRONMENT}; trying again in ${seconds} seconds (attempt ${attempt + 1} of ${REMOVE_ATTEMPTS})\n`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
+    }
+  }
+  if (summary !== undefined) {
+    appendFileSync(summary, `**The environment ${env.TROPIS_ENVIRONMENT} was not removed.** remove.sh exited ${status} ${REMOVE_ATTEMPTS} times, ${seconds} seconds apart. Remove it by hand; the sweep tries again only where pipeline/branch/list.sh lists it.\n\n`);
+  }
+  return status;
+}
+
+/**
+ * `branch sweep [--dry-run] [--summary <file>]`: removes, through remove.sh, each
+ * environment pipeline/branch/list.sh prints that sweepDecisions says to remove, and
+ * prints one line per environment. Without list.sh it sweeps nothing and exits 0,
+ * and says so on the summary file. pipeline/install.sh runs before list.sh, as
+ * before any project script. list.sh runs before GitHub is asked, so a pull request
+ * opened meanwhile is seen as open. When the install or list.sh fails or the pull
+ * requests cannot be listed, nothing is removed and it exits 1. Each removal is
+ * tried three times, 30 seconds apart; one that still fails is reported, on the
+ * summary file too, and the sweep goes on, exiting 1 at the end.
  * @param {string} root
  * @param {string[]} args
  * @returns {number}
  */
 function sweepCommand(root, args) {
-  const unknown = args.find((arg) => arg !== '--dry-run');
-  if (unknown !== undefined || args.length > 1) {
-    process.stderr.write(`branch: unknown argument ${unknown ?? args[1]}\n`);
-    return 2;
+  let dryRun = false;
+  let summary;
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === '--dry-run' && !dryRun) {
+      dryRun = true;
+    } else if (arg === '--summary' && summary === undefined) {
+      if (args[i + 1] === undefined || args[i + 1] === '') {
+        process.stderr.write('branch: --summary needs a file\n');
+        return 2;
+      }
+      summary = args[i + 1];
+      i += 1;
+    } else {
+      process.stderr.write(`branch: unknown argument ${arg}\n`);
+      return 2;
+    }
   }
-  const dryRun = args.length === 1;
   const slot = branchSlot(root);
   if (slot.error) {
     process.stderr.write(`${slot.error}\n`);
@@ -1005,6 +1066,7 @@ function sweepCommand(root, args) {
   const listScript = join(root, 'pipeline', 'branch', 'list.sh');
   if (!existsSync(listScript)) {
     process.stdout.write('branch sweep: no pipeline/branch/list.sh, so nothing is swept — fill it to remove the environments of closed pull requests\n');
+    if (summary !== undefined) appendFileSync(summary, `${NO_LIST_SUMMARY}\n\n`);
     return 0;
   }
   const repository = process.env.GITHUB_REPOSITORY;
@@ -1014,6 +1076,10 @@ function sweepCommand(root, args) {
   }
   const env = stageEnv();
   if (!env) return 1;
+  if (installPackages(root, env) !== 0) {
+    process.stderr.write('branch sweep: pipeline/install.sh failed, so nothing is removed\n');
+    return 1;
+  }
   const listedRun = spawnSync('bash', [listScript], {
     cwd: root,
     env,
@@ -1062,7 +1128,7 @@ function sweepCommand(root, args) {
     if (!removeEnv) return 1;
     removeEnv.TROPIS_ENVIRONMENT = entry.name;
     removeEnv.TROPIS_BRANCH = entry.branch;
-    const status = runScript(root, join(root, 'pipeline', 'branch', 'remove.sh'), removeEnv);
+    const status = removeEnvironment(root, removeEnv, summary);
     if (status === 0) {
       process.stdout.write(`branch sweep: ${entry.name} removed — ${entry.reason}\n`);
     } else {
@@ -1205,23 +1271,42 @@ function readyCommand(root, branch, rest) {
  * <branch> --if-open <number>` first asks GitHub whether that pull request is
  * still open and creates nothing, exiting 0, when it is not; when GitHub
  * cannot say it exits 1. It then labels the pull request `tropis-environment`
- * before `create.sh` and exits 1, creating nothing, when it cannot. `sweep`
- * takes no branch: see sweepCommand.
+ * before `create.sh` and exits 1, creating nothing, when it cannot. `remove
+ * <branch> [--summary <file>]` tries remove.sh three times, 30 seconds apart,
+ * and when every attempt fails appends a paragraph naming the environment to
+ * the summary file; create and deploy run their script once. `sweep` and
+ * `check` take no branch: see sweepCommand and checkCommand.
  * @param {string} root
  * @param {string | undefined} action
  * @param {string | undefined} branch
  * @param {string[]} [rest] arguments after the branch
- * @returns {number}
+ * @returns {number | Promise<number>}
  */
 function branchCommand(root, action, branch, rest = []) {
   if (action === 'sweep') return sweepCommand(root, branch === undefined ? rest : [branch, ...rest]);
+  if (action === 'check') return checkCommand(root, branch === undefined ? rest : [branch, ...rest]);
   if (!BRANCH_ACTIONS.includes(action) && action !== 'ready') {
-    process.stderr.write('branch: action must be create, deploy, remove, ready or sweep\n');
+    process.stderr.write('branch: action must be create, deploy, remove, ready, sweep or check\n');
     return 2;
   }
   if (action === 'ready') return readyCommand(root, branch, rest);
   let openNumber;
-  if (rest.length > 0) {
+  let summary;
+  if (rest.length > 0 && rest[0] === '--summary') {
+    if (action !== 'remove') {
+      process.stderr.write('branch: --summary is for remove only\n');
+      return 2;
+    }
+    if (rest[1] === undefined || rest[1] === '') {
+      process.stderr.write('branch: --summary needs a file\n');
+      return 2;
+    }
+    if (rest.length > 2) {
+      process.stderr.write(`branch: unknown argument ${rest[2]}\n`);
+      return 2;
+    }
+    summary = rest[1];
+  } else if (rest.length > 0) {
     if (rest[0] !== '--if-open') {
       process.stderr.write(`branch: unknown argument ${rest[0]}\n`);
       return 2;
@@ -1291,7 +1376,100 @@ function branchCommand(root, action, branch, rest = []) {
   if (!env) return 1;
   env.TROPIS_ENVIRONMENT = resolved.name;
   env.TROPIS_BRANCH = branch;
+  if (action === 'remove') return removeEnvironment(root, env, summary);
   return runScript(root, join(root, 'pipeline', 'branch', `${action}.sh`), env);
+}
+
+const SWEEP_TRIGGERS = Object.freeze(['schedule', 'workflow_dispatch']);
+
+/** Whether a workflow job's `uses:` calls the pipeline. */
+function callsPipeline(body) {
+  const uses = body?.uses;
+  return typeof uses === 'string' && /\/(tropis|project)-pipeline\.yml$/.test(uses);
+}
+
+/** The event names a parsed workflow's `on:` lists, whether it is a string, a list or a map. */
+function workflowEvents(parsed) {
+  const on = parsed && typeof parsed === 'object' ? parsed.on : undefined;
+  if (typeof on === 'string') return [on];
+  if (Array.isArray(on)) return on.filter((event) => typeof event === 'string');
+  if (on && typeof on === 'object') return Object.keys(on);
+  return [];
+}
+
+/**
+ * `branch check [--summary <file>]`: says what a filled pipeline/branch/ still
+ * lacks for the sweep, one line each: list.sh, and the schedule and
+ * workflow_dispatch triggers of each workflow that calls the pipeline. Advisory:
+ * exits 0 whatever it finds, 1 for a partly filled slot, 2 on a bad argument.
+ * Reads YAML through the framework's packages, so it runs after
+ * `npm --prefix .tropis ci`; setup and update run it, the workflow never does.
+ * @param {string} root
+ * @param {string[]} args
+ * @returns {Promise<number>}
+ */
+async function checkCommand(root, args) {
+  let summary;
+  if (args.length > 0) {
+    if (args[0] !== '--summary') {
+      process.stderr.write(`branch: unknown argument ${args[0]}\n`);
+      return 2;
+    }
+    if (args[1] === undefined || args[1] === '') {
+      process.stderr.write('branch: --summary needs a file\n');
+      return 2;
+    }
+    if (args.length > 2) {
+      process.stderr.write(`branch: unknown argument ${args[2]}\n`);
+      return 2;
+    }
+    summary = args[1];
+  }
+  const slot = branchSlot(root);
+  if (slot.error) {
+    process.stderr.write(`${slot.error}\n`);
+    return 1;
+  }
+  const say = (line) => {
+    process.stdout.write(`${line}\n`);
+    if (summary !== undefined) appendFileSync(summary, `${line}\n`);
+  };
+  if (slot.slot === 'empty') {
+    say('branch check: no pipeline/branch/, nothing to check');
+    return 0;
+  }
+  const findings = [];
+  if (!existsSync(join(root, 'pipeline', 'branch', 'list.sh'))) {
+    findings.push('branch check: pipeline/branch/ has no list.sh, so the sweep removes nothing — copy .tropis/templates/branch-list.sh to pipeline/branch/list.sh and fill it');
+  }
+  const directory = join(root, '.github', 'workflows');
+  const files = existsSync(directory)
+    ? readdirSync(directory).filter((name) => /\.ya?ml$/.test(name)).sort()
+    : [];
+  const { default: YAML } = await import('./load-yaml.mjs');
+  for (const name of files) {
+    const path = `.github/workflows/${name}`;
+    let parsed;
+    try {
+      parsed = YAML.parse(readFileSync(join(directory, name), 'utf8'));
+    } catch {
+      findings.push(`branch check: ${path} is not valid YAML, so it was not read`);
+      continue;
+    }
+    const jobs = parsed && typeof parsed === 'object' ? parsed.jobs : undefined;
+    if (!jobs || typeof jobs !== 'object' || !Object.values(jobs).some(callsPipeline)) continue;
+    const events = workflowEvents(parsed);
+    const missing = SWEEP_TRIGGERS.filter((trigger) => !events.includes(trigger));
+    if (missing.length === 0) continue;
+    const what = missing.length === 2 ? 'schedule or workflow_dispatch trigger' : `${missing[0]} trigger`;
+    const entry = missing.includes('schedule') ? ', with its entry in .github/workflow-triggers.yaml' : '';
+    findings.push(`branch check: ${path} has no ${what}, so the sweep does not run daily and by hand — add it as .tropis/templates/pipeline-caller.yml does${entry}`);
+  }
+  if (findings.length === 0) {
+    say('branch check: pipeline/branch/ has list.sh and every workflow that calls the pipeline sweeps daily and by hand');
+  }
+  for (const line of findings) say(line);
+  return 0;
 }
 
 function projectRoot() {
@@ -1332,15 +1510,22 @@ function stageEnv() {
 const KEEP_EOF = 'TROPIS_KEEP_EOF';
 const LOCK_NAMES = ['package-lock.json', 'npm-shrinkwrap.json'];
 
+// A self-hosted runner downloads GitHub's cache over its owner's connection, which
+// measured slower than installing fresh (FW-107).
+export const SELF_HOSTED_REASON =
+  "keep: a self-hosted runner (RUNNER_ENVIRONMENT=self-hosted), so GitHub's caches are skipped: no installed packages or npm cache are restored or saved, because downloading them over the runner's own connection is slower than installing fresh; pipeline/install.sh, where there is one, installs the packages from the lock files";
+
 /**
  * What a job keeps between runs, and the cache key it keeps it under. Pure: `read(path)`
  * returns a file's bytes relative to the root, or null when it is absent. `keepText` is
  * pipeline/keep.txt or null. Returns `{ key: '' , reason }` when nothing is kept,
- * `{ error }` for a malformed keep.txt, and otherwise `{ key, paths }`.
+ * `{ error }` for a malformed keep.txt, and otherwise `{ key, paths }`. On a
+ * self-hosted runner (`env.RUNNER_ENVIRONMENT`) nothing is kept, before any other check.
  * @param {{ installScript: boolean, lockFiles: string[], keepText: string | null,
  *   read: (path: string) => Buffer | null, env: Record<string, string | undefined>, node: string }} input
  */
 export function keepPlan({ installScript, lockFiles, keepText, read, env, node }) {
+  if (env.RUNNER_ENVIRONMENT === 'self-hosted') return { key: '', reason: SELF_HOSTED_REASON };
   if (!installScript) return { key: '', reason: 'keep: no pipeline/install.sh, nothing kept' };
   const locks = lockFiles
     .filter((path) => LOCK_NAMES.includes(path.split('/').at(-1)))
@@ -1417,6 +1602,39 @@ let packagesInstalled = false;
 let readyReported = false;
 
 /**
+ * A GitHub Actions error annotation for `message` under `title`, as one line. The
+ * runner reads `%25`, `%0D` and `%0A` back as `%`, CR and LF in both parts, and
+ * `%3A` and `%2C` as `:` and `,` in the title, so a message of several lines stays
+ * one annotation.
+ * @param {string} title
+ * @param {string} message
+ * @returns {string}
+ */
+export function errorAnnotation(title, message) {
+  const data = (text) => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  const property = (text) => data(text).replace(/:/g, '%3A').replace(/,/g, '%2C');
+  return `::error title=${property(title)}::${data(message)}\n`;
+}
+
+/**
+ * The annotation a failing command ends with in GitHub Actions: titled with the
+ * command, and its first argument when that is not an option, and carrying what the
+ * script said on stderr, or its exit status when it said nothing.
+ * @param {string | undefined} command
+ * @param {string[]} args
+ * @param {number} status
+ * @param {string} said
+ * @returns {string}
+ */
+export function failureAnnotation(command, args, status, said) {
+  const words = ['pipeline', command, args[0] !== undefined && !args[0].startsWith('-') ? args[0] : undefined]
+    .filter((word) => word !== undefined && word !== '');
+  const text = said.trim();
+  const message = text === '' ? `exited ${status} without a message; the job's log has the rest` : text;
+  return errorAnnotation(`${words.join(' ')} failed`, message);
+}
+
+/**
  * Runs pipeline/install.sh once per job, before the first project script, unless the
  * packages are ready: TROPIS_PACKAGES_READY=true (the workflow sets it on an exact cache
  * hit) or an install earlier in this process. A successful install appends the variable
@@ -1449,6 +1667,15 @@ function runScript(root, script, env) {
   if (installed !== 0) return installed;
   const ran = spawnSync('bash', [script], { cwd: root, env, stdio: 'inherit' });
   return ran.status ?? 1;
+}
+
+/** A stage's script, after the packages; a failure of the script itself is named. */
+function stageScript(root, stage, script, env) {
+  const installed = installPackages(root, env);
+  if (installed !== 0) return installed;
+  const status = runScript(root, script, env);
+  if (status !== 0) process.stderr.write(`${stage}: pipeline/${stage}.sh exited ${status}\n`);
+  return status;
 }
 
 /**
@@ -1554,15 +1781,19 @@ function runCommand(root, stage, rest = []) {
   const script = join(root, 'pipeline', `${stage}.sh`);
   if (stage === 'framework') {
     const tests = spawnSync('npm', ['--prefix', '.tropis', 'test'], { cwd: root, env, stdio: 'inherit' });
-    if ((tests.status ?? 1) !== 0) return tests.status ?? 1;
+    const status = tests.status ?? 1;
+    if (status !== 0) {
+      process.stderr.write(`framework: npm --prefix .tropis test exited ${status}\n`);
+      return status;
+    }
     if (!existsSync(script)) return 0;
-    return runScript(root, script, env);
+    return stageScript(root, stage, script, env);
   }
   if (!existsSync(script)) {
     process.stdout.write(`${stage}: empty — no pipeline/${stage}.sh\n`);
     return 0;
   }
-  return runScript(root, script, env);
+  return stageScript(root, stage, script, env);
 }
 
 function parseGateArgs(argv) {
@@ -1640,7 +1871,10 @@ function gateCommand({ event, summary, results, branch }) {
   if (summary) appendFileSync(summary, table);
   else process.stderr.write(table);
   process.stdout.write(`deploy=${decision}\n`);
-  return decision === 'held' ? 1 : 0;
+  if (decision !== 'held') return 0;
+  const failed = stagesThatDidNotPass(plan, stageResults(plan, results, event));
+  process.stderr.write(`gate: deploy held — ${failed.join(', ')} did not pass\n`);
+  return 1;
 }
 
 const HOST_OUTSIDE_ACTIONS =
@@ -1684,6 +1918,69 @@ export function gateGaps(repository, rules) {
   if (!types.has('required_status_checks')) gaps.push('no check is required');
   if (repository.allow_auto_merge === false) gaps.push('auto-merge is not allowed');
   return gaps;
+}
+
+const RELEASE_TAG_REF = /^refs\/tags\/v(\d+)\.(\d+)\.(\d+)$/;
+
+/**
+ * The highest release tag, by numeric comparison of its three parts. Only a tag
+ * of the form `vX.Y.Z` is a release: `v1.5.0-rc.1` is not one.
+ * @param {Array<{ ref?: string }>} refs GitHub's matching-refs answer
+ * @returns {string | null} the tag's name without `refs/tags/`
+ */
+export function releaseTag(refs) {
+  let best = null;
+  for (const entry of refs) {
+    const match = entry && typeof entry.ref === 'string' ? RELEASE_TAG_REF.exec(entry.ref) : null;
+    if (!match) continue;
+    const parts = match.slice(1, 4).map(Number);
+    if (best === null || parts[0] > best.parts[0]
+      || (parts[0] === best.parts[0] && (parts[1] > best.parts[1]
+        || (parts[1] === best.parts[1] && parts[2] > best.parts[2])))) {
+      best = { name: entry.ref.slice('refs/tags/'.length), parts };
+    }
+  }
+  return best === null ? null : best.name;
+}
+
+/**
+ * Whether a ruleset's ref pattern matches a ref, as GitHub matches them: `~ALL`
+ * matches every ref; otherwise fnmatch, where `**` matches anything, `*` anything
+ * but `/`, `?` one character other than `/`, and every other character itself.
+ */
+export function refMatches(pattern, ref) {
+  if (pattern === '~ALL') return true;
+  let source = '';
+  for (let i = 0; i < pattern.length; i += 1) {
+    const c = pattern[i];
+    if (c === '*' && pattern[i + 1] === '*') {
+      source += '.*';
+      i += 1;
+    } else if (c === '*') source += '[^/]*';
+    else if (c === '?') source += '[^/]';
+    else source += c.replace(/[\\^$.|+()[\]{}]/g, '\\$&');
+  }
+  return new RegExp(`^${source}$`).test(ref);
+}
+
+/**
+ * The name of the first active tag ruleset that blocks updating `ref`: it has an
+ * `update` rule, an include pattern matching the ref and no exclude pattern that
+ * does. Missing fields mean no match.
+ * @param {object[]} rulesets GitHub's full answers for each ruleset
+ * @returns {string | null}
+ */
+export function tagProtection(rulesets, ref) {
+  for (const ruleset of rulesets) {
+    if (!ruleset || ruleset.enforcement !== 'active' || ruleset.target !== 'tag') continue;
+    if (!Array.isArray(ruleset.rules) || !ruleset.rules.some((rule) => rule && rule.type === 'update')) continue;
+    const refName = ruleset.conditions && ruleset.conditions.ref_name;
+    if (!refName || !Array.isArray(refName.include)) continue;
+    const exclude = Array.isArray(refName.exclude) ? refName.exclude : [];
+    const matches = (pattern) => typeof pattern === 'string' && refMatches(pattern, ref);
+    if (refName.include.some(matches) && !exclude.some(matches)) return ruleset.name;
+  }
+  return null;
 }
 
 function parseHostArgs(argv) {
@@ -1734,6 +2031,71 @@ function readHost(repo) {
   };
 }
 
+/**
+ * The highest release tag on GitHub and the tag ruleset that blocks moving it.
+ * A repository with no release tag asks nothing more.
+ * @returns {{ released: string | null, protectedBy?: string | null } | { error: string }}
+ */
+function readReleaseTags(repo) {
+  const tagsArgs = ['api', `repos/${repo}/git/matching-refs/tags/v`];
+  const tags = askGitHub(tagsArgs);
+  if (tags.error) return tags;
+  if (!Array.isArray(tags.value)) {
+    return { error: `could not ask GitHub (gh ${tagsArgs.join(' ')}): the answer is not a list` };
+  }
+  const released = releaseTag(tags.value);
+  if (released === null) return { released: null };
+  const listArgs = ['api', `repos/${repo}/rulesets?targets=tag&per_page=100`];
+  const list = askGitHub(listArgs);
+  if (list.error) return list;
+  if (!Array.isArray(list.value)) {
+    return { error: `could not ask GitHub (gh ${listArgs.join(' ')}): the answer is not a list` };
+  }
+  const rulesets = [];
+  for (const entry of list.value) {
+    if (!entry || entry.enforcement !== 'active') continue;
+    const full = askGitHub(['api', `repos/${repo}/rulesets/${entry.id}`]);
+    if (full.error) return full;
+    rulesets.push(full.value);
+  }
+  return { released, protectedBy: tagProtection(rulesets, `refs/tags/${released}`) };
+}
+
+function tagsMovableText(repo, tag) {
+  return [
+    `host: release tags can be moved: this project has released ${tag}, and no active tag ruleset blocks updating refs/tags/${tag}.`,
+    'Apply the tag ruleset Tropis ships, which lets only a repository admin move a v* tag:',
+    `  gh api repos/${repo}/rulesets -X POST --input .tropis/templates/release-tag-ruleset.json`,
+    'It blocks neither creating nor deleting a tag: the promote pipeline creates the tag, and its rollback deletes it.',
+    '',
+  ].join('\n');
+}
+
+/**
+ * Reports whether release tags can be moved, after the main branch's lines.
+ * @returns {boolean} true when they can be: the host step fails
+ */
+function reportReleaseTags(repo, summary) {
+  const tags = readReleaseTags(repo);
+  const out = (line) => {
+    process.stdout.write(line);
+    if (summary) appendFileSync(summary, line);
+  };
+  if (tags.error) {
+    out(`host: could not tell whether release tags can be moved: ${tags.error}\n`);
+    return false;
+  }
+  if (tags.released === null) return false;
+  if (tags.protectedBy !== null) {
+    out(`host: release tags cannot be moved: the tag ruleset "${tags.protectedBy}" blocks updating refs/tags/${tags.released}.\n`);
+    return false;
+  }
+  const text = tagsMovableText(repo, tags.released);
+  process.stderr.write(text);
+  if (summary) appendFileSync(summary, text);
+  return true;
+}
+
 function notGatedText(repo, branch, gaps) {
   const subject = branch ? `the main branch ${branch}` : 'the main branch';
   return [
@@ -1751,6 +2113,8 @@ function notGatedText(repo, branch, gaps) {
  * Whether the default branch is gated by GitHub, or the project has said why
  * not. Fails until the branch requires a pull request and a check and GitHub
  * does not say auto-merge is off, or `.tropis/project.json` records `ungated`.
+ * Once the repository holds a release tag, fails too while no active tag ruleset
+ * blocks moving it.
  */
 function hostCommand(root, { summary }) {
   const recorded = ungatedReason(root);
@@ -1778,11 +2142,12 @@ function hostCommand(root, { summary }) {
       : `host: ${answer.branch} requires a pull request and a passing check. GitHub does not tell the pipeline whether auto-merge is allowed, so that is not checked.\n`;
     process.stdout.write(line);
     if (summary) appendFileSync(summary, line);
-    return 0;
+    return reportReleaseTags(repo, summary) ? 1 : 0;
   }
   const text = notGatedText(repo, answer.branch, gaps);
   process.stderr.write(text);
   if (summary) appendFileSync(summary, text);
+  if (!answer.error) reportReleaseTags(repo, summary);
   return 1;
 }
 
@@ -2163,8 +2528,7 @@ export function permissionGaps(workflows) {
     const jobs = parsed && typeof parsed === 'object' ? parsed.jobs : undefined;
     if (!jobs || typeof jobs !== 'object') continue;
     for (const [job, body] of Object.entries(jobs)) {
-      const uses = body?.uses;
-      if (typeof uses !== 'string' || !/\/(tropis|project)-pipeline\.yml$/.test(uses)) continue;
+      if (!callsPipeline(body)) continue;
       callers += 1;
       const stated = body !== null && Object.hasOwn(body, 'permissions') ? true : Object.hasOwn(parsed, 'permissions');
       const block = Object.hasOwn(body, 'permissions') ? body.permissions : parsed.permissions;
@@ -2296,6 +2660,20 @@ const ranDirectly = (() => {
 
 if (ranDirectly) {
   const [command, ...args] = process.argv.slice(2);
+  // In GitHub Actions, what this script writes to stderr itself is kept, and a failing
+  // command ends with one annotation carrying it: a session that may not read a job's
+  // log still reads the run's annotations. A stage script's own output goes straight
+  // to the inherited stream and is not kept. Annotations go to stderr because the
+  // workflow captures stdout into variables and $GITHUB_OUTPUT.
+  const annotate = process.env.GITHUB_ACTIONS === 'true';
+  const said = [];
+  if (annotate) {
+    const write = process.stderr.write.bind(process.stderr);
+    process.stderr.write = (chunk, ...rest) => {
+      said.push(String(chunk));
+      return write(chunk, ...rest);
+    };
+  }
   if (command === 'stages') {
     process.stdout.write(`${STAGES.join('\n')}\n`);
   } else if (command === 'plan') {
@@ -2375,7 +2753,7 @@ if (ranDirectly) {
       process.stderr.write('pipeline: not a git repository\n');
       process.exitCode = 1;
     } else {
-      process.exitCode = branchCommand(root, args[0], args[1], args.slice(2));
+      process.exitCode = await branchCommand(root, args[0], args[1], args.slice(2));
     }
   } else if (command === 'environment') {
     const root = projectRoot();
@@ -2443,4 +2821,6 @@ if (ranDirectly) {
     process.stderr.write('pipeline: unknown command\n');
     process.exitCode = 2;
   }
+  const status = Number(process.exitCode ?? 0);
+  if (annotate && status !== 0) process.stderr.write(failureAnnotation(command, args, status, said.join('')));
 }

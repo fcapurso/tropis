@@ -527,8 +527,17 @@ Watch it at: <where the run is watched>
 read as *Pull requests* says, or the pushed commit — and
 `<staged>` the staged commit's full hash. Say what the promote pipeline does: it runs
 `node .tropis/scripts/pipeline.mjs promote check` first and stops on a refusal, tags
-`<commit>`, pushes only the tag, and deploys the tag to production. Anything merged
-after `<commit>` waits for the next release. Stop.
+`<commit>`, pushes only the tag, and deploys the tag to production. It then publishes
+the user documentation through `.github/workflows/tropis-docs.yml`. Anything merged
+after `<commit>` waits for the next release.
+
+Before printing, read `userDocs.off` in `.tropis/project.json` and whether
+`pipeline/docs/publish.sh` exists, and say which holds: the documentation will be
+published; it will be built but not published, because the project has no
+`pipeline/docs/publish.sh`, and adding one makes the next release publish it;
+publishing is off; or the documentation is off. Where the promote pipeline (the promote
+trigger's workflow, if it can be read) does not call `tropis-docs.yml`, say that it
+must, as the operator guide's section on the product's user documentation shows. Stop.
 
 <!-- project-owned: begin published — what this project's promote pipeline publishes besides the notes. -->
 <!-- project-owned: end -->

@@ -7,7 +7,9 @@ shipped`, or close one as `dropped`.
 
 **To `shaped`:** the backlog item must have acceptance criteria written as observable
 conditions — what a person could check, not what the code does. Add the spec path
-to `refs` once one exists.
+to `refs` once one exists. If the backlog item answers an issue on the project's
+repository host and has no `issues` yet, ask for the issue's number and record it as
+`issues: [<number>]`.
 
 **To `building`:** add the plan path to `refs`. Then run
 `node .tropis/scripts/plan-overlap.mjs --claim <plan>` and land the claim with whatever
@@ -23,6 +25,11 @@ same files*.
   which, per criterion, in the commit body.
 - The project's checks pass (`npm --prefix .tropis test`).
 <!-- project-owned: end -->
+
+**If the backlog item names `issues`**, the pull request that ships it says
+`Closes #<n>` for each in its description: `node .tropis/scripts/closing-issues.mjs
+lines <id>` prints the lines. The pipeline refuses the pull request when one is
+missing.
 
 If a criterion has no test and no recorded manual check, the backlog item does not ship.
 Say so rather than promoting it — an unbacked `shipped` backlog item is exactly the kind

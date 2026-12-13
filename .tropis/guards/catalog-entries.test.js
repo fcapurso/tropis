@@ -5,7 +5,8 @@
  * rule states: ids are unique; blockedBy, after and supersededBy name entries in this
  * catalog and form no cycle; a shipped entry records no blocker and is not superseded;
  * shelved is true or absent, and only on an idea or shaped entry; a spike has no
- * modules; and a shipped entry's modules exist. And every covers tag in the project's
+ * modules; issues, when present, is a non-empty list of issue numbers; and a shipped
+ * entry's modules exist. And every covers tag in the project's
  * files names a backlog item and one of its acceptance criteria (FW-082).
  *
  * Unlike most guards, this one is copied into every set-up project: it checks the
@@ -58,6 +59,13 @@ describe('catalog entries', () => {
   it('names every required field in the /idea command', () => {
     const idea = readFileSync(resolve(root, '.claude/commands/idea.md'), 'utf8');
     const unnamed = REQUIRED.filter((field) => !new RegExp(`\`${field}[\`:]`).test(idea));
+    expect(unnamed).toEqual([]);
+  });
+
+  // covers unit: shipping-an-item-closes-its-issues#2
+  it('asks for the issue number in /idea and /feature', () => {
+    const unnamed = ['idea', 'feature']
+      .filter((name) => !/`issues[`:]/.test(readFileSync(resolve(root, `.claude/commands/${name}.md`), 'utf8')));
     expect(unnamed).toEqual([]);
   });
 });
@@ -133,6 +141,22 @@ describe('catalog invariants', () => {
       .filter((e) => e.shelved === true && !['idea', 'shaped'].includes(e.status))
       .map((e) => `${e.id}: shelved on a ${e.status} entry`);
     expect(bad).toEqual([]);
+  });
+
+  // One line per entry whose issues key is present and is not a non-empty list of
+  // positive integers, the issue numbers closing-issues.mjs closes (FW-114).
+  const issueProblems = (entries) => entries
+    .filter((e) => 'issues' in e
+      && !(Array.isArray(e.issues) && e.issues.length > 0 && e.issues.every((n) => Number.isInteger(n) && n > 0)))
+    .map((e) => `${e.id}: issues must be a non-empty list of issue numbers`);
+
+  // covers unit: shipping-an-item-closes-its-issues#1
+  it('writes issues only as a list of issue numbers', () => {
+    expect(issueProblems([{ id: 'a', issues: [12, 40] }, { id: 'b' }])).toEqual([]);
+    expect(issueProblems([
+      { id: 'c', issues: [] }, { id: 'd', issues: ['12'] }, { id: 'e', issues: 12 }, { id: 'f', issues: [0] },
+    ])).toEqual(['c', 'd', 'e', 'f'].map((id) => `${id}: issues must be a non-empty list of issue numbers`));
+    expect(issueProblems(catalog)).toEqual([]);
   });
 
   it('gives a spike no modules', () => {
