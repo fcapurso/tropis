@@ -456,6 +456,11 @@ The probe noted two things outside this plan: `/update` step 9 says "the two set
 where bootstrap now lists three, and step 10 offers no way out for a developer who will
 not apply the tag ruleset other than recording `ungated`.
 
+Rebased onto `origin/main` after end-to-end-evidence-on-every-run merged: its decision
+took FW-111, so this plan's decision landed as **FW-112**, and both release notes say
+FW-112. The decision record and the board conflicted; both resolved mechanically,
+keeping both sides and rebuilding the board.
+
 ### Outstanding disposition
 
 - The handover's Outstanding (fresh-agent check, move to shipped, merge): done here.
