@@ -8,9 +8,12 @@
  * and the gate does not deploy again. A pull request of prose and framework
  * files alone, counting every commit on it, gets no environment: the plan says
  * `prose=yes` and `create=skipped`, and one that later gains other changes is
- * created on the first push that carries them. `branch sweep` removes the
+ * created on the first push that carries them. `branch remove` and `branch
+ * sweep` try remove.sh three times, 30 seconds apart, before reporting an
+ * environment not removed. `branch sweep` removes the
  * environments of closed pull requests whose close started no run, where the
- * project lists its environments in pipeline/branch/list.sh. `branch ready`
+ * project lists its environments in pipeline/branch/list.sh; `branch check`
+ * says what a filled slot still lacks for the sweep. `branch ready`
  * deploys a pull request's environment only when it is missing or not on the
  * checked-out commit, for a run of one end-to-end test started by hand. `plan`
  * decides which stages run from the diff, and the block at the bottom runs
@@ -561,6 +564,18 @@ function originBranches(root) {
 export const ENVIRONMENT_LABEL = 'tropis-environment';
 
 const BRANCH_ACTIONS = ['create', 'deploy', 'remove'];
+
+/**
+ * How often `branch remove` and `branch sweep` run remove.sh for one environment
+ * before reporting it not removed, and the seconds between attempts. remove.sh must
+ * succeed when run again, so a retry is safe. `TROPIS_REMOVE_RETRY_SECONDS`, a whole
+ * number, replaces the wait: the guard sets it to 0.
+ */
+export const REMOVE_ATTEMPTS = 3;
+export const REMOVE_RETRY_SECONDS = 30;
+
+/** The run-summary paragraph for a filled slot without list.sh; the workflow's plan job writes the same words. */
+const NO_LIST_SUMMARY = '**No environment was swept.** pipeline/branch/ has no list.sh, so an environment whose removal failed, or whose pull request closed in merge conflict, stays. Copy .tropis/templates/branch-list.sh to pipeline/branch/list.sh and fill it.';
 const STAGING_SCRIPTS = ['reset.sh', 'deploy.sh'];
 
 /** Every file under dir, as paths relative to it, in sorted order. */
@@ -975,24 +990,69 @@ function listPullRequests(repository, query, maxPages = Infinity) {
 }
 
 /**
- * `branch sweep [--dry-run]`: removes, through remove.sh, each environment
- * pipeline/branch/list.sh prints that sweepDecisions says to remove, and prints
- * one line per environment. Without list.sh it sweeps nothing and exits 0.
- * list.sh runs before GitHub is asked, so a pull request opened meanwhile is seen
- * as open. When list.sh fails or the pull requests cannot be listed, nothing is
- * removed and it exits 1; a failed removal is reported and the sweep goes on,
- * exiting 1 at the end.
+ * Runs pipeline/branch/remove.sh for `env.TROPIS_ENVIRONMENT` up to REMOVE_ATTEMPTS
+ * times, stopping at the first success, waiting between attempts and saying so on
+ * stderr. When every attempt fails and `summary` is given, appends a paragraph naming
+ * the environment to it.
+ * @param {string} root
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string | undefined} summary
+ * @returns {number} the last attempt's status
+ */
+function removeEnvironment(root, env, summary) {
+  const configured = process.env.TROPIS_REMOVE_RETRY_SECONDS;
+  const seconds = typeof configured === 'string' && /^[0-9]+$/.test(configured)
+    ? Number(configured)
+    : REMOVE_RETRY_SECONDS;
+  const script = join(root, 'pipeline', 'branch', 'remove.sh');
+  let status = 1;
+  for (let attempt = 1; attempt <= REMOVE_ATTEMPTS; attempt += 1) {
+    status = runScript(root, script, env);
+    if (status === 0) return 0;
+    if (attempt < REMOVE_ATTEMPTS) {
+      process.stderr.write(`branch: remove.sh exited ${status} for ${env.TROPIS_ENVIRONMENT}; trying again in ${seconds} seconds (attempt ${attempt + 1} of ${REMOVE_ATTEMPTS})\n`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
+    }
+  }
+  if (summary !== undefined) {
+    appendFileSync(summary, `**The environment ${env.TROPIS_ENVIRONMENT} was not removed.** remove.sh exited ${status} ${REMOVE_ATTEMPTS} times, ${seconds} seconds apart. Remove it by hand; the sweep tries again only where pipeline/branch/list.sh lists it.\n\n`);
+  }
+  return status;
+}
+
+/**
+ * `branch sweep [--dry-run] [--summary <file>]`: removes, through remove.sh, each
+ * environment pipeline/branch/list.sh prints that sweepDecisions says to remove, and
+ * prints one line per environment. Without list.sh it sweeps nothing and exits 0,
+ * and says so on the summary file. pipeline/install.sh runs before list.sh, as
+ * before any project script. list.sh runs before GitHub is asked, so a pull request
+ * opened meanwhile is seen as open. When the install or list.sh fails or the pull
+ * requests cannot be listed, nothing is removed and it exits 1. Each removal is
+ * tried three times, 30 seconds apart; one that still fails is reported, on the
+ * summary file too, and the sweep goes on, exiting 1 at the end.
  * @param {string} root
  * @param {string[]} args
  * @returns {number}
  */
 function sweepCommand(root, args) {
-  const unknown = args.find((arg) => arg !== '--dry-run');
-  if (unknown !== undefined || args.length > 1) {
-    process.stderr.write(`branch: unknown argument ${unknown ?? args[1]}\n`);
-    return 2;
+  let dryRun = false;
+  let summary;
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === '--dry-run' && !dryRun) {
+      dryRun = true;
+    } else if (arg === '--summary' && summary === undefined) {
+      if (args[i + 1] === undefined || args[i + 1] === '') {
+        process.stderr.write('branch: --summary needs a file\n');
+        return 2;
+      }
+      summary = args[i + 1];
+      i += 1;
+    } else {
+      process.stderr.write(`branch: unknown argument ${arg}\n`);
+      return 2;
+    }
   }
-  const dryRun = args.length === 1;
   const slot = branchSlot(root);
   if (slot.error) {
     process.stderr.write(`${slot.error}\n`);
@@ -1005,6 +1065,7 @@ function sweepCommand(root, args) {
   const listScript = join(root, 'pipeline', 'branch', 'list.sh');
   if (!existsSync(listScript)) {
     process.stdout.write('branch sweep: no pipeline/branch/list.sh, so nothing is swept — fill it to remove the environments of closed pull requests\n');
+    if (summary !== undefined) appendFileSync(summary, `${NO_LIST_SUMMARY}\n\n`);
     return 0;
   }
   const repository = process.env.GITHUB_REPOSITORY;
@@ -1014,6 +1075,10 @@ function sweepCommand(root, args) {
   }
   const env = stageEnv();
   if (!env) return 1;
+  if (installPackages(root, env) !== 0) {
+    process.stderr.write('branch sweep: pipeline/install.sh failed, so nothing is removed\n');
+    return 1;
+  }
   const listedRun = spawnSync('bash', [listScript], {
     cwd: root,
     env,
@@ -1062,7 +1127,7 @@ function sweepCommand(root, args) {
     if (!removeEnv) return 1;
     removeEnv.TROPIS_ENVIRONMENT = entry.name;
     removeEnv.TROPIS_BRANCH = entry.branch;
-    const status = runScript(root, join(root, 'pipeline', 'branch', 'remove.sh'), removeEnv);
+    const status = removeEnvironment(root, removeEnv, summary);
     if (status === 0) {
       process.stdout.write(`branch sweep: ${entry.name} removed — ${entry.reason}\n`);
     } else {
@@ -1205,23 +1270,42 @@ function readyCommand(root, branch, rest) {
  * <branch> --if-open <number>` first asks GitHub whether that pull request is
  * still open and creates nothing, exiting 0, when it is not; when GitHub
  * cannot say it exits 1. It then labels the pull request `tropis-environment`
- * before `create.sh` and exits 1, creating nothing, when it cannot. `sweep`
- * takes no branch: see sweepCommand.
+ * before `create.sh` and exits 1, creating nothing, when it cannot. `remove
+ * <branch> [--summary <file>]` tries remove.sh three times, 30 seconds apart,
+ * and when every attempt fails appends a paragraph naming the environment to
+ * the summary file; create and deploy run their script once. `sweep` and
+ * `check` take no branch: see sweepCommand and checkCommand.
  * @param {string} root
  * @param {string | undefined} action
  * @param {string | undefined} branch
  * @param {string[]} [rest] arguments after the branch
- * @returns {number}
+ * @returns {number | Promise<number>}
  */
 function branchCommand(root, action, branch, rest = []) {
   if (action === 'sweep') return sweepCommand(root, branch === undefined ? rest : [branch, ...rest]);
+  if (action === 'check') return checkCommand(root, branch === undefined ? rest : [branch, ...rest]);
   if (!BRANCH_ACTIONS.includes(action) && action !== 'ready') {
-    process.stderr.write('branch: action must be create, deploy, remove, ready or sweep\n');
+    process.stderr.write('branch: action must be create, deploy, remove, ready, sweep or check\n');
     return 2;
   }
   if (action === 'ready') return readyCommand(root, branch, rest);
   let openNumber;
-  if (rest.length > 0) {
+  let summary;
+  if (rest.length > 0 && rest[0] === '--summary') {
+    if (action !== 'remove') {
+      process.stderr.write('branch: --summary is for remove only\n');
+      return 2;
+    }
+    if (rest[1] === undefined || rest[1] === '') {
+      process.stderr.write('branch: --summary needs a file\n');
+      return 2;
+    }
+    if (rest.length > 2) {
+      process.stderr.write(`branch: unknown argument ${rest[2]}\n`);
+      return 2;
+    }
+    summary = rest[1];
+  } else if (rest.length > 0) {
     if (rest[0] !== '--if-open') {
       process.stderr.write(`branch: unknown argument ${rest[0]}\n`);
       return 2;
@@ -1291,7 +1375,100 @@ function branchCommand(root, action, branch, rest = []) {
   if (!env) return 1;
   env.TROPIS_ENVIRONMENT = resolved.name;
   env.TROPIS_BRANCH = branch;
+  if (action === 'remove') return removeEnvironment(root, env, summary);
   return runScript(root, join(root, 'pipeline', 'branch', `${action}.sh`), env);
+}
+
+const SWEEP_TRIGGERS = Object.freeze(['schedule', 'workflow_dispatch']);
+
+/** Whether a workflow job's `uses:` calls the pipeline. */
+function callsPipeline(body) {
+  const uses = body?.uses;
+  return typeof uses === 'string' && /\/(tropis|project)-pipeline\.yml$/.test(uses);
+}
+
+/** The event names a parsed workflow's `on:` lists, whether it is a string, a list or a map. */
+function workflowEvents(parsed) {
+  const on = parsed && typeof parsed === 'object' ? parsed.on : undefined;
+  if (typeof on === 'string') return [on];
+  if (Array.isArray(on)) return on.filter((event) => typeof event === 'string');
+  if (on && typeof on === 'object') return Object.keys(on);
+  return [];
+}
+
+/**
+ * `branch check [--summary <file>]`: says what a filled pipeline/branch/ still
+ * lacks for the sweep, one line each: list.sh, and the schedule and
+ * workflow_dispatch triggers of each workflow that calls the pipeline. Advisory:
+ * exits 0 whatever it finds, 1 for a partly filled slot, 2 on a bad argument.
+ * Reads YAML through the framework's packages, so it runs after
+ * `npm --prefix .tropis ci`; setup and update run it, the workflow never does.
+ * @param {string} root
+ * @param {string[]} args
+ * @returns {Promise<number>}
+ */
+async function checkCommand(root, args) {
+  let summary;
+  if (args.length > 0) {
+    if (args[0] !== '--summary') {
+      process.stderr.write(`branch: unknown argument ${args[0]}\n`);
+      return 2;
+    }
+    if (args[1] === undefined || args[1] === '') {
+      process.stderr.write('branch: --summary needs a file\n');
+      return 2;
+    }
+    if (args.length > 2) {
+      process.stderr.write(`branch: unknown argument ${args[2]}\n`);
+      return 2;
+    }
+    summary = args[1];
+  }
+  const slot = branchSlot(root);
+  if (slot.error) {
+    process.stderr.write(`${slot.error}\n`);
+    return 1;
+  }
+  const say = (line) => {
+    process.stdout.write(`${line}\n`);
+    if (summary !== undefined) appendFileSync(summary, `${line}\n`);
+  };
+  if (slot.slot === 'empty') {
+    say('branch check: no pipeline/branch/, nothing to check');
+    return 0;
+  }
+  const findings = [];
+  if (!existsSync(join(root, 'pipeline', 'branch', 'list.sh'))) {
+    findings.push('branch check: pipeline/branch/ has no list.sh, so the sweep removes nothing — copy .tropis/templates/branch-list.sh to pipeline/branch/list.sh and fill it');
+  }
+  const directory = join(root, '.github', 'workflows');
+  const files = existsSync(directory)
+    ? readdirSync(directory).filter((name) => /\.ya?ml$/.test(name)).sort()
+    : [];
+  const { default: YAML } = await import('./load-yaml.mjs');
+  for (const name of files) {
+    const path = `.github/workflows/${name}`;
+    let parsed;
+    try {
+      parsed = YAML.parse(readFileSync(join(directory, name), 'utf8'));
+    } catch {
+      findings.push(`branch check: ${path} is not valid YAML, so it was not read`);
+      continue;
+    }
+    const jobs = parsed && typeof parsed === 'object' ? parsed.jobs : undefined;
+    if (!jobs || typeof jobs !== 'object' || !Object.values(jobs).some(callsPipeline)) continue;
+    const events = workflowEvents(parsed);
+    const missing = SWEEP_TRIGGERS.filter((trigger) => !events.includes(trigger));
+    if (missing.length === 0) continue;
+    const what = missing.length === 2 ? 'schedule or workflow_dispatch trigger' : `${missing[0]} trigger`;
+    const entry = missing.includes('schedule') ? ', with its entry in .github/workflow-triggers.yaml' : '';
+    findings.push(`branch check: ${path} has no ${what}, so the sweep does not run daily and by hand — add it as .tropis/templates/pipeline-caller.yml does${entry}`);
+  }
+  if (findings.length === 0) {
+    say('branch check: pipeline/branch/ has list.sh and every workflow that calls the pipeline sweeps daily and by hand');
+  }
+  for (const line of findings) say(line);
+  return 0;
 }
 
 function projectRoot() {
@@ -2301,8 +2478,7 @@ export function permissionGaps(workflows) {
     const jobs = parsed && typeof parsed === 'object' ? parsed.jobs : undefined;
     if (!jobs || typeof jobs !== 'object') continue;
     for (const [job, body] of Object.entries(jobs)) {
-      const uses = body?.uses;
-      if (typeof uses !== 'string' || !/\/(tropis|project)-pipeline\.yml$/.test(uses)) continue;
+      if (!callsPipeline(body)) continue;
       callers += 1;
       const stated = body !== null && Object.hasOwn(body, 'permissions') ? true : Object.hasOwn(parsed, 'permissions');
       const block = Object.hasOwn(body, 'permissions') ? body.permissions : parsed.permissions;
@@ -2513,7 +2689,7 @@ if (ranDirectly) {
       process.stderr.write('pipeline: not a git repository\n');
       process.exitCode = 1;
     } else {
-      process.exitCode = branchCommand(root, args[0], args[1], args.slice(2));
+      process.exitCode = await branchCommand(root, args[0], args[1], args.slice(2));
     }
   } else if (command === 'environment') {
     const root = projectRoot();

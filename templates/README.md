@@ -340,15 +340,21 @@ you are on by creating its environment, then deploying to it:
 `node .tropis/scripts/pipeline.mjs branch create "$(git branch --show-current)"`,
 then the same with `branch deploy`. Create is safe to run again.
 Removing the environment when the pull request closes needs `closed` listed in
-the `pull_request` types of `.github/workflows/pipeline.yml`.
+the `pull_request` types of `.github/workflows/pipeline.yml`. A removal is tried three
+times, 30 seconds apart, by the job a closing pull request starts and by the sweep
+alike; one that still fails is named on the run's summary, to be removed by hand.
 
 GitHub starts no run for a pull request closed while in merge conflict, so its
-environment would stay. To have such environments removed, add
-`pipeline/branch/list.sh`, which prints the name of each environment that exists, one
-per line; it receives the stage's secrets, as the other scripts do. The pipeline then
-sweeps on every push to the main branch, and daily and by hand when
+environment would stay, as would one whose removal failed. To have such environments
+removed, copy `.tropis/templates/branch-list.sh` to `pipeline/branch/list.sh` and fill
+it: the template states its contract, and fails until filled. It prints the name of
+each environment that exists, one per line on stdout and nothing else there, sends
+everything else to stderr, and never prints a permanent name; it runs after
+`pipeline/install.sh` and receives the stage's secrets, as the other scripts do. The
+pipeline then sweeps on every push to the main branch, and daily and by hand when
 `.github/workflows/pipeline.yml` lists `schedule` and `workflow_dispatch`, as the
-caller template does. Without `list.sh`, a push starts no sweep job. The sweep
+caller template does. Without `list.sh`, a push starts no sweep job, and while the slot
+is filled every run's summary says that no environment was swept. The sweep
 removes, through `remove.sh`, each listed environment that a closed pull request of
 the repository names and no open one does. It never
 removes a permanent one, one no pull request names, or one whose pull request closed
@@ -356,6 +362,9 @@ less than an hour ago, which that pull request's own run removes.
 `node .tropis/scripts/pipeline.mjs branch sweep --dry-run` shows what it would remove;
 it needs `GITHUB_REPOSITORY` and a signed-in `gh`. A failed sweep on a push does not
 turn the main branch red, and shows on the run.
+`node .tropis/scripts/pipeline.mjs branch check` says what a filled slot still lacks
+for the sweep: `list.sh`, and the `schedule` and `workflow_dispatch` triggers in each
+workflow that calls the pipeline. Setup and update run it.
 
 Creating a pull request's environment first labels the pull request
 `tropis-environment`, and only a closing pull request with that label starts the

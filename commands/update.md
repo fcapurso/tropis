@@ -254,6 +254,10 @@ Then discard the clone. Print:
 - when the take's Replaced list includes `.github/workflows/tropis-pipeline.yml` and the
   project has `.github/workflows/project-pipeline.yml`: say that Tropis's pipeline changed
   in this release, and offer to show the difference between the two
+- the lines `node .tropis/scripts/pipeline.mjs branch check` prints, run in the
+  worktree after the commit, when it prints anything but the line saying there is no
+  `pipeline/branch/` or the line saying nothing is missing: say that they are for the
+  developer to act on, and that the update did not do them
 - how to merge, in these words: `Review the branch, then merge
   update/<target> the way this project merges a branch, and remove its worktree,
   ../<the folder>-update-<target>, once it has merged.`

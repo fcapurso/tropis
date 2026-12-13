@@ -137,7 +137,7 @@ fi
 cp "$BP"/templates/project-brief.md "$BP"/templates/readme-skeleton.md "$BP"/templates/readme-skeleton-closed.md \
    "$PROJECT/.tropis/templates/"
 cp "$BP"/templates/pipeline-caller.yml "$BP"/templates/staging-caller.yml "$BP"/templates/one-test-caller.yml \
-   "$BP"/templates/workflow-triggers.yaml \
+   "$BP"/templates/workflow-triggers.yaml "$BP"/templates/branch-list.sh \
    "$BP"/templates/github/main-branch-ruleset.json "$BP"/templates/github/release-tag-ruleset.json \
    "$PROJECT/.tropis/templates/"
 cp "$BP"/templates/backlog-board.html "$BP"/templates/backlog-bands.yaml "$PROJECT/.tropis/templates/"

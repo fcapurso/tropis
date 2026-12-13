@@ -31,6 +31,8 @@ import {
   runsFromRepository,
   STAGES,
   PULL_FIELDS,
+  REMOVE_ATTEMPTS,
+  REMOVE_RETRY_SECONDS,
   sweepDecisions,
   tagProtection,
 } from '../scripts/pipeline.mjs';
@@ -99,11 +101,12 @@ function fillStagingSlot(root, body = 'exit 0\n') {
   for (const name of STAGING_SCRIPTS) write(root, `pipeline/staging/${name}`, body);
 }
 
+/** Runs pipeline.mjs. A failed removal is retried with no wait unless `env` sets TROPIS_REMOVE_RETRY_SECONDS. */
 function runPipeline(root, args, { env, input } = {}) {
   return spawnSync(process.execPath, [pipeline, ...args], {
     cwd: root,
     encoding: 'utf8',
-    env: env ? { ...process.env, ...env } : process.env,
+    env: { ...process.env, TROPIS_REMOVE_RETRY_SECONDS: '0', ...env },
     input,
   });
 }
@@ -2534,11 +2537,56 @@ if [ -f "$f" ]; then cat "$f"; else printf '[]'; fi
       { number: 5, head: { ref: 'feature/x' }, closed_at: longAgo },
       { number: 7, head: { ref: 'feature/z' }, closed_at: longAgo },
     ]);
-    const result = sweep(p);
+    const summary = join(p.bin, 'summary.md');
+    const result = sweep(p, ['--summary', summary]);
     expect(result.status).toBe(1);
-    expect(removedLines(p)).toBe('feature-x feature/x\nfeature-z feature/z\n');
+    expect(removedLines(p)).toBe('feature-x feature/x\n'.repeat(3) + 'feature-z feature/z\n');
     expect(result.stdout).toContain('branch sweep: feature-x not removed — remove.sh exited 1\n');
     expect(result.stdout).toContain('branch sweep: feature-z removed — pull request #7 is closed\n');
+    expect(readFileSync(summary, 'utf8')).toBe('**The environment feature-x was not removed.** remove.sh exited 1 3 times, 0 seconds apart. Remove it by hand; the sweep tries again only where pipeline/branch/list.sh lists it.\n\n');
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#2
+  it('says on the summary that nothing was swept without list.sh, and still exits 0', () => {
+    const p = project({ listed: null });
+    const summary = join(p.bin, 'summary.md');
+    const result = sweep(p, ['--summary', summary]);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('branch sweep: no pipeline/branch/list.sh, so nothing is swept — fill it to remove the environments of closed pull requests\n');
+    expect(readFileSync(summary, 'utf8')).toBe(`${NO_LIST_PARAGRAPH}\n\n`);
+    expect(calls(p)).toEqual([]);
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#3
+  it('runs pipeline/install.sh before list.sh', () => {
+    const p = project();
+    write(p.root, 'pipeline/install.sh', 'touch "$PWD/installed.marker"\n');
+    write(p.root, 'pipeline/branch/list.sh', '[ -f "$PWD/installed.marker" ] || exit 4\nprintf \'feature-x\\n\'\n');
+    const result = sweep(p);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('install: pipeline/install.sh\nbranch sweep: feature-x removed — pull request #5 is closed\n');
+    expect(removedLines(p)).toBe('feature-x feature/x\n');
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#3
+  it('removes nothing, never runs list.sh and never asks GitHub when the install fails', () => {
+    const p = project();
+    write(p.root, 'pipeline/install.sh', 'exit 1\n');
+    write(p.root, 'pipeline/branch/list.sh', 'touch "$PWD/listed.marker"\necho feature-x\n');
+    const result = sweep(p);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('branch sweep: pipeline/install.sh failed, so nothing is removed');
+    expect(existsSync(join(p.root, 'listed.marker'))).toBe(false);
+    expect(calls(p)).toEqual([]);
+    expect(removedLines(p)).toBe('');
+  });
+
+  it('refuses --summary without a file with status 2', () => {
+    const p = project();
+    const result = sweep(p, ['--dry-run', '--summary']);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('branch: --summary needs a file');
   });
 
   it('asks the next page while a page holds 100 pull requests, and never --paginate', () => {
@@ -2624,7 +2672,187 @@ if [ -f "$f" ]; then cat "$f"; else printf '[]'; fi
     const root = repository();
     const result = runPipeline(root, ['branch', 'clean']);
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain('branch: action must be create, deploy, remove, ready or sweep');
+    expect(result.stderr).toContain('branch: action must be create, deploy, remove, ready, sweep or check');
+  });
+});
+
+const NO_LIST_PARAGRAPH = '**No environment was swept.** pipeline/branch/ has no list.sh, so an environment whose removal failed, or whose pull request closed in merge conflict, stays. Copy .tropis/templates/branch-list.sh to pipeline/branch/list.sh and fill it.';
+
+describe('branch remove retries', () => {
+  /** A filled slot whose remove.sh counts its attempts in attempts.log and fails the first `failures`. */
+  function project(failures) {
+    const root = repository();
+    fillBranchSlot(root);
+    write(root, 'pipeline/branch/remove.sh', `echo "$TROPIS_ENVIRONMENT" >> "$PWD/attempts.log"
+n=$(wc -l < "$PWD/attempts.log")
+[ "$n" -gt ${failures} ] || exit 5
+`);
+    commit(root, 'base');
+    return root;
+  }
+  const attempts = (root) => readFileSync(join(root, 'attempts.log'), 'utf8').split('\n').filter((line) => line !== '').length;
+
+  // covers unit: branch-environment-net-cannot-fail-silently#1
+  it('tries three times, 30 seconds apart', () => {
+    expect(REMOVE_ATTEMPTS).toBe(3);
+    expect(REMOVE_RETRY_SECONDS).toBe(30);
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#1
+  it('succeeds on the third attempt after two failures, saying each retry on stderr', () => {
+    const root = project(2);
+    const result = runPipeline(root, ['branch', 'remove', 'feature/x']);
+    expect(result.status).toBe(0);
+    expect(attempts(root)).toBe(3);
+    expect(result.stderr.match(/trying again/g)).toHaveLength(2);
+    expect(result.stderr).toContain('branch: remove.sh exited 5 for feature-x; trying again in 0 seconds (attempt 2 of 3)');
+    expect(result.stderr).toContain('(attempt 3 of 3)');
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#1
+  it('exits with the status after three failures and names the environment on the summary', () => {
+    const root = project(99);
+    const summary = join(root, '..', `${randomBytes(4).toString('hex')}-summary.md`);
+    temps.push(summary);
+    const result = runPipeline(root, ['branch', 'remove', 'feature/x', '--summary', summary]);
+    expect(result.status).toBe(5);
+    expect(attempts(root)).toBe(3);
+    expect(readFileSync(summary, 'utf8')).toBe('**The environment feature-x was not removed.** remove.sh exited 5 3 times, 0 seconds apart. Remove it by hand; the sweep tries again only where pipeline/branch/list.sh lists it.\n\n');
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#1
+  it('waits between attempts', () => {
+    const root = project(2);
+    const started = Date.now();
+    const result = runPipeline(root, ['branch', 'remove', 'feature/x'], { env: { TROPIS_REMOVE_RETRY_SECONDS: '1' } });
+    expect(Date.now() - started).toBeGreaterThanOrEqual(2000);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain('trying again in 1 seconds (attempt 2 of 3)');
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#1
+  it('refuses --summary for create, and without a file', () => {
+    const root = project(0);
+    const create = runPipeline(root, ['branch', 'create', 'feature/x', '--summary', 'x.md']);
+    expect(create.status).toBe(2);
+    expect(create.stderr).toContain('branch: --summary is for remove only');
+    const bare = runPipeline(root, ['branch', 'remove', 'feature/x', '--summary']);
+    expect(bare.status).toBe(2);
+    expect(bare.stderr).toContain('branch: --summary needs a file');
+    expect(existsSync(join(root, 'attempts.log'))).toBe(false);
+  });
+});
+
+describe('branch-list.sh template', () => {
+  const template = join(blueprint, 'templates', 'branch-list.sh');
+
+  // covers unit: branch-environment-net-cannot-fail-silently#2
+  it('states the contract and fails, printing nothing on stdout, until filled', () => {
+    const text = readFileSync(template, 'utf8');
+    const comments = text.split('\n').filter((line) => line.startsWith('#')).join('\n');
+    expect(comments).toContain('stdout');
+    expect(comments).toContain('stderr');
+    expect(comments).toContain('permanent.txt');
+    const ran = spawnSync('bash', [template], { encoding: 'utf8' });
+    expect(ran.status).not.toBe(0);
+    expect(ran.stdout).toBe('');
+  });
+});
+
+describe('branch check', () => {
+  const CALLER = (on) => `name: pipeline\non: ${on}\njobs:\n  pipeline:\n    uses: ./.github/workflows/tropis-pipeline.yml\n`;
+  const NO_LIST = 'branch check: pipeline/branch/ has no list.sh, so the sweep removes nothing — copy .tropis/templates/branch-list.sh to pipeline/branch/list.sh and fill it\n';
+  const ALL_SET = 'branch check: pipeline/branch/ has list.sh and every workflow that calls the pipeline sweeps daily and by hand\n';
+
+  function project({ list = true, on } = {}) {
+    const root = repository();
+    fillBranchSlot(root);
+    if (list) write(root, 'pipeline/branch/list.sh', 'echo x\n');
+    if (on !== undefined) write(root, '.github/workflows/pipeline.yml', CALLER(on));
+    commit(root, 'base');
+    return root;
+  }
+  const check = (root, args = []) => runPipeline(root, ['branch', 'check', ...args]);
+
+  // covers unit: branch-environment-net-cannot-fail-silently#2
+  it('has nothing to check for an empty slot', () => {
+    const root = repository();
+    commit(root, 'base');
+    const result = check(root);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('branch check: no pipeline/branch/, nothing to check\n');
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#2
+  it('exits 1 for a partly filled slot', () => {
+    const root = repository();
+    write(root, 'pipeline/branch/create.sh', 'exit 0\n');
+    commit(root, 'base');
+    const result = check(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('plan: pipeline/branch/ is missing deploy.sh, remove.sh');
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#2
+  it('names only list.sh when the callers have both triggers', () => {
+    const root = project({ list: false, on: '{ push: {}, schedule: [{ cron: "0 4 * * *" }], workflow_dispatch: {} }' });
+    const result = check(root);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe(NO_LIST);
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#4
+  it('names both triggers and the trigger list for a caller that lacks both', () => {
+    const root = project({ on: '{ push: { branches: [main] }, pull_request: {} }' });
+    const result = check(root);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('branch check: .github/workflows/pipeline.yml has no schedule or workflow_dispatch trigger, so the sweep does not run daily and by hand — add it as .tropis/templates/pipeline-caller.yml does, with its entry in .github/workflow-triggers.yaml\n');
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#4
+  it('names only workflow_dispatch, without the trigger list, for a caller that has schedule', () => {
+    const root = project({ on: '{ push: {}, schedule: [{ cron: "0 4 * * *" }] }' });
+    const result = check(root);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('branch check: .github/workflows/pipeline.yml has no workflow_dispatch trigger, so the sweep does not run daily and by hand — add it as .tropis/templates/pipeline-caller.yml does\n');
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#4
+  it('names only schedule for an on: list with workflow_dispatch', () => {
+    const root = project({ on: '[push, workflow_dispatch]' });
+    const result = check(root);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('branch check: .github/workflows/pipeline.yml has no schedule trigger, so the sweep does not run daily and by hand — add it as .tropis/templates/pipeline-caller.yml does, with its entry in .github/workflow-triggers.yaml\n');
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#2, branch-environment-net-cannot-fail-silently#4
+  it('says nothing is missing when list.sh and both triggers are there, and ignores workflows that do not call the pipeline', () => {
+    const root = project({ on: '{ push: {}, schedule: [{ cron: "0 4 * * *" }], workflow_dispatch: {} }' });
+    write(root, '.github/workflows/other.yml', 'on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps: []\n');
+    commit(root, 'other');
+    const result = check(root);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe(ALL_SET);
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#2
+  it('names a workflow that does not parse', () => {
+    const root = project({ on: '{ push: {}, schedule: [{ cron: "0 4 * * *" }], workflow_dispatch: {} }' });
+    write(root, '.github/workflows/broken.yaml', 'on: [push\n');
+    const result = check(root);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('branch check: .github/workflows/broken.yaml is not valid YAML, so it was not read\n');
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#2, branch-environment-net-cannot-fail-silently#4
+  it('appends each finding to the --summary file', () => {
+    const root = project({ list: false, on: 'push' });
+    const summary = join(root, 'summary.md');
+    const result = check(root, ['--summary', summary]);
+    expect(result.status).toBe(0);
+    expect(result.stdout.split('\n').filter((line) => line !== '')).toHaveLength(2);
+    expect(readFileSync(summary, 'utf8')).toBe(result.stdout);
+    expect(result.stdout).toContain(NO_LIST);
   });
 });
 
@@ -3806,7 +4034,7 @@ describe('GitHub workflow', () => {
     expect(remove.steps[0].with['fetch-depth']).toBe(0);
     const removeStep = remove.steps.find((step) => String(step.run).includes('branch remove'));
     expect(removeStep.if).toBe("steps.plan.outputs.branch == 'filled' && steps.plan.outputs.prose != 'yes'");
-    expect(removeStep.run).toBe('node .tropis/scripts/pipeline.mjs branch remove "$HEAD_REF"');
+    expect(removeStep.run).toBe('node .tropis/scripts/pipeline.mjs branch remove "$HEAD_REF" --summary "$GITHUB_STEP_SUMMARY"');
     expect(remove.steps.indexOf(planStep)).toBeLessThan(remove.steps.indexOf(removeStep));
     // A job runs after a skipped one under !cancelled(), so each job but branch-remove
     // must carry a condition that is false when the plan job did not run.
@@ -4046,7 +4274,7 @@ describe('GitHub workflow', () => {
     expect(sweep.concurrency['cancel-in-progress']).toBe(false);
     expect(sweep.steps.slice(0, 2)).toEqual(jobs['branch-remove'].steps.slice(0, 2));
     const step = sweep.steps.find((s) => String(s.run).includes('branch sweep'));
-    expect(step.run).toBe('node .tropis/scripts/pipeline.mjs branch sweep');
+    expect(step.run).toBe('node .tropis/scripts/pipeline.mjs branch sweep --summary "$GITHUB_STEP_SUMMARY"');
     expect(step.env.GH_TOKEN).toBe('${{ github.token }}');
     expect(step.env.TROPIS_SECRETS).toBe('${{ toJSON(secrets) }}');
     expect(Object.keys(jobs).indexOf('branch-sweep')).toBe(Object.keys(jobs).indexOf('branch-remove') + 1);
@@ -4076,6 +4304,48 @@ describe('GitHub workflow', () => {
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
+    }
+  });
+
+  // covers unit: branch-environment-net-cannot-fail-silently#2
+  it('the plan job says on the summary and as a warning that a filled slot without list.sh sweeps nothing', () => {
+    const step = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8'))
+      .jobs.plan.steps.find((s) => s.id === 'sweep');
+    expect(step.run).toContain(NO_LIST_PARAGRAPH);
+    const cases = [
+      ['filled without list.sh', [...BRANCH_SCRIPTS], 'sweep=skipped\n', true],
+      ['filled with list.sh', [...BRANCH_SCRIPTS, 'list.sh'], 'sweep=run\n', false],
+      ['no slot', [], 'sweep=skipped\n', false],
+    ];
+    for (const [label, scripts, expected, warns] of cases) {
+      const dir = mkdtempSync(join(tmpdir(), 'tropis-sweep-'));
+      try {
+        for (const name of scripts) write(dir, `pipeline/branch/${name}`, 'exit 0\n');
+        const out = join(dir, 'github-output');
+        const summary = join(dir, 'summary.md');
+        writeFileSync(out, '');
+        writeFileSync(summary, '');
+        const result = spawnSync('bash', ['-c', step.run], {
+          cwd: dir, env: { ...process.env, GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: summary }, encoding: 'utf8',
+        });
+        expect([label, result.status]).toEqual([label, 0]);
+        expect([label, readFileSync(out, 'utf8')]).toEqual([label, expected]);
+        expect([label, readFileSync(summary, 'utf8')]).toEqual([label, warns ? `${NO_LIST_PARAGRAPH}\n\n` : '']);
+        expect([label, result.stdout]).toEqual([label, warns ? `::warning::${NO_LIST_PARAGRAPH.replaceAll('**', '')}\n` : '']);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+    const withoutSummary = mkdtempSync(join(tmpdir(), 'tropis-sweep-'));
+    try {
+      for (const name of BRANCH_SCRIPTS) write(withoutSummary, `pipeline/branch/${name}`, 'exit 0\n');
+      const out = join(withoutSummary, 'github-output');
+      const env = { ...process.env, GITHUB_OUTPUT: out };
+      delete env.GITHUB_STEP_SUMMARY;
+      const result = spawnSync('bash', ['-c', step.run], { cwd: withoutSummary, env, encoding: 'utf8' });
+      expect(result.status).toBe(0);
+    } finally {
+      rmSync(withoutSummary, { recursive: true, force: true });
     }
   });
 

@@ -41,7 +41,7 @@ branch-environment-net-cannot-fail-silently:
   verdict: "Worth doing next; several small parts, each worth having, none urgent while environments can be removed by hand."
   evidence: "2026-12-09 — scripts/pipeline.mjs:987 prints that nothing is swept without pipeline/branch/list.sh and exits 0; nothing under templates/ ships a list.sh."
   seen:
-    status: shaped
+    status: shipped
     blockers: []
 commands-reach-cursor:
   band: D
