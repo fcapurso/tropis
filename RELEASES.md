@@ -17,6 +17,12 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.15.0] — 2026-12-13
+
+This release lets you ask for Tropis commands in your own words, keep your repository on any git host, and see each test a plan changes fail in its old form before you trust it. Tropis's own documentation now lives in per-version pages, published on GitHub Pages from the next release on.
+
 ### What to do by hand
 
 **1. If your repository is not on GitHub, write your merge commands.** `/update` adds a
@@ -24,39 +30,43 @@ For the full development history, see the git log.
 them with your host's, as `/bootstrap`'s *The merge commands* shows; updates keep what
 you write there.
 
-**2. Serve your documentation under a path, if your host does.** A GitHub Pages project
-site serves it under `/<repository>/`: set `"userDocs": { "root": "/<repository>/" }` in
-`.tropis/project.json`, or every link of the published site points outside it.
+**2. If your host serves your user documentation under a path, set it.** A GitHub Pages
+project site serves it under `/<repository>/`, and without the setting every link of the
+published site points outside it. Set `"userDocs": { "root": "/<repository>/" }` in
+`.tropis/project.json`.
 
-**Tropis maintainers: turn GitHub Pages on once.** After the first release whose
-documentation is published, set the repository's Pages source to the `gh-pages` branch,
-root folder.
+**3. Optional: let your unit stage run one test file.** The new replay of changed tests
+passes the file to your unit stage in `TROPIS_TEST_FILE`. Pass it to your test tool in
+`pipeline/unit.sh`, or each replay runs your whole unit suite.
 
 ### What you can now do
 
-- Ask for a Tropis command in your own words, such as "show me the board", "propose a
-  sprint" or "remember that …": each command you start by asking now lists the
-  phrasings it answers to, so the agent picks the right one more often (FW-116).
-- **A test a plan says it changes is run in its old form on the new code.** `node .tropis/scripts/replay-tests.mjs <plan>` runs the main-branch version of each test the plan marks **changes** through your unit stage, which now receives the file in `TROPIS_TEST_FILE` (`pipeline.mjs run unit --file <path>`); each must fail. The handover and the review record quote its results, and the review-record check refuses a record whose old test passes. Pass `TROPIS_TEST_FILE` to your test tool in `pipeline/unit.sh`, or each replay runs your whole unit suite.
-- **Your repository can live on any git host.** The merge step names no host, its
-  commands are your own, and setup writes them for GitHub, GitLab or a host where you
-  merge on the website.
-- **The reminder of what a plan taught appears on every host.** It fires when a plan
-  takes the merge token, which every merge does first, so it reaches a merge done in a
-  browser too.
-- **`/next` lists the plan branches on your remote with git alone**, so it shows work
-  in flight on any host and without `gh`.
-- Read Tropis's own documentation per version, in `docs/user/`: getting started,
-  installing and updating, a guide each for the developer, the maintainer and the
-  contributor, a reference, troubleshooting for every line a session stops on, and what
-  Tropis reads and sends. The README is now a short front door that links to it.
-- Tropis's own documentation is published at https://fcapurso.github.io/tropis/, one
-  folder per version, from the first release tagged with this one installed.
+- **Ask for a Tropis command in your own words**, such as "show me the board", "propose
+  a sprint" or "remember that …": each command now lists the phrasings it answers to, so
+  the agent starts the right one more often.
+- **A test a plan says it changes is shown failing in its old form.**
+  `node .tropis/scripts/replay-tests.mjs <plan>` runs the main-branch version of each
+  such test against the new code, and the review-record check refuses a record whose old
+  test still passes.
+- **Keep your repository on any git host.** The merge step names no host and runs your
+  own commands, which setup writes for GitHub, GitLab or a host where you merge on the
+  website.
+- **The reminder of what a plan taught reaches every merge**, a merge done in a browser
+  included, and `/next` lists the plan branches on your remote with git alone, without
+  `gh`.
+- **Read Tropis's documentation for your version** in `docs/user/` of the Tropis
+  repository, from getting started to troubleshooting, published at
+  https://fcapurso.github.io/tropis/ from 0.15.1 on. The README is now a short front
+  door that links to it.
 
 ### Smaller corrections
 
 - Your product's release notes page builds when the notes quote a `{{ … }}` expression,
   such as a workflow's `${{ github.sha }}`. It used to fail to render.
+
+Tried on this repository: v0.15.0-rc.1, passed
+
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.14.0] — 2026-12-13
 
