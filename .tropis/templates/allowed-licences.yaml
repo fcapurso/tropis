@@ -1,0 +1,19 @@
+# The licences a production dependency of this product may carry, as SPDX identifiers
+# (https://spdx.org/licenses/). To have them checked, copy this file to the root of the
+# repository and list them. The copy is the product's own: an update never writes to
+# it. Adding a licence or an exception is the developer's decision; an agent never
+# makes it.
+#
+# .tropis/guards/dependency-licences.test.js reads every package-lock.json and
+# npm-shrinkwrap.json in the repository and fails on a production dependency whose
+# licence this list does not allow, or that declares none. Development-only
+# dependencies are not checked. (MIT OR Apache-2.0) is allowed when either side is,
+# and MIT AND ISC when both are.
+#
+#   licences    the identifiers allowed
+#   exceptions  optional: packages let through whatever their licence, each with
+#               package  its name
+#               version  optional: only this version
+#               reason   why the developer allowed it
+licences: []
+exceptions: []

@@ -1,0 +1,13 @@
+{
+  "name": "tropis-docs-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The site generator Tropis builds a project's user documentation with. Installed only to build or preview it.",
+  "dependencies": {
+    "vitepress": "1.6.4"
+  },
+  "overrides": {
+    "vite": "^6.4.6"
+  }
+}

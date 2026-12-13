@@ -18,6 +18,11 @@ on:
 # the project's key. The gate installs nothing and leaves it off: every job keyed on
 # the same lock files shares one key, so an empty cache saved by a job that installs
 # nothing would be the one every stage restored.
+# On a self-hosted runner both caches are off in every job: setup-node's, its
+# automatic cache included, and the installed packages, for which pipeline.mjs keep
+# prints no key and says why in its log. Downloading GitHub's cache over the
+# runner's own connection is slower than installing fresh, so pipeline/install.sh
+# runs instead (FW-107).
 # Installed packages: each job that runs a project script (plan only when its
 # framework step will run pipeline/framework.sh) restores what
 # pipeline/install.sh installed, keyed on the project's lock files, install.sh,
@@ -44,7 +49,7 @@ jobs:
       pull-requests: read
     outputs:
       framework: ${{ steps.plan.outputs.framework }}
-      framework-result: ${{ steps.framework.outcome }}
+      framework-result: ${{ steps.issues.outcome == 'failure' && 'failure' || steps.framework.outcome }}
       gated: ${{ steps.gate.outputs.gated }}
       sanity: ${{ steps.plan.outputs.sanity }}
       unit: ${{ steps.plan.outputs.unit }}
@@ -64,18 +69,25 @@ jobs:
           fetch-depth: 0
       # Whether a push may sweep: branch-sweep starts on a push only when the project
       # lists its environments. A job's if cannot test whether a file exists. First, so
-      # a failed plan step does not hide it.
+      # a failed plan step does not hide it. While pipeline/branch/ is filled and has no
+      # list.sh, it also says so on the run's summary and as a warning, in the words
+      # `pipeline.mjs branch sweep` uses; plain bash, since node is not set up yet.
       - id: sweep
         run: |
           if [ -f pipeline/branch/list.sh ]; then
             echo "sweep=run" >> "$GITHUB_OUTPUT"
           else
             echo "sweep=skipped" >> "$GITHUB_OUTPUT"
+            if [ -f pipeline/branch/create.sh ] && [ -f pipeline/branch/deploy.sh ] && [ -f pipeline/branch/remove.sh ]; then
+              printf '%s\n\n' '**No environment was swept.** pipeline/branch/ has no list.sh, so an environment whose removal failed, or whose pull request closed in merge conflict, stays. Copy .tropis/templates/branch-list.sh to pipeline/branch/list.sh and fill it.' >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+              echo '::warning::No environment was swept. pipeline/branch/ has no list.sh, so an environment whose removal failed, or whose pull request closed in merge conflict, stays. Copy .tropis/templates/branch-list.sh to pipeline/branch/list.sh and fill it.'
+            fi
           fi
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('.tropis/package-lock.json') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('.tropis/package-lock.json') != '' && 'npm' || '' }}
           cache-dependency-path: .tropis/package-lock.json
       - id: plan
         env:
@@ -160,24 +172,37 @@ jobs:
       # The framework checks, in this job rather than one of their own, so a run pays
       # for one job before its stages. Skipped when the plan says framework=skipped: a
       # push whose files are those its pull request's green run checked. The stages
-      # read this step's outcome as framework-result.
+      # read this step's outcome, or the issues step's failure, as framework-result.
       - id: framework
         if: ${{ steps.plan.outputs.framework == 'run' }}
         run: |
           npm --prefix .tropis ci
           node .tropis/scripts/pipeline.mjs run framework
+      # The issues a pull request that ships backlog items must close: it fails when
+      # an item it moves to shipped names an issue its description does not close
+      # (FW-114). After the framework step, whose npm ci installs what the script
+      # needs; it reads the description through the API, so a re-run after fixing it
+      # sees the new one. Its failure counts as the framework checks' failure.
+      - id: issues
+        if: ${{ github.event_name == 'pull_request' && steps.framework.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node .tropis/scripts/closing-issues.mjs check --base "$PR_BASE" --head "$PR_HEAD" --pull-request "$PR_NUMBER"
       # The gate, in this job, when the plan starts no stage job: the run then bills
       # one job. It writes gated=yes only when the gate passed and deploys nothing, and
       # the gate job is then skipped, which the required check pipeline / gate counts
-      # as passing. Anything else, a failed framework step included, leaves gated unset
-      # and the gate job decides as it always did.
+      # as passing. Anything else, a failed framework or issues step included, leaves
+      # gated unset and the gate job decides as it always did.
       - id: gate
         name: gate
-        if: ${{ !cancelled() && steps.plan.outputs.branch != '' && steps.plan.outputs.sanity != 'run' && steps.plan.outputs.unit != 'run' && steps.plan.outputs.integration != 'run' && steps.plan.outputs.end-to-end != 'run' && steps.plan.outputs.end-to-end-on != 'environment' && steps.framework.outcome != 'failure' }}
+        if: ${{ !cancelled() && steps.plan.outputs.branch != '' && steps.plan.outputs.sanity != 'run' && steps.plan.outputs.unit != 'run' && steps.plan.outputs.integration != 'run' && steps.plan.outputs.end-to-end != 'run' && steps.plan.outputs.end-to-end-on != 'environment' && steps.framework.outcome != 'failure' && steps.issues.outcome != 'failure' }}
         env:
           EVENT_NAME: ${{ github.event_name }}
           BRANCH: ${{ steps.plan.outputs.branch }}
-          FRAMEWORK: ${{ steps.framework.outcome }}
+          FRAMEWORK: ${{ steps.issues.outcome == 'failure' && 'failure' || steps.framework.outcome }}
           PLAN_LINES: ${{ steps.plan.outputs.lines }}
         run: |
           decision=$(printf '%s\n' "$PLAN_LINES" | node .tropis/scripts/pipeline.mjs gate \
@@ -215,7 +240,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -256,7 +282,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -297,7 +324,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -345,7 +373,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -376,6 +405,22 @@ jobs:
           name: tropis-coverage-end-to-end
           path: coverage/end-to-end/
           if-no-files-found: ignore
+      # Keeps what the stage wrote to end-to-end-evidence/ on every run that was not
+      # cancelled, passed or failed: screenshots for a check of how a screen looks are
+      # needed exactly when the run passes. An absent or empty folder uploads nothing.
+      - id: evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: end-to-end-evidence
+          path: end-to-end-evidence/
+          retention-days: 7
+          if-no-files-found: ignore
+      # Links the kept evidence from the run's summary page, when there is any.
+      - if: ${{ !cancelled() && steps.evidence.outputs.artifact-url != '' }}
+        run: echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 days." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
 
   # Opening or reopening a pull request that is not prose creates the environment,
   # and so does the first push that gives a prose pull request other changes, once
@@ -398,7 +443,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -438,7 +484,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -474,13 +521,22 @@ jobs:
           name: tropis-coverage-end-to-end
           path: coverage/end-to-end/
           if-no-files-found: ignore
-      - if: failure()
+      # Keeps what the stage wrote to end-to-end-evidence/ on every run that was not
+      # cancelled, passed or failed: screenshots for a check of how a screen looks are
+      # needed exactly when the run passes. An absent or empty folder uploads nothing.
+      - id: evidence
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: end-to-end-evidence
           path: end-to-end-evidence/
           retention-days: 7
           if-no-files-found: ignore
+      # Links the kept evidence from the run's summary page, when there is any.
+      - if: ${{ !cancelled() && steps.evidence.outputs.artifact-url != '' }}
+        run: echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 days." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
 
   # A condition with no status function is combined with success(), which is
   # false once an empty stage was skipped. always() runs the gate anyway.
@@ -500,6 +556,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
       - id: gate
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -533,7 +590,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -579,7 +637,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -605,7 +664,7 @@ jobs:
           git fetch --no-tags --quiet origin "$PR_HEAD" || true
           node .tropis/scripts/pipeline.mjs plan --closed --base "$PR_BASE" --head "$PR_HEAD" >> "$GITHUB_OUTPUT"
       - if: steps.plan.outputs.branch == 'filled' && steps.plan.outputs.prose != 'yes'
-        run: node .tropis/scripts/pipeline.mjs branch remove "$HEAD_REF"
+        run: node .tropis/scripts/pipeline.mjs branch remove "$HEAD_REF" --summary "$GITHUB_STEP_SUMMARY"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
@@ -631,7 +690,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
           cache-dependency-path: |
             **/package-lock.json
             **/npm-shrinkwrap.json
@@ -647,7 +707,7 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
-      - run: node .tropis/scripts/pipeline.mjs branch sweep
+      - run: node .tropis/scripts/pipeline.mjs branch sweep --summary "$GITHUB_STEP_SUMMARY"
         env:
           GH_TOKEN: ${{ github.token }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}

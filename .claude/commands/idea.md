@@ -29,7 +29,11 @@ line with the reason, write nothing, and stop.
    spec or plan the idea came from, or leave it empty if there is none. Both are lists
    and both are required even when empty: write `modules: []` and `refs: []`, never
    leave them out.
-6. The file is YAML. Quote nothing that does not need it, let long prose fold across
+6. If the idea comes from an issue on the project's repository host, ask for its
+   number if the developer has not given it, and record it as `issues: [<number>]`,
+   one number per issue it answers. The pull request that ships the backlog item then
+   closes them. Leave the field out when there is none.
+7. The file is YAML. Quote nothing that does not need it, let long prose fold across
    lines, and put any reasoning about the backlog item in a `#` comment above the key it
    explains — comments are part of the record here.
 <!-- project-owned: begin checks — how this project checks and commits a new backlog item. -->

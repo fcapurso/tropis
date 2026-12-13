@@ -2465,6 +2465,8 @@ deploy between them).
 that script can now read the environment it tests. The required check is still the
 gate, which needs both end-to-end jobs.
 
+**Amended 2026-12-12** — the end-to-end stage's evidence is kept on every run that was not cancelled, in both end-to-end jobs; FW-111.
+
 ## FW-075: The branch hook judges the repository a command acts on
 
 **Date:** 2026-11-07 · **Status:** Accepted; built by the backlog item
@@ -3649,3 +3651,306 @@ file, so it shows in no diff; the guide says where to look. A self-hosted runner
 carry bash, git, curl, tar and `gh`. A fork's pull request in a public repository never
 reaches a project's own machine through these workflows. Built by the backlog item
 `project-chooses-where-its-jobs-run`.
+
+## FW-107: A job on a self-hosted runner installs its packages fresh instead of downloading GitHub's cache
+
+**Context:** Every job of the shipped workflows restored setup-node's npm cache and
+the installed packages from GitHub's cache, which is fast on GitHub's machines. Since
+FW-106 a project can run its jobs on a runner of its own, where that cache is
+downloaded over the runner owner's internet connection. Measured on a private
+adopting project with self-hosted Linux arm64 runners, over 61 jobs: restoring the
+kept `node_modules`, about 162 MB compressed, took 64 s on average and 182 s at most,
+about a third of all job time, at about 3 MB/s; setup-node's npm cache took about
+19 s to restore and 8 s to save; a fresh `npm ci` on the same runner with no cache
+took 53 s.
+
+**Decision:** When `runner.environment` is `self-hosted`, every setup-node step
+leaves `cache` empty and sets `package-manager-cache` to false, and `pipeline.mjs
+keep` prints no key and says why, so `actions/cache` neither restores nor saves and
+`pipeline/install.sh` runs before the job's first project script. On a GitHub-hosted
+runner every input evaluates as before. Nothing is configured.
+
+**Alternatives considered:** a repository variable choosing whether to cache, which
+nothing asks for yet and which the developer asked to avoid unless truly needed;
+restoring a partial key, or keeping `node_modules` on the runner's disk, either of
+which can hand a job packages other than the lock file's; a condition on the restore
+step alone, which leaves the keep step printing a key nothing uses and the log
+saying nothing about why.
+
+**Consequences:** A self-hosted job pays a fresh install where it paid a download,
+which measured faster. A project whose own runner has a fast link to GitHub loses
+the cache and owns the pipeline to get it back. `pipeline/keep.txt` is unused on a
+self-hosted runner. Built by the backlog item
+`self-hosted-runners-install-packages-fresh`.
+
+## FW-108: A project's user documentation is Markdown in docs/user/, built by VitePress into one folder per major.minor version
+
+**Context:** The backlog item `product-docs-are-published-per-release` asks that a
+product's users read the documentation of the version they have installed, with a
+version picker, one way of delivering it, no platform named, and publishing that costs
+one short CI job per release and nothing per pull request. The developer chose Markdown
+in the project's repository, built once per release into `/<version>/` with `latest`,
+and left the site generator to the plan: VitePress or Starlight.
+
+**Decision:** VitePress 1.6.4, pinned in `.tropis/docs-site/package-lock.json` with Vite
+overridden to 6.4.6 (VitePress asks for Vite 5, whose development server has open
+advisories; the override leaves `npm audit` at none). The pages are `docs/user/`,
+plain Markdown with a skeleton setup writes. `user-docs.mjs build` writes
+`<out>/<major.minor>/`, again under `latest/` when that version is the newest, and
+`versions.json`, which every page reads at the site's root when it opens: a picker on
+each page and, on an older version, a line linking the newest, without rebuilding old
+versions. VitePress's local search indexes each build alone, so it finds only the
+version being read. The release notes page is made from the notes file, and every
+version's notes page opens the one under `latest/`. The generator is installed only
+when the documentation is built or previewed, into its own folder, never by
+`npm --prefix .tropis ci`, so no other job pays for it.
+
+**Alternatives considered:** Starlight, whose accessibility defaults and Pagefind search
+are stronger, but whose pages each need a `title` front matter in a fixed folder
+layout, so a project's existing Markdown would need rewriting to move in; it also
+installed twice the packages (about 18 s and 204 MB against about 10 s and 103 MB, npm
+on Node 22, Linux x86_64), while both built a two-page site in 3 to 4 s. A versioning
+plugin that builds every version in one run, which rebuilds old versions from today's
+pages and grows the run with each release. Writing the version list into each build,
+which leaves an old version unaware of every later one.
+
+**Consequences:** VitePress 2 is still in alpha; moving to it is a later decision. A
+host must serve each version's folder at `/<major.minor>/` and `versions.json` at the
+root, and the upload must leave earlier versions in place: the project supplies it.
+Built by the backlog item `product-docs-are-published-per-release`.
+
+## FW-109: A release publishes the user documentation through a shipped workflow and the project's own upload script
+
+**Context:** FW-108 builds a project's user documentation into one folder per
+major.minor version, and leaves the upload to the project. The backlog item
+`product-docs-are-published-per-release` also asks that a release publish it once,
+naming no host, and that nothing be built or published per pull request.
+
+**Decision:** Tropis ships `templates/github/tropis-docs.yml`, installed as
+`.github/workflows/tropis-docs.yml` and started only by `workflow_call`. A project's
+promote pipeline calls it with the tagged commit once the tag is pushed. It checks that
+commit out with its whole history and tags, runs `user-docs.mjs build`, and then
+`user-docs.mjs publish`, which runs the project's `pipeline/docs/publish.sh` with the
+built folder and the repository's secrets as a stage script gets them. Without that
+script, or with `publishing` in `userDocs.off`, the run says the documentation was
+built but not published and passes. `build` refuses a shallow clone, whose missing
+tags would leave the version picker listing only the version being built.
+
+**Alternatives considered:** a host adapter shipped by Tropis, which names a host;
+publishing from the pipeline on every push to `main`, which builds on every merge and
+publishes pages no release has shipped; letting each project write its own build step,
+which leaves the version list and the tag fetch to each project to get right.
+
+**Consequences:** A project adds one job to its promote pipeline and one script, and
+each release costs one job. The build needs the repository's full history, so its
+checkout is slower on a long one. Built by the backlog item
+`product-docs-are-published-per-release`.
+
+## FW-110: Taking the release that brings user documentation adds its skeleton and files migration items once
+
+**Context:** FW-108 has setup write the `docs/user/` skeleton, so a project set up before
+it has none, and may already deliver documentation for its users some other way: pages
+elsewhere in the repository, a site generator's configuration, a workflow that deploys
+pages. The backlog item `product-docs-are-published-per-release` asks that a project
+updated with Tropis get the skeleton too, and that `/update` file backlog items to move
+what it has and leave one way to deliver the documentation, honouring `userDocs.off`.
+
+**Decision:** `take-version.mjs`, which `/update` runs, acts on the take whose added
+files include `.tropis/scripts/user-docs.mjs`, and on no other. There it copies the
+skeleton, less the sections `userDocs.off` names, from the Tropis checkout's
+`templates/user-docs/` where the project has no `docs/user/`, and appends to the
+project's `feature-catalog.yaml` an `idea` per finding of `user-docs.mjs`'s
+`adoptionFindings`: one to move the pages it found into `docs/user/`, naming them, and
+one to retire each other file that builds or publishes documentation, naming it.
+`migration` in `userDocs.off` files none; `all` does neither. The report says what was
+written and filed, and which parts are off, in a `User documentation` section, and a
+malformed `userDocs` is refused before any write. The trigger is the take's added list,
+not the absence of `docs/user/`: a project that deleted the folder on purpose, or turned
+the feature off after taking it, would otherwise get it back and be filed the items
+again on every later update.
+
+**Alternatives considered:** a sweep on every update, which the developer did not ask
+for (they asked for one-off items) and which would file items again for paths a project
+chose to keep; filing nothing and only documenting the move, which leaves a project with
+two ways to deliver its documentation, where the developer asked that adoption leave one.
+
+**Consequences:** A project that turns `migration` off after taking the release, or
+keeps a path an item named, simply drops the item; nothing asks again. A project that
+skipped this release and takes a later one still gets the adoption on that take, since
+its added list then includes `user-docs.mjs`. Built by the backlog item
+`product-docs-are-published-per-release`.
+
+## FW-111: The end-to-end stage's evidence is kept on every run, not only on a failing one
+
+**Context:** FW-074 kept `end-to-end-evidence/` only when the deployed end-to-end
+job failed, and the runner-side end-to-end job did not keep it at all: evidence was
+for troubleshooting. A check of how a screen looks needs evidence exactly when the
+run passes; in one adopting project, screenshots of each changed screen beside the
+main branch's had to borrow the coverage folder, which is kept on every run.
+
+**Decision:** Both end-to-end jobs upload `end-to-end-evidence/` as the artifact
+`end-to-end-evidence` on every run that was not cancelled, for 7 days, uploading
+nothing for an absent or empty folder, and write one line on the run's summary
+linking the artifact when there is one. A stage lists its files on the summary by
+appending Markdown to `$GITHUB_STEP_SUMMARY`. The operator guide says that evidence
+kept from passing runs counts against the repository's Actions storage, so a stage
+writes there only what a person will look at.
+
+**Alternatives considered:** a second folder for evidence kept on passing runs,
+which gives a stage two places to choose between for no gain; a setting to keep
+evidence on passing runs, which nothing asks for and which hides the storage cost
+behind a switch; listing the folder's files from the workflow, which would print
+every log a failing run kept, when the stage knows which files a person needs.
+
+**Consequences:** A stage that already writes logs to the folder on every run now
+has them kept on passing runs too, and pays their storage; it should write them only
+on failure. Built by the backlog item `end-to-end-evidence-on-every-run`.
+
+## FW-112: A releasing project's tags are protected by a ruleset that blocks moving them, and the host step checks it
+
+**Context:** The ruleset setup offers covers only the main branch, so in a set-up
+project anyone with write access, or a workflow run holding `contents: write`, can
+point a released `vX.Y.Z` tag at other code. Tropis protects its own tags with a
+ruleset; set-up projects got nothing. Raised by an adopter's upstream flush, and taken
+up as the backlog item `release-tags-cannot-move`.
+
+**Decision:** Setup installs `.tropis/templates/release-tag-ruleset.json`, a tag
+ruleset on `refs/tags/v*` that blocks `update` only, with the repository admin role
+(`actor_id` 5) as the only bypass, mode `always`; bootstrap and `/update` print the
+command that applies it, for the developer to run. A releasing project is one whose
+repository on GitHub holds a `vX.Y.Z` tag, the framework's own definition of a
+release. Its tags are protected when an active tag ruleset with an `update` rule
+includes the highest release tag's ref and does not exclude it, rulesets from an
+organisation included. The pipeline's `host` step fails an unprotected releasing
+project, as it fails a main branch without its ruleset; an `ungated` reason still
+returns before any GitHub call. When GitHub cannot be asked about tags or rulesets,
+the step says it could not tell and does not fail on that account.
+
+**Alternatives considered:** blocking deletion too, which would break the promote
+pipeline's rollback, since it deletes the tag with the Actions token; a bypass for
+GitHub Actions, which would let every workflow run, a pull request's included, move a
+tag; detecting a releasing project from `/release`'s presence, which says nothing,
+since every project has it installed; failing on an unreadable answer, which would
+turn every releasing project red with nothing to fix if the pipeline's token cannot
+list rulesets, a permission GitHub does not document.
+
+**Consequences:** A project that has released fails its `host` step from this release
+until the developer applies the tag ruleset, or one of their own that blocks updating
+the highest release tag. A project with no release yet is not checked. Creating and
+deleting a tag stay open to anyone with write access; only moving one is closed. Built
+by the backlog item `release-tags-cannot-move`.
+
+## FW-113: A failing pipeline command annotates the run with what it said, and stages annotate their own findings
+
+**Context:** A Claude Code cloud session may not read an Actions job's log, while a
+run's check runs and their annotations stay readable. `pipeline.mjs` wrote its own
+failures only to the log, said nothing when a stage script exited non-zero, and
+said why the gate held a deploy only in the step summary. An adopting project
+diagnosed a lint failure only once its stage emitted an annotation.
+
+**Decision:** In GitHub Actions, `pipeline.mjs` keeps what it writes to stderr itself
+and, when the command exits non-zero, writes one `::error` annotation titled with the
+command, carrying that text with its newlines encoded. The annotation goes to stderr,
+which the runner reads for workflow commands as it does stdout, because the workflow
+captures stdout into variables and `$GITHUB_OUTPUT`. A failed stage script and a held
+deploy each get a stderr line of their own, so the annotation names them. A stage's
+own output is not kept: the operator guide asks stage scripts to annotate their
+findings, and the tests rule asks for a test reporter that annotates failures.
+
+**Alternatives considered:** an annotation at each of the script's stderr call
+sites, which touches every command and can miss one; writing annotations to stdout,
+which would corrupt captured outputs; keeping a stage script's own output in the
+annotation, which duplicates the log into a field GitHub truncates and leaves the
+stage's findings unstructured.
+
+**Consequences:** Outside GitHub Actions only the two new stderr lines change. A
+project whose stage scripts do not annotate still gets which script failed and its
+status. Built by the backlog item `stage-failures-are-annotated`.
+## FW-114: Shipping a backlog item closes the issues it names, and the pipeline refuses a pull request that does not
+
+**Context:** A backlog item raised from an issue on the project's host had nothing
+tying it to the issue, so the issue stayed open after the work shipped unless someone
+remembered to close it. The catalog's `externalRef` holds one free-form tracker link
+that nothing reads. Raised from a project's flush, where a workflow opened an issue at
+each failure on the main branch and only a comment asked the shipping pull request to
+say "Closes #<n>".
+
+**Decision:** A backlog item may name `issues`, a list of issue numbers on the
+project's own host; `/idea` and `/feature` ask for them when the item comes from an
+issue. A pull request ships an item when it moves it to `shipped` in
+`feature-catalog.yaml`, and its description then says `Closes #<n>` for each issue,
+as `closing-issues.mjs lines` prints them, which GitHub reads to close them on merge.
+The pipeline's plan job runs `closing-issues.mjs check` after the framework checks on
+every pull request run; it reads the current description through the API, asks
+nothing when no shipped item names an issue, and its failure counts as the framework
+checks failing, so the gate holds.
+
+**Alternatives considered:** reading `externalRef`, which is free-form and may name
+any tracker; a check in `auto-merge.mjs`, which only one of the routes to auto-merge
+passes through; a check in the plan step, which runs before the framework's packages
+are installed; starting the pipeline on `edited`, which would run every title edit;
+writing the lines into the squash commit, a second place to keep in step.
+
+**Consequences:** Fixing a refused description needs a re-run of the run, since an
+edit starts none. A paperwork pull request that moves an item with issues to
+`shipped` is refused the same way until its description closes them; `paperwork.mjs
+land` does not write the lines. Hosts other than GitHub get no check. Built by the
+backlog item `shipping-an-item-closes-its-issues`.
+## FW-115: A production dependency's licence is checked against the product's own list, and a generated file credits each
+
+**Date:** 2026-12-12 · **Status:** Accepted; built by the backlog item
+`dependency-licences-are-checked`, raised by first-adopter's upstream flush from its
+queue entry of 2026-10-27.
+
+**Context:** A project whose product is closed-source learns at build time, not in a
+procurement review, that a dependency's licence would oblige it to publish its source.
+No check read a licence, so such a dependency reached the main branch with nothing
+objecting, and the attribution permissive licences require (MIT, for one, requires its
+copyright and permission notice in every copy) was met only when a bundler happened to
+keep library banners.
+
+**Decision:** `.tropis/scripts/dependency-licences.mjs`, run by the installed guard
+`.tropis/guards/dependency-licences.test.js` in the framework stage, checks every
+production dependency of the project's npm lock files against the product's list, and
+`npm --prefix .tropis run notices` writes `THIRD-PARTY-NOTICES.md`.
+
+- **Licences are read from npm lock files, not from the installed tree.** A lock file of
+  version 2 or 3 records, for each package, its version, its declared licence and
+  whether it is development-only. The framework stage installs only `.tropis/`'s own
+  packages, so reading the lock file lets the check run there on every pipeline run at
+  no extra cost.
+- **The notices file is generated from the installed tree**, because licence text is
+  not in the lock file.
+- **The guard compares what the notices file credits — each package's name, version and
+  licence — with the lock files**, not the licence text. A version published to npm
+  never changes, so the same name and version mean the same licence text.
+- **Optional packages are credited without their licence text.** npm installs only the
+  one for the current platform, so copying their text would make the file differ
+  between machines.
+- **The allowed list is the product's file at the repository root**,
+  `allowed-licences.yaml`, beside `THIRD-PARTY-NOTICES.md`. It is not a framework
+  setting under FW-045: it holds the product's own decisions, and an update never
+  writes to it. Setup ships a template into `.tropis/templates/` and writes nothing at
+  the root; a project adopts the check by writing the file. Without it, nothing is
+  checked.
+- **A new shipped rule, `dependencies`**, delivered for package manifests, lock files,
+  the allowed list and the notices file, carries the check and says an agent never adds
+  to the list.
+- **Lock files are found by walking the tree**, skipping `node_modules` and every folder
+  whose name starts with a dot. Not with git: the self-check's export has no `.git`.
+- **A licence expression is read as SPDX writes it**: `A OR B` is allowed when either
+  side is, `A AND B` when both are, `AND` binding tighter than `OR`, parentheses
+  grouping, and `X WITH Y` one identifier. Identifiers compare without regard to case.
+
+**Alternatives considered:** a licence-checking package, such as `license-checker`,
+which adds a dependency and reads the installed tree the framework stage does not have;
+installing the product's dependencies in the framework stage to compare the full text,
+which costs an install on every pipeline run for a difference a published version
+cannot have; reading lock files other than npm's (`yarn.lock`, `pnpm-lock.yaml`), which
+no project using Tropis has; listing permissive licences in the shipped template, when
+which licences a product may ship is the developer's decision, so the template lists
+none and every dependency fails until the developer chooses.
+
+**Consequences:** A project is checked only once it writes its list. The framework stage
+needs no install of the product's dependencies. A change to a lock file needs the notices
+regenerated with the dependencies installed. A lock file other than npm's is not read.

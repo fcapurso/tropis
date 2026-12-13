@@ -15,6 +15,7 @@ on:
 # npm cache: keyed on .tropis/package-lock.json, the one lock file this job installs
 # from, apart from the project's own key.
 # Installed packages: as in tropis-pipeline.yml, only when pipeline/framework.sh exists.
+# On a self-hosted runner neither cache is used, as in tropis-pipeline.yml.
 # Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
 # label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
 # is unset or empty, or the repository is public, where a runner of your own would
@@ -32,7 +33,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ hashFiles('.tropis/package-lock.json') != '' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('.tropis/package-lock.json') != '' && 'npm' || '' }}
           cache-dependency-path: .tropis/package-lock.json
       # run framework runs no project script without pipeline/framework.sh.
       - id: keep
