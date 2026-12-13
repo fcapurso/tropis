@@ -657,12 +657,19 @@ session the developer started by hand — runs the whole of this document, in th
 3. Dispatch an executor on the model the plan's tier calls for — a subagent or session
    where the tool can start one, otherwise yourself — and review its branch.
 4. Merge as *Merging* says: wait for what the plan merges after, take the token, rebase,
-   re-run the merge criteria, and open the pull request. Before setting it to merge
-   itself, commit the backlog item's move to `shipped`, with its `modules`, on the
-   plan's branch beside the review record, so the merge and the move become true
-   together and a pull request that never merges moved nothing. Then wait for the main
-   branch and release the token. A move that has to wait for something only the main
-   branch can show is added to the paperwork queue.
+   re-run the merge criteria, and open the pull request. Where the backlog item names
+   `issues`, its description says `Closes #<n>` for each from the start, as
+   `node .tropis/scripts/closing-issues.mjs lines <id>` prints them, so merging it
+   closes them. The pipeline refuses a pull request that ships the item without them,
+   the paperwork queue's included: add the lines to the description (where `gh pr` is
+   refused, `gh api -X PATCH 'repos/{owner}/{repo}/pulls/<N>' -f body=...`), then
+   re-run the failed run with `gh run rerun <run id> --failed`. An edit starts no run,
+   and that re-run checks the new description, so it hides no failure. Before setting
+   it to merge itself, commit the backlog item's move to `shipped`, with its
+   `modules`, on the plan's branch beside the review record, so the merge and the move
+   become true together and a pull request that never merges moved nothing. Then wait
+   for the main branch and release the token. A move that has to wait for something
+   only the main branch can show is added to the paperwork queue.
 5. End with exactly one line: `SHIPPED`, `PARKED: <why>` or `STOPPED: <why>`. `STOPPED`
    is for a wait that ran out, a usage limit, or an error you could not get past; the
    lines the overlap and token waits print are `STOPPED` lines. In a sprint, record a

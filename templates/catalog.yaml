@@ -51,6 +51,10 @@
 # shelved       true when a backlog item is parked until something changes. Only `idea`
 #               and `shaped` backlog items may carry it. Never write false.
 # externalRef   A tracker link, if the project uses one.
+# issues        The numbers of the issues on this repository's host that the item
+#               answers, as a list: [12, 40]. The pull request that ships the item
+#               closes them, and the pipeline refuses one whose description leaves
+#               any out. Omit when there are none; never write an empty list.
 #
 # Comments are part of the record. Put the reasoning for a re-pointing, a shelving, a
 # drop or an unusual decision in a `#` comment above the key it explains — that is why

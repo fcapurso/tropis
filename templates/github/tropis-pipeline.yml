@@ -49,7 +49,7 @@ jobs:
       pull-requests: read
     outputs:
       framework: ${{ steps.plan.outputs.framework }}
-      framework-result: ${{ steps.framework.outcome }}
+      framework-result: ${{ steps.issues.outcome == 'failure' && 'failure' || steps.framework.outcome }}
       gated: ${{ steps.gate.outputs.gated }}
       sanity: ${{ steps.plan.outputs.sanity }}
       unit: ${{ steps.plan.outputs.unit }}
@@ -172,24 +172,37 @@ jobs:
       # The framework checks, in this job rather than one of their own, so a run pays
       # for one job before its stages. Skipped when the plan says framework=skipped: a
       # push whose files are those its pull request's green run checked. The stages
-      # read this step's outcome as framework-result.
+      # read this step's outcome, or the issues step's failure, as framework-result.
       - id: framework
         if: ${{ steps.plan.outputs.framework == 'run' }}
         run: |
           npm --prefix .tropis ci
           node .tropis/scripts/pipeline.mjs run framework
+      # The issues a pull request that ships backlog items must close: it fails when
+      # an item it moves to shipped names an issue its description does not close
+      # (FW-114). After the framework step, whose npm ci installs what the script
+      # needs; it reads the description through the API, so a re-run after fixing it
+      # sees the new one. Its failure counts as the framework checks' failure.
+      - id: issues
+        if: ${{ github.event_name == 'pull_request' && steps.framework.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node .tropis/scripts/closing-issues.mjs check --base "$PR_BASE" --head "$PR_HEAD" --pull-request "$PR_NUMBER"
       # The gate, in this job, when the plan starts no stage job: the run then bills
       # one job. It writes gated=yes only when the gate passed and deploys nothing, and
       # the gate job is then skipped, which the required check pipeline / gate counts
-      # as passing. Anything else, a failed framework step included, leaves gated unset
-      # and the gate job decides as it always did.
+      # as passing. Anything else, a failed framework or issues step included, leaves
+      # gated unset and the gate job decides as it always did.
       - id: gate
         name: gate
-        if: ${{ !cancelled() && steps.plan.outputs.branch != '' && steps.plan.outputs.sanity != 'run' && steps.plan.outputs.unit != 'run' && steps.plan.outputs.integration != 'run' && steps.plan.outputs.end-to-end != 'run' && steps.plan.outputs.end-to-end-on != 'environment' && steps.framework.outcome != 'failure' }}
+        if: ${{ !cancelled() && steps.plan.outputs.branch != '' && steps.plan.outputs.sanity != 'run' && steps.plan.outputs.unit != 'run' && steps.plan.outputs.integration != 'run' && steps.plan.outputs.end-to-end != 'run' && steps.plan.outputs.end-to-end-on != 'environment' && steps.framework.outcome != 'failure' && steps.issues.outcome != 'failure' }}
         env:
           EVENT_NAME: ${{ github.event_name }}
           BRANCH: ${{ steps.plan.outputs.branch }}
-          FRAMEWORK: ${{ steps.framework.outcome }}
+          FRAMEWORK: ${{ steps.issues.outcome == 'failure' && 'failure' || steps.framework.outcome }}
           PLAN_LINES: ${{ steps.plan.outputs.lines }}
         run: |
           decision=$(printf '%s\n' "$PLAN_LINES" | node .tropis/scripts/pipeline.mjs gate \
