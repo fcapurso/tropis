@@ -221,6 +221,17 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
+tropis-releases-publish-its-user-docs:
+  band: B
+  value: 3
+  valueWhy: Adopters on any release read that release's documentation online instead of the repository's newest README.
+  effort: 3
+  effortWhy: A docs job in ci.yml, a publish.sh that writes into a gh-pages branch keeping earlier versions, and its test.
+  verdict: "Do next, after user-docs-move-into-docs-user: until then there is nothing worth publishing. Costs one short job per release and nothing on pull requests."
+  seen:
+    status: shaped
+    blockers:
+      - user-docs-move-into-docs-user
 update-names-a-changed-closed-skeleton:
   band: D
   value: 2
@@ -233,4 +244,14 @@ update-names-a-changed-closed-skeleton:
     there is nothing for an update to say."
   seen:
     status: idea
+    blockers: []
+user-docs-move-into-docs-user:
+  band: B
+  value: 4
+  valueWhy: Tropis ships per-version user documentation but its own docs/user pages are an empty skeleton; this fills them without a second copy of the README or operator guide.
+  effort: 5
+  effortWhy: A topic map the developer approves, eight pages drawn from README.md and the operator guide, and a check against repeated paragraphs.
+  verdict: "Do next: the first adopter of the docs feature should be Tropis itself. Stops once for the developer to approve the topic map before any page is filled."
+  seen:
+    status: shaped
     blockers: []
