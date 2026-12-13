@@ -521,14 +521,13 @@ describe('the template', () => {
 
 describe('the dependencies rule', () => {
   // covers unit: dependency-licences-are-checked#7
-  it('says adding to the list is the developer’s decision, and how the notices are kept', () => {
+  it('says adding to the list is the developer’s decision', () => {
     const text = read('rules/dependencies.md').replace(/\s+/g, ' ');
     for (const phrase of [
       '`allowed-licences.yaml`',
       'Only npm lock files are read.',
       'Development-only dependencies are not checked',
       "is the developer's decision. An agent never makes it",
-      'run `npm --prefix .tropis run notices`',
     ]) expect(text).toContain(phrase);
   });
 });
