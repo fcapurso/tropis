@@ -9161,10 +9161,12 @@
 # prompt in every project); moving commands to the skills format is a separate question.
 # Shaped 2026-12-13 for sprint 2026-12-13: the phrasings live only in the command files'
 # when_to_use, and the probe is this repository's own, run by its /release (FW-116).
+# Criteria 1-2: guards/trigger-probe.test.js; criterion 3: guards/trigger-probe.test.js and
+# guards/release.test.js (this repository's /release).
 - id: plain-english-requests-reach-the-right-command
   title: What the developer says in plain words starts the right Tropis command, and a probe
     measures it
-  status: building
+  status: shipped
   value: The developer can ask for the board, a sprint, a release or a lesson captured in
     their own words, without typing a slash command, and know how often those words start
     the intended command. Each command the developer uses lists the phrasings they really
@@ -9189,7 +9191,20 @@
       the probe before its Stage 1 and says what to do with a miss.
   type: improvement
   layer: framework
-  modules: []
+  modules:
+    - .github/scripts/trigger-probe.mjs
+    - docs/trigger-probes.md
+    - commands/capture-learning.md
+    - commands/flush-upstream.md
+    - commands/idea.md
+    - commands/next.md
+    - commands/refresh-board.md
+    - commands/refresh-model-tiers.md
+    - commands/refresh-readme.md
+    - commands/release.md
+    - commands/scope.md
+    - commands/sprint.md
+    - commands/update.md
   refs:
     - docs/superpowers/plans/2026-12-13-plain-english-requests-reach-the-right-command.md
 

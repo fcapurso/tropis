@@ -1,5 +1,6 @@
 ---
 description: Capture a new idea in the backlog without refining it
+when_to_use: When the developer asks to note something for later without building it, such as "add an idea for a dark board", "log this bug" or "put this on the backlog".
 ---
 
 Add a backlog item to `feature-catalog.yaml` with `status: idea` for what the developer

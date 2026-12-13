@@ -1094,4 +1094,16 @@ describeIf('this repository\'s /release', () => {
     expect(existsSync(resolve(dirname(releaseCommand), '../../.github/workflows/try-candidate.yml'))).toBe(true);
     expect(existsSync(resolve(dirname(releaseCommand), '../../.github/scripts/try-candidate.mjs'))).toBe(true);
   });
+
+  // covers unit: plain-english-requests-reach-the-right-command#3
+  it('runs the trigger probe in its before-preflight block, and the script and its record exist', () => {
+    const block = fillIns(readFileSync(releaseCommand, 'utf8')).find((f) => f.name === 'before-preflight');
+    expect(block).toBeDefined();
+    const text = block.body.join('\n');
+    expect(text).toContain('trigger-probe.mjs run');
+    expect(text).toContain('docs/trigger-probes.md');
+    expect(text).toContain('--only <command>');
+    expect(existsSync(join(releaseRoot, '.github/scripts/trigger-probe.mjs'))).toBe(true);
+    expect(existsSync(join(releaseRoot, 'docs/trigger-probes.md'))).toBe(true);
+  });
 });

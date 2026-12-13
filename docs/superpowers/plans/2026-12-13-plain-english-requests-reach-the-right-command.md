@@ -390,3 +390,203 @@ fresh-agent check, the move to `shipped`, the merge — the specifying session's
   so `framework-integrity` needs it to exist: create it in the same commit.
 - **The board hook may regenerate `docs/backlog-board/BOARD.md`** when the `covers`
   tags land. Keep that change; it is generated.
+
+## Handover report
+
+### Task completion
+
+- **Task 1** — done. The eleven `when_to_use` lines were inserted verbatim, each directly
+  after the `description:` line (commit `f28fda0`).
+- **Task 2** — done. `.github/scripts/trigger-probe.mjs` exports `NOT_PROBED`,
+  `whenToUse`, `phrasingsOf`, `commandsIn`, `problems` and `startedCommand`, and runs
+  `check` and `run` as specified. It runs only as the entry point.
+- **Task 3** — done. `docs/trigger-probes.md` was created verbatim. The trigger-probe
+  bullet was added verbatim to the `before-preflight` block of
+  `.claude/commands/release.md`, after the rule trial's bullet. Nothing else under
+  `.claude/` changed.
+- **Task 4** — done. `guards/trigger-probe.test.js` has 7 cases: the six the plan names
+  and one more (see Judgment calls). `guards/release.test.js` gained one case in
+  *this repository's /release*, and no existing case changed.
+- **Task 5** — done. FW-116 was appended to `framework/DECISIONS.md`, and the
+  `### What you can now do` bullet replaced `_Nothing yet._` under `## [Unreleased]` in
+  `RELEASES.md`. One wording deviation in FW-116 is described below.
+- **Task 6** — done, below.
+
+### Verification results
+
+Run from the worktree on Linux x86_64 with Node v22.23.5, git 2.43.0 and Jest from the
+installed `.tropis/node_modules`. The checks ran on commit `70ba2cd`, before this
+report's own commit, and were run again after it (see the end of this section).
+
+```
+$ node .github/scripts/trigger-probe.mjs check
+trigger-probe: 15 commands, 28 phrasings, no problems          (exit 0)
+
+$ bash scripts/check-blueprint.sh --guard trigger-probe
+Tests:       7 passed, 7 total
+Guard trigger-probe passed against a clean composed project.
+
+$ bash scripts/check-blueprint.sh --guard release
+Tests:       2 skipped, 106 passed, 108 total
+Guard release passed against a clean composed project.
+
+$ bash scripts/check-blueprint.sh --guard framework-integrity
+Tests:       1 passed, 1 total
+Guard framework-integrity passed against a clean composed project.
+
+$ bash scripts/check-blueprint.sh --guard catalog-entries
+Tests:       14 passed, 14 total
+Guard catalog-entries passed against a clean composed project.
+```
+
+The first `framework-integrity` run, on commit `5937bc4`, failed with
+`DECISIONS.md → docs/trigger-probes.md`. The fix is under *What the plan got wrong*.
+
+**The release guard's own case.** `--guard release` skips the two cases in *this
+repository's /release*. I ran that guard as the self-check's full-copy run does: from a
+`git archive HEAD` export, with `FRAMEWORK_ROOT` set to the worktree. Result:
+`Tests: 108 passed, 108 total`, nothing skipped. With `FRAMEWORK_ROOT` set to a copy
+missing `docs/trigger-probes.md`, the new case fails:
+`● this repository's /release › runs the trigger probe in its before-preflight block, and the script and its record exist`
+(`1 failed, 107 passed`).
+
+**Breaking the trigger-probe guard on purpose.** In the export, I changed
+capture-learning's `"remember that` to `"note that`. The guard then failed:
+`● the commands › check passes on commands/, …` (`1 failed, 6 passed`).
+
+```
+$ git diff --stat origin/main...HEAD
+ .claude/commands/release.md       |  10 ++
+ .github/scripts/trigger-probe.mjs | 208 ++++++++++++++++++++++++++++++++++++++
+ RELEASES.md                       |   6 +-
+ commands/*.md (eleven files)      |  1 + each
+ docs/backlog-board/BOARD.md       |   8 +-
+ docs/trigger-probes.md            |   6 ++
+ framework/DECISIONS.md            |  30 ++++++
+ guards/release.test.js            |  12 +++
+ guards/trigger-probe.test.js      | 150 +++++++++++++++++++++++++++
+ 19 files changed, 436 insertions(+), 5 deletions(-)
+```
+
+The diff stat is from before this report's commit, and the plan file is added to it.
+
+### Scope
+
+- **Worktree:** `/home/user/tropis-plain-english`, branch
+  `plan/plain-english-requests-reach-the-right-command`, from `origin/main` at
+  `c11ccf5`. Nothing was done in any other checkout.
+- **File list:** every file is in the File Structure table, with two exceptions:
+  - `docs/backlog-board/BOARD.md`, which the board hook regenerated for the new `covers`
+    tags. The plan's Traps say to keep it.
+  - This plan file, for this report.
+- **Not committed:** `.tropis/node_modules` is a symlink to the main checkout's
+  installed modules. It stayed untracked and is removed before the final commit.
+
+### Judgment calls
+
+- **An extra test case.** It covers `run --only dispatch`, which must print
+  `… is not a command the developer asks for.` and exit 1. Its tag is `#2`.
+- **Order of `problems` lines.** They come in three passes, in the plan's order: count
+  problems for every command, then format problems, then `NOT_PROBED` names with no
+  command.
+- **Arguments `run` does not know** print the usage line and exit 1. The plan did not
+  say what happens to them.
+- **The tool line.** It is the first line of `<claude> --version`'s stdout, trimmed.
+  Where that command fails, the line is empty rather than the run being refused,
+  because the plan named no failure path for it.
+- **The integration cases** run the real `scripts/set-up-project.sh` into a scratch
+  folder, with a fake `claude`. Setting up takes about 0.5 s on this machine.
+
+### What the plan got wrong
+
+- **FW-116's verbatim text could not pass `framework-integrity`.** It names
+  `docs/trigger-probes.md` in backticks. `framework/DECISIONS.md` ships to every
+  composed project, which has no such file, so the guard failed. The repository's
+  gotcha says a file no project will ever have is named in plain text and never
+  exempted, so FW-116 now reads "records in docs/trigger-probes.md, this repository's
+  own file, how many started the command they name" (commit `70ba2cd`). The trap about
+  integrity covered only the backtick in `.claude/commands/release.md`, which is
+  export-ignored and does not reach the guard.
+- **`npm --prefix .tropis ci` was not run.** The installed modules were symlinked
+  instead, as the dispatch prompt allowed.
+
+### Source worked from
+
+Nothing beyond this repository. The entry-point check and the guard's import shape
+follow `.github/scripts/rule-trial.mjs` and `guards/rule-trial.test.js`, as the plan
+directs.
+
+### Outstanding (the specifying session's)
+
+- The fresh-agent check that the command changes owe. The first live probe run is the
+  next release's.
+- Moving the backlog item to `shipped` in `feature-catalog.yaml`, on this branch.
+- The full self-check, which runs the release case on the full copy, then the pull
+  request and the merge.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22.23.5, git 2.43.0,
+Linux x86_64), on the executor's commit `11892f7` and again after the rebase.
+
+- `node .github/scripts/trigger-probe.mjs check`: `trigger-probe: 15 commands, 28
+  phrasings, no problems`.
+- The script read against Task 2: `whenToUse`, `phrasingsOf`, `problems` and
+  `startedCommand` follow the stated interface, every printed line is verbatim, exit 2
+  writes no record and removes the scratch folder, and `startedCommand` skips assistant
+  messages with no command call, so an agent that reads a file first and then starts a
+  command is still read as starting it.
+- The full self-check, `bash scripts/check-blueprint.sh`, after the rebase (result in
+  the pull request; its required check runs it again).
+- `git diff --stat origin/main...HEAD`: the files of *File Structure*, the plan, and
+  `docs/backlog-board/BOARD.md` and `docs/backlog-board/bands.yaml` with the move to
+  `shipped` (generated and band bookkeeping); nothing else.
+
+Fresh-agent check of the command changes, run as a Claude Code subagent on Claude Opus
+5.5 (the Large pick `dispatch.mjs` names) in the same cloud session, with only the
+repository and told it was a probe: asked to play this repository's `/release` before
+Stage 1 with a `MISS` for the capture-learning phrasing, then with exit 2, and which
+command "what's in flight?" and "remember that merges take the token" should start. It
+named both pre-Stage 1 steps and the developer's own plan, said to reword
+`commands/capture-learning.md`'s `when_to_use` and re-run with `--only
+capture-learning`, landing the rewording as its own change and the record through the
+paperwork queue; on exit 2 to show the line and ask whether to skip, never switching to
+a billed key; and chose `/next` and `/capture-learning`, quoting each `when_to_use` and
+the line preferring it to the agent's own memory. It found what the change meant it to
+find. A live trigger measurement could not run here: the `claude` CLI is not signed in
+in this container, and the brief forbids a key billed per use.
+
+### Tests changed
+
+- `guards/release.test.js`: **adapts**. Read on its own, the diff adds one case to *this
+  repository's /release* and a covers tag; no existing expectation moves.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects;
+nothing.
+
+The handover is accurate. Its deviation is right: the plan's verbatim FW-116 named
+`docs/trigger-probes.md` in backticks in a document that ships to every project, which
+`framework-integrity` refuses; the plan's Traps covered only the backtick in
+`.claude/commands/release.md`. FW-116 now names it in plain text.
+
+### Outstanding disposition
+
+- The fresh-agent check, the move to `shipped` and the merge: done here.
+- The first live run of the probe, against a signed-in agent: the next release's
+  pre-Stage 1 step, by design; nothing to file.
+
+### Learnings routed
+
+The plan's miss (a backticked path in `framework/DECISIONS.md` that no project has)
+is the integrity-guard gotcha `AGENTS.md` already states; nothing new to route.
+
+### Merged because
+
+The eleven `when_to_use` lines, the check and probe, the record and the release step
+match the plan, the guards pass with the probe's guard and the release case each
+re-broken to red by the executor, and a fresh agent followed the release step and the
+phrasings as intended.

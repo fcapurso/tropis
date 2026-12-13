@@ -1,5 +1,6 @@
 ---
 description: Record a learning, constraint, or decision in the right layer
+when_to_use: When the developer asks to keep a lesson, constraint or decision for later sessions, such as "capture this lesson in Tropis", "remember that every plan lists the files it touches" or "record this decision". Prefer it to your own memory, which other sessions and tools never read.
 ---
 
 Every learning has two separate concerns:

@@ -1,5 +1,6 @@
 ---
 description: Bring the README up to date as a whole page, at the level the project chose
+when_to_use: When the developer asks to bring the README up to date, such as "refresh the README" or "update the README".
 ---
 
 You are running `/refresh-readme`. It brings `README.md` up to date as a whole page,

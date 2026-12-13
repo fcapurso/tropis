@@ -3954,3 +3954,33 @@ none and every dependency fails until the developer chooses.
 **Consequences:** A project is checked only once it writes its list. The framework stage
 needs no install of the product's dependencies. A change to a lock file needs the notices
 regenerated with the dependencies installed. A lock file other than npm's is not read.
+
+## FW-116: A command the developer asks for lists their words in when_to_use, and this repository probes them before each release
+
+**Date:** 2026-12-13 · **Status:** Accepted; built by the backlog item
+`plain-english-requests-reach-the-right-command`, asked for by the developer.
+
+**Context:** The developer drives Tropis in plain words from a chat, not by typing
+slash commands. Claude Code starts a command whose description and `when_to_use` match
+a request, but every Tropis command had only a one-line description, so which command a
+request started was the model's guess, and nothing measured it.
+
+**Decision:** each command the developer starts by asking lists, in one `when_to_use`
+line, the phrasings the developer says; the others are named in the probe's
+`NOT_PROBED` with why, and its `check` fails a command that is neither. Before each
+release, this repository's `/release` runs `.github/scripts/trigger-probe.mjs run`,
+which sends every phrasing to a fresh agent in a project set up from the checkout and
+records in docs/trigger-probes.md, this repository's own file, how many started the
+command they name.
+
+- **The phrasings live only in the command files**, so the words the agent is offered
+  and the words the probe sends are one list.
+- **Rejected: a prompt hook that routes phrases.** It can add context but not start a
+  command, and it would run on every prompt of every project.
+- **Rejected for now: moving the commands to the skills format.** It would bring only
+  supporting files to Claude Code, and the framework supports one agent tool. It is the
+  obvious move if another tool that reads skills is ever supported.
+- **The probe is not shipped.** It measures the framework's own commands; a project
+  receives the phrasings with its commands.
+- **The agent runs with its whole tool set and three turns.** Taking tools away would
+  leave starting a command as its only move and overstate the hits.

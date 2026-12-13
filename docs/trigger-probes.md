@@ -1,0 +1,6 @@
+# Trigger probes
+
+Each run of `node .github/scripts/trigger-probe.mjs run`, oldest first. It sets a
+project up from this checkout, sends every phrasing in the commands' `when_to_use` to a
+fresh agent, and records how many started the command they name. `/release` runs it
+before its Stage 1.
