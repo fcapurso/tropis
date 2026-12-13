@@ -167,6 +167,7 @@ describe('set-up-project.sh', () => {
         '.tropis/guards/flush-drained.test.js',
         '.tropis/guards/board-file.test.js',
         '.tropis/guards/workflow-triggers.test.js',
+        '.tropis/guards/dependency-licences.test.js',
         '.tropis/guards/project-layout.test.js',
         '.tropis/installed.json',
         '.tropis/package.json',
@@ -181,6 +182,7 @@ describe('set-up-project.sh', () => {
         '.tropis/templates/one-test-caller.yml',
         '.tropis/templates/workflow-triggers.yaml',
         '.tropis/templates/branch-list.sh',
+        '.tropis/templates/allowed-licences.yaml',
         '.tropis/templates/main-branch-ruleset.json',
         '.tropis/templates/release-tag-ruleset.json',
         '.github/workflows/tropis-staging.yml',
@@ -211,6 +213,9 @@ describe('set-up-project.sh', () => {
       // covers unit: a-workflow-starts-only-when-it-may-have-work#4
       expect(existsSync(join(dir, '.github/workflow-triggers.yaml'))).toBe(false);
       expect(projectFindings(dir)).toEqual([]);
+      // covers unit: dependency-licences-are-checked#2
+      expect(existsSync(join(dir, 'allowed-licences.yaml'))).toBe(false);
+      expect(existsSync(join(dir, 'THIRD-PARTY-NOTICES.md'))).toBe(false);
 
       const settings = JSON.parse(readFileSync(join(dir, '.claude/settings.json'), 'utf8'));
       const commands = settings.hooks.PreToolUse.flatMap((m) => m.hooks.map((h) => h.command));

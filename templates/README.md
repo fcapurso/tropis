@@ -239,6 +239,22 @@ move the user documentation it already had into `docs/user/` and to retire each 
 way it built or published documentation. `migration` turns those items off; `all` turns
 off the skeleton as well. A later update files none of them again.
 
+## Your dependencies' licences
+
+To have the framework checks hold your product's dependencies to the licences you
+allow, copy `.tropis/templates/allowed-licences.yaml` to the root of the repository
+and list the SPDX identifiers your product may ship. The checks then read every npm
+lock file in the repository and fail on a production dependency whose licence the list
+does not allow, or that declares none, naming the package and its licence. An
+exception lets one package through, with the reason. Which licences to allow is your
+decision; an agent never adds one. Development-only dependencies are not checked.
+
+With the dependencies installed, `npm --prefix .tropis run notices` writes
+`THIRD-PARTY-NOTICES.md`, crediting each production dependency with its licence and
+the licence text it ships. Commit it; the checks fail while it credits other packages
+than the lock files hold, so run it again after each change to a lock file.
+`node .tropis/scripts/dependency-licences.mjs check` runs the check alone.
+
 ## Where the framework lives
 
 This project was set up from the framework at `{{BLUEPRINT_URL}}`. General adoption,

@@ -382,6 +382,24 @@ describe('take-version.mjs', () => {
     expect(read(w.project, '.tropis/templates/readme-skeleton.md')).toContain('A line from the next version.');
   }), SLOW);
 
+  // covers unit: dependency-licences-are-checked#2
+  it("never touches a project's allowed licences or its notices", () => inWorld({}, (w) => {
+    const allowed = 'licences: [MIT]\nexceptions: []\n';
+    const notices = '# Third-party notices\n\nThe project\'s own copy.\n';
+    write(w.project, 'allowed-licences.yaml', allowed);
+    write(w.project, 'THIRD-PARTY-NOTICES.md', notices);
+    w.commit();
+    w.release('v0.2.1', (root) => edit(root, 'templates/allowed-licences.yaml', (t) => `${t}# A line from the next version.\n`));
+
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    expect(read(w.project, 'allowed-licences.yaml')).toBe(allowed);
+    expect(read(w.project, 'THIRD-PARTY-NOTICES.md')).toBe(notices);
+    expect(existsSync(join(w.project, 'allowed-licences.yaml.new'))).toBe(false);
+    expect(existsSync(join(w.project, 'THIRD-PARTY-NOTICES.md.new'))).toBe(false);
+    expect(read(w.project, '.tropis/templates/allowed-licences.yaml')).toContain('# A line from the next version.');
+  }), SLOW);
+
   it('moves .claude/project.json into .tropis/project.json, keeping the name', () => inWorld({ name: 'Example Project' }, (w) => {
     // The hooks read the settings from .tropis/ now; an update that left the old file
     // behind would silence the public-exposure hook with no sign it had.
