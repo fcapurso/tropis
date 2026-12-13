@@ -4,11 +4,12 @@
 
 22 open, 211 shipped. Next: Tropis's own users read its documentation in docs/user (`user-docs-move-into-docs-user`).
 
-144 of 958 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 814 are gaps.
+144 of 961 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 817 are gaps.
 
 ## In flight
 
 - A changed test expectation is proved by running the old test (`a-changed-test-is-replayed`)
+- What the developer says in plain words starts the right Tropis command, and a probe measures it (`plain-english-requests-reach-the-right-command`)
 
 ## A — Do now
 
@@ -56,7 +57,7 @@ Refs: `docs/superpowers/plans/2026-12-13-a-changed-test-is-replayed.md`
 </details>
 
 <details>
-<summary><b>What the developer says in plain words starts the right Tropis command, and a probe measures it</b> · <code>plain-english-requests-reach-the-right-command</code> · idea · framework · 3/3</summary>
+<summary><b>What the developer says in plain words starts the right Tropis command, and a probe measures it</b> · <code>plain-english-requests-reach-the-right-command</code> · building · framework · 3/3</summary>
 
 Do next: nothing to decide, since command files already take when_to_use and the probe method is known, but it is still an idea with no criteria, so shape it first.
 
@@ -66,7 +67,13 @@ The developer can ask for the board, a sprint, a release or a lesson captured in
 
 Evidence: 2026-12-13: no file under commands/ sets when_to_use (grep).
 
-No acceptance criteria yet.
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | Each command the developer starts by asking - idea, next, refresh-board, sprint, release, update, capture-learning, flush-upstream, scope, refresh-readme and refresh-model-tiers - has a when_to_use naming at least two phrasings the developer says, each in double quotes, and capture-learning's include one starting "remember that". Every other command is named, with why, as one an agent runs, and a check fails when a command is neither. | gap |
+| 2 | Run before a release, the probe sets a project up from this checkout, sends each phrasing to a fresh agent with its tool calls visible, and prints for each the command meant and, on a miss, the command started or that it started none, then how many of all started the one meant and on which tool, version, operating system and architecture. It exits 1 on any miss, and 2, recording nothing, when the agent did not run. | gap |
+| 3 | Each run is appended to docs/trigger-probes.md, and this repository's /release runs the probe before its Stage 1 and says what to do with a miss. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-13-plain-english-requests-reach-the-right-command.md`
 
 </details>
 
