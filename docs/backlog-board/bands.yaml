@@ -262,5 +262,5 @@ user-docs-move-into-docs-user:
   effortWhy: A topic map the developer approves, eight pages drawn from README.md and the operator guide, and a check against repeated paragraphs.
   verdict: "Do next: the first adopter of the docs feature should be Tropis itself. Stops once for the developer to approve the topic map before any page is filled."
   seen:
-    status: shaped
+    status: building
     blockers: []
