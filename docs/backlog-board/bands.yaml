@@ -104,6 +104,16 @@ living-documents-stay-current:
   seen:
     status: idea
     blockers: []
+pipeline-runs-on-gitlab:
+  band: D
+  value: 2
+  valueWhy: Spares a GitLab project writing its own CI from the pipeline's commands.
+  effort: 5
+  effortWhy: A GitLab CI wiring file, and GitLab routes for the gate, merge status and the paperwork queue.
+  verdict: "Decide when a project on GitLab asks: nothing here can test it, and setup already prints the commands to put in another host's CI."
+  seen:
+    status: idea
+    blockers: []
 plain-english-requests-reach-the-right-command:
   band: B
   value: 3
@@ -160,7 +170,7 @@ project-chooses-its-repository-host:
     merge *); scripts/capture-at-merge.sh:31 matches gh pr merge;
     commands/next.md:13 runs gh pr list."
   seen:
-    status: shaped
+    status: building
     blockers: []
 project-settings-are-listed-and-held-once:
   band: C
