@@ -27,9 +27,10 @@ things are the way they are.
   takes each backlog item from idea to merged change: planned by one session, built by
   another on the cheapest included model, reviewed and merged, stopping only when it
   needs you.
-- **You always know what to do next.** `/next`, and a backlog board kept in the
-  repository by every commit, show what is in flight, ready and blocked, ranked by value
-  over effort.
+- **You always know what to do next.** Ask in your own words, such as "what's next" or
+  "show me the board", and the agent starts the right command: `/next`, and a backlog
+  board kept in the repository by every commit, show what is in flight, ready and
+  blocked, ranked by value over effort.
 - **Rules and lessons reach the agent when they apply.** A rule arrives when the agent
   touches its area, and what a change taught is written where the next agent will meet
   it.
