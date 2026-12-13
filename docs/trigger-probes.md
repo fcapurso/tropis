@@ -4,3 +4,9 @@ Each run of `node .github/scripts/trigger-probe.mjs run`, oldest first. It sets 
 project up from this checkout, sends every phrasing in the commands' `when_to_use` to a
 fresh agent, and records how many started the command they name. `/release` runs it
 before its Stage 1.
+
+## 2026-12-13 on 69f6d82
+
+- Ran on: 2.1.300 (Claude Code), Darwin arm64
+- Started the command meant: 28 of 28
+- Missed: none
