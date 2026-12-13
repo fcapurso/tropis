@@ -1,5 +1,11 @@
 # Guides
 
-<!-- Carries: one page per role that uses the product, such as administrators and everyday users, each saying what that role does with it. Add a page beside this one for each role, named after it, such as administrators.md. -->
+Three kinds of people work with Tropis, and each has a guide. One person is often all
+three.
 
-One guide for each role that uses the product.
+- **[The developer](developer.md)** runs a project day to day: captures ideas, agrees
+  sprints, answers the sessions when they ask, and checks by hand what only a person can.
+- **[The maintainer](maintainer.md)** sets the project up and keeps it running: the
+  host's gate, the pipeline and its stages, releases, updates and what they cost.
+- **[The contributor](contributor.md)** sends what a project learnt or built back to
+  Tropis, so that every other project gets it.

@@ -111,7 +111,7 @@ ln -s "$NM" "$STAGE/node_modules"
 # a guard that calls isBlueprintTree and is missing from it is an error, and a listed
 # guard that does not exist fails to run. TROPIS_EXPECT_FRAMEWORK turns a skip into a
 # failure, and each guard must also fail on a planted defect.
-FRAMEWORK_GUARDS="operator-page-closeout readme-usable private-material dependency-overrides contributing-page rule-incidents backlog-words"
+FRAMEWORK_GUARDS="operator-page-closeout readme-usable private-material dependency-overrides contributing-page rule-incidents backlog-words user-docs-repeats"
 
 cd "$STAGE"
 
@@ -224,7 +224,26 @@ plant contributing-page CONTRIBUTING.md
 plant contributing-page CONTRIBUTING.md "A pull request from a fork runs the pipeline once the maintainer approves the run."
 plant dependency-overrides templates/package.json '"test-exclude": "^8.0.0"'
 plant rule-incidents rules/incidents/planning.md
+plant user-docs-repeats docs/user/troubleshooting.md
 plant rule-incidents rules/tests.md '.tropis/rules/incidents/tests.md#two-polling-cases-that-lost-to-a-busy-machine'
+
+# plant_repeat: copy a paragraph of the operator guide onto a page under docs/user and
+# expect user-docs-repeats to fail.
+plant_repeat() {
+  local tree
+  tree="$(mktemp -d "${TMPDIR:-/tmp}/blueprint-plant-XXXXXX")"
+  cp -R "$STAGE/." "$tree/"
+  awk 'BEGIN { RS = "" } /^An agent creates every branch/ { print; exit }' "$tree/templates/README.md" \
+    | sed '1s/^/\n/' >> "$tree/docs/user/reference.md"
+  if run_guard "$tree" user-docs-repeats; then
+    keep_log user-docs-repeats "a repeat planted"
+    echo "  NOT CAUGHT  user-docs-repeats passed with a repeated paragraph planted"; framework=1
+  else
+    echo "  caught      user-docs-repeats: docs/user/reference.md planted"
+  fi
+  rm -rf "$tree"
+}
+plant_repeat
 
 # plant_word: append a line with an old word to a copy and expect backlog-words to fail.
 plant_word() {

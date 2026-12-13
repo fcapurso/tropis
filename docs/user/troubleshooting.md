@@ -1,5 +1,65 @@
 # Troubleshooting
 
-<!-- Carries: what users see when something goes wrong, what it means, and what to do about it, one problem per heading. -->
+A session that cannot go on ends its work with one line, `SHIPPED`, `PARKED: <why>` or
+`STOPPED: <why>`, and the scripts it waits on print the line it ends with. This page lists
+each of those lines, and each reason a pull request did not merge, with what to do.
 
-What to do when something goes wrong.
+## Lines a session stops on
+
+### The merge token
+
+Only one pull request merges at a time, under a token kept on `origin` as the branch
+`tropis/merge-token`. `node .tropis/scripts/merge-token.mjs` says who holds it.
+
+| Line | What it means | What to do |
+|---|---|---|
+| `STOPPED: waiting for the token, held by <holder>, which is stale — <reason>. <command>` | the holder has no open pull request and has pushed nothing for 30 minutes (where `origin` is not on GitHub: its branch is gone or has had no push for 30 minutes), so it has probably ended without giving the token back | check that the holder's session has really stopped. If it has, run the command the line gives, `merge-token.mjs break --holder <holder>`, and start the stopped session again. Breaking a token is yours to decide, never a session's |
+| `STOPPED: waiting for the token, held by <holder>` | the wait had a time limit, and the holder was still working when it ran out | nothing is wrong. Start the session again, or let it wait without a limit |
+| `STOPPED: waiting for the token, which goes first to <name>` | the token was free, but another session has waited longer, and the time limit ran out first | as above |
+| `Merge token: could not take — <reason>.` | the token cannot be reached at all, for example `origin` refused the push | the session goes on without the token, which costs only an extra update of its branch. Fix what the reason names if it recurs |
+
+A token held with `--hold` is yours, taken for example while `/release` runs; it never
+turns stale, and every session waits until you give it back with
+`merge-token.mjs release --hold`.
+
+### Plans that touch the same files
+
+| Line | What it means | What to do |
+|---|---|---|
+| `STOPPED: waiting on <id>` | this plan merges after another backlog item that touches the same files, which was still being built when the wait's time limit ran out | let that item's session finish, ship it or park it, then start this session again |
+
+### Backlog items that depend on others
+
+| Line | What it means | What to do |
+|---|---|---|
+| `PARKED: depends on <id>` | an item this one is blocked by was dropped, or its session parked or stopped | settle `<id>` first: restart it, or remove the dependency from the backlog item if it no longer holds. Then start this item again |
+| `STOPPED: the run ended without writing a result` | a team member started in a tool's command line (`sprint.mjs launch`) ended, through a crash, a usage limit or a closed window, without its final line | ask `/sprint` where things stand, look at what the member had pushed, and start it again |
+| `STOPPED: <a refusal>` | a team member's wait for what it depends on was refused, for example the backlog item is not in the backlog or not in the sprint | fix what the line names, then start that member again |
+| `PARKED: <why>` (any other reason) | the session needs a decision only you can make. If it had already claimed the item, it moved it back to `shaped` with the reason above it in the backlog | read the reason, decide, and start the item again |
+
+## Why a pull request did not merge
+
+`node .tropis/scripts/main-status.mjs --pull-request <N>` waits for a pull request to
+merge and brings its branch up to date as the main branch moves. When it cannot merge,
+the line names one of these reasons.
+
+| Reason | What to do |
+|---|---|
+| `it was closed without merging.` | reopen it if the work is still wanted, or start the item again from its branch |
+| `auto-merge is off.` | someone turned it off. Set it to merge itself again, with `node .tropis/scripts/auto-merge.mjs <N> --subject <subject> --body <body>` (or `--rebase` for the paperwork queue), and wait again |
+| `the check <name> failed on <commit>. Run: <address>` | read the failure at that address and push a fix. Do not re-run the check unchanged: a check that passes on a re-run with nothing changed is a defect to record |
+| `it conflicts with main.` | rebase the branch on the main branch, resolve the conflict, push with `--force-with-lease`, and wait again. A resolution outside the backlog, the board and the release notes needs reviewing |
+| `it is behind main and set to merge by rebase, which this does not update: …` | this is the paperwork queue. Run `node .tropis/scripts/paperwork.mjs land` again, which rebases it, and wait again |
+| `it is behind main and could not be brought up to date: <reason>.` | fix what the reason names, usually a conflict, then rebase and push as above |
+| `the pipeline finished on <commit> without the required check <name>, and nothing will start it now. Run: <address>` | re-run that run once by hand, `gh run rerun` with its id, and wait again. If the check is missing a second time, report both runs |
+| `still open — not merged within 30 minutes.` | the checks are still running. Run the same command again |
+
+## Other lines you may meet
+
+| Line or symptom | What to do |
+|---|---|
+| `Main branch: could not tell — <reason>.`, or the same after a pull request's number | it could not ask GitHub, for example `gh` is missing or signed out. Treat the state as unknown, not as green, and fix the reason |
+| `/next` says the main branch failed | the change that broke it is fixed through a pull request of its own before anything else merges. Nothing else starts on top of a red main branch |
+| a `.new` file after `/update` | you had changed a file the release also changed. Merge what you want from the `.new` file into the file beside it, then delete it |
+| the installed-files check fails | a file under `.claude/` or `.tropis/` differs from what the installed release shipped. Put your change in a rule addition or your own file instead, or take it back |
+| a check names a backlog item, plan or document as out of date | the record has drifted from what is true. Correct the record: the message names what it expected |

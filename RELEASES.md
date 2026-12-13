@@ -38,6 +38,15 @@ you write there.
   browser too.
 - **`/next` lists the plan branches on your remote with git alone**, so it shows work
   in flight on any host and without `gh`.
+- Read Tropis's own documentation per version, in `docs/user/`: getting started,
+  installing and updating, a guide each for the developer, the maintainer and the
+  contributor, a reference, troubleshooting for every line a session stops on, and what
+  Tropis reads and sends. The README is now a short front door that links to it.
+
+### Smaller corrections
+
+- Your product's release notes page builds when the notes quote a `{{ … }}` expression,
+  such as a workflow's `${{ github.sha }}`. It used to fail to render.
 
 ## [0.14.0] — 2026-12-13
 

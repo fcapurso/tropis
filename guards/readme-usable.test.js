@@ -1,7 +1,8 @@
 // Level: unit
 /**
  * Locks what this repository's README is guaranteed to keep when refreshed from docs/readme/skeleton.md.
- * It also checks that both README outlines, the default one and this repository's, list requirements once, under What it needs.
+ * It also checks that the default README outline lists requirements once, under What it needs,
+ * and that this repository's outline sends them, with everyday use, to docs/user.
  *
  * Skips when the tree under test is not the blueprint (adopting projects and
  * conformance fixtures). Those trees either have a different README or none.
@@ -74,11 +75,12 @@ describe('blueprint README usable', () => {
     expect(missing).toEqual([]);
   });
 
-  // The checks below that read What it needs, the aspects and Using it day to day hold
-  // for the two open-source outlines: the default and this repository's. The closed-source
-  // outline has none of those sections, and its own case follows them.
-  it('both open-source README outlines list requirements once, under What it needs', () => {
-    for (const path of ['templates/readme-skeleton.md', 'docs/readme/skeleton.md']) {
+  // The checks below that read What it needs and Using it day to day hold for the default
+  // open-source outline. This repository's outline sends those sections to its user
+  // documentation, docs/user, as the topic map of 2026-12-13 decided; its own case
+  // follows. The closed-source outline has none of those sections either.
+  it('the default README outline lists requirements once, under What it needs', () => {
+    for (const path of ['templates/readme-skeleton.md']) {
       const text = readFileSync(join(root, path), 'utf8');
       const sections = text.split(/^## /m).slice(1);
       const headings = sections.map((s) => s.split('\n')[0].trim());
@@ -115,8 +117,8 @@ describe('blueprint README usable', () => {
   });
 
   // Backs readme-follows-the-developers-role: the outlines give Using it day to day the
-  // reader's part, and this repository's page shows the sprint first and the developer's
-  // steps only.
+  // reader's part, and this repository's developer guide shows the sprint first and the
+  // developer's steps only.
   const job = (text, heading) => {
     const section = text.split(/^## /m).find((s) => s.startsWith(`${heading}\n`)) ?? '';
     return (section.split('\n').find((l) => l.startsWith('- **Job:**')) ?? '').replace(/\s+/g, ' ');
@@ -129,32 +131,32 @@ describe('blueprint README usable', () => {
     expect({ line, typed: line.includes('the commands they type') }).toEqual({ line, typed: false });
   });
 
-  it('this repository\'s outline gives Using it day to day the developer\'s part, sprint first', () => {
+  it('this repository\'s outline sends who, needs, how and everyday use to docs/user', () => {
     const text = readFileSync(join(root, 'docs/readme/skeleton.md'), 'utf8');
-    const line = job(text, 'Using it day to day');
-    for (const phrase of [
-      'captures ideas',
-      'agrees a sprint',
-      'asks for a decision',
-      'checks by hand',
-      'releases',
-      'from shaping to merged on their own',
-      'A sprint is the main way to work',
-      'the same path taken one at a time',
-    ]) {
-      expect({ phrase, found: line.includes(phrase) }).toEqual({ phrase, found: true });
+    const headings = text.split(/^## /m).slice(1).map((s) => s.split('\n')[0].trim());
+    for (const gone of ['Who it is for', 'What it needs', 'How it works', 'Using it day to day', 'Where it stands']) {
+      expect({ gone, kept: headings.includes(gone) }).toEqual({ gone, kept: false });
+    }
+    expect(job(text, 'Where to go next')).toContain('docs/user');
+    expect(readme).toContain('(docs/user/index.md)');
+    for (const page of ['docs/user/index.md', 'docs/user/install.md', 'docs/user/guides/developer.md']) {
+      expect({ page, there: existsSync(join(root, page)) }).toEqual({ page, there: true });
     }
   });
 
-  it('Using it day to day shows /sprint first and not /dispatch or /feature', () => {
-    const at = readme.indexOf('## Using it day to day');
+  it('the developer\'s guide gives the developer\'s part, /sprint first and not /dispatch or /feature', () => {
+    const guide = readFileSync(join(root, 'docs/user/guides/developer.md'), 'utf8');
+    const at = guide.indexOf('## Your part');
     expect(at).toBeGreaterThanOrEqual(0);
-    const end = readme.indexOf('\n## ', at + 3);
-    const section = readme.slice(at, end === -1 ? undefined : end);
+    const end = guide.indexOf('\n## ', at + 3);
+    const section = guide.slice(at, end === -1 ? undefined : end);
     const commands = [...section.matchAll(/(?:^|[\s(`])\/([a-z][a-z0-9-]*)/gm)].map((m) => m[1]);
     expect({ first: commands[0] }).toEqual({ first: 'sprint' });
     expect({ dispatch: commands.includes('dispatch'), feature: commands.includes('feature') })
       .toEqual({ dispatch: false, feature: false });
+    for (const phrase of ['Agree a sprint', 'Answer when a session asks', 'Check by hand', 'Capture ideas', 'Release and update']) {
+      expect({ phrase, found: section.includes(phrase) }).toEqual({ phrase, found: true });
+    }
   });
 
   // Backs readme-skeleton-for-closed-products.
