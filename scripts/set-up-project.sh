@@ -138,7 +138,8 @@ cp "$BP"/templates/project-brief.md "$BP"/templates/readme-skeleton.md "$BP"/tem
    "$PROJECT/.tropis/templates/"
 cp "$BP"/templates/pipeline-caller.yml "$BP"/templates/staging-caller.yml "$BP"/templates/one-test-caller.yml \
    "$BP"/templates/workflow-triggers.yaml \
-   "$BP"/templates/github/main-branch-ruleset.json "$PROJECT/.tropis/templates/"
+   "$BP"/templates/github/main-branch-ruleset.json "$BP"/templates/github/release-tag-ruleset.json \
+   "$PROJECT/.tropis/templates/"
 cp "$BP"/templates/backlog-board.html "$BP"/templates/backlog-bands.yaml "$PROJECT/.tropis/templates/"
 # The site generator for the product's user documentation, installed only when it is
 # built or previewed, and the documentation's skeleton, unless the project has its own.

@@ -26,10 +26,13 @@ import {
   matchesProse,
   permissionGaps,
   pullRequestProse,
+  refMatches,
+  releaseTag,
   runsFromRepository,
   STAGES,
   PULL_FIELDS,
   sweepDecisions,
+  tagProtection,
 } from '../scripts/pipeline.mjs';
 
 const blueprint = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -2988,6 +2991,15 @@ if [ "$*" = "api repos/acme/app" ]; then
 fi
 case "$*" in
   "api repos/acme/app/rules/branches/"*) printf '%s' "$STUB_RULES"; exit 0 ;;
+  "api repos/acme/app/git/matching-refs/tags/v")
+    if [ -n "$STUB_TAGS_ERR" ]; then echo "$STUB_TAGS_ERR" >&2; fi
+    printf '%s' "$STUB_TAGS"; exit "\${STUB_TAGS_EXIT:-0}" ;;
+  "api repos/acme/app/rulesets?targets=tag&per_page=100")
+    if [ -n "$STUB_RULESETS_ERR" ]; then echo "$STUB_RULESETS_ERR" >&2; fi
+    printf '%s' "$STUB_RULESETS"; exit "\${STUB_RULESETS_EXIT:-0}" ;;
+  "api repos/acme/app/rulesets/"*)
+    if [ -n "$STUB_RULESET_ERR" ]; then echo "$STUB_RULESET_ERR" >&2; fi
+    cat "$STUB_RULESET_DIR/\${2#repos/acme/app/rulesets/}.json"; exit "\${STUB_RULESET_EXIT:-0}" ;;
 esac
 echo "stub gh: unexpected call: $*" >&2
 exit 99
@@ -2997,10 +3009,12 @@ exit 99
     writeFileSync(log, '');
     const summary = join(bin, 'summary.md');
     writeFileSync(summary, '');
-    return { root, bin, log, summary };
+    const rulesets = join(bin, 'rulesets');
+    mkdirSync(rulesets);
+    return { root, bin, log, summary, rulesets };
   }
 
-  function host(project, { actions = 'true', repo = { default_branch: 'main', allow_auto_merge: true }, rules = GATED_RULES, env = {} } = {}) {
+  function host(project, { actions = 'true', repo = { default_branch: 'main', allow_auto_merge: true }, rules = GATED_RULES, tags = [], rulesets = [], env = {} } = {}) {
     return runPipeline(project.root, ['host', '--summary', project.summary], {
       env: {
         PATH: `${project.bin}:${process.env.PATH}`,
@@ -3012,6 +3026,9 @@ exit 99
         STUB_RULES: JSON.stringify(rules),
         STUB_REPO_EXIT: '0',
         STUB_REPO_ERR: '',
+        STUB_TAGS: JSON.stringify(tags),
+        STUB_RULESETS: JSON.stringify(rulesets),
+        STUB_RULESET_DIR: project.rulesets,
         ...env,
       },
     });
@@ -3131,6 +3148,141 @@ exit 99
     const result = runPipeline(project.root, ['host', '--other'], { env: { GITHUB_ACTIONS: '' } });
     expect(result.status).toBe(2);
     expect(result.stderr).toBe('host: the only argument is --summary <file>\n');
+  });
+
+  describe('release tags', () => {
+    const GATED_LINE = 'host: main requires a pull request and a passing check, and auto-merge is allowed.\n';
+    const RELEASED = [{ ref: 'refs/tags/v1.0.0' }, { ref: 'refs/tags/v1.2.0' }, { ref: 'refs/tags/v1.3.0-rc.1' }];
+    const TAG_RULESET = {
+      id: 7,
+      name: 'Release tags',
+      target: 'tag',
+      enforcement: 'active',
+      conditions: { ref_name: { include: ['refs/tags/v*'], exclude: [] } },
+      rules: [{ type: 'update' }],
+    };
+    const listed = (ruleset) => ({ id: ruleset.id, name: ruleset.name, target: ruleset.target, enforcement: ruleset.enforcement });
+    const stored = (project, ruleset) => writeFileSync(join(project.rulesets, `${ruleset.id}.json`), JSON.stringify(ruleset));
+    const MOVABLE = [
+      'host: release tags can be moved: this project has released v1.2.0, and no active tag ruleset blocks updating refs/tags/v1.2.0.',
+      'Apply the tag ruleset Tropis ships, which lets only a repository admin move a v* tag:',
+      '  gh api repos/acme/app/rulesets -X POST --input .tropis/templates/release-tag-ruleset.json',
+      'It blocks neither creating nor deleting a tag: the promote pipeline creates the tag, and its rollback deletes it.',
+      '',
+    ].join('\n');
+
+    // covers unit: release-tags-cannot-move#3
+    it('a project with no release tag is not checked and asks for no rulesets', () => {
+      const project = hostProject();
+      const result = host(project, { tags: [{ ref: 'refs/tags/v1.0.0-rc.1' }] });
+      expect(result.status).toBe(0);
+      expect(result.stderr).toBe('');
+      expect(result.stdout).toBe(GATED_LINE);
+      expect(calls(project)).toContain('api repos/acme/app/git/matching-refs/tags/v');
+      expect(calls(project).some((call) => call.includes('rulesets'))).toBe(false);
+    });
+
+    // covers unit: release-tags-cannot-move#3
+    it('passes, naming the ruleset, when an active tag ruleset blocks moving the highest release tag', () => {
+      const project = hostProject();
+      stored(project, TAG_RULESET);
+      const result = host(project, { tags: RELEASED, rulesets: [listed(TAG_RULESET)] });
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
+      const line = 'host: release tags cannot be moved: the tag ruleset "Release tags" blocks updating refs/tags/v1.2.0.\n';
+      expect(result.stdout).toBe(`${GATED_LINE}${line}`);
+      expect(summaryOf(project)).toBe(`${GATED_LINE}${line}`);
+    });
+
+    // covers unit: release-tags-cannot-move#3
+    it('fails a released project with no tag ruleset, printing the command that applies it', () => {
+      const project = hostProject();
+      const result = host(project, { tags: RELEASED });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toBe(GATED_LINE);
+      expect(result.stderr).toBe(MOVABLE);
+      expect(summaryOf(project)).toBe(`${GATED_LINE}${MOVABLE}`);
+    });
+
+    // covers unit: release-tags-cannot-move#3
+    it('a disabled tag ruleset does not protect the tags and is not read in full', () => {
+      const project = hostProject();
+      const disabled = { ...TAG_RULESET, enforcement: 'disabled' };
+      stored(project, disabled);
+      const result = host(project, { tags: RELEASED, rulesets: [listed(disabled)] });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toBe(MOVABLE);
+      expect(calls(project)).not.toContain('api repos/acme/app/rulesets/7');
+    });
+
+    // covers unit: release-tags-cannot-move#3
+    it('reports both an ungated main branch and movable tags, the main branch first', () => {
+      const project = hostProject();
+      const result = host(project, { rules: [], tags: RELEASED });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/^host: the main branch main is not gated:/);
+      expect(result.stderr.endsWith(MOVABLE)).toBe(true);
+      expect(result.stderr.indexOf('is not gated')).toBeLessThan(result.stderr.indexOf('release tags can be moved'));
+      expect(summaryOf(project)).toBe(result.stderr);
+    });
+
+    // covers unit: release-tags-cannot-move#3
+    it('says it could not tell, and does not fail, when the rulesets cannot be listed', () => {
+      const project = hostProject();
+      const result = host(project, { tags: RELEASED, env: { STUB_RULESETS_EXIT: '1', STUB_RULESETS_ERR: 'HTTP 403: Resource not accessible' } });
+      expect(result.status).toBe(0);
+      expect(result.stderr).toBe('');
+      const line = 'host: could not tell whether release tags can be moved: could not ask GitHub (gh api repos/acme/app/rulesets?targets=tag&per_page=100): HTTP 403: Resource not accessible\n';
+      expect(result.stdout).toBe(`${GATED_LINE}${line}`);
+      expect(summaryOf(project)).toContain(line);
+    });
+
+    // covers unit: release-tags-cannot-move#3
+    it('an ungated reason still asks GitHub nothing, though the project has released', () => {
+      const project = hostProject({ projectJson: '{"ungated": "private, on the free plan"}\n' });
+      const result = host(project, { tags: RELEASED });
+      expect(result.status).toBe(0);
+      expect(calls(project)).toEqual([]);
+    });
+  });
+});
+
+describe('release tag protection', () => {
+  // covers unit: release-tags-cannot-move#3
+  it('releaseTag picks the highest vX.Y.Z tag by number and ignores every other tag', () => {
+    expect(releaseTag([{ ref: 'refs/tags/v1.9.3' }, { ref: 'refs/tags/v1.10.0' }, { ref: 'refs/tags/v1.5.0-rc.1' }, { ref: 'refs/tags/vnext' }])).toBe('v1.10.0');
+    expect(releaseTag([{ ref: 'refs/tags/v1.5.0-rc.1' }, { ref: 'refs/tags/vnext' }])).toBeNull();
+    expect(releaseTag([])).toBeNull();
+  });
+
+  // covers unit: release-tags-cannot-move#3
+  it('refMatches matches ref patterns as GitHub does', () => {
+    expect(refMatches('refs/tags/v*', 'refs/tags/v1.2.3')).toBe(true);
+    expect(refMatches('refs/tags/v*', 'refs/heads/v1')).toBe(false);
+    expect(refMatches('refs/tags/v*', 'refs/tags/v1/2')).toBe(false);
+    expect(refMatches('refs/tags/**', 'refs/tags/v1/2')).toBe(true);
+    expect(refMatches('refs/tags/v1.?.0', 'refs/tags/v1.2.0')).toBe(true);
+    expect(refMatches('refs/tags/v1.?.0', 'refs/tags/v1x2.0')).toBe(false);
+    expect(refMatches('~ALL', 'refs/tags/v1.2.3')).toBe(true);
+  });
+
+  // covers unit: release-tags-cannot-move#3
+  it('tagProtection names the active tag ruleset that blocks updating the ref, and nothing else', () => {
+    const ref = 'refs/tags/v1.2.0';
+    const ruleset = {
+      name: 'Release tags',
+      target: 'tag',
+      enforcement: 'active',
+      conditions: { ref_name: { include: ['refs/tags/v*'], exclude: [] } },
+      rules: [{ type: 'update' }],
+    };
+    expect(tagProtection([ruleset], ref)).toBe('Release tags');
+    expect(tagProtection([{ ...ruleset, enforcement: 'disabled' }], ref)).toBeNull();
+    expect(tagProtection([{ ...ruleset, enforcement: 'evaluate' }], ref)).toBeNull();
+    expect(tagProtection([{ ...ruleset, rules: [{ type: 'deletion' }] }], ref)).toBeNull();
+    expect(tagProtection([{ ...ruleset, conditions: { ref_name: { include: ['refs/tags/v*'], exclude: ['refs/tags/v1.*'] } } }], ref)).toBeNull();
+    expect(tagProtection([{ ...ruleset, target: 'branch' }], ref)).toBeNull();
+    expect(tagProtection([{ name: 'bare' }], ref)).toBeNull();
   });
 });
 
@@ -4284,6 +4436,17 @@ exit 99
     for (const line of ['sanity=run', 'unit=run', 'integration=run']) expect(openedLines).toContain(line);
     expect(openedLines.some((line) => line.startsWith('passed='))).toBe(false);
     expect(opened.calls).not.toContain('workflows/5/runs');
+  });
+
+  // covers unit: release-tags-cannot-move#1
+  // covers unit: release-tags-cannot-move#2
+  it('the tag ruleset blocks moving a v* tag, lets only an admin bypass it, and blocks neither creation nor deletion', () => {
+    const ruleset = JSON.parse(readFileSync(join(blueprint, 'templates/github/release-tag-ruleset.json'), 'utf8'));
+    expect(ruleset.target).toBe('tag');
+    expect(ruleset.enforcement).toBe('active');
+    expect(ruleset.conditions.ref_name.include).toEqual(['refs/tags/v*']);
+    expect(ruleset.bypass_actors).toEqual([{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' }]);
+    expect(ruleset.rules.map((r) => r.type)).toEqual(['update']);
   });
 
   it('the ruleset requires a pull request and the gate, and lets nobody bypass it', () => {

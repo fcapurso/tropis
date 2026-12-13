@@ -355,3 +355,131 @@ their result lines, the re-break, deviations, the source worked from, and Outsta
 - Do not change `notGatedText` or the main branch's lines: `guards/release.test.js` and
   the existing `host` cases pin them.
 - `feature-catalog.yaml` is the specifying session's to edit, not yours.
+
+## Handover report
+
+**Task 1.** Created `templates/github/release-tag-ruleset.json` exactly as given.
+`scripts/set-up-project.sh` copies it beside `main-branch-ruleset.json`;
+`guards/set-up-project.test.js` lists it among installed files, its test tagged
+`covers integration: release-tags-cannot-move#1`. `guards/pipeline.test.js` has the
+template test, tagged #1 and #2.
+
+**Task 2.** `scripts/pipeline.mjs` exports `releaseTag`, `refMatches` and
+`tagProtection` beside `gateGaps`, with the unit cases the plan lists in
+`describe('release tag protection')`, tagged #3. The file already had a
+`RELEASE_TAG` constant (`/^v\d+\.\d+\.\d+$/`, for `git tag` lines), so the new ref
+pattern is `RELEASE_TAG_REF`.
+
+**Task 3.** `readReleaseTags(repo)` asks matching-refs, then the tag rulesets list,
+then each active ruleset in full. `reportReleaseTags` prints the protected or
+could-not-tell line to stdout and the summary, or the four movable lines to stderr and
+the summary. `hostCommand` runs it after the main branch's lines whenever `readHost`
+returned no error, and exits 1 when the main branch has gaps or the tags can be moved.
+The `host` stub answers the three new calls (`$STUB_TAGS`, `$STUB_RULESETS`,
+`$STUB_RULESET_DIR/<id>.json`, each with `_EXIT` and `_ERR`), `host()` defaults
+`tags` and `rulesets` to `[]`, and the seven listed cases are added in a nested
+`describe('release tags')`, tagged #3.
+
+**Task 4.** Bootstrap's *The gate*, `/update` step 10, the operator guide paragraph,
+FW-111 (free on `origin/main` at the start) and both `RELEASES.md` items, wording as
+given.
+
+**Task 5.** Result lines, on the committed branch:
+
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Tests: 321 passed, 321 total`,
+  `Guard pipeline passed against a clean composed project.`
+- `--guard set-up-project`: `Tests: 29 passed, 29 total`, passed.
+- `--guard release`: `Tests: 1 skipped, 106 passed, 107 total`, passed.
+- `bash scripts/check-blueprint.sh`: `Self-check passed: every guard caught its defect,
+  the clean baseline passed, and the framework repository's own guards passed.`
+
+Re-break: with the `host` wiring alone reverted (the tag report removed from both
+branches of `hostCommand`) in a throwaway commit, `--guard pipeline` gave
+`Tests: 6 failed, 315 passed, 321 total` and `Guard pipeline FAILED` — the six new
+`host` cases that need the tag call. Restored, it gave `Tests: 321 passed` again.
+
+**Deviations.** The constant's name, above. Nothing else.
+
+**Source worked from.** None in particular: written against this repository's own
+`askGitHub`, `readHost` and `notGatedText`; the fnmatch rules are those the plan states.
+
+**Outstanding** (the specifying session's): the fresh-agent check the command changes
+owe, the backlog item's move to `shipped`, and the merge.
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (node v22.23.5, git 2.43.0,
+Linux x86_64), on the executor's commit `75c15e5`.
+
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Tests: 321 passed, 321 total`,
+  `Guard pipeline passed against a clean composed project.`
+- The diff of `scripts/pipeline.mjs` read against *Decided*: the tag check runs only when
+  the repository answer was read, follows the main branch's lines, fails only on the
+  unprotected text, and reports an unreadable answer without failing; the four lines are
+  verbatim.
+- `git diff --stat origin/main...HEAD`: the files of *File Structure* and
+  `docs/backlog-board/BOARD.md` (below); nothing else.
+- The full self-check is re-run after the rebase, before the pull request opens; its
+  required check on the pull request runs it again.
+
+Fresh-agent check of the two command changes, run as a Claude Code subagent on Claude
+Opus 5.5 (the Large pick `dispatch.mjs` names) in the same cloud session, with only the
+repository: asked to play bootstrap's *The gate* for an invented public project that
+ships releases, and `/update` for an invented project holding `v1.0.0` and `v1.1.0`
+whose take adds only the tag ruleset. It printed both ruleset commands at the gate with
+the creation and deletion caveat, chose update step 10 and not step 9, said the
+developer runs it once the update branch has merged, and quoted "never run it yourself"
+and "Never apply it yourself" as why it would not run them. It found what the change
+meant it to find.
+
+### Tests changed
+
+- `guards/set-up-project.test.js`: **adapts**. Read on its own, the diff adds one path to
+  the installed-files list and a covers tag; no expectation moves.
+- `guards/pipeline.test.js`: **adapts**. Read on its own, the diff adds cases and extends
+  the `host` stub with three answers whose defaults (`[]`) leave every existing case's
+  calls and output as they were; no existing expectation moves.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects;
+nothing.
+
+The handover is accurate. It names no tool versions for its runs; the re-runs above
+carry them. `docs/backlog-board/BOARD.md` was regenerated by the board hook when the
+`covers` tags moved this item's criteria from gap to tested; it is generated truth, kept
+and rebuilt here with the move to `shipped`.
+
+The probe noted two things outside this plan: `/update` step 9 says "the two settings"
+where bootstrap now lists three, and step 10 offers no way out for a developer who will
+not apply the tag ruleset other than recording `ungated`.
+
+Rebased onto `origin/main` after end-to-end-evidence-on-every-run merged: its decision
+took FW-111, so this plan's decision landed as **FW-112**, and both release notes say
+FW-112. The decision record and the board conflicted; both resolved mechanically,
+keeping both sides and rebuilding the board.
+
+### Outstanding disposition
+
+- The handover's Outstanding (fresh-agent check, move to shipped, merge): done here.
+- Whether the pipeline's token may list rulesets is observed on the first run of a
+  released project after a release carrying this is installed; if it may not, the step
+  says it could not tell and passes, by design.
+- Step 9's "two settings": dropped, a wording slip that predates this plan and misleads
+  nobody, since step 9 tells the agent to ask as bootstrap does.
+- No opt-out for the tag ruleset alone: dropped. A project on GitHub that can have the
+  main branch ruleset can have this one, and one that cannot records `ungated`, which
+  skips both.
+
+### Learnings routed
+
+None that generalise: the plan's own claims held, and the one deviation (an existing
+`RELEASE_TAG` name) is local.
+
+### Merged because
+
+The template, the setup copy, the host check and the documents match the plan, the
+host cases cover each outcome and a re-break turns six of them red, and the guards, the
+self-check and a fresh-agent check of the command changes pass.

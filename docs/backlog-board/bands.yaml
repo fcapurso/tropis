@@ -237,7 +237,7 @@ release-tags-cannot-move:
   verdict: "Worth doing next: Tropis already protects its own tags this way, so the design is known."
   evidence: "2026-12-09 — scripts/set-up-project.sh:101 ships only main-branch-ruleset.json."
   seen:
-    status: shaped
+    status: shipped
     blockers: []
 rule-is-measured-with-and-without:
   band: B

@@ -1693,6 +1693,69 @@ export function gateGaps(repository, rules) {
   return gaps;
 }
 
+const RELEASE_TAG_REF = /^refs\/tags\/v(\d+)\.(\d+)\.(\d+)$/;
+
+/**
+ * The highest release tag, by numeric comparison of its three parts. Only a tag
+ * of the form `vX.Y.Z` is a release: `v1.5.0-rc.1` is not one.
+ * @param {Array<{ ref?: string }>} refs GitHub's matching-refs answer
+ * @returns {string | null} the tag's name without `refs/tags/`
+ */
+export function releaseTag(refs) {
+  let best = null;
+  for (const entry of refs) {
+    const match = entry && typeof entry.ref === 'string' ? RELEASE_TAG_REF.exec(entry.ref) : null;
+    if (!match) continue;
+    const parts = match.slice(1, 4).map(Number);
+    if (best === null || parts[0] > best.parts[0]
+      || (parts[0] === best.parts[0] && (parts[1] > best.parts[1]
+        || (parts[1] === best.parts[1] && parts[2] > best.parts[2])))) {
+      best = { name: entry.ref.slice('refs/tags/'.length), parts };
+    }
+  }
+  return best === null ? null : best.name;
+}
+
+/**
+ * Whether a ruleset's ref pattern matches a ref, as GitHub matches them: `~ALL`
+ * matches every ref; otherwise fnmatch, where `**` matches anything, `*` anything
+ * but `/`, `?` one character other than `/`, and every other character itself.
+ */
+export function refMatches(pattern, ref) {
+  if (pattern === '~ALL') return true;
+  let source = '';
+  for (let i = 0; i < pattern.length; i += 1) {
+    const c = pattern[i];
+    if (c === '*' && pattern[i + 1] === '*') {
+      source += '.*';
+      i += 1;
+    } else if (c === '*') source += '[^/]*';
+    else if (c === '?') source += '[^/]';
+    else source += c.replace(/[\\^$.|+()[\]{}]/g, '\\$&');
+  }
+  return new RegExp(`^${source}$`).test(ref);
+}
+
+/**
+ * The name of the first active tag ruleset that blocks updating `ref`: it has an
+ * `update` rule, an include pattern matching the ref and no exclude pattern that
+ * does. Missing fields mean no match.
+ * @param {object[]} rulesets GitHub's full answers for each ruleset
+ * @returns {string | null}
+ */
+export function tagProtection(rulesets, ref) {
+  for (const ruleset of rulesets) {
+    if (!ruleset || ruleset.enforcement !== 'active' || ruleset.target !== 'tag') continue;
+    if (!Array.isArray(ruleset.rules) || !ruleset.rules.some((rule) => rule && rule.type === 'update')) continue;
+    const refName = ruleset.conditions && ruleset.conditions.ref_name;
+    if (!refName || !Array.isArray(refName.include)) continue;
+    const exclude = Array.isArray(refName.exclude) ? refName.exclude : [];
+    const matches = (pattern) => typeof pattern === 'string' && refMatches(pattern, ref);
+    if (refName.include.some(matches) && !exclude.some(matches)) return ruleset.name;
+  }
+  return null;
+}
+
 function parseHostArgs(argv) {
   if (argv.length === 0) return {};
   if (argv.length === 2 && argv[0] === '--summary' && argv[1] !== '') return { summary: argv[1] };
@@ -1741,6 +1804,71 @@ function readHost(repo) {
   };
 }
 
+/**
+ * The highest release tag on GitHub and the tag ruleset that blocks moving it.
+ * A repository with no release tag asks nothing more.
+ * @returns {{ released: string | null, protectedBy?: string | null } | { error: string }}
+ */
+function readReleaseTags(repo) {
+  const tagsArgs = ['api', `repos/${repo}/git/matching-refs/tags/v`];
+  const tags = askGitHub(tagsArgs);
+  if (tags.error) return tags;
+  if (!Array.isArray(tags.value)) {
+    return { error: `could not ask GitHub (gh ${tagsArgs.join(' ')}): the answer is not a list` };
+  }
+  const released = releaseTag(tags.value);
+  if (released === null) return { released: null };
+  const listArgs = ['api', `repos/${repo}/rulesets?targets=tag&per_page=100`];
+  const list = askGitHub(listArgs);
+  if (list.error) return list;
+  if (!Array.isArray(list.value)) {
+    return { error: `could not ask GitHub (gh ${listArgs.join(' ')}): the answer is not a list` };
+  }
+  const rulesets = [];
+  for (const entry of list.value) {
+    if (!entry || entry.enforcement !== 'active') continue;
+    const full = askGitHub(['api', `repos/${repo}/rulesets/${entry.id}`]);
+    if (full.error) return full;
+    rulesets.push(full.value);
+  }
+  return { released, protectedBy: tagProtection(rulesets, `refs/tags/${released}`) };
+}
+
+function tagsMovableText(repo, tag) {
+  return [
+    `host: release tags can be moved: this project has released ${tag}, and no active tag ruleset blocks updating refs/tags/${tag}.`,
+    'Apply the tag ruleset Tropis ships, which lets only a repository admin move a v* tag:',
+    `  gh api repos/${repo}/rulesets -X POST --input .tropis/templates/release-tag-ruleset.json`,
+    'It blocks neither creating nor deleting a tag: the promote pipeline creates the tag, and its rollback deletes it.',
+    '',
+  ].join('\n');
+}
+
+/**
+ * Reports whether release tags can be moved, after the main branch's lines.
+ * @returns {boolean} true when they can be: the host step fails
+ */
+function reportReleaseTags(repo, summary) {
+  const tags = readReleaseTags(repo);
+  const out = (line) => {
+    process.stdout.write(line);
+    if (summary) appendFileSync(summary, line);
+  };
+  if (tags.error) {
+    out(`host: could not tell whether release tags can be moved: ${tags.error}\n`);
+    return false;
+  }
+  if (tags.released === null) return false;
+  if (tags.protectedBy !== null) {
+    out(`host: release tags cannot be moved: the tag ruleset "${tags.protectedBy}" blocks updating refs/tags/${tags.released}.\n`);
+    return false;
+  }
+  const text = tagsMovableText(repo, tags.released);
+  process.stderr.write(text);
+  if (summary) appendFileSync(summary, text);
+  return true;
+}
+
 function notGatedText(repo, branch, gaps) {
   const subject = branch ? `the main branch ${branch}` : 'the main branch';
   return [
@@ -1758,6 +1886,8 @@ function notGatedText(repo, branch, gaps) {
  * Whether the default branch is gated by GitHub, or the project has said why
  * not. Fails until the branch requires a pull request and a check and GitHub
  * does not say auto-merge is off, or `.tropis/project.json` records `ungated`.
+ * Once the repository holds a release tag, fails too while no active tag ruleset
+ * blocks moving it.
  */
 function hostCommand(root, { summary }) {
   const recorded = ungatedReason(root);
@@ -1785,11 +1915,12 @@ function hostCommand(root, { summary }) {
       : `host: ${answer.branch} requires a pull request and a passing check. GitHub does not tell the pipeline whether auto-merge is allowed, so that is not checked.\n`;
     process.stdout.write(line);
     if (summary) appendFileSync(summary, line);
-    return 0;
+    return reportReleaseTags(repo, summary) ? 1 : 0;
   }
   const text = notGatedText(repo, answer.branch, gaps);
   process.stderr.write(text);
   if (summary) appendFileSync(summary, text);
+  if (!answer.error) reportReleaseTags(repo, summary);
   return 1;
 }
 
