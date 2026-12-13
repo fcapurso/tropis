@@ -9235,15 +9235,27 @@
 # public, so GitHub Pages is the obvious candidate.
 - id: tropis-releases-publish-its-user-docs
   title: Each Tropis release publishes its user documentation
-  status: idea
+  status: shaped
   value: A release of Tropis publishes the docs/user/ pages for its version beside every
     earlier version's, so an adopter on an older release reads what that release does.
     ci.yml gains a docs job calling tropis-docs.yml with the tagged commit, and
     pipeline/docs/publish.sh uploads the built folder to the chosen host, keeping what
     is there. Until then each release says it built the documentation but did not
-    publish it. The developer will choose the host later (2026-12-13); it stays an idea
-    until then.
-  acceptanceCriteria: []
+    publish it. Host chosen by the developer on 2026-12-13 - GitHub Pages, served from a
+    gh-pages branch, since the repository is public and its site carries no business.
+  acceptanceCriteria:
+    - ci.yml's release job, once it has pushed the tag, calls tropis-docs.yml with the
+      tagged commit, and the run's summary says the documentation was published.
+    - pipeline/docs/publish.sh publishes the built folder to the gh-pages branch,
+      replacing that version's folder, latest/, index.html and versions.json and
+      keeping every other version's folder; a test runs it against a local bare
+      repository holding an earlier version.
+    - A pull request or a push to main builds no documentation.
+    - README.md links to the published address, and the release notes' by-hand steps
+      tell the maintainer to turn GitHub Pages on for the gh-pages branch once.
+    - After the first release that carries it, the published address shows that
+      release's pages with the version picker listing it, recorded as a pass in
+      docs/verification-log.md.
   type: chore
   layer: product
   modules: []
