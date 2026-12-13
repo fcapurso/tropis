@@ -286,6 +286,9 @@
     },
     "project-chooses-its-repository-host": {
       "state": "planning"
+    },
+    "plain-english-requests-reach-the-right-command": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -293,6 +296,7 @@
     "user-docs-move-into-docs-user": "2026-12-13T14:16:42Z",
     "tropis-releases-publish-its-user-docs": "2026-12-13T14:16:46Z",
     "a-changed-test-is-replayed": "2026-12-13T14:16:49Z",
-    "project-chooses-its-repository-host": "2026-12-13T14:16:52Z"
+    "project-chooses-its-repository-host": "2026-12-13T14:16:52Z",
+    "plain-english-requests-reach-the-right-command": "2026-12-13T14:16:55Z"
   }
 }
