@@ -573,3 +573,72 @@ Every file is in the File Structure table; this report adds the plan file, also 
   for `gh-pages` once — the developer's, written as `pending` by the specifying session.
 - The review record, the move to `shipped` in `feature-catalog.yaml` and
   `docs/backlog-board/bands.yaml`, and the merge: the specifying session's.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude Code
+cloud session, on the executor's handover commit `53420da`:
+
+- `bash scripts/check-blueprint.sh --guard release`: `Tests: 2 skipped, 114 passed, 116
+  total`, `Guard release passed against a clean composed project.`
+- `bash scripts/check-blueprint.sh --guard user-docs`: `Tests: 29 passed, 29 total`.
+- Re-broken with one throwaway commit that made `publish.sh` empty the branch before
+  copying (dropping every earlier version) and made `versions.mjs` fetch `/versions.json`
+  again: `--guard release` `Tests: 1 failed, 2 skipped, 113 passed, 116 total`;
+  `--guard user-docs` `Tests: 1 failed, 28 passed, 29 total`. Dropped.
+- The diffs of `pipeline/docs/publish.sh`, `.github/scripts/release.mjs`,
+  `.github/workflows/ci.yml`, `scripts/user-docs.mjs` and the three theme files read
+  against *The change*: the push is made from the project root, the worktree is removed
+  on every exit, the docs job runs only on `publish=true`, and every site-root path in
+  the theme starts with `tropisRoot`.
+- After the move to `shipped`: the full self-check and `npm --prefix .tropis test`, run
+  before the pull request opened; their results are in the pull request's description,
+  and the host's required check runs the self-check again on the same commit.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found. The published
+address names the repository's public owner, as the README already did.
+
+The executor's judgment calls are accepted: the release-job simulation now gives each
+step its own scratch `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY`, so the new step cannot
+write into the summary of the Actions run the self-check runs in, and no expectation
+moved; the stale-file case folded into the first publish case; the parameter named
+`siteRoot` because `stage` already took the project directory as `root`.
+
+### Outstanding disposition
+
+- Criterion 5, the published site after the first release that publishes, is the
+  developer's to observe: written to `docs/verification-log.md` as `pending`, with the
+  one-off step of turning GitHub Pages on for `gh-pages`. Per decision 6 the item ships at
+  merge with that check pending.
+
+### Learnings routed
+
+- A documentation site served under a path (a GitHub Pages project site) needs its root
+  set: routed as FW-119, the operator-guide paragraph and the release notes' by-hand
+  step, which reach every project.
+- This repository's release jobs run the installed release at the tagged commit, so a
+  change to how its own release builds anything takes effect one release later: written
+  into FW-119's consequences; nothing further generalises.
+- The container's `push.negotiate=true` writing to stderr on a push to an empty bare
+  repository is specific to this cloud image: not routed.
+
+### Merged because
+
+Each criterion that can be observed before a release holds and is tested, each new guard
+goes red when its behaviour is broken, and the one that needs a release is recorded as a
+pending check.
+
+### Tests changed
+
+- `guards/release.test.js` — **changes**: the case `commits nothing, pushes only the tag,
+  and checks before it tags` no longer holds `Object.keys(workflow.jobs)` equal to
+  `['release']`; it is `['release', 'docs']`, allowed by criterion 1. The replay ran the
+  main-branch version on this branch and it failed on that line, as the handover
+  reports. The release-job simulation's scratch output files are an adaptation and move
+  no expectation.
+- `guards/user-docs.test.js` — **adapts**: read on its own, the diff adds cases for
+  `rootOf`, `sitePaths` and the theme files, and moves no existing expectation.

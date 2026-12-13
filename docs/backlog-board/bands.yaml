@@ -229,7 +229,7 @@ tropis-releases-publish-its-user-docs:
   effortWhy: A docs job in ci.yml, a publish.sh that writes into a gh-pages branch keeping earlier versions, and its test.
   verdict: "Do next, after user-docs-move-into-docs-user: until then there is nothing worth publishing. Costs one short job per release and nothing on pull requests."
   seen:
-    status: building
+    status: shipped
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
