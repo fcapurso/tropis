@@ -3839,3 +3839,30 @@ until the developer applies the tag ruleset, or one of their own that blocks upd
 the highest release tag. A project with no release yet is not checked. Creating and
 deleting a tag stay open to anyone with write access; only moving one is closed. Built
 by the backlog item `release-tags-cannot-move`.
+
+## FW-113: A failing pipeline command annotates the run with what it said, and stages annotate their own findings
+
+**Context:** A Claude Code cloud session may not read an Actions job's log, while a
+run's check runs and their annotations stay readable. `pipeline.mjs` wrote its own
+failures only to the log, said nothing when a stage script exited non-zero, and
+said why the gate held a deploy only in the step summary. An adopting project
+diagnosed a lint failure only once its stage emitted an annotation.
+
+**Decision:** In GitHub Actions, `pipeline.mjs` keeps what it writes to stderr itself
+and, when the command exits non-zero, writes one `::error` annotation titled with the
+command, carrying that text with its newlines encoded. The annotation goes to stderr,
+which the runner reads for workflow commands as it does stdout, because the workflow
+captures stdout into variables and `$GITHUB_OUTPUT`. A failed stage script and a held
+deploy each get a stderr line of their own, so the annotation names them. A stage's
+own output is not kept: the operator guide asks stage scripts to annotate their
+findings, and the tests rule asks for a test reporter that annotates failures.
+
+**Alternatives considered:** an annotation at each of the script's stderr call
+sites, which touches every command and can miss one; writing annotations to stdout,
+which would corrupt captured outputs; keeping a stage script's own output in the
+annotation, which duplicates the log into a field GitHub truncates and leaves the
+stage's findings unstructured.
+
+**Consequences:** Outside GitHub Actions only the two new stderr lines change. A
+project whose stage scripts do not annotate still gets which script failed and its
+status. Built by the backlog item `stage-failures-are-annotated`.

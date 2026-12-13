@@ -18,6 +18,7 @@
  * checked-out commit, for a run of one end-to-end test started by hand. `plan`
  * decides which stages run from the diff, and the block at the bottom runs
  * only when this file is the program.
+ * In GitHub Actions a failing command also ends with an error annotation carrying what it said.
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -1601,6 +1602,39 @@ let packagesInstalled = false;
 let readyReported = false;
 
 /**
+ * A GitHub Actions error annotation for `message` under `title`, as one line. The
+ * runner reads `%25`, `%0D` and `%0A` back as `%`, CR and LF in both parts, and
+ * `%3A` and `%2C` as `:` and `,` in the title, so a message of several lines stays
+ * one annotation.
+ * @param {string} title
+ * @param {string} message
+ * @returns {string}
+ */
+export function errorAnnotation(title, message) {
+  const data = (text) => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  const property = (text) => data(text).replace(/:/g, '%3A').replace(/,/g, '%2C');
+  return `::error title=${property(title)}::${data(message)}\n`;
+}
+
+/**
+ * The annotation a failing command ends with in GitHub Actions: titled with the
+ * command, and its first argument when that is not an option, and carrying what the
+ * script said on stderr, or its exit status when it said nothing.
+ * @param {string | undefined} command
+ * @param {string[]} args
+ * @param {number} status
+ * @param {string} said
+ * @returns {string}
+ */
+export function failureAnnotation(command, args, status, said) {
+  const words = ['pipeline', command, args[0] !== undefined && !args[0].startsWith('-') ? args[0] : undefined]
+    .filter((word) => word !== undefined && word !== '');
+  const text = said.trim();
+  const message = text === '' ? `exited ${status} without a message; the job's log has the rest` : text;
+  return errorAnnotation(`${words.join(' ')} failed`, message);
+}
+
+/**
  * Runs pipeline/install.sh once per job, before the first project script, unless the
  * packages are ready: TROPIS_PACKAGES_READY=true (the workflow sets it on an exact cache
  * hit) or an install earlier in this process. A successful install appends the variable
@@ -1633,6 +1667,15 @@ function runScript(root, script, env) {
   if (installed !== 0) return installed;
   const ran = spawnSync('bash', [script], { cwd: root, env, stdio: 'inherit' });
   return ran.status ?? 1;
+}
+
+/** A stage's script, after the packages; a failure of the script itself is named. */
+function stageScript(root, stage, script, env) {
+  const installed = installPackages(root, env);
+  if (installed !== 0) return installed;
+  const status = runScript(root, script, env);
+  if (status !== 0) process.stderr.write(`${stage}: pipeline/${stage}.sh exited ${status}\n`);
+  return status;
 }
 
 /**
@@ -1738,15 +1781,19 @@ function runCommand(root, stage, rest = []) {
   const script = join(root, 'pipeline', `${stage}.sh`);
   if (stage === 'framework') {
     const tests = spawnSync('npm', ['--prefix', '.tropis', 'test'], { cwd: root, env, stdio: 'inherit' });
-    if ((tests.status ?? 1) !== 0) return tests.status ?? 1;
+    const status = tests.status ?? 1;
+    if (status !== 0) {
+      process.stderr.write(`framework: npm --prefix .tropis test exited ${status}\n`);
+      return status;
+    }
     if (!existsSync(script)) return 0;
-    return runScript(root, script, env);
+    return stageScript(root, stage, script, env);
   }
   if (!existsSync(script)) {
     process.stdout.write(`${stage}: empty — no pipeline/${stage}.sh\n`);
     return 0;
   }
-  return runScript(root, script, env);
+  return stageScript(root, stage, script, env);
 }
 
 function parseGateArgs(argv) {
@@ -1824,7 +1871,10 @@ function gateCommand({ event, summary, results, branch }) {
   if (summary) appendFileSync(summary, table);
   else process.stderr.write(table);
   process.stdout.write(`deploy=${decision}\n`);
-  return decision === 'held' ? 1 : 0;
+  if (decision !== 'held') return 0;
+  const failed = stagesThatDidNotPass(plan, stageResults(plan, results, event));
+  process.stderr.write(`gate: deploy held — ${failed.join(', ')} did not pass\n`);
+  return 1;
 }
 
 const HOST_OUTSIDE_ACTIONS =
@@ -2610,6 +2660,20 @@ const ranDirectly = (() => {
 
 if (ranDirectly) {
   const [command, ...args] = process.argv.slice(2);
+  // In GitHub Actions, what this script writes to stderr itself is kept, and a failing
+  // command ends with one annotation carrying it: a session that may not read a job's
+  // log still reads the run's annotations. A stage script's own output goes straight
+  // to the inherited stream and is not kept. Annotations go to stderr because the
+  // workflow captures stdout into variables and $GITHUB_OUTPUT.
+  const annotate = process.env.GITHUB_ACTIONS === 'true';
+  const said = [];
+  if (annotate) {
+    const write = process.stderr.write.bind(process.stderr);
+    process.stderr.write = (chunk, ...rest) => {
+      said.push(String(chunk));
+      return write(chunk, ...rest);
+    };
+  }
   if (command === 'stages') {
     process.stdout.write(`${STAGES.join('\n')}\n`);
   } else if (command === 'plan') {
@@ -2757,4 +2821,6 @@ if (ranDirectly) {
     process.stderr.write('pipeline: unknown command\n');
     process.exitCode = 2;
   }
+  const status = Number(process.exitCode ?? 0);
+  if (annotate && status !== 0) process.stderr.write(failureAnnotation(command, args, status, said.join('')));
 }

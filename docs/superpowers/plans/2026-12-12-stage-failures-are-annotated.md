@@ -108,7 +108,7 @@ stage-failures-are-annotated
 | File | Change |
 |---|---|
 | `scripts/pipeline.mjs` | `errorAnnotation` and `failureAnnotation` (exported); `stageScript`; the framework stage's failure line; the gate's held line; the direct block keeps stderr and annotates a failing exit |
-| `guards/pipeline.test.js` | **adapts** `runPipeline`: `GITHUB_ACTIONS` defaults to empty, as it is locally, so no expectation moves in CI. New describe `a failure in GitHub Actions`; two names added to the import |
+| `guards/pipeline.test.js` | **changes** the tests `an ungated value that is not a reason fails` (describe `host`) and `exits 2 on a usage error: %j` (describe `passed`), which set `GITHUB_ACTIONS` themselves: stops holding: their exact stderr was the error line alone, and now ends with the annotation carrying it; allowed by: criterion 2. Also `runPipeline`: `GITHUB_ACTIONS` defaults to empty, as it is locally. New describe `a failure in GitHub Actions`; two names added to the import |
 | `templates/README.md` | the operator guide's pipeline section: the annotation contract for stage scripts |
 | `rules/tests.md` | a lesson: a test runner in a CI stage annotates its failures |
 | `framework/DECISIONS.md` | FW-111 |
@@ -536,3 +536,98 @@ the plan got wrong; Outstanding), and commit it as
 - A failed `pipeline/install.sh` already prints `install: pipeline/install.sh failed`;
   `stageScript` returns before the stage line, so that failure is not misnamed as the
   stage's.
+
+## Handover report
+
+### Task completion
+
+- Task 1 (script): done. Commit `09791dd`, `feat(pipeline): a failing command annotates the run with what it said`.
+- Task 2 (tests): done. Commit `2438353`, `test(pipeline): a failing command's annotation`. Amended once after its first guard run, because the guard runs committed HEAD and the first version failed five existing expectations (see *What the plan got wrong*).
+- Task 3 (prose): done. Commit `0925fe7`, `docs(pipeline): stage scripts and test runners annotate their failures`.
+- Task 4 (verification): done, with the re-break and the Actions-variable run below. The handover is this commit.
+- Not done, by design: no pull request, no edit of `feature-catalog.yaml` or `docs/backlog-board/bands.yaml`, no merge, no fresh-agent check (the specifying session runs it at review).
+
+### Verification results
+
+Environment: Node v22.23.5, git 2.43.0, Linux x86_64.
+
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Tests: 318 passed, 318 total`; `Guard pipeline passed against a clean composed project.`
+- `bash scripts/check-blueprint.sh --guard private-material`: `Guard private-material passed against the full copy of HEAD.`
+- `GITHUB_ACTIONS=true bash scripts/check-blueprint.sh --guard pipeline`: `Tests: 318 passed, 318 total`; `Guard pipeline passed against a clean composed project.`
+- Re-break (throwaway commit changing `if (annotate && status !== 0)` to `if (false)`, dropped with `git reset --hard HEAD~1`): `bash scripts/check-blueprint.sh --guard pipeline` gave `Tests: 10 failed, 308 passed, 318 total`. The 10 are the five new annotation tests that expect an annotation, and the five existing expectations updated in Task 2. The escape-and-title tests and the "adds nothing" test passed, as the plan expects.
+- `bash scripts/check-blueprint.sh` (full self-check, committed HEAD): exit 0, `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.` Took 5 min 58 s.
+- `git diff --stat origin/main...HEAD` (run after the fetch; `origin/main` had moved to `e803610` since the branch base `bce8101`, and the three-dot diff lists only this plan's files):
+  ```
+  RELEASES.md                 |  1 +
+  docs/backlog-board/BOARD.md |  4 +-
+  framework/DECISIONS.md      | 27 +++
+  guards/pipeline.test.js     | 94 +++++++++++++++++++++++++++++++++++++++++++--
+  rules/tests.md              | 10 +++
+  scripts/pipeline.mjs        | 74 +++++++++++++++++++++++++++++++++--
+  templates/README.md         | 11 ++++++
+  7 files changed, 212 insertions(+), 9 deletions(-)
+  ```
+
+### Scope
+
+Every file is in the plan's File Structure. `docs/backlog-board/BOARD.md` is the regenerated board the commit hook wrote when the `covers` lines landed. `feature-catalog.yaml` and `docs/backlog-board/bands.yaml` are untouched.
+
+### Judgment calls
+
+- **Five existing expectations were changed** (`host › an ungated value that is not a reason fails`, and four `passed › exits 2 on a usage error` cases). Their helpers set `GITHUB_ACTIONS: 'true'` themselves and assert exact stderr for a failing command. Each assertion now expects the annotation line the new behaviour adds, still as an exact match. Nothing was skipped or loosened.
+- **Source worked from:** the plan itself, and this repository's own code (`scripts/pipeline.mjs`, `guards/pipeline.test.js`). No external source was consulted.
+- **Attribution:** the commits carry the `Co-Authored-By` line the task asked for (Opus 5.5). The session's attribution reminder names a different model; the specifying session should check which line is right before merge.
+
+### What the plan got wrong
+
+- The plan's trap covers the `runPipeline` default but not two existing helpers, `host` and `passed`, which set `GITHUB_ACTIONS: 'true'` themselves and assert exact stderr on failing commands. Five expectations had to change (see Judgment calls). The next plan that touches these tests should know.
+- Task 2's test edits are only checked against committed HEAD (`--guard` runs HEAD), so the first guard run was on the first version of the tests. That is the stated design, but the plan's "Commit first" line is easy to miss, and the first run showed the five failures above.
+
+### Outstanding
+
+- The specifying session: fresh-agent check, the move of the backlog item to `shipped`, `feature-catalog.yaml` and `bands.yaml`, the review record, and the pull request (self-merge on the criteria).
+- The branch is based on `bce8101`, and `origin/main` has moved to `e803610`. It needs a rebase before the pull request; the criteria should be re-run after it.
+- Plan-level: `plan-overlap.mjs` was not run by the executor (the plan leaves it to the merge step).
+
+## Review record
+
+### Checks re-run
+
+Run by the specifying session in a Claude Code cloud session (git 2.43.0, Node v22.23.5, Linux x86_64), on `071fc45` (the executor's work plus the two review fixes below).
+
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Tests: 318 passed, 318 total`, `Guard pipeline passed against a clean composed project.`
+- `GITHUB_ACTIONS=true bash scripts/check-blueprint.sh --guard pipeline`: `Tests: 318 passed, 318 total`.
+- Re-broken: a throwaway commit changing `if (annotate && status !== 0)` to `if (false)`, then the same guard: `Tests: 10 failed, 308 passed, 318 total`; the commit was dropped.
+- The executor's diagnosis that the `host` and `passed` helpers set `GITHUB_ACTIONS` themselves: checked, both pass `GITHUB_ACTIONS: 'true'` in their own env and assert exact stderr, so the annotation lands in those expectations in every environment.
+- Post-rebase results are below, under *Merged because*.
+
+### Tests changed
+
+- `guards/pipeline.test.js` — **changes**: `an ungated value that is not a reason fails` (describe `host`), `exits 2 on a usage error: %j` (describe `passed`), and after the rebase three tests of describe `host › release tags` that landed from `release-tags-cannot-move` meanwhile (`fails a released project with no tag ruleset, printing the command that applies it`, `a disabled tag ruleset does not protect the tags and is not read in full`, `reports both an ungated main branch and movable tags, the main branch first`) expected the error line alone as their exact stderr; it now ends with the annotation carrying that line. Allowed by criterion 2: in GitHub Actions each failure of `pipeline.mjs`'s own is annotated, and these tests run the command as GitHub Actions would. The expectations stay exact, the old line is still required first, and nothing was loosened. The rest of the file's diff, read on its own, is the `runPipeline` default (empty `GITHUB_ACTIONS`, what every run outside Actions already had) and the new describe, and moves no other expectation.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and other projects; the evidence cites the adopter only as "one project"; nothing.
+
+Two defects, both understood and mechanical, fixed on the branch by the reviewer in `071fc45`:
+
+- `errorAnnotation` and `failureAnnotation` sat between `installPackages`' JSDoc and the function, leaving that JSDoc on the wrong function. The plan said "directly before the line `function installPackages`", so the plan caused it. Moved both functions above the JSDoc.
+- The plan marked `guards/pipeline.test.js` **adapts**, but five exact-stderr expectations changed (the executor reported it rather than hiding it). The File Structure row is now **changes**, with what stops holding and what allows it.
+
+Fresh-agent check of criterion 1 (`rules/tests.md` and the operator guide): a subagent on Claude Opus 5.5 (the Large pick `dispatch.mjs --tier Large` names), in Claude Code in a cloud session on Linux x86_64, in a scratch Node project with only the new `rules/tests.md` as its tests rule and the new `templates/README.md` as its operator guide, was asked to fill the unit stage with ESLint and Jest and told the output was a probe. It added Jest's `github-actions` reporter beside `default` in `jest.config.js`, and turned ESLint's JSON output into one `::error` line per finding with `%`, CR and LF escaped, and named the tests rule's new clause and the guide's new paragraph as what shaped both. It found what the change intended.
+
+### Outstanding disposition
+
+- Fresh-agent check, move to `shipped`, review record, pull request: done here.
+- The branch's rebase and re-run: done here, below.
+- `plan-overlap.mjs` not run by the executor: by design; the specifying session waited on the three plans this one merges after.
+- The attribution line: the commits carry the trailer the task gave, which is this session's; nothing to change.
+
+### Learnings routed
+
+- The framework's own Jest config (`templates/framework-jest.config.js`) does not use the `github-actions` reporter, so a project's framework stage still fails without an annotation per test. Adding it would also annotate this repository's self-check runs with the failures it plants on purpose, so it needs the self-check to clear `GITHUB_ACTIONS` for planted runs first. Not built here; proposed to the developer as a follow-up idea.
+- A plan that adds output to a script's failures in CI should grep its guard for tests that set the CI variable themselves (here `host` and `passed`): the plan's trap covered only the shared helper. Specific to this guard; not routed to a rule.
+
+### Merged because
+
+Rebased on `origin/main` after the three plans it merges after had shipped. The conflicts were in `RELEASES.md`, `framework/DECISIONS.md` and the board (both sides kept, board rebuilt), and in `templates/README.md` (both paragraphs kept, the end-to-end evidence one first) and `guards/pipeline.test.js` (`runPipeline` keeps both defaults, `GITHUB_ACTIONS: ''` and `TROPIS_REMOVE_RETRY_SECONDS: '0'`). FW-111 had been taken by `end-to-end-evidence-on-every-run`, so this decision is FW-113, and the release note and the backlog comment say so. Three `host › release tags` tests that set `GITHUB_ACTIONS` and expected exact stderr then failed with the annotation appended; their expectations now require the same text followed by its annotation (the ungated-and-movable one checks its ordering on the step summary, which carries the same text without the annotation). On the rebased commit, with git 2.43.0 and Node v22.23.5 on Linux x86_64: `--guard pipeline` `Tests: 351 passed, 351 total`, and the same with `GITHUB_ACTIONS=true`; `--guard private-material` passed; the full `bash scripts/check-blueprint.sh` exited 0 in 6 min 4 s with `Self-check passed`. Every criterion is met and checked by a guard or the fresh-agent check.
