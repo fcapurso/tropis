@@ -227,9 +227,9 @@ tropis-releases-publish-its-user-docs:
   valueWhy: Adopters on any release read that release's documentation online instead of the repository's newest README.
   effort: 3
   effortWhy: A docs job in ci.yml, a publish.sh that writes into a gh-pages branch keeping earlier versions, and its test.
-  verdict: "Do next, after user-docs-move-into-docs-user: until then there is nothing worth publishing. Costs one short job per release and nothing on pull requests."
+  verdict: "Waits for the developer to choose a host, and for user-docs-move-into-docs-user: until then there is nothing worth publishing."
   seen:
-    status: shaped
+    status: idea
     blockers:
       - user-docs-move-into-docs-user
 update-names-a-changed-closed-skeleton:
