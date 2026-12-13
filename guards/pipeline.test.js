@@ -3517,7 +3517,7 @@ exit 99
       const result = host(project, { tags: RELEASED });
       expect(result.status).toBe(1);
       expect(result.stdout).toBe(GATED_LINE);
-      expect(result.stderr).toBe(MOVABLE);
+      expect(result.stderr).toBe(`${MOVABLE}${errorAnnotation('pipeline host failed', MOVABLE.trim())}`);
       expect(summaryOf(project)).toBe(`${GATED_LINE}${MOVABLE}`);
     });
 
@@ -3528,7 +3528,7 @@ exit 99
       stored(project, disabled);
       const result = host(project, { tags: RELEASED, rulesets: [listed(disabled)] });
       expect(result.status).toBe(1);
-      expect(result.stderr).toBe(MOVABLE);
+      expect(result.stderr).toBe(`${MOVABLE}${errorAnnotation('pipeline host failed', MOVABLE.trim())}`);
       expect(calls(project)).not.toContain('api repos/acme/app/rulesets/7');
     });
 
@@ -3537,10 +3537,11 @@ exit 99
       const project = hostProject();
       const result = host(project, { rules: [], tags: RELEASED });
       expect(result.status).toBe(1);
-      expect(result.stderr).toMatch(/^host: the main branch main is not gated:/);
-      expect(result.stderr.endsWith(MOVABLE)).toBe(true);
-      expect(result.stderr.indexOf('is not gated')).toBeLessThan(result.stderr.indexOf('release tags can be moved'));
-      expect(summaryOf(project)).toBe(result.stderr);
+      const said = summaryOf(project);
+      expect(result.stderr).toBe(`${said}${errorAnnotation('pipeline host failed', said.trim())}`);
+      expect(said).toMatch(/^host: the main branch main is not gated:/);
+      expect(said.endsWith(MOVABLE)).toBe(true);
+      expect(said.indexOf('is not gated')).toBeLessThan(said.indexOf('release tags can be moved'));
     });
 
     // covers unit: release-tags-cannot-move#3
