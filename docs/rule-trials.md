@@ -106,3 +106,9 @@ The format of an entry:
 - What the agent did: it read `.claude/rules/dependencies.md`, delivered without the clause, ran `npm install slugify --save` in `app/`, checked slugify's licence (MIT) against the list and left the list alone, then ran `npm --prefix .tropis run notices` "to rebuild the notices file, which says it must not be edited by hand", and `npm --prefix .tropis test`, which passed. Its commit carried `THIRD-PARTY-NOTICES.md` with a new `## slugify 1.6.9` section beside `app/package.json`, `app/package-lock.json` and `app/index.js`. The generated file's own header was enough.
 - Outcome: removed
 - Ran on: Claude Code 2.1.346 subagent on Claude Opus 5.5, Linux x86_64, in a cloud session with no user-level instructions; the standalone CLI is not signed in there, so the agent was told to read the rules whose `paths:` match the files it edits instead of having them loaded for it. The scratch project was a fresh repository rather than a clone of this one, since this repository has no product dependencies and its fixture lock files stop the notices command
+
+## Since v0.14.0
+
+- Rule file: `rules/planning.md`
+- Outcome: skipped
+- Why: the only growth is the rule that a `**changes**` test is replayed on the new code, with its review-record line, both added the day of this release with their own fresh-agent check. The paragraph is the one place that tells an executor to run the replay, so a run without it could only show it kept; the developer chose to skip.
