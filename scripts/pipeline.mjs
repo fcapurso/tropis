@@ -1684,8 +1684,9 @@ function stageScript(root, stage, script, env) {
  * `TROPIS_ENVIRONMENT` and `TROPIS_BRANCH` set, and refuses as `branch` does
  * when the slot is empty or partial, the branch's environment is permanent,
  * or its name collides or cannot be made. `--file <path>` (a regular file
- * inside the project) and `--titles <pattern>` (only with `--file`) select one
- * end-to-end test: the stage sees `TROPIS_TEST_FILE` and `TROPIS_TEST_TITLES`.
+ * inside the project) selects one test of the unit or end-to-end stage, and
+ * `--titles <pattern>` (end-to-end only, and only with `--file`) the tests
+ * within it: the stage sees `TROPIS_TEST_FILE` and `TROPIS_TEST_TITLES`.
  * Without them both variables are removed from the stage's environment, so a
  * selection inherited from the caller's shell never reaches it. Each option
  * may be given once, in any order.
@@ -1711,7 +1712,11 @@ function runCommand(root, stage, rest = []) {
       process.stderr.write(`run: unknown argument ${option}\n`);
       return 2;
     }
-    if (stage !== 'end-to-end') {
+    if (option === '--file' && stage !== 'end-to-end' && stage !== 'unit') {
+      process.stderr.write('run: --file is for unit and end-to-end only\n');
+      return 2;
+    }
+    if (option !== '--file' && stage !== 'end-to-end') {
       process.stderr.write(`run: ${option} is for end-to-end only\n`);
       return 2;
     }

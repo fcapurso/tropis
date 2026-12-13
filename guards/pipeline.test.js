@@ -2007,9 +2007,22 @@ describe('run end-to-end --file', () => {
     expect(seen(root)).toBe('e2e/one.spec.js|unset|feature-x');
   });
 
+  // covers unit: a-changed-test-is-replayed#1
+  it('gives the unit stage the file, and removes an inherited selection without it', () => {
+    const root = project();
+    write(root, 'pipeline/unit.sh',
+      'printf "%s|%s" "${TROPIS_TEST_FILE-unset}" "${TROPIS_TEST_TITLES-unset}" > "$PWD/seen.txt"\n');
+    commit(root, 'unit records');
+    expect(runPipeline(root, ['run', 'unit', '--file', 'e2e/one.spec.js']).status).toBe(0);
+    expect(seen(root)).toBe('e2e/one.spec.js|unset');
+    const inherited = runPipeline(root, ['run', 'unit'], { env: { TROPIS_TEST_FILE: 'other.js' } });
+    expect(inherited.status).toBe(0);
+    expect(seen(root)).toBe('unset|unset');
+  });
+
   // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#3
   it.each([
-    [['unit', '--file', 'e2e/one.spec.js'], 'run: --file is for end-to-end only'],
+    [['sanity', '--file', 'e2e/one.spec.js'], 'run: --file is for unit and end-to-end only'],
     [['unit', '--titles', 'x'], 'run: --titles is for end-to-end only'],
     [['end-to-end', '--titles', 'x'], 'run: --titles needs --file'],
     [['end-to-end', '--file', ''], 'run: --file needs a path'],

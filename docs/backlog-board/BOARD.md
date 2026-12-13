@@ -4,7 +4,7 @@
 
 22 open, 212 shipped. Nothing is ready.
 
-147 of 977 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 830 are gaps.
+150 of 977 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 827 are gaps.
 
 ## In flight
 
@@ -48,10 +48,10 @@ A plan's claim that a behaviour changed on purpose is observed, not only stated.
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A script runs the main-branch version of each test a plan marks changes against the branch's code, through the project's own unit stage script and without reading the test, and reports each as failing or passing with the runner's output. | gap |
-| 2 | The script leaves the plan's checkout as it found it. | gap |
+| 1 | A script runs the main-branch version of each test a plan marks changes against the branch's code, through the project's own unit stage script and without reading the test, and reports each as failing or passing with the runner's output. | unit |
+| 2 | The script leaves the plan's checkout as it found it. | unit |
 | 3 | The planning rule requires that run for every changes row, its output in the handover, and the reviewer running it again; the review record's Tests changed section records each result. | gap |
-| 4 | A changes test whose old version passes on the new code stops the merge until the plan or the test is corrected. | gap |
+| 4 | A changes test whose old version passes on the new code stops the merge until the plan or the test is corrected. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-13-a-changed-test-is-replayed.md`
 

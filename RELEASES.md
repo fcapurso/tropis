@@ -22,6 +22,7 @@ For the full development history, see the git log.
 - Ask for a Tropis command in your own words, such as "show me the board", "propose a
   sprint" or "remember that …": each command you start by asking now lists the
   phrasings it answers to, so the agent picks the right one more often (FW-116).
+- **A test a plan says it changes is run in its old form on the new code.** `node .tropis/scripts/replay-tests.mjs <plan>` runs the main-branch version of each test the plan marks **changes** through your unit stage, which now receives the file in `TROPIS_TEST_FILE` (`pipeline.mjs run unit --file <path>`); each must fail. The handover and the review record quote its results, and the review-record check refuses a record whose old test passes. Pass `TROPIS_TEST_FILE` to your test tool in `pipeline/unit.sh`, or each replay runs your whole unit suite.
 
 ## [0.14.0] — 2026-12-13
 

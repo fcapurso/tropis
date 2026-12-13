@@ -47,6 +47,7 @@ missing-review:review-record
 unfilled-placeholder:review-record
 unrouted-learnings:review-record
 tests-unlisted:review-record
+replay-passes:review-record
 projection-drift:rules-generated
 hand-edited-rule:rules-generated
 orphan-addition:rules-generated

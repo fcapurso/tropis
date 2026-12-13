@@ -494,6 +494,14 @@ that takes the stage lock takes it here too, and the caller then grants what the
 needs, as `pipeline.yml` does. It saves no cache and uploads nothing. Locally,
 `node .tropis/scripts/pipeline.mjs run end-to-end --file <path>` runs the same selection.
 
+`node .tropis/scripts/pipeline.mjs run unit --file <path>` gives `pipeline/unit.sh` the
+same `TROPIS_TEST_FILE`; pass it to your test tool so one file runs, as a stage that
+ignores it runs its whole suite. `node .tropis/scripts/replay-tests.mjs <plan>` uses it
+to run the main-branch version of each test a plan marks `**changes**` on the branch's
+committed code, each in a throwaway worktree with its packages installed by
+`pipeline/install.sh`, and reports whether each old test still passes; a plan's handover
+and its review record quote its result lines.
+
 A branch whose environment would be a permanent one is refused: `branch create`,
 `branch deploy` and `branch remove` stop before running any script in
 `pipeline/branch/`, so a pull request from a branch called `production` can neither

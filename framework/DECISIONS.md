@@ -3984,3 +3984,52 @@ command they name.
   receives the phrasings with its commands.
 - **The agent runs with its whole tool set and three turns.** Taking tools away would
   leave starting a command as its only move and overstate the hits.
+
+## FW-117: A changed test is replayed against the new code, and a record whose old test passes is refused
+
+**Date:** 2026-12-13 · **Status:** Accepted; built by the backlog item
+`a-changed-test-is-replayed`.
+
+**Context:** FW-099 made a plan declare each existing test it edits, and say of a
+`**changes**` row which expectation stops holding and what allows it. That made the
+claim visible but did not observe it: a test loosened until it passes, or changed when
+the code already satisfied the old expectation, reads exactly like a test whose
+expectation really moved. The one observation that tells them apart is running the old
+test on the new code: if it still passes, nothing it expected moved.
+
+**Decision:** `.tropis/scripts/replay-tests.mjs <plan>` replays each `**changes**`
+test, and the review-record check reads its result lines.
+
+- **The replay runs the committed `HEAD` in a throwaway worktree, never in the plan's
+  checkout.** For each test it adds a detached worktree of `HEAD` under the operating
+  system's temporary folder, writes the test's `origin/main` content there, commits it
+  as a throwaway commit so a stage that reads committed content sees it, runs the stage
+  and removes the worktree. The plan's checkout — its files, index, `HEAD`, branches,
+  stash and worktree list — is never written; uncommitted changes there are not
+  replayed, and the script warns when there are any. One worktree per test, so each old
+  test runs against the branch's code with every other test as the branch has it.
+- **Through the unit stage, one file at a time.** It runs `pipeline.mjs run unit --file
+  <path>`, which now accepts `--file` for the unit stage as for end-to-end and passes
+  `TROPIS_TEST_FILE` to `pipeline/unit.sh`. The selection and `TROPIS_PACKAGES_READY`
+  are removed from the inherited environment, so each fresh worktree's packages are
+  installed by `pipeline/install.sh` where the project has one.
+- **Only `**changes**` rows are replayed.** An `**adapts**` test moves no expectation,
+  and a `**deletes**` test has nothing on the branch to run against.
+- **The review-record check reads the result lines.** For each `**changes**` test of a
+  plan with a Tests changed section, a section quoting `` replay `<path>`: passes `` is
+  refused whatever the plan's date, and one with no `` replay `<path>`: fails `` is
+  refused for a plan whose file name is dated from 2026-12-14, or undated.
+
+**Alternatives considered:** swapping the old test into the plan's own checkout and
+restoring it afterwards, which a crash or interrupt leaves changed, and which a stage
+that reads committed content would not see; reading the test to run only the changed
+case, which needs a parser per test language when the backlog item asks that the test
+not be read; replaying `**deletes**` rows, which have nothing on the branch to run
+against; requiring a replay line in every record, when eight merged plans were reviewed
+before the replay existed.
+
+**Consequences:** A unit stage that ignores `TROPIS_TEST_FILE` replays through its whole
+suite, which still answers the question, slower. A stage that needs packages installs
+them in each throwaway worktree through `pipeline/install.sh`. Uncommitted work is not
+replayed. This repository's own `pipeline/unit.sh` runs one guard with
+`check-blueprint.sh --guard` when `TROPIS_TEST_FILE` names one.
