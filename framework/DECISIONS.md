@@ -4085,3 +4085,33 @@ the idea `pipeline-runs-on-gitlab` is built; there, and on any host other than G
 stand in for the gate. A project on another host replaces the `merge` block's commands
 once, by hand or through `/bootstrap`. A new use of `gh` in a shipped file must be
 listed with its reason before it can merge.
+
+## FW-119: The user documentation is served from a path the project sets
+
+**Date:** 2026-12-13 · **Status:** Accepted; built by the backlog item
+`tropis-releases-publish-its-user-docs`.
+
+**Context:** FW-108 and FW-109 build a project's `docs/user/` into one folder per
+version and hand it to the project's own upload script. Every path the build and the
+shipped theme wrote assumed the site sits at its domain's root: the VitePress bases
+`/<version>/` and `/latest/`, the `index.html` redirect, `/versions.json`, the version
+picker and the newer-version link. A GitHub Pages project site, where Tropis publishes
+its own documentation, is served under `/<repository>/`, so every one of those paths
+pointed outside it.
+
+**Decision:** the path is a project setting, `"userDocs": { "root": "/<path>/" }` in
+`.tropis/project.json`, `/` by default. It starts and ends with `/`, holds only letters,
+digits, `.`, `_`, `~`, `-` and `/`, and has no `.` or `..` segment; the build refuses
+anything else, as it refuses a bad `off`. The build prefixes the version folders,
+`latest/` and the `index.html` redirect with it, and passes it to the theme as
+`themeConfig.tropisRoot`, which prefixes `versions.json`, the picker and the
+newer-version link and redirect. A preview is served at `/` whatever the setting.
+
+**Alternatives considered:** an input of `tropis-docs.yml`, which every caller would
+have to pass, and which a build or preview run by hand would not see; links relative to
+the page, which VitePress's `base` does not support across version folders.
+
+**Consequences:** one key. An installed release before the one that reads it ignores
+it, so this repository's release job publishes only once a release carrying it is
+installed: its last step checks that the installed `user-docs.mjs` reads the configured
+root, and otherwise says in the run's summary why the documentation was not built.

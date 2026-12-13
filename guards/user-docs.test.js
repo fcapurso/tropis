@@ -17,7 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import {
-  PARTS, SKELETON, adoptionFindings, main, publishedNotes, publishedVersions, settingsOf, shownAsWritten, sidebarOf, titleOf,
+  PARTS, SKELETON, adoptionFindings, main, publishedNotes, publishedVersions, rootOf, settingsOf, shownAsWritten, sidebarOf, sitePaths, titleOf,
 } from '../scripts/user-docs.mjs';
 
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -108,6 +108,41 @@ describe('the settings', () => {
       expect(() => main(['build', '--out', join(root, 'site'), '--version', version], root))
         .toThrow(`--version ${version} is not a version like 1.4`);
     }
+  });
+
+  // covers unit: tropis-releases-publish-its-user-docs#1
+  it('read the site root, "/" unless userDocs.root names another path', () => {
+    expect(rootOf(null)).toEqual({ root: '/' });
+    expect(rootOf('{}')).toEqual({ root: '/' });
+    expect(rootOf('{"userDocs":{"off":["migration"]}}')).toEqual({ root: '/' });
+    expect(rootOf('{"userDocs":{"root":"/tropis/"}}')).toEqual({ root: '/tropis/' });
+    expect(rootOf('{"userDocs":{"root":"/a/b-c.d_e~f/"}}')).toEqual({ root: '/a/b-c.d_e~f/' });
+    for (const bad of ['"tropis/"', '"/tropis"', '"/a/../b/"', '"/a/./b/"', '"/a b/"', '7']) {
+      expect({ bad, error: rootOf(`{"userDocs":{"root":${bad}}}`).error })
+        .toEqual({ bad, error: expect.stringMatching(/"userDocs.root" in .tropis\/project.json must be a path such as "\/" or "\/docs\/"/) });
+    }
+  });
+
+  // covers unit: tropis-releases-publish-its-user-docs#1
+  it('put every version, latest/ and the index redirect under the site root', () => {
+    expect(sitePaths('/tropis/', '0.16', true)).toEqual({
+      builds: [['/tropis/0.16/', '0.16'], ['/tropis/latest/', 'latest']],
+      redirect: '/tropis/latest/',
+    });
+    expect(sitePaths('/', '0.16', false)).toEqual({ builds: [['/0.16/', '0.16']], redirect: '/latest/' });
+  });
+
+  // covers unit: tropis-releases-publish-its-user-docs#1
+  it('reach the theme, whose every site-root path starts from the root', () => {
+    for (const file of ['versions.mjs', 'VersionPicker.vue', 'NewerVersion.vue']) {
+      const text = readFileSync(join(blueprint, 'templates/docs-site/theme', file), 'utf8');
+      const literals = ["'/versions.json'", '`/${', "'/latest/", '`/latest/']
+        .filter((literal) => text.includes(literal));
+      expect({ file, literals }).toEqual({ file, literals: [] });
+    }
+    expect(readFileSync(join(blueprint, 'templates/docs-site/theme/versions.mjs'), 'utf8'))
+      .toContain('tropisRoot');
+    expect(readFileSync(join(blueprint, 'scripts/user-docs.mjs'), 'utf8')).toMatch(/tropisRoot: siteRoot\b/);
   });
 
   // covers unit: product-docs-are-published-per-release#8

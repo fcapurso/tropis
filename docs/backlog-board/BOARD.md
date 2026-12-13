@@ -4,7 +4,7 @@
 
 19 open, 215 shipped. Nothing is ready.
 
-159 of 982 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 823 are gaps.
+162 of 982 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 820 are gaps.
 
 ## In flight
 
@@ -46,9 +46,9 @@ A release of Tropis publishes the docs/user/ pages for its version beside every 
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | ci.yml's release job, once it has pushed the tag, calls tropis-docs.yml with the tagged commit, and the run's summary says the documentation was published. | gap |
-| 2 | pipeline/docs/publish.sh publishes the built folder to the gh-pages branch, replacing that version's folder, latest/, index.html and versions.json and keeping every other version's folder; a test runs it against a local bare repository holding an earlier version. | gap |
-| 3 | A pull request or a push to main builds no documentation. | gap |
+| 1 | ci.yml's release job, once it has pushed the tag, calls tropis-docs.yml with the tagged commit, and the run's summary says the documentation was published. | unit |
+| 2 | pipeline/docs/publish.sh publishes the built folder to the gh-pages branch, replacing that version's folder, latest/, index.html and versions.json and keeping every other version's folder; a test runs it against a local bare repository holding an earlier version. | unit |
+| 3 | A pull request or a push to main builds no documentation. | unit |
 | 4 | README.md links to the published address, and the release notes' by-hand steps tell the maintainer to turn GitHub Pages on for the gh-pages branch once. | gap |
 | 5 | After the first release that carries it, the published address shows that release's pages with the version picker listing it, recorded as a pass in docs/verification-log.md. | gap |
 

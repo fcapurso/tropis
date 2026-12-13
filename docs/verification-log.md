@@ -31,6 +31,22 @@ recorded through `/manual-check`. Newest first.
 
 ## Entries
 
+### 2026-12-13 — Tropis's documentation is published on GitHub Pages after a release (Screen)
+
+- **Change:** `plan/tropis-releases-publish-its-user-docs` at `53420da`, reaching the published site only from the first Tropis release tagged with a release carrying it installed (v0.15.0 is tagged with v0.14.0 installed, so its run says the documentation was not built; the release after it publishes).
+- **Pre-conditions:** that release's `ci.yml` run has finished, its `docs` job green, and its summary says the documentation was published; the `gh-pages` branch exists. Once, after that first publication: in the repository's Settings, Pages, set the source to *Deploy from a branch*, branch `gh-pages`, folder `/ (root)`, and wait for the Pages deployment to finish.
+
+| # | Step | Expected |
+|---|---|---|
+| 1 | Open https://fcapurso.github.io/tropis/ | It opens `https://fcapurso.github.io/tropis/latest/`, the overview page, styled, with the sidebar |
+| 2 | Open the version picker | It lists the released version, marked latest |
+| 3 | Choose that version in the picker | The same pages open under `https://fcapurso.github.io/tropis/<major.minor>/` |
+| 4 | Open the release notes page | It shows the released versions' notes, with no Unreleased section |
+
+- **Result:** pending
+- **Notes:** to be run by the developer after the first release that publishes. If a later release's push does not refresh the site, GitHub did not start a Pages build for a push made with the workflow's token: record that here as a fail.
+- **Closes:** `tropis-releases-publish-its-user-docs` — "After the first release that carries it, the published address shows that release's pages with the version picker listing it, recorded as a pass in docs/verification-log.md."
+
 ### 2026-12-13 — Tropis's own user documentation reads well in the built site (Setup)
 
 - **Change:** `plan/user-docs-move-into-docs-user` at `e14d880`; `docs/user/` built as version 0.15 by the branch's `scripts/user-docs.mjs` (run from a scratch copy in `.tropis/scripts/`), served locally and photographed in Chromium through Playwright (Linux x86_64, cloud session). Screenshots: `docs-preview-1-overview.png` to `docs-preview-5-release-notes.png` in the project's files

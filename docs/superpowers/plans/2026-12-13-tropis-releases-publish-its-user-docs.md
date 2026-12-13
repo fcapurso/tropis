@@ -445,3 +445,131 @@ both outputs. If the npm install cannot reach the registry, say so and skip.
    `shipped` are the specifying session's). Commit, run the self-check again on that
    commit, and `git push -u origin plan/tropis-releases-publish-its-user-docs`. Do not
    open a pull request.
+
+## Handover report
+
+Executed in a Claude Code cloud session (Opus 5.5), git 2.43.0, node v22.23.5, Linux
+x86_64.
+
+### Task completion
+
+- **Task 0** done: `npm --prefix .tropis ci` exit 0; `git status --porcelain` printed nothing.
+- **Task 1** done: test commit, red; `rootOf`, `sitePaths`, `tropisRoot` and the three theme
+  files; green.
+- **Task 2** done: test commit, red; `pipeline/docs/publish.sh` added with mode 100755; green
+  after one test fix (below).
+- **Task 3** done: test commit, red; `docsReady`, `docs-ready`, the `docs` job and the
+  readiness step; green.
+- **Task 4** done: `.tropis/project.json`, `templates/README.md`, FW-119, `README.md`,
+  `RELEASES.md`.
+- **Task 5** done: a real VitePress build under `/tropis/` and a publish to a scratch bare
+  repository (the npm registry was reachable).
+- **Task 6** done: this report; branch pushed, no pull request.
+
+### Verification results
+
+- Task 1 red, `bash scripts/check-blueprint.sh --guard user-docs` at the test commit:
+  `FAIL guards/user-docs.test.js` / `Tests:       0 total` (the suite cannot import
+  `rootOf`, so no case runs). Green after the change: `Tests:       29 passed, 29 total`,
+  `Guard user-docs passed against a clean composed project.`
+- Task 2 red, `--guard release`: `Tests:       4 failed, 2 skipped, 106 passed, 112 total`.
+  After the script: `Tests:       1 failed, 2 skipped, 109 passed, 112 total` — the first
+  push to an empty `gh-pages` wrote `fatal: expected 'acknowledgments', received 'packfile'`
+  / `warning: push negotiation failed; proceeding anyway with push` to stderr with exit 0,
+  because this container's global git config sets `push.negotiate=true`. The case now
+  reads stderr only when the script fails. Green:
+  `Tests:       2 skipped, 110 passed, 112 total`.
+- Task 3 red, `--guard release`: `● Test suite failed to run` / `Tests:       0 total`
+  (cannot import `docsReady`). Green: `Tests:       2 skipped, 114 passed, 116 total`,
+  `Guard release passed against a clean composed project.`
+- Task 4: `--guard operator-page-closeout` `Tests:       5 passed, 5 total`;
+  `--guard framework-integrity` `Tests:       1 passed, 1 total`; `--guard user-docs`
+  `Tests:       29 passed, 29 total`. `node .github/scripts/release.mjs docs-ready` with
+  `GITHUB_OUTPUT` unset, exit 0:
+  ```
+  publish=false
+  The documentation was not built: the installed release, v0.14.0, cannot build the site under /tropis/. The first release tagged with a newer release installed publishes it.
+  ```
+- Task 5, from a scratch folder built as the plan says, tagged `v0.15.0`:
+  `node .tropis/scripts/user-docs.mjs build --out <scratch>/out` exit 0,
+  `user-docs: built version 0.15 into <scratch>/out: 0.15/ and latest/, and versions.json (0.15).`
+  `out/` holds `0.15 index.html latest versions.json`; `index.html` has
+  `url=/tropis/latest/` and `href="/tropis/latest/"`; `grep -l '/tropis/0.15/assets'
+  out/0.15/index.html` printed the file (and `/tropis/latest/assets` in
+  `out/latest/index.html`); the page data carries `"tropisRoot":"/tropis/"`.
+  `TROPIS_DOCS_REMOTE=<scratch bare> bash pipeline/docs/publish.sh <scratch>/out` exit 0:
+  `publish.sh: pushed 6e4d235 to gh-pages: 0.15, index.html, latest, versions.json.`
+  (preceded by the same `push.negotiate` warning); `gh-pages` holds `.nojekyll 0.15
+  index.html latest versions.json`; `git worktree list` shows the main worktree only.
+- Task 6: `bash scripts/check-blueprint.sh` last line: `Self-check passed: every guard
+  caught its defect, the clean baseline passed, and the framework repository's own guards
+  passed.` `npm --prefix .tropis test`: `Tests:       298 passed, 298 total`.
+  `node scripts/replay-tests.mjs <this plan>` (`.tropis/scripts/replay-tests.mjs` does not
+  exist in v0.14.0): `replay `guards/release.test.js`: fails — its main-branch version
+  fails on this branch's code (exit 1)`, failing at line 145, the jobs list.
+
+### Scope
+
+Worktree: `/home/user/tropis-pages`, branch `plan/tropis-releases-publish-its-user-docs`.
+`git diff --stat origin/main...HEAD` before this report:
+
+```
+ .github/scripts/release.mjs                 |  50 +++++-
+ .github/workflows/ci.yml                    |  22 ++-
+ .tropis/project.json                        |   5 +-
+ README.md                                   |   5 +-
+ RELEASES.md                                 |  10 ++
+ docs/backlog-board/BOARD.md                 |   8 +-
+ framework/DECISIONS.md                      |  30 ++++
+ guards/release.test.js                      | 240 +++++++++++++++++++++++++++-
+ guards/user-docs.test.js                    |  37 ++++-
+ pipeline/docs/publish.sh                    |  65 ++++++++
+ scripts/user-docs.mjs                       |  59 ++++++-
+ templates/README.md                         |   5 +
+ templates/docs-site/theme/NewerVersion.vue  |  10 +-
+ templates/docs-site/theme/VersionPicker.vue |   6 +-
+ templates/docs-site/theme/versions.mjs      |  14 +-
+ 15 files changed, 529 insertions(+), 37 deletions(-)
+```
+
+Every file is in the File Structure table; this report adds the plan file, also listed.
+
+### Judgment calls
+
+- **`stage` takes `siteRoot`, not `root`.** `stage` already has a `root` parameter, the
+  project directory, so the site root is `siteRoot` and the config line is
+  `tropisRoot: siteRoot`; the user-docs case checks that line.
+- **The existing release-job simulation in `guards/release.test.js` gives each step its
+  own `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY` in its scratch folder.** The new last step,
+  `docs-ready`, runs there; without this, a self-check inside a GitHub Actions run would
+  append `publish=false` and a "documentation was not built" line to that run's real
+  output and summary. It moves no expectation (an adapt outside the marked `it`).
+- **Publish script cases:** the plan's fourth case (a stale `0.16/stale.html`) is seeded in
+  the first case and checked by its exact file list; one more case covers a folder with
+  no `versions.json` refused, and a failing push leaving no worktree (the *Traps* item).
+  The test passes `TROPIS_DOCS_REMOTE: ''`, which the script's `${…:-origin}` reads as
+  unset, so an inherited value cannot leak in.
+- `publish.sh` also copies dotfiles of the built folder, runs `git worktree prune` in its
+  trap, and its `EXIT` trap falls back to `rm -rf` if `worktree remove` fails.
+- `docsReady` treats a `user-docs.mjs` that cannot be imported as not ready.
+- `RELEASES.md`: the maintainers' step sits under *What to do by hand*, unnumbered, after
+  step 2, since it is for this repository's maintainer, not adopters.
+- Source: written against this repository's own code; no named outside source was used.
+
+### What the plan got wrong
+
+- Tasks 1 and 3 expected "red on the new cases"; both red runs fail the whole suite
+  instead (`Tests: 0 total`), because the new cases import a not-yet-existing export at the
+  top of the file. Still red for the right reason, but no per-case output exists to paste.
+- `stage` "takes `root`" collides with its existing `root` parameter (above).
+- Not a plan defect but an environment one: this cloud container's global git config has
+  `push.negotiate=true`, which makes a first push to an empty branch print a `fatal:` line
+  on stderr while succeeding. Anything asserting empty stderr from a push fails here.
+
+### Outstanding
+
+- Criterion 5: the publication check after the first release that publishes (the first
+  release tagged with a release carrying this plan installed), and turning GitHub Pages on
+  for `gh-pages` once — the developer's, written as `pending` by the specifying session.
+- The review record, the move to `shipped` in `feature-catalog.yaml` and
+  `docs/backlog-board/bands.yaml`, and the merge: the specifying session's.

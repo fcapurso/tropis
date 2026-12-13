@@ -1,5 +1,8 @@
 {
   "name": "Tropis",
   "public": true,
-  "timeZone": "Europe/Brussels"
+  "timeZone": "Europe/Brussels",
+  "userDocs": {
+    "root": "/tropis/"
+  }
 }

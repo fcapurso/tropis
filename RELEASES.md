@@ -24,6 +24,14 @@ For the full development history, see the git log.
 them with your host's, as `/bootstrap`'s *The merge commands* shows; updates keep what
 you write there.
 
+**2. Serve your documentation under a path, if your host does.** A GitHub Pages project
+site serves it under `/<repository>/`: set `"userDocs": { "root": "/<repository>/" }` in
+`.tropis/project.json`, or every link of the published site points outside it.
+
+**Tropis maintainers: turn GitHub Pages on once.** After the first release whose
+documentation is published, set the repository's Pages source to the `gh-pages` branch,
+root folder.
+
 ### What you can now do
 
 - Ask for a Tropis command in your own words, such as "show me the board", "propose a
@@ -42,6 +50,8 @@ you write there.
   installing and updating, a guide each for the developer, the maintainer and the
   contributor, a reference, troubleshooting for every line a session stops on, and what
   Tropis reads and sends. The README is now a short front door that links to it.
+- Tropis's own documentation is published at https://fcapurso.github.io/tropis/, one
+  folder per version, from the first release tagged with this one installed.
 
 ### Smaller corrections
 
