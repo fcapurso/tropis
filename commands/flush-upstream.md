@@ -1,5 +1,6 @@
 ---
 description: Sit down with the operator, decide each upstream queue entry, and draft a plan that submits the flushed ones to the framework as pull requests
+when_to_use: When the developer asks to send this project's lessons to the framework, such as "send our lessons upstream" or "flush the upstream queue".
 ---
 
 This is a **specifying** pass, and it is the sitting itself. It checks that a flush can

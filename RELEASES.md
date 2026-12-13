@@ -17,7 +17,11 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+### What you can now do
+
+- Ask for a Tropis command in your own words, such as "show me the board", "propose a
+  sprint" or "remember that …": each command you start by asking now lists the
+  phrasings it answers to, so the agent picks the right one more often (FW-116).
 
 ## [0.14.0] — 2026-12-13
 

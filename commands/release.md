@@ -1,5 +1,6 @@
 ---
 description: Draft the release notes, guide deploy to staging and promote to production, and print each trigger. Does not run them.
+when_to_use: When the developer asks to ship a new version, such as "release", "cut a release" or "ship a new version".
 ---
 
 You are running `/release`. A release is two steps: **step 1, deploy to staging** — every

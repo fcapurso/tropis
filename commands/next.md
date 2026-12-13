@@ -1,5 +1,6 @@
 ---
 description: Show what is in flight, ready, and blocked
+when_to_use: When the developer asks where the work stands, such as "what's next", "what's in flight" or "is main green".
 ---
 
 <!-- project-owned: begin report-command — the command that prints this project's backlog report. -->

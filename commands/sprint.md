@@ -1,5 +1,6 @@
 ---
 description: Plan a sprint with the developer and run it with a team
+when_to_use: When the developer asks to plan, start or follow a sprint, such as "propose a sprint", "start the sprint" or "how's the sprint going".
 ---
 
 The developer is the product owner and this session is the sprint session. It plans,

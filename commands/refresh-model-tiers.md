@@ -1,5 +1,6 @@
 ---
 description: Refresh the model tier roster from independent sources
+when_to_use: When the developer asks which models to use, such as "refresh the model tiers" or "which models should we use".
 ---
 
 Write this project's model picks to `docs/model-picks.md`, creating it if it does not

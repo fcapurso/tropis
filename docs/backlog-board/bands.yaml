@@ -128,7 +128,7 @@ plain-english-requests-reach-the-right-command:
     the probe method is known, but it is still an idea with no criteria, so shape it first."
   evidence: "2026-12-13: no file under commands/ sets when_to_use (grep)."
   seen:
-    status: building
+    status: shipped
     blockers: []
 plan-folder-names-no-plugin:
   band: C

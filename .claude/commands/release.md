@@ -156,6 +156,16 @@ merge.
   branch is green, including a skipped trial, which is recorded the same way. Where it
   removed a clause, Stage 3's notes name the rule and what it no longer says, under the
   closing small-corrections heading.
+- Trigger probe: before Stage 1, from a paperwork worktree of `origin/main`, run
+  `node .github/scripts/trigger-probe.mjs run`, signed in to the developer's own plan,
+  never a key billed per use, and only where the developer's own user-level
+  instructions do not route these phrasings. It appends its result to
+  `docs/trigger-probes.md`. For each `MISS`, reword that command's `when_to_use` in
+  `commands/`, or take the phrasing out, and run it again with `--only <command>`; a
+  miss kept is recorded with its reason under the run's entry. The rewording lands as a
+  change of its own and the record through the paperwork queue, both before Stage 1.
+  On exit 2 the agent did not run: show its line and ask the developer whether to skip
+  the probe; a skip is recorded under a heading of its own with the reason.
 <!-- project-owned: end -->
 
 ```bash
