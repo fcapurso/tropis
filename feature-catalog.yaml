@@ -9187,3 +9187,42 @@
     - scripts/pipeline.mjs
   refs:
     - docs/superpowers/plans/2026-12-12-self-hosted-runners-install-packages-fresh.md
+
+# Filed on 2026-12-13 while taking v0.14.0, in place of the item /update files: its scan
+# listed framework source files (templates/user-docs/, rules/, fixtures/), not pages for
+# Tropis's users. The developer chose to adopt per-version user documentation for Tropis
+# itself.
+- id: user-docs-move-into-docs-user
+  title: Tropis's own users read its documentation in docs/user
+  status: idea
+  value: Someone adopting Tropis reads, per version, how to set a project up, start
+    work and update it, from the docs/user/ pages that taking v0.14.0 wrote as a bare
+    skeleton. What those pages carry today lives in README.md and in the operator guide
+    each project receives (templates/README.md, installed as .tropis/README.md); the
+    item decides which of it moves, which stays where it is, and fills every skeleton
+    page or removes it.
+  acceptanceCriteria: []
+  type: chore
+  layer: product
+  modules: []
+  refs: []
+
+# Filed on 2026-12-13 while taking v0.14.0: its first by-hand step, a docs job in the
+# promote pipeline and a pipeline/docs/publish.sh, waits on a host. The repository is
+# public, so GitHub Pages is the obvious candidate.
+- id: tropis-releases-publish-its-user-docs
+  title: Each Tropis release publishes its user documentation
+  status: idea
+  value: A release of Tropis publishes the docs/user/ pages for its version beside every
+    earlier version's, so an adopter on an older release reads what that release does.
+    ci.yml gains a docs job calling tropis-docs.yml with the tagged commit, and
+    pipeline/docs/publish.sh uploads the built folder to the chosen host, keeping what
+    is there. Until then each release says it built the documentation but did not
+    publish it.
+  acceptanceCriteria: []
+  type: chore
+  layer: product
+  modules: []
+  refs: []
+  blockedBy:
+    - user-docs-move-into-docs-user

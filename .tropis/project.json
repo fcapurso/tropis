@@ -1,10 +1,5 @@
 {
   "name": "Tropis",
   "public": true,
-  "timeZone": "Europe/Brussels",
-  "userDocs": {
-    "off": [
-      "all"
-    ]
-  }
+  "timeZone": "Europe/Brussels"
 }
