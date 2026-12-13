@@ -136,6 +136,7 @@ describe('the display name', () => {
 });
 
 describe('set-up-project.sh', () => {
+  // covers integration: release-tags-cannot-move#1
   it('sets a project up in its own repository', () => {
     const { parent, dir } = repository();
     try {
@@ -180,6 +181,7 @@ describe('set-up-project.sh', () => {
         '.tropis/templates/one-test-caller.yml',
         '.tropis/templates/workflow-triggers.yaml',
         '.tropis/templates/main-branch-ruleset.json',
+        '.tropis/templates/release-tag-ruleset.json',
         '.github/workflows/tropis-staging.yml',
         '.github/workflows/tropis-one-test.yml',
         '.github/workflows/tropis-docs.yml',

@@ -95,7 +95,12 @@ pipeline. On GitHub, print, with `<owner>/<name>` taken from `origin`:
 and say to turn on *Allow auto-merge* and *Automatically delete head branches* under
 Settings → General → Pull Requests, and, under *Allow squash merging* there, to set the
 default commit message to *Pull request title and description*. The developer runs it;
-never run it yourself. A private repository on GitHub's free plan cannot have rulesets.
+never run it yourself. If the project ships versioned releases, also print
+`gh api repos/<owner>/<name>/rulesets -X POST --input .tropis/templates/release-tag-ruleset.json`,
+which stops anyone but a repository admin moving a release tag; it blocks neither
+creating nor deleting one, since the promote pipeline creates the tag and its rollback
+deletes it. Once the project has released, the `host` step fails until it is applied.
+A private repository on GitHub's free plan cannot have rulesets.
 If the developer will not or cannot apply it, or the host is not GitHub, ask why, and
 write their reason into `.tropis/project.json` as `"ungated": "<reason>"`, keeping any key already there. Until
 one of the two is done, the `host` step at the end of the pipeline's plan job fails every run, by design.

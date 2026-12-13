@@ -3805,3 +3805,37 @@ every log a failing run kept, when the stage knows which files a person needs.
 **Consequences:** A stage that already writes logs to the folder on every run now
 has them kept on passing runs too, and pays their storage; it should write them only
 on failure. Built by the backlog item `end-to-end-evidence-on-every-run`.
+
+## FW-112: A releasing project's tags are protected by a ruleset that blocks moving them, and the host step checks it
+
+**Context:** The ruleset setup offers covers only the main branch, so in a set-up
+project anyone with write access, or a workflow run holding `contents: write`, can
+point a released `vX.Y.Z` tag at other code. Tropis protects its own tags with a
+ruleset; set-up projects got nothing. Raised by an adopter's upstream flush, and taken
+up as the backlog item `release-tags-cannot-move`.
+
+**Decision:** Setup installs `.tropis/templates/release-tag-ruleset.json`, a tag
+ruleset on `refs/tags/v*` that blocks `update` only, with the repository admin role
+(`actor_id` 5) as the only bypass, mode `always`; bootstrap and `/update` print the
+command that applies it, for the developer to run. A releasing project is one whose
+repository on GitHub holds a `vX.Y.Z` tag, the framework's own definition of a
+release. Its tags are protected when an active tag ruleset with an `update` rule
+includes the highest release tag's ref and does not exclude it, rulesets from an
+organisation included. The pipeline's `host` step fails an unprotected releasing
+project, as it fails a main branch without its ruleset; an `ungated` reason still
+returns before any GitHub call. When GitHub cannot be asked about tags or rulesets,
+the step says it could not tell and does not fail on that account.
+
+**Alternatives considered:** blocking deletion too, which would break the promote
+pipeline's rollback, since it deletes the tag with the Actions token; a bypass for
+GitHub Actions, which would let every workflow run, a pull request's included, move a
+tag; detecting a releasing project from `/release`'s presence, which says nothing,
+since every project has it installed; failing on an unreadable answer, which would
+turn every releasing project red with nothing to fix if the pipeline's token cannot
+list rulesets, a permission GitHub does not document.
+
+**Consequences:** A project that has released fails its `host` step from this release
+until the developer applies the tag ruleset, or one of their own that blocks updating
+the highest release tag. A project with no release yet is not checked. Creating and
+deleting a tag stay open to anyone with write access; only moving one is closed. Built
+by the backlog item `release-tags-cannot-move`.

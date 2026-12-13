@@ -517,6 +517,17 @@ it only where GitHub says, and turning it on stays your step. A release pipeline
 pushes to the main branch cannot run behind the gate, because nothing bypasses it; such
 a project records why it is ungated for now.
 
+A project that ships releases also protects its release tags. Tropis ships
+`.tropis/templates/release-tag-ruleset.json`: a tag ruleset on `refs/tags/v*` that
+blocks moving a tag, with the repository admin role as the only bypass. Apply it with
+`gh api repos/<owner>/<name>/rulesets -X POST --input .tropis/templates/release-tag-ruleset.json`.
+It blocks neither creating nor deleting a tag: the promote pipeline creates the tag and
+its rollback deletes it with the Actions token, and a bypass for GitHub Actions would
+let every workflow run, a pull request's included, move a tag. Once the repository
+holds a `vX.Y.Z` tag, the `host` step fails until an active tag ruleset blocks updating
+the highest one, as it fails for an ungated main branch; where GitHub will not say, it
+reports that it could not tell and does not fail on that account.
+
 Every job of the pipeline, the deploy to staging and the one-test run starts on
 GitHub's `ubuntu-latest`. To run them on machines of your own, such as a computer that
 is usually on or a small rented server, so that a private repository's jobs stop

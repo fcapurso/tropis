@@ -194,6 +194,12 @@ Do these in order. The take's report is the list: `Next:`, then *Needs a decisio
    applies the ruleset and the two settings, for the developer to run once this branch
    has merged, or write the reason they give into `.tropis/project.json`, so it is
    committed with the update. Never apply the ruleset yourself.
+10. **The tag ruleset, when the take's Added list includes
+   `.tropis/templates/release-tag-ruleset.json`**, `.tropis/project.json` records no
+   `ungated`, and `git tag --list 'v*'` names a `vX.Y.Z` tag. From this release the
+   pipeline fails on every run until the tags are protected, so print
+   `gh api repos/<owner>/<name>/rulesets -X POST --input .tropis/templates/release-tag-ruleset.json`
+   for the developer to run once this branch has merged. Never apply it yourself.
 
 ## Stage 7 — Check again
 
