@@ -8653,9 +8653,11 @@
     - docs/superpowers/plans/2026-12-10-ask-github-reads-large-answers.md
 
 # Raised by adopter-053214's upstream flush (2026-12-09). Builds on FW-087 and FW-088.
+# Shipped by docs/superpowers/plans/2026-12-12-branch-environment-net-cannot-fail-silently.md.
+# Criteria 1-4: guards/pipeline.test.js; criterion 2 also guards/set-up-project.test.js.
 - id: branch-environment-net-cannot-fail-silently
   title: A branch environment's removal is retried, and its sweep cannot do nothing silently
-  status: building
+  status: shipped
   value: A pull request's environment does not stay behind on a test site because one
     removal failed or the sweep meant to catch it quietly did nothing. In one project
     three environments stayed, one from a pull request closed in conflict and one whose
@@ -8674,7 +8676,11 @@
       schedule and workflow_dispatch triggers.
   type: bug
   layer: product
-  modules: []
+  modules:
+    - scripts/pipeline.mjs
+    - templates/branch-list.sh
+    - templates/github/tropis-pipeline.yml
+    - scripts/set-up-project.sh
   refs:
     - docs/superpowers/plans/2026-12-12-branch-environment-net-cannot-fail-silently.md
 
