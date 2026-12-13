@@ -19,6 +19,8 @@ import {
   stagingSlot,
   stagingSummary,
   environmentName,
+  errorAnnotation,
+  failureAnnotation,
   firstGreenRun,
   gateDecision,
   gateIsGreen,
@@ -101,12 +103,15 @@ function fillStagingSlot(root, body = 'exit 0\n') {
   for (const name of STAGING_SCRIPTS) write(root, `pipeline/staging/${name}`, body);
 }
 
-/** Runs pipeline.mjs. A failed removal is retried with no wait unless `env` sets TROPIS_REMOVE_RETRY_SECONDS. */
+/**
+ * Runs pipeline.mjs. A failed removal is retried with no wait unless `env` sets TROPIS_REMOVE_RETRY_SECONDS.
+ * `GITHUB_ACTIONS` is empty unless a test sets it, so a run in CI says what it says locally.
+ */
 function runPipeline(root, args, { env, input } = {}) {
   return spawnSync(process.execPath, [pipeline, ...args], {
     cwd: root,
     encoding: 'utf8',
-    env: { ...process.env, TROPIS_REMOVE_RETRY_SECONDS: '0', ...env },
+    env: { ...process.env, GITHUB_ACTIONS: '', TROPIS_REMOVE_RETRY_SECONDS: '0', ...env },
     input,
   });
 }
@@ -2856,6 +2861,90 @@ describe('branch check', () => {
   });
 });
 
+describe('a failure in GitHub Actions', () => {
+  const inActions = { GITHUB_ACTIONS: 'true' };
+  const annotations = (text) => text.split('\n').filter((line) => line.startsWith('::'));
+
+  it('escapes a title and a message into one line', () => {
+    expect(errorAnnotation('a: b, c', '50%\nnext\r')).toBe('::error title=a%3A b%2C c::50%25%0Anext%0D\n');
+  });
+
+  it('titles a failure with the command and its first argument, and says when nothing was said', () => {
+    expect(failureAnnotation('run', ['unit'], 3, ''))
+      .toBe("::error title=pipeline run unit failed::exited 3 without a message; the job's log has the rest\n");
+    expect(failureAnnotation('gate', ['--plan', '-'], 1, 'gate: held\n'))
+      .toBe('::error title=pipeline gate failed::gate: held\n');
+  });
+
+  // covers unit: stage-failures-are-annotated#2
+  it('annotates a failed stage with the script and its status, not with the script\'s own output', () => {
+    const root = repository();
+    write(root, 'pipeline/unit.sh', 'echo boom >&2\nexit 3\n');
+    const result = runPipeline(root, ['run', 'unit'], { env: inActions });
+    expect(result.status).toBe(3);
+    expect(result.stderr).toContain('unit: pipeline/unit.sh exited 3\n');
+    expect(annotations(result.stderr)).toEqual(['::error title=pipeline run unit failed::unit: pipeline/unit.sh exited 3']);
+    expect(annotations(result.stdout)).toEqual([]);
+  });
+
+  // covers unit: stage-failures-are-annotated#2
+  it('annotates a failed framework check', () => {
+    const root = repository();
+    write(root, '.tropis/package.json', '{"scripts":{"test":"false"}}\n');
+    const result = runPipeline(root, ['run', 'framework'], { env: inActions });
+    expect(result.status).toBe(1);
+    expect(annotations(result.stderr)).toEqual(['::error title=pipeline run framework failed::framework: npm --prefix .tropis test exited 1']);
+  });
+
+  // covers unit: stage-failures-are-annotated#2
+  it('annotates a held deploy as one line, naming the stage that did not pass', () => {
+    const root = repository();
+    const summary = join(root, 'summary.md');
+    const results = resultsOf({ unit: 'failure', integration: 'skipped', 'end-to-end': 'skipped' });
+    const result = runPipeline(root, [
+      'gate', '--plan', '-', '--event', 'push', '--summary', summary,
+      ...STAGES.slice(0, -1).map((stage) => `${stage}=${results[stage]}`),
+    ], { env: inActions, input: `${STAGES.map((stage) => `${stage}=${planOf()[stage]}`).join('\n')}\n` });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('deploy=held\n');
+    expect(annotations(result.stderr)).toEqual(['::error title=pipeline gate failed::gate: deploy held — unit, integration, end-to-end did not pass']);
+  });
+
+  // covers unit: stage-failures-are-annotated#2
+  it('carries every line the command said, encoded, in one annotation', () => {
+    const root = repository();
+    const results = resultsOf({ unit: 'failure' });
+    const result = runPipeline(root, [
+      'gate', '--plan', '-', '--event', 'push',
+      ...STAGES.slice(0, -1).map((stage) => `${stage}=${results[stage]}`),
+    ], { env: inActions, input: `${STAGES.map((stage) => `${stage}=${planOf()[stage]}`).join('\n')}\n` });
+    expect(result.status).toBe(1);
+    const [annotation, ...more] = annotations(result.stderr);
+    expect(more).toEqual([]);
+    expect(annotation).toContain('| unit | run — failed |%0A');
+    expect(annotation).toContain('gate: deploy held — unit did not pass');
+  });
+
+  it('annotates a refused command too', () => {
+    const root = repository();
+    const result = runPipeline(root, ['plan', '--event'], { env: inActions });
+    expect(result.status).toBe(2);
+    expect(annotations(result.stderr)).toEqual(['::error title=pipeline plan failed::plan: --event needs push or pull_request']);
+  });
+
+  it('adds nothing when the command passes, or outside GitHub Actions', () => {
+    const root = repository();
+    write(root, 'pipeline/unit.sh', 'exit 0\n');
+    const passed = runPipeline(root, ['run', 'unit'], { env: inActions });
+    expect(passed.status).toBe(0);
+    expect(passed.stderr).toBe('');
+    write(root, 'pipeline/unit.sh', 'exit 3\n');
+    const local = runPipeline(root, ['run', 'unit']);
+    expect(local.status).toBe(3);
+    expect(local.stderr).toBe('unit: pipeline/unit.sh exited 3\n');
+  });
+});
+
 describe('run, gate and commands', () => {
   it('prints the empty line and exits 0 when the stage script is absent', () => {
     const root = repository();
@@ -3346,7 +3435,7 @@ exit 99
       const project = hostProject({ projectJson: `{"ungated": ${value}}\n` });
       const result = host(project);
       expect(result.status).toBe(1);
-      expect(result.stderr).toBe(`${NOT_A_REASON}\n`);
+      expect(result.stderr).toBe(`${NOT_A_REASON}\n::error title=pipeline host failed::${NOT_A_REASON}\n`);
       expect(calls(project)).toEqual([]);
     }
   });
@@ -3702,7 +3791,8 @@ exit 99
     const result = passed(project, args, { summary: false });
     expect(result.status).toBe(2);
     expect(result.stdout).toBe('');
-    expect(result.stderr).toBe('passed: use --branch <ref> --repository <owner/name>, or --merged <commit>\n');
+    const usage = 'passed: use --branch <ref> --repository <owner/name>, or --merged <commit>';
+    expect(result.stderr).toBe(`${usage}\n::error title=pipeline passed failed::${usage}\n`);
   });
 
   it('judges a gate by name, not a run by its conclusion', () => {

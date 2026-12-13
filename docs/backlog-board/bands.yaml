@@ -302,7 +302,7 @@ stage-failures-are-annotated:
   verdict: "Worth doing next: small, and it shortens every red run a cloud session has to diagnose."
   evidence: "2026-12-09 — scripts/pipeline.mjs writes no ::error workflow command."
   seen:
-    status: shaped
+    status: shipped
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D

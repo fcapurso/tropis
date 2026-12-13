@@ -8764,10 +8764,12 @@
   refs:
     - docs/superpowers/plans/2026-12-10-stage-lock-for-shared-resources.md
 
-# Raised by adopter-053214's upstream flush (2026-12-09).
+# Raised by adopter-053214's upstream flush (2026-12-09). Decided in FW-113.
+# Criterion 1: templates/README.md (The pipeline) and rules/tests.md, with the fresh-agent
+# check in the squash commit's body. Criterion 2: guards/pipeline.test.js.
 - id: stage-failures-are-annotated
   title: A stage's failure can be read without the job's log
-  status: building
+  status: shipped
   value: A session that may not read Actions logs, as a Claude Code cloud session may not,
     still sees why a stage failed. Its proxy refuses the log routes while check runs and
     their annotations stay readable; one project diagnosed a lint failure only once its
@@ -8779,7 +8781,9 @@
     - pipeline.mjs emits an annotation for each failure of its own.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/pipeline.mjs
+    - guards/pipeline.test.js
   refs:
     - docs/superpowers/plans/2026-12-12-stage-failures-are-annotated.md
 

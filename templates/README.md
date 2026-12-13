@@ -295,6 +295,17 @@ Evidence kept from passing runs counts against the repository's storage for GitH
 Actions, which a private repository pays for beyond its plan's allowance, so write
 there only what someone will look at.
 
+A failure can be read without the job's log, which some readers may not open: an
+agent session in the cloud, for one, may read a run's checks and annotations but not
+its logs. On GitHub, whatever `pipeline.mjs` says when it fails — which stage script
+exited and with what status, which stages held the deploy — also becomes an error
+annotation on the run. Your stage script's own output stays in the log, so have it
+report its findings as annotations too: one line per finding,
+`::error title=<what failed>::<the finding>`, on standard output or standard error,
+with each newline in the finding written as `%0A`, each `%` as `%25` and each carriage
+return as `%0D`. A test runner does this through its reporter for GitHub Actions:
+name Jest's `github-actions` reporter in its `reporters`, beside the default one.
+
 On GitHub, a push to a pull request skips the four filled stages when only prose and
 framework files changed since that pull request's last green run, and so does the push
 to the main branch when its tree is what the merged pull request's green run tested;
