@@ -45,29 +45,6 @@ things are the way they are.
   you must do. Each of your own releases can publish your product's user documentation
   for that version.
 
-## Who it is for
-
-A developer running a project where agents write most of the code, and where the
-expensive failures are the quiet ones: a convention nobody sees at the moment it applies,
-a document describing a subsystem deleted months ago, a rule obeyed in a project whose
-assumptions it does not fit.
-
-It does not care what language your project is written in: no check reads a line of your
-code.
-
-## What it needs
-
-- **Required on your machine:** `git`, `bash`, `python3` and `node` 20, 22, or 24 or
-  later (the checks refuse 18, 21 and 23). They enter none of
-  your project's dependencies; why these four is in [`framework/DECISIONS.md`](framework/DECISIONS.md), FW-005.
-- **Required: an agent tool** that runs hooks before a command and reads a project
-  instruction file. Claude Code and Cursor are supported today.
-- **Optional: GitHub.** The pipeline runs there as CI, and the host can refuse a merge
-  that has not passed it. On another host, you put the pipeline's commands in its CI
-  yourself, and nothing refuses an unchecked merge.
-- **Optional: the `gh` command.** On GitHub, the merge steps and the pipeline's status
-  use it, and `/flush-upstream` does on any host; git alone runs everything else.
-
 ## Getting started
 
 1. Clone this repository anywhere outside your project and check out its newest `v…`
@@ -77,53 +54,13 @@ code.
    file and first rules for you to confirm, and checks that everything passes.
 3. Run `/sprint` to agree your first sprint.
 
-If your tool cannot run `/bootstrap`, follow [bootstrap.md](bootstrap.md) by hand.
-
-## How it works
-
-Everything lives in your project's repository and is committed: rules, commands and hook
-settings in `.claude/`, Tropis's own code and checks in `.tropis/`, and the backlog,
-designs and plans beside your code.
-
-Each change has a session that shapes a backlog item and writes a self-contained plan, an
-agent that carries it out in a worktree of its own, and the planning session again,
-which reviews the branch and merges it once the checks pass. You try anything with a
-screen before it merges. The cycle is in
-[`framework/workflow.md`](framework/workflow.md). Rules are delivered by the area of the
-code being touched, in each tool's own way
-([`framework/rule-delivery.md`](framework/rule-delivery.md)), and every choice between
-real alternatives is recorded in [`framework/DECISIONS.md`](framework/DECISIONS.md).
-
-## Using it day to day
-
-- **Agree a sprint.** **`/sprint`** proposes one from the backlog, ranked by value over
-  effort. You add, drop and reorder, and say start. One session per backlog item, or per
-  bundle, then shapes, plans, builds, reviews and merges it on its own; `/sprint` again
-  shows where each stands.
-- **Answer when asked.** A session stops only for a decision that is yours, a check only
-  a person can do, or work outside what you agreed. **`/manual-check`** sets out such a
-  check and records what you found.
-- **Capture ideas as they come.** **`/idea`** adds one to the backlog without refining
-  it, and **`/next`** and the backlog board show what is in flight, ready and blocked.
-- **One backlog item at a time** is the same path, in a session you start on it.
-- **Release and update.** **`/release`** drafts the notes and walks you through staging
-  and production, and **`/update`** takes a new Tropis release. Now and then:
-  `/refresh-readme`, `/refresh-model-tiers` and `/flush-upstream`.
-
-## Where it stands
-
-- **Working today:** everything above, in Claude Code and Cursor, on your machine or in
-  the cloud.
-- **Before 1.0.** A release that needs you to do something by hand raises the middle
-  number, and its notes say what to do first.
-- **Built from two projects, not a theory.** Both share a language, a platform and a
-  developer, which limits what that proves;
-  [docs/history/PORTABILITY-NOTES.md](docs/history/PORTABILITY-NOTES.md) says what the
-  evidence does not cover.
-- **Not yet:** running without `node`.
+If your tool cannot run `/bootstrap`, follow [bootstrap.md](bootstrap.md) by hand. What
+your machine needs, and the same path in full, are in the [documentation](docs/user/index.md).
 
 ## Where to go next
 
+- **Documentation:** [docs/user](docs/user/index.md), for each version, from getting
+  started to troubleshooting.
 - [`framework/workflow.md`](framework/workflow.md), the development workflow, and
   [`framework/DECISIONS.md`](framework/DECISIONS.md), why it works the way it does.
 - [RELEASES.md](RELEASES.md): what each release changed.

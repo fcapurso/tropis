@@ -139,6 +139,21 @@ export function publishedNotes(text) {
   return /^# /m.test(body) ? body : `# Release notes\n\n${body}`;
 }
 
+/**
+ * A page shown as written, never read as Vue: everything after its title goes in VitePress's
+ * `v-pre` container. VitePress compiles each page as a Vue template and escapes only fenced
+ * code, so a `{{ … }}` in inline code or prose — a workflow expression quoted in the release
+ * notes, say — is evaluated, and the page fails to render.
+ * @param {string} page
+ * @returns {string}
+ */
+export function shownAsWritten(page) {
+  const m = /^# .*\n/m.exec(page);
+  const head = m ? page.slice(0, m.index + m[0].length) : '';
+  const body = page.slice(head.length).trim();
+  return `${head}\n::: v-pre\n${body}\n:::\n`;
+}
+
 /** A page's title: its first `# ` heading, or its file name. */
 export function titleOf(text, file) {
   const m = /^# +(.+?)\s*#*\s*$/m.exec(text.replace(/^---\n[\s\S]*?\n---\n/, ''));
@@ -274,7 +289,7 @@ function install(site) {
 function stage({ root, site, work, version, base, title, notes, off }) {
   const src = join(work, 'src');
   const made = !off.includes('release-notes') && existsSync(notes)
-    ? publishedNotes(readFileSync(notes, 'utf8')) : null;
+    ? shownAsWritten(publishedNotes(readFileSync(notes, 'utf8'))) : null;
   mirror(join(root, SOURCE), src, made === null ? {} : { 'release-notes.md': made });
   const modules = join(site, 'node_modules');
   const config = {

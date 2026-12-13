@@ -17,7 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import {
-  PARTS, SKELETON, adoptionFindings, main, publishedNotes, publishedVersions, settingsOf, sidebarOf, titleOf,
+  PARTS, SKELETON, adoptionFindings, main, publishedNotes, publishedVersions, settingsOf, shownAsWritten, sidebarOf, titleOf,
 } from '../scripts/user-docs.mjs';
 
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -167,6 +167,15 @@ describe('the release notes as published', () => {
   // covers unit: product-docs-are-published-per-release#5
   it('get a heading when the file has none', () => {
     expect(publishedNotes('## 1.0.0\n\n- First.\n')).toBe('# Release notes\n\n## 1.0.0\n\n- First.\n');
+  });
+});
+
+describe('the release notes page as built', () => {
+  it('keeps its title outside, and everything under it shown as written, never read as Vue', () => {
+    const page = '# Release notes\n\n## 1.0.0\n\n- Names `${{ github.sha }}`.\n';
+    expect(shownAsWritten(page)).toBe(
+      '# Release notes\n\n::: v-pre\n## 1.0.0\n\n- Names `${{ github.sha }}`.\n:::\n',
+    );
   });
 });
 

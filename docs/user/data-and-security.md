@@ -1,5 +1,70 @@
 # Data and security
 
-<!-- Carries: what data the product reads, stores and sends, where, for how long, and who can see it; and how to report a security problem. -->
+Tropis has no server, no account and no telemetry. Everything it keeps is a file in your
+repository, and everything it does runs on your machine, in your agent tool's session, or
+in your own CI.
 
-What data the product handles, where it goes, and how it is protected.
+## What it keeps, and where
+
+All of it is committed to your repository, readable and reviewable like your code: the
+backlog, plans, specs, decision records, the verification log, the upstream queue, the
+rules and Tropis's own scripts. A pull request shows every change to any of it. When
+your repository is exported, as `git archive` does, the framework and its planning
+material are left out of the copy: `.claude/`, `.cursor/`, `.tropis/`, the entry files,
+the backlog, plans, the board and the verification log.
+
+A few things live on `origin` as branches rather than files on `main`. The merge token,
+`tropis/merge-token`, holds who has it, since when and who waits. The agreed sprint,
+`tropis/sprint`, holds its backlog items, their order and the reasons team members gave
+for parking or stopping. The paperwork queue, `tropis/paperwork`, holds commits of
+backlog, plan and record changes waiting to land, which become ordinary commits on
+`main`.
+
+## What it sends, and to whom
+
+| To | When | What |
+|---|---|---|
+| your code host | when a session pushes, merges, or asks about pull requests and pipeline runs | what git sends, and on GitHub what the `gh` command sends, as you, with the access each was given |
+| the npm registry | when `npm --prefix .tropis ci` installs Tropis's packages, or a build installs the documentation site's | package downloads |
+| the source of Tropis you set up from | when `/update` fetches a newer release | a clone of that repository |
+| the web pages `/refresh-model-tiers` reads | when you run it | your agent tool's searches for model prices and benchmarks |
+| Tropis's repository, as pull requests | only when you flush the upstream queue and approve each entry | the entry as shown to you, with your project's own details taken out |
+
+Your agent tool itself sends your code and conversation to its model provider; that is
+between you and the tool, and Tropis adds nothing to it.
+
+## Public repositories
+
+If your repository is public, or will be, say so in `.tropis/project.json` with
+`"public": true`. The agent is then told at each commit and push to read what is going
+out for private material, such as people's names, customers, another project's details,
+home folders and machine names, and to ask you before going on if it finds any. Each
+review record opens with what it found, and `/release` lists anything private in the
+release before drafting its notes.
+
+Two settings behave differently in a public repository. Jobs never run on runners of
+your own there, whatever `TROPIS_RUNS_ON` says, because they would run code from any
+fork's pull request on your machine. And a pull request from a first-time contributor's
+fork should wait for your approval before its workflows run, which is a setting of the
+repository on GitHub.
+
+## Secrets and permissions in CI
+
+Your stage scripts receive your repository's secrets as environment variables, as any CI
+job does, so treat a change to `pipeline/` as you would a change to the workflow itself.
+The workflow that calls the pipeline asks for no more than it needs: to read runs and
+contents, and to label pull requests where the project gives each one an environment.
+`node .tropis/scripts/pipeline.mjs permissions` says what your workflow withholds.
+
+The main branch's ruleset refuses force pushes, deletion and any merge whose checks have
+not passed, and lets nobody bypass it. The release tag ruleset stops a pushed tag being
+moved by anyone but a repository administrator, so a version names the code that was
+released.
+
+## Your dependencies
+
+Tropis's own packages are installed into `.tropis/` and never become your product's
+dependencies. Your product's dependencies can be held to a list of licences you allow,
+and their notices written for you, as the
+[maintainer's guide](guides/maintainer.md#hold-dependencies-to-the-licences-you-allow)
+says.

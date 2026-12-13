@@ -1,5 +1,76 @@
 # Reference
 
-<!-- Carries: every setting, field, command or limit a user may need to look up, in tables or lists rather than prose. -->
+Tables to look things up in. Every setting, and every command's options, is described in
+your project's own `.tropis/README.md`, the operator guide, which matches the version
+your project has installed.
 
-Every setting, field and limit, to look up.
+## Commands
+
+Commands are typed in your agent tool, as `/name`.
+
+| Command | Who runs it | What it does |
+|---|---|---|
+| `/bootstrap` | you, once | sets Tropis up in a project: installs it, shapes the project, drafts the entry file and first rules, checks it all |
+| `/scope` | `/bootstrap`, or you | shapes a new project through conversation and writes its brief and first backlog |
+| `/sprint` | you | plans a sprint with you, starts its team, and says where each member stands |
+| `/idea` | you | adds an idea to the backlog without shaping it |
+| `/next` | you | reports what is in flight, ready and blocked, and the state of the main branch |
+| `/manual-check` | a session, for you | drafts a check only a person can do, logs it, waits for you and records the result |
+| `/release` | you | drafts the release notes and walks you through staging and production, printing each trigger |
+| `/update` | you | takes a newer Tropis release on a branch of its own, or leaves the project as it was |
+| `/refresh-board` | you, now and then | rebuilds the backlog board and bands what is new |
+| `/refresh-readme` | you or `/release` | brings the README up to date as a whole page, at the level you chose |
+| `/refresh-model-tiers` | you, now and then | refreshes which model runs each tier of work, from independent sources |
+| `/flush-upstream` | you, when `/next` says | sends the queued lessons and capabilities to Tropis, with your approval for each |
+| `/feature` | a session | moves a backlog item to its next status |
+| `/dispatch` | a session | prints the short prompt that hands a plan to an executor |
+| `/capture-learning` | a session | records a lesson, constraint or decision where the next agent will meet it |
+
+## Scripts
+
+Run from the project's root.
+
+| Command | What it does |
+|---|---|
+| `npm --prefix .tropis ci` | installs Tropis's own packages; needed once in each clone and worktree |
+| `npm --prefix .tropis test` | runs Tropis's checks on the project |
+| `npm --prefix .tropis run next` | prints the `/next` report |
+| `npm --prefix .tropis run board` | rebuilds the backlog board, as a file and as a page to open in a browser |
+| `npm --prefix .tropis run rules` | regenerates the rules after a rule area or a rule addition changes |
+| `npm --prefix .tropis run docs` | opens the product's user documentation as the next version, reloading as you edit |
+| `npm --prefix .tropis run notices` | writes `THIRD-PARTY-NOTICES.md` for the product's dependencies |
+| `node .tropis/scripts/main-status.mjs` | whether the main branch's last pipeline run passed; with `--pull-request <N>`, waits for a pull request to merge and the run after it |
+| `node .tropis/scripts/merge-token.mjs` | who holds the merge token, and for how long |
+| `node .tropis/scripts/sprint.mjs status` | where the agreed sprint stands |
+| `node .tropis/scripts/paperwork.mjs` | how many paperwork steps wait to land, and whether they are due |
+| `node .tropis/scripts/ci-minutes.mjs <from> <to>` | billed CI minutes per merged pull request between two dates |
+| `node .tropis/scripts/pipeline.mjs run <stage>` | runs one pipeline stage on your machine |
+| `bash .tropis/scripts/check-prerequisites.sh` | says which of the tools Tropis needs are present |
+
+## Where things live in a project
+
+| Path | What it holds | Who changes it |
+|---|---|---|
+| `AGENTS.md` (and `CLAUDE.md`, which points to it) | the project's own instructions to every agent | you and sessions |
+| `.claude/` | rules, commands, hook settings, the framework documents | updates, and you for additions |
+| `.claude/rule-additions/` | your own clauses added to a rule Tropis ships | you and sessions |
+| `.cursor/rules/` | the rules as Cursor reads them, generated | `npm --prefix .tropis run rules` |
+| `.tropis/` | Tropis's scripts, checks and templates | updates only |
+| `.tropis/project.json` | the project's own settings | you; no update replaces it |
+| `.tropis/README.md` | the operator guide | updates |
+| `feature-catalog.yaml` | the backlog | sessions and `/idea` |
+| `docs/backlog-board/` | the board and its bands | commits, `/refresh-board` |
+| `docs/superpowers/` | specs and plans | sessions |
+| `docs/verification-log.md` | each check done by hand, and its result | `/manual-check` |
+| `docs/BLUEPRINT-UPSTREAM.md` | what waits to be sent to Tropis | `/capture-learning`, `/flush-upstream` |
+| `docs/model-picks.md` | which model runs each tier of work | `/refresh-model-tiers` |
+| `docs/user/` | your product's user documentation | you and sessions |
+| `pipeline/` | your pipeline's stage scripts | you |
+| `.github/workflows/` | the pipeline and its callers | updates, and you for your own |
+
+## Settings
+
+The project's settings, in `.tropis/project.json`, are each described in the operator
+guide under *Setting up a working copy*: its display name, whether it is public, why it
+is ungated, its time zone, extra test file patterns, and which parts of the user
+documentation are turned off.

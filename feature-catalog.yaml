@@ -9271,7 +9271,7 @@
 # itself.
 - id: user-docs-move-into-docs-user
   title: Tropis's own users read its documentation in docs/user
-  status: building
+  status: shipped
   value: Someone adopting Tropis reads, per version, how to set a project up, start
     work and update it, from the docs/user/ pages that taking v0.14.0 wrote as a bare
     skeleton. What those pages carry today lives in README.md and in the operator guide
@@ -9304,7 +9304,11 @@
       docs/verification-log.md.
   type: chore
   layer: product
-  modules: []
+  modules:
+    - docs/user/
+    - README.md
+    - scripts/user-docs.mjs
+    - guards/user-docs-repeats.test.js
   refs:
     - docs/superpowers/specs/2026-12-13-user-docs-topic-map.md
     - docs/superpowers/plans/2026-12-13-user-docs-move-into-docs-user.md

@@ -1,0 +1,102 @@
+# The maintainer's guide
+
+The maintainer looks after what every session relies on: the host that refuses
+unchecked merges, the pipeline that checks each change, releases, updates, and what all
+of it costs. Each section below says what to decide and do; the exact files, variables
+and commands are in your project's `.tropis/README.md`, under the section named.
+
+## Gate the main branch
+
+On GitHub, apply the ruleset Tropis ships so the main branch takes changes only through
+a pull request whose pipeline check has passed, on a branch up to date with it. Then, in
+the repository's settings, allow auto-merge, have merged branches deleted, and set the
+default squash message to the pull request's title and description. Sessions merge by
+setting their pull request to merge itself, so without auto-merge nothing lands.
+
+Where a gate is not possible, for example a private repository on GitHub's free plan,
+record why in `.tropis/project.json` as `"ungated"`, and write in your project's
+`AGENTS.md` that nothing refuses a push or a red merge. Until one or the other is done,
+every pipeline run fails its host check on purpose.
+
+A project that tags releases also applies the release tag ruleset, so that a pushed tag
+can be moved by nobody but a repository administrator.
+
+Details: *The pipeline*, the paragraphs on the host's rulesets.
+
+## Fill the pipeline
+
+Tropis ships one pipeline with six stages: framework checks, sanity checks, unit and
+seam tests, integration tests, end-to-end tests, and deploy. You fill a stage by writing
+its script under `pipeline/`; a stage with no script passes. Put the install of your
+product's dependencies in `pipeline/install.sh`, once, rather than in each stage.
+
+The pipeline runs only what a change needs. A pull request that touches only prose and
+framework files skips the four filled stages, and one already green skips them again on
+the merge. A draft pull request starts nothing until it is marked ready.
+
+Choices you can make later, each in *The pipeline*:
+
+- an environment of its own for each open pull request, created and removed by scripts
+  you write under `pipeline/branch/`;
+- a deploy to staging before each release, under `pipeline/staging/`;
+- keeping what your end-to-end or integration stage wrote as evidence for a person to
+  look at;
+- running the jobs on machines of your own, through the repository variable
+  `TROPIS_RUNS_ON`, so that a private repository's jobs stop counting against GitHub's
+  billed minutes;
+- owning a copy of the pipeline instead of the one Tropis replaces on each update.
+
+## Know what CI costs
+
+`node .tropis/scripts/ci-minutes.mjs <from> <to>` says what the pipeline billed per
+merged pull request between two dates, by workflow and by job, and with `--compare` sets
+two periods side by side. Every automatic trigger of your own workflows is recorded, with
+what it costs, in `.github/workflow-triggers.yaml`, and the checks fail on one that is
+not. Details: *What to type*.
+
+## Release your product
+
+`/release` drafts the release notes from what shipped, for the people who use your
+product, and carries you through two steps, printing the command that starts each:
+
+1. **Deploy to staging**, where the project has a staging environment. Staging is put
+   back on the version production runs, then upgraded to the new commit, the same
+   upgrade production will receive. You check it by hand, and `/release` records the
+   result.
+2. **Promote to production**, through a pipeline of your own, which tags the commit,
+   deploys the tag and publishes the notes. It never commits to the main branch: the
+   version and the notes reach it first through a pull request `/release` opens.
+
+No agent starts either step; you do. While a release runs, `/release` holds the merge
+token in your name so that no session merges meanwhile. Details: *The pipeline*, the
+paragraphs on releases, and `.claude/framework/workflow.md`, *Optional — release*.
+
+## Publish your product's user documentation
+
+Your product's own documentation lives in `docs/user/`, one Markdown page per section,
+and each release can build it into a site with a version picker and publish it to the
+host you choose. Tropis names no host: you write `pipeline/docs/publish.sh`. Any part of
+it can be turned off in `.tropis/project.json`. Details: *The product's user
+documentation*.
+
+## Hold dependencies to the licences you allow
+
+List the licences your product may ship in `allowed-licences.yaml` at the root, and the
+checks fail on a production dependency outside the list or declaring none. Which
+licences to allow is your decision; an agent never adds one. Details: *Your dependencies'
+licences*.
+
+## Keep Tropis current
+
+Take each new release with `/update`, as [Install and update](../install.md#update)
+describes. Now and then:
+
+- `/refresh-readme` brings the README up to date as a whole page, at the level of
+  involvement you chose at setup: it writes, it suggests, or you write it yourself.
+- `/refresh-model-tiers` refreshes which model each tier of work runs on, from
+  independent sources, and records it in `docs/model-picks.md`. A cloud session learns
+  which subscriptions you hold from the `TROPIS_SUBSCRIPTIONS` setting of its
+  environment.
+- `/refresh-board` bands and ranks the ideas that arrived since the last time.
+- `/flush-upstream` sends what your project learnt to Tropis, as the
+  [contributor's guide](contributor.md) describes. `/next` says when the queue is due.
