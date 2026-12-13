@@ -17,8 +17,3 @@ the product allows.
   what that licence would oblige the product to do. A licence that obliges a
   closed-source product to publish its source reaches the main branch only by that
   decision.
-- **`THIRD-PARTY-NOTICES.md` credits every production dependency with its licence, and
-  is generated, never edited by hand.** After a change to a lock file, install the
-  dependencies, run `npm --prefix .tropis run notices` and commit the file with the
-  change. The checks fail while it credits other packages, versions or licences than the
-  lock files hold.
