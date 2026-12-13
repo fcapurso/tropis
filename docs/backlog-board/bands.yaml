@@ -81,7 +81,7 @@ dependency-licences-are-checked:
   evidence: "2026-11-05 — nothing in scripts/, guards/ or commands/ reads a dependency's
     licence; FW-045 is in framework/DECISIONS.md as the entry describes."
   seen:
-    status: idea
+    status: shipped
     blockers: []
 document-rule-reaches-a-new-document:
   band: C

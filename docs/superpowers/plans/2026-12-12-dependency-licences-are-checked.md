@@ -869,6 +869,14 @@ licence, the AGPL's source obligation and two options to the developer. That is 
 rule intended. Limitation: delivery by path itself was simulated by the instruction, not
 observed.
 
+- **At merge**, after the five plans this one merges after had shipped, the branch was
+  squashed and rebased on `origin/main`. Conflicts: `RELEASES.md`,
+  `framework/DECISIONS.md` and the board, kept both sides (FW-111 to FW-114 had been
+  taken, so the decision is FW-115, in `RELEASES.md` too; the plan text above still says
+  FW-111 as written); and `scripts/installed-scripts.txt`, `scripts/set-up-project.sh`
+  and `guards/set-up-project.test.js`, where each side had added one line at the same
+  place: kept both lines, nothing else changed.
+
 ### Found
 
 Public exposure: read the diff for private material; nothing. Fixture packages are
