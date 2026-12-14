@@ -9352,3 +9352,25 @@
     - templates/docs-site/theme/
   refs:
     - docs/superpowers/plans/2026-12-13-tropis-releases-publish-its-user-docs.md
+
+# Raised by adopter-053214's upstream flush (2026-12-14). Keeps to FW-085.
+- id: verification-log-entries-do-not-collide
+  title: Plans built at the same time do not conflict in the verification log
+  status: shaped
+  value: Plans built in parallel each record their checks without touching lines another
+    plan touches, so a sprint's merges stop rebasing into conflicts in the log. Each plan
+    inserts its entry at the top of the newest-first log; in one project eight pull
+    requests merged in one day and every second merge rebased into a conflict there,
+    resolved by hand. The committed board's conflicts are left as FW-085 has them.
+  acceptanceCriteria:
+    - Each verification entry goes where two plans never write the same lines, one file
+      per entry under a folder or an append-only log; the item decides which.
+    - The manual-check and release commands and the board's by-hand level read the new
+      form.
+    - Until then, the workflow lists the verification log among the files whose rebase
+      conflicts are resolved mechanically, keeping both sides' entries.
+    - An update moves an existing log once.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
