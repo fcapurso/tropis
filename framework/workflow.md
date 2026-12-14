@@ -676,6 +676,11 @@ session the developer started by hand — runs the whole of this document, in th
    enters the queue only under the merge token*).
 3. Dispatch an executor on the model the plan's tier calls for — a subagent or session
    where the tool can start one, otherwise yourself — and review its branch.
+   An executor dispatched as a subagent cannot start agents of its own, so it cannot run
+   the independent diff review, a native-speaker review of translated texts or the
+   fresh-agent check the workflow asks of it. The session that dispatched it runs them as
+   its own subagents and hands the findings back; the executor stops and asks for them,
+   and never skips them.
 4. Merge as *Merging* says: wait for what the plan merges after, take the token, rebase,
    re-run the merge criteria, and open the pull request. Where the backlog item names
    `issues`, its description says `Closes #<n>` for each from the start, as
