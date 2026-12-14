@@ -1,5 +1,6 @@
 ---
 description: Rebuild the backlog board from the backlog and band what is new
+when_to_use: When the developer asks to see or rank the backlog, such as "show me the board", "refresh the board" or "rank the new items".
 ---
 
 Six steps, in this order, from the repository root.

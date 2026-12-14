@@ -1,11 +1,11 @@
 <script setup>
 import { useVersions } from './versions.mjs';
 
-const { current, versions, latest } = useVersions();
-// Each version lives under its own address, /<version>/, so a choice opens that
+const { current, versions, latest, root } = useVersions();
+// Each version lives under its own address, <root><version>/, so a choice opens that
 // version's first page.
 function open(event) {
-  window.location.href = `/${event.target.value}/`;
+  window.location.href = `${root}${event.target.value}/`;
 }
 </script>
 

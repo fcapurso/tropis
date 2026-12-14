@@ -495,10 +495,20 @@ hour; the wake is how a wait ends without anyone watching.
 
 ## Merge and clean up — in this order
 
-The order matters. `gh pr merge --delete-branch` deletes the local branch first, and if
-that fails it abandons the remote deletion too — leaving an orphaned branch on the
-server. A worktree still holding the branch is exactly what makes it fail.
+Release the plan's branch from its worktree, delete the local branch, then squash-merge
+the pull or merge request with an explicit subject and body and delete the remote
+branch. Then pull `main` and wait for the run the merge started there. The order
+matters: a host's command that deletes the local branch while merging fails while a
+worktree still holds it, and may then abandon the remote deletion too, leaving an
+orphaned branch on the server.
 
+The commands are the project's own, written by setup for its host, in the block below.
+The subject is `<type>(<scope>): <net functional gain>` and the body says what is now
+true that was not before (*Merging*). Where the host has no command-line tool, the
+block says to merge on the website: choose squash, paste the subject and body, and tick
+the option that deletes the source branch.
+
+<!-- project-owned: begin merge — this project's commands to squash-merge a plan's pull or merge request and delete its branches. Setup writes them for the project's host; GitHub's are the default. -->
 ```bash
 git worktree remove --force ../<repo>-<id>   # release the branch first
 git branch -D plan/<id>-<slug>
@@ -508,11 +518,21 @@ gh pr merge <N> --squash --delete-branch \
 git checkout main && git pull origin main
 node .tropis/scripts/main-status.mjs --wait HEAD   # the run this merge started
 ```
+<!-- project-owned: end -->
 
 `--force` is required, not optional: a plan worktree accumulates untracked files —
 dependency directories, tool caches — and plain `git worktree remove` refuses while they
-are present. That refusal is what makes `--delete-branch` abandon the remote deletion and
-leave an orphaned branch behind.
+are present. That refusal is what makes a merge command that deletes the branch abandon
+the remote deletion and leave an orphaned branch behind.
+
+The merge token is taken before this, on every host (*The merge token*), and taking it
+for a plan's branch is when the reminder of what the review record owes appears.
+
+### On GitHub
+
+Tropis's gate, auto-merge, `main-status.mjs` and the cloud-session route below exist
+only on GitHub today. Elsewhere, `main-status.mjs` says it could not tell, and the
+project's own CI and host settings stand in for them.
 
 **Where the main branch is gated, the merge is
 `gh pr merge <N> --auto --squash --subject "…" --body "…"`**, in place of the command

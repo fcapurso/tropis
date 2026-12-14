@@ -1,5 +1,6 @@
 ---
 description: Shape a new project through conversation; write the brief and the backlog
+when_to_use: When the developer asks to shape the project before building it, such as "shape this project" or "write the project brief".
 ---
 
 You are running the project shaping conversation. Your job is to understand the problem

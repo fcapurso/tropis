@@ -1,5 +1,6 @@
 ---
 description: Bring this project onto the newest framework release, on its own committed branch, or leave it exactly as it was.
+when_to_use: When the developer asks to take a newer framework release, such as "update Tropis" or "take the new Tropis release".
 ---
 
 You are running `/update`. Work through the stages in order. It brings this project to a

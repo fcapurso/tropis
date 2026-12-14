@@ -325,6 +325,18 @@ it matches the usual conventions (`__tests__/`, `test/`, `tests/`, `.test.`, `.s
 `_test.`, `test_*.py`) or a glob the project adds to `testPatterns` in
 `.tropis/project.json`.
 
+**A `**changes**` row is proved by running the old test on the new code.** Saying that
+an expectation stopped holding is a claim; `node .tropis/scripts/replay-tests.mjs
+<plan>` observes it. It runs the main-branch version of each test the plan marks
+`**changes**` against the branch's committed code, one at a time, through the project's
+unit stage, which receives the file in `TROPIS_TEST_FILE`, and leaves the checkout as
+it found it. Each old test must fail, and on the expectation its row says stops
+holding. One that passes was changed for nothing, or the code does not do what the plan
+says: the merge waits until the plan or the test is corrected and the replay is run
+again. One that also fails elsewhere shows a change the plan did not declare. The
+executor runs it once the work is committed and puts its output in the handover's
+Verification results; the reviewer runs it again.
+
 ## Decide two things per plan, independently
 
 - **Model tier** — how much judgment does *executing* it need? Content specified
@@ -476,6 +488,10 @@ Five sections, and a sixth where the plan marks a test:
   the mark is wrong and the plan goes back. For a `changes` or `deletes` file, the
   expectation that stopped holding and what allowed it. The review-record check refuses
   a record without the section, or one that leaves out a marked test.
+  For each `changes` file, also quote the line your own replay printed for it,
+  `` replay `<path>`: fails — … ``, and say whether it failed on the expectation the
+  row named. The check refuses a record quoting `` replay `<path>`: passes ``, and,
+  for a plan dated from 2026-12-14, one with no replay line for a `changes` file.
 
 **Why this exists.** Every step of this framework whose output is committed happens
 reliably; every step whose output is not, does not. (Incident:
