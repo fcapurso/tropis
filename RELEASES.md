@@ -19,6 +19,14 @@ For the full development history, see the git log.
 
 _Nothing yet._
 
+## [0.15.1] — 2026-12-14
+
+This release changes nothing in how Tropis works for your project. It is the first whose documentation is published: read it at https://fcapurso.github.io/tropis/, one folder per version, starting with this one.
+
+Tried on this repository: v0.15.1-rc.1, passed
+
+Checked on staging: no — this project does not deploy to staging
+
 ## [0.15.0] — 2026-12-13
 
 This release lets you ask for Tropis commands in your own words, keep your repository on any git host, and see each test a plan changes fail in its old form before you trust it. Tropis's own documentation now lives in per-version pages, published on GitHub Pages from the next release on.
