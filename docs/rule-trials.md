@@ -112,3 +112,9 @@ The format of an entry:
 - Rule file: `rules/planning.md`
 - Outcome: skipped
 - Why: the only growth is the rule that a `**changes**` test is replayed on the new code, with its review-record line, both added the day of this release with their own fresh-agent check. The paragraph is the one place that tells an executor to run the replay, so a run without it could only show it kept; the developer chose to skip.
+
+## Since v0.15.0
+
+- Rule file: none
+- Outcome: skipped
+- Why: no rule file grew since v0.15.0; 0.15.1 only installs 0.15.0 in this repository.
