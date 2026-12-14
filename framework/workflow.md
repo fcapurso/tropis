@@ -981,7 +981,12 @@ that had this; the rest is release-tool specific.
      call `.github/workflows/tropis-docs.yml` with `<commit>` once the tag is pushed,
      which builds the user documentation and publishes it through the project's
      `pipeline/docs/publish.sh` unless the project has turned that off; and roll back
-     on failure, as below. It never commits and never pushes a branch.
+     on failure, as below. It never commits and never pushes a branch, with one
+     exception: the documentation upload. An upload such as GitHub Pages' commits the
+     built site to its own publishing branch, such as gh-pages, and pushes it; that
+     branch holds only the built site, and no pull request merges into it. What the
+     rule protects is the main branch (*Branching*, *A promote pipeline never writes to
+     the main branch*).
 
   **Where the project leaves `pipeline/staging/` empty, there is no step 1 and no
   check.** `/release` commits the version with the notes, ending them
