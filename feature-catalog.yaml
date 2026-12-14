@@ -9352,3 +9352,26 @@
     - templates/docs-site/theme/
   refs:
     - docs/superpowers/plans/2026-12-13-tropis-releases-publish-its-user-docs.md
+
+# Raised by adopter-053214's upstream flush (2026-12-14). Amends FW-103 and FW-097.
+- id: readied-draft-waits-for-its-run
+  title: A pull request just marked ready is not merged before its ready run is under way
+  status: shaped
+  value: A pull request just marked ready is never merged on the strength of its draft's
+    skipped gate, and setting it to merge itself does not fail. GitHub counts a skipped
+    required check as passing, so between marking a draft ready and its ready run
+    starting the pull request reads clean, and GitHub refuses auto-merge on a clean pull
+    request. In one project auto-merge was refused on drafts marked ready, and a merge by
+    hand in that window would have landed code no run had tested.
+  acceptanceCriteria:
+    - The workflow says, where it describes marking a draft ready, that the pull request
+      reads clean until its ready run starts, and not to merge it by hand then.
+    - Either auto-merge.mjs waits, bounded and saying so, until the head commit's required
+      check is pending again before enabling auto-merge, or the workflow's ready sequence
+      sets auto-merge only once the ready run has started; the item decides which.
+    - A test covers the refusal on a clean pull request and the enable once pending.
+    - FW-103's consequences name this window.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
