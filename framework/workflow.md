@@ -857,6 +857,12 @@ hook's included — and quote the call and its answer in the record. Found revie
 hook FW-040 added: the executor's probe passed but could not say whether the hook had
 fired, and a second run with the calls visible showed the refusal reaching the agent.
 
+**Where the tool's command line is not signed in**, as in a Claude Code cloud
+container, run the probe as a subagent of the session, with only the repository and a
+task, and record it as such: the tool and its version, the platform, "subagent", and
+the calls and answers quoted from the session's own transcript, which shows them. A
+probe run that way is not one that skipped the visible calls.
+
 **Keep the probe to the route the clause watches.** A clause that acts on one tool — a
 hook on file writes, say — is tested only by a probe that does the work through that
 tool. Give it the shell as well and it can write the same file with a heredoc, the hook
