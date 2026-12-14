@@ -645,6 +645,13 @@ that passed was a flake already being tracked. A pipeline that finished without 
 required check is re-run as *Merge and clean up* says: that re-run starts a check that
 never ran.
 
+**A deploy is not a check.** A deploy step may try once more, and only once, when its
+output names a network error from a fixed list in the project (a dropped TLS
+connection, a reset, a timeout), and must say so in the run, as a warning naming the
+error. Any other failure stops the deploy. A retried deploy hides no test result, while
+a main-branch deploy that failed on a dropped connection leaves the development
+environment behind until someone notices.
+
 The message states the **net functional gain**, not the files touched:
 
 ```
