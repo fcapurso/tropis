@@ -9352,3 +9352,28 @@
     - templates/docs-site/theme/
   refs:
     - docs/superpowers/plans/2026-12-13-tropis-releases-publish-its-user-docs.md
+
+# Raised by adopter-053214's upstream flush (2026-12-14). Touches FW-103 and FW-094.
+- id: ready-right-after-a-push-is-not-lost
+  title: Marking a draft ready right after a push gets one run and its environment
+  status: shaped
+  value: Marking a pull request ready a few seconds after a push starts exactly one run
+    that tests the head, and that run creates the environment when there is none. In one
+    project this sometimes started no run, sometimes two runs on one head about 40
+    seconds apart, and once a run whose end-to-end stage failed because no environment
+    had been created, the push's run having planned create as skipped since the commit
+    before it had code. Agents learned to wait about 40 seconds before marking ready.
+  acceptanceCriteria:
+    - A synchronize run that finds the pull request no longer a draft and no environment
+      for it creates the environment instead of skipping the create.
+    - main-status.mjs with --pull-request notices a ready pull request with no run on its
+      head after a set time and says what to do (convert to draft and mark ready again),
+      instead of waiting silently.
+    - Until both hold, the workflow says, where it describes marking a draft ready, to let
+      the push's own run start first.
+    - Tests cover a synchronize run that starts after the mark, for a pull request whose
+      previous commit already had code.
+  type: bug
+  layer: product
+  modules: []
+  refs: []
