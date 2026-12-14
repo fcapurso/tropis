@@ -167,8 +167,8 @@ Rules that change what agents are told
 | 3 | Choose that version in the picker | The same pages open under `https://fcapurso.github.io/tropis/<major.minor>/` |
 | 4 | Open the release notes page | It shows the released versions' notes, with no Unreleased section |
 
-- **Result:** pending
-- **Notes:** to be run by the developer after the first release that publishes. If a later release's push does not refresh the site, GitHub did not start a Pages build for a push made with the workflow's token: record that here as a fail.
+- **Result:** pass
+- **Notes:** run by the developer on 2026-12-14 after v0.15.1, the first release that published (release run 49373558871, `docs` job green; `gh-pages` holds `0.15/`, `latest/`, `index.html`, `versions.json`), once Pages was set to deploy from `gh-pages`. Steps 1, 2 and 4 as expected. Step 3 stayed on `/tropis/latest/`: with one published version, the picker on `latest/` already shows 0.15 chosen, so choosing it again opens nothing; the developer judged that right while only one version exists.
 - **Closes:** `tropis-releases-publish-its-user-docs` — "After the first release that carries it, the published address shows that release's pages with the version picker listing it, recorded as a pass in docs/verification-log.md."
 
 ### 2026-12-13 — Tropis's own user documentation reads well in the built site (Setup)
