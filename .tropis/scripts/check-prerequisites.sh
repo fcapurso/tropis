@@ -70,9 +70,9 @@ fi
 # ── Optional ────────────────────────────────────────────────────────────────
 
 if command -v gh >/dev/null 2>&1; then
-  ok gh "$(gh --version | head -1 | awk '{print $3}')  — used by the merge steps"
+  ok gh "$(gh --version | head -1 | awk '{print $3}')  — optional: on GitHub, and to send changes to the framework"
 else
-  warn gh "not found; the workflow's merge commands use it, everything else works without"
+  warn gh "not found; needed only on GitHub and by /flush-upstream, everything else works without"
 fi
 
 echo

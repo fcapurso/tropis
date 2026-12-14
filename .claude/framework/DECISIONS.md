@@ -3954,3 +3954,164 @@ none and every dependency fails until the developer chooses.
 **Consequences:** A project is checked only once it writes its list. The framework stage
 needs no install of the product's dependencies. A change to a lock file needs the notices
 regenerated with the dependencies installed. A lock file other than npm's is not read.
+
+## FW-116: A command the developer asks for lists their words in when_to_use, and this repository probes them before each release
+
+**Date:** 2026-12-13 · **Status:** Accepted; built by the backlog item
+`plain-english-requests-reach-the-right-command`, asked for by the developer.
+
+**Context:** The developer drives Tropis in plain words from a chat, not by typing
+slash commands. Claude Code starts a command whose description and `when_to_use` match
+a request, but every Tropis command had only a one-line description, so which command a
+request started was the model's guess, and nothing measured it.
+
+**Decision:** each command the developer starts by asking lists, in one `when_to_use`
+line, the phrasings the developer says; the others are named in the probe's
+`NOT_PROBED` with why, and its `check` fails a command that is neither. Before each
+release, this repository's `/release` runs `.github/scripts/trigger-probe.mjs run`,
+which sends every phrasing to a fresh agent in a project set up from the checkout and
+records in docs/trigger-probes.md, this repository's own file, how many started the
+command they name.
+
+- **The phrasings live only in the command files**, so the words the agent is offered
+  and the words the probe sends are one list.
+- **Rejected: a prompt hook that routes phrases.** It can add context but not start a
+  command, and it would run on every prompt of every project.
+- **Rejected for now: moving the commands to the skills format.** It would bring only
+  supporting files to Claude Code, and the framework supports one agent tool. It is the
+  obvious move if another tool that reads skills is ever supported.
+- **The probe is not shipped.** It measures the framework's own commands; a project
+  receives the phrasings with its commands.
+- **The agent runs with its whole tool set and three turns.** Taking tools away would
+  leave starting a command as its only move and overstate the hits.
+
+## FW-117: A changed test is replayed against the new code, and a record whose old test passes is refused
+
+**Date:** 2026-12-13 · **Status:** Accepted; built by the backlog item
+`a-changed-test-is-replayed`.
+
+**Context:** FW-099 made a plan declare each existing test it edits, and say of a
+`**changes**` row which expectation stops holding and what allows it. That made the
+claim visible but did not observe it: a test loosened until it passes, or changed when
+the code already satisfied the old expectation, reads exactly like a test whose
+expectation really moved. The one observation that tells them apart is running the old
+test on the new code: if it still passes, nothing it expected moved.
+
+**Decision:** `.tropis/scripts/replay-tests.mjs <plan>` replays each `**changes**`
+test, and the review-record check reads its result lines.
+
+- **The replay runs the committed `HEAD` in a throwaway worktree, never in the plan's
+  checkout.** For each test it adds a detached worktree of `HEAD` under the operating
+  system's temporary folder, writes the test's `origin/main` content there, commits it
+  as a throwaway commit so a stage that reads committed content sees it, runs the stage
+  and removes the worktree. The plan's checkout — its files, index, `HEAD`, branches,
+  stash and worktree list — is never written; uncommitted changes there are not
+  replayed, and the script warns when there are any. One worktree per test, so each old
+  test runs against the branch's code with every other test as the branch has it.
+- **Through the unit stage, one file at a time.** It runs `pipeline.mjs run unit --file
+  <path>`, which now accepts `--file` for the unit stage as for end-to-end and passes
+  `TROPIS_TEST_FILE` to `pipeline/unit.sh`. The selection and `TROPIS_PACKAGES_READY`
+  are removed from the inherited environment, so each fresh worktree's packages are
+  installed by `pipeline/install.sh` where the project has one.
+- **Only `**changes**` rows are replayed.** An `**adapts**` test moves no expectation,
+  and a `**deletes**` test has nothing on the branch to run against.
+- **The review-record check reads the result lines.** For each `**changes**` test of a
+  plan with a Tests changed section, a section quoting `` replay `<path>`: passes `` is
+  refused whatever the plan's date, and one with no `` replay `<path>`: fails `` is
+  refused for a plan whose file name is dated from 2026-12-14, or undated.
+
+**Alternatives considered:** swapping the old test into the plan's own checkout and
+restoring it afterwards, which a crash or interrupt leaves changed, and which a stage
+that reads committed content would not see; reading the test to run only the changed
+case, which needs a parser per test language when the backlog item asks that the test
+not be read; replaying `**deletes**` rows, which have nothing on the branch to run
+against; requiring a replay line in every record, when eight merged plans were reviewed
+before the replay existed.
+
+**Consequences:** A unit stage that ignores `TROPIS_TEST_FILE` replays through its whole
+suite, which still answers the question, slower. A stage that needs packages installs
+them in each throwaway worktree through `pipeline/install.sh`. Uncommitted work is not
+replayed. This repository's own `pipeline/unit.sh` runs one guard with
+`check-blueprint.sh --guard` when `TROPIS_TEST_FILE` names one.
+
+## FW-118: A project keeps its repository on any git host; what needs GitHub is listed
+
+**Date:** 2026-12-13 · **Status:** Accepted; built by the backlog item
+`project-chooses-its-repository-host`, its criteria narrowed at claim to a host-neutral
+core.
+
+**Context:** The backlog item was shaped on 2026-10-17, when three places assumed
+GitHub: the workflow's merge command, the merge-time reminder (a hook keyed on
+`gh pr merge`) and `/next`'s list of open pull requests. Since then Tropis built more on
+GitHub: its gated main branch, auto-merge, the merge token's staleness check, the
+paperwork queue's pull request, `main-status.mjs` and the pipeline. The criteria as
+shaped — `gh` named only by the commands that send changes back to the framework, and a
+wiring file for each host — would have needed all of that rebuilt for a second host,
+over several plans, with no GitLab project to test against.
+
+**Decision:** the workflow's core works on any git host, and every part that still
+needs GitHub is listed.
+
+- **The merge step names no host.** *Merge and clean up* describes the sequence, and its
+  commands sit in a project-owned `merge` block of the workflow document, GitHub's by
+  default, which updates keep. `/bootstrap`'s Stage 3b writes the block from the
+  host's answer: GitHub's as shipped, GitLab's with `glab mr merge`, or, where the host
+  has no command-line tool, an instruction to merge on the website. GitHub's gate,
+  auto-merge and cloud-session route sit under *On GitHub*.
+- **The merge reminder fires when a plan's branch takes the merge token**, which every
+  merge runs first, on every host and from every session, so it fires where the merge
+  itself happens in a browser. It fires only for a holder on `plan/`: a claim and the
+  paperwork queue take the token too, and "what did this plan teach" is wrong for them.
+  The hook's `if` in the settings is gone; the script decides alone.
+- **`/next` lists the plan branches on `origin` through `git ls-remote`**, and asks GitHub
+  for no pull requests.
+- **The prerequisite check requires git and calls `gh` optional**, needed on GitHub and
+  by `/flush-upstream`.
+- **The list is a guard**, `guards/host-neutral.test.js`: each shipped file that names
+  `gh` is listed with what it needs GitHub for and what happens elsewhere, a file naming
+  it unlisted fails, and an entry that no longer names it fails too.
+
+**Alternatives considered:** keeping `gh pr merge` as a second trigger for the reminder,
+which double-fires on GitHub and adds nothing the take does not; a `"host"` key in
+`.tropis/project.json`, which nothing would read, since the block holds the commands and
+the scripts that need GitHub already tell it from `origin`'s address; a GitLab CI
+wiring file written here untested; triggering the reminder on removing the plan's
+worktree or deleting its local branch, which a cloud session does not do before its
+pull request merges itself.
+
+**Consequences:** A GitLab project gets the core workflow but no pipeline wiring until
+the idea `pipeline-runs-on-gitlab` is built; there, and on any host other than GitHub,
+`main-status.mjs` says it could not tell, and the project's own CI and host settings
+stand in for the gate. A project on another host replaces the `merge` block's commands
+once, by hand or through `/bootstrap`. A new use of `gh` in a shipped file must be
+listed with its reason before it can merge.
+
+## FW-119: The user documentation is served from a path the project sets
+
+**Date:** 2026-12-13 · **Status:** Accepted; built by the backlog item
+`tropis-releases-publish-its-user-docs`.
+
+**Context:** FW-108 and FW-109 build a project's `docs/user/` into one folder per
+version and hand it to the project's own upload script. Every path the build and the
+shipped theme wrote assumed the site sits at its domain's root: the VitePress bases
+`/<version>/` and `/latest/`, the `index.html` redirect, `/versions.json`, the version
+picker and the newer-version link. A GitHub Pages project site, where Tropis publishes
+its own documentation, is served under `/<repository>/`, so every one of those paths
+pointed outside it.
+
+**Decision:** the path is a project setting, `"userDocs": { "root": "/<path>/" }` in
+`.tropis/project.json`, `/` by default. It starts and ends with `/`, holds only letters,
+digits, `.`, `_`, `~`, `-` and `/`, and has no `.` or `..` segment; the build refuses
+anything else, as it refuses a bad `off`. The build prefixes the version folders,
+`latest/` and the `index.html` redirect with it, and passes it to the theme as
+`themeConfig.tropisRoot`, which prefixes `versions.json`, the picker and the
+newer-version link and redirect. A preview is served at `/` whatever the setting.
+
+**Alternatives considered:** an input of `tropis-docs.yml`, which every caller would
+have to pass, and which a build or preview run by hand would not see; links relative to
+the page, which VitePress's `base` does not support across version folders.
+
+**Consequences:** one key. An installed release before the one that reads it ignores
+it, so this repository's release job publishes only once a release carrying it is
+installed: its last step checks that the installed `user-docs.mjs` reads the configured
+root, and otherwise says in the run's summary why the documentation was not built.
