@@ -375,6 +375,13 @@ Six sections. (Incident:
 - **Outstanding** — what the executor could not do and why, including anything only the
   reviewer or the developer can settle.
 
+On a pull request, the review-record check fails for any plan whose handover report is
+on the branch until its review record is written, and a failed framework check skips
+every product stage. A run on the commit that carries the report therefore checks no
+code. Commit the report last, once the code runs it reports have passed on the commit
+before it, and keep that commit to the plan file alone, so the results it quotes still
+hold for the commit that is pushed.
+
 **Task completion is recorded here, and only here.** A plan preamble may tell an executor
 to tick `- [ ]` checkboxes as it goes. Where the execution tooling tracks progress in its
 own task list rather than by editing the plan file, no tick is ever written back — so a
