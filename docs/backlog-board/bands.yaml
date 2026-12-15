@@ -176,6 +176,36 @@ project-settings-are-listed-and-held-once:
   seen:
     status: shaped
     blockers: []
+readied-draft-waits-for-its-run:
+  band: A
+  value: 4
+  valueWhy: Every pull request now opens as a draft, so every one passes through the
+    window where a hand merge lands untested code and auto-merge is refused.
+  effort: 2
+  effortWhy: One bounded wait in auto-merge.mjs or one reordered step, with a test.
+  verdict: "Closes a gap every merge crosses since drafts start no run (FW-103). Plan it
+    with ready-right-after-a-push-is-not-lost, which is about the same moment."
+  evidence: "2026-12-15: auto-merge.mjs enables auto-merge without checking the head's
+    required check is pending; FW-103 counts a draft's skipped gate as safe only because
+    a draft cannot merge."
+  seen:
+    status: shaped
+    blockers: []
+ready-right-after-a-push-is-not-lost:
+  band: A
+  value: 4
+  valueWhy: A ready pull request with no run, or with no environment, stalls a merge
+    with nobody told; agents work around it by waiting about 40 seconds.
+  effort: 3
+  effortWhy: A change to createDecision, a stall notice in main-status.mjs, and tests of
+    a synchronize run that starts after the mark.
+  verdict: "A real defect in the ready sequence every merge uses. Plan it with
+    readied-draft-waits-for-its-run."
+  evidence: "2026-12-15: scripts/pipeline.mjs createDecision returns skipped for a
+    synchronize whose earlier commit had code, whatever the draft state."
+  seen:
+    status: shaped
+    blockers: []
 release-notes-stay-a-readable-size:
   band: C
   value: 2
@@ -221,6 +251,20 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
+test-strategy-page-is-drafted:
+  band: B
+  value: 3
+  valueWhy: Plans decide which tests a change owes without one page saying so, and the
+    entry template already points at a page nothing creates.
+  effort: 3
+  effortWhy: A template, a setup and update step to draft it, and a planning rule line.
+  verdict: "Worth doing, no deadline: one adopter wrote the page by hand and it worked.
+    Fills a pointer the entry template already ships."
+  evidence: "2026-12-15: templates/AGENTS.md lists docs/playbooks/test-strategy.md and
+    no template or command creates it."
+  seen:
+    status: shaped
+    blockers: []
 tropis-releases-publish-its-user-docs:
   band: B
   value: 3
@@ -253,4 +297,18 @@ user-docs-move-into-docs-user:
   verdict: "Do next: the first adopter of the docs feature should be Tropis itself. Stops once for the developer to approve the topic map before any page is filled."
   seen:
     status: shipped
+    blockers: []
+verification-log-entries-do-not-collide:
+  band: B
+  value: 3
+  valueWhy: Parallel plans rebase into conflicts in the log, each resolved by hand.
+  effort: 3
+  effortWhy: A new log form read by manual-check, release and the board, plus a one-time
+    move on update.
+  verdict: "Worth doing once sprints run several plans a day; the interim criterion (treat
+    the log as a file every plan touches) is cheap and could land first."
+  evidence: "2026-12-15: commands/manual-check.md adds each entry under the log's last
+    heading, newest first, so parallel entries land on the same lines."
+  seen:
+    status: shaped
     blockers: []
