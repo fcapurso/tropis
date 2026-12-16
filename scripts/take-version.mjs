@@ -664,18 +664,18 @@ export function fillInLines(fillIns) {
   return out;
 }
 
-/**
- * After the log has moved: the backticked old log path becomes the folder in the text
- * the project owns, so its own framework check does not name a file the move deleted.
- * A command's fill-ins are the project's; each rule addition and AGENTS.md is
- * the project's whole. Returns one report line per file changed.
- */
 /** `text` with `change` applied to each project-owned block's lines and nothing else. */
 const inBlocks = (text, change) => carryBlocks(
   blocks(text).map((inner) => ['<!-- project-owned: begin -->', ...inner.map(change), '<!-- project-owned: end -->'].join('\n')).join('\n'),
   text,
 ).text;
 
+/**
+ * After the log has moved: the backticked old log path becomes the folder in the text
+ * the project owns, so its own framework check does not name a file the move deleted.
+ * A command's fill-ins are the project's; each rule addition and AGENTS.md is
+ * the project's whole. Returns one report line per file changed.
+ */
 function pointLogAtFolder(project) {
   const from = `\`${LEGACY_LOG}\``;
   const to = `\`${VERIFICATION_DIR}/\``;
