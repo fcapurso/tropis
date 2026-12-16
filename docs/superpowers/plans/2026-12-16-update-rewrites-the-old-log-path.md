@@ -213,4 +213,56 @@ Every file is in the plan's File Structure table. Worktree used: `/home/user/tro
 
 ## Review record
 
-_The specifying session writes this._
+Reviewed by the specifying session, a Claude Code cloud session on Claude Opus 5.5; git
+2.43.0, node v22.23.5, Linux x86_64.
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard take-version`: `Tests: 70 passed, 70 total`.
+  Re-broken with a throwaway commit that drops the `pointLogAtFolder` call:
+  `Tests: 1 failed, 69 passed, 70 total`; the commit was then dropped.
+- `--guard installed-files`: `Tests: 24 passed, 24 total`. `--guard framework-integrity`:
+  `Tests: 1 passed, 1 total`. `--guard release`: `Tests: 2 skipped, 115 passed, 117 total`.
+- The whole-repository proof, before merge: from a scratch clone of this branch tagged
+  locally, `node scripts/take-version.mjs` against a scratch clone of this repository
+  printed under `Moved:` the log's move and `docs/verification-log.md →
+  docs/verification/ in .claude/commands/feature.md` (and `release.md`); the installed
+  `guards/framework-integrity` in that clone then printed `Tests: 1 passed, 1 total`,
+  where on `v0.15.2-rc.2` it had named `feature.md → docs/verification-log.md`. The
+  fill-in's diff changed that one path and nothing else, and the shipped line in
+  `release.md` that names the old log in a longer span stayed.
+- The handover's diagnosis of the two `review-record` failures in `npm --prefix .tropis
+  test` was checked: both name this plan and the record's sections, which this record
+  supplies.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing.
+
+- The doc comment for `pointLogAtFolder` sat above the `inBlocks` helper, and the FW-122
+  sentence ran past the file's width. Fixed on the branch by the reviewer, a mechanical
+  change, in `refactor(take-version): the rewrite's doc comment sits on its function`.
+
+### Outstanding disposition
+
+- Review record: this record.
+- Re-run the release candidate on this repository after merge: done by the release
+  thread as the next step of the 0.15.2 release; it is that release's check, not a
+  backlog item.
+
+### Learnings routed
+
+- A fill-in keeps the project's words across an update, so a release that moves or
+  renames a file a shipped fill-in default names must also repoint that default in each
+  project. Recorded in FW-122 by this plan; no rule, since the candidate try on this
+  repository is what caught it and catches the next one the same way.
+
+### Merged because
+
+The update now leaves a project that takes the move passing its own framework check,
+proved on this repository's own text, with the guard's new case red without the change.
+
+### Tests changed
+
+- `guards/take-version.test.js` — **adapts**: read its diff on its own; it adds one case
+  and removes or changes no line, so no expectation moves.
