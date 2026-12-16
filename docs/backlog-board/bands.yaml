@@ -279,7 +279,7 @@ test-strategy-page-is-drafted:
   evidence: "2026-12-15: templates/AGENTS.md lists docs/playbooks/test-strategy.md and
     no template or command creates it."
   seen:
-    status: building
+    status: shipped
     blockers: []
 tropis-releases-publish-its-user-docs:
   band: B

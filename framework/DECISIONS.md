@@ -4115,3 +4115,42 @@ the page, which VitePress's `base` does not support across version folders.
 it, so this repository's release job publishes only once a release carrying it is
 installed: its last step checks that the installed `user-docs.mjs` reads the configured
 root, and otherwise says in the run's summary why the documentation was not built.
+
+## FW-120: A project's test strategy is one page, and every plan names its test levels from it
+
+**Date:** 2026-12-16 · **Status:** Accepted; built by the backlog item
+`test-strategy-page-is-drafted`.
+
+**Context:** the entry template has told agents since its first version to read
+`docs/playbooks/test-strategy.md` before writing tests, and nothing created it. Which
+tests a change owed was decided by whoever wrote them, after the plan. In one project
+the answer was spread over the entry file, the decision record and a test folder's
+README; another project set up with Tropis wrote the page by hand, with a planning rule
+addition, and it worked well.
+
+**Decision:** Tropis ships `templates/test-strategy.md`, installed as
+`.tropis/templates/test-strategy.md`: principles (each boundary tested once, in the
+cheapest place that can see it; outside services checked on a schedule, never blocking a
+merge; nothing retried; no paid calls; a fixed defect gets a test at the lowest level
+that would have caught it), a table of the test levels with what each proves, when it
+runs, whether it blocks a merge and where its tests live, a table of kinds of change
+against the levels each needs, where tests and test data live, and what is deliberately
+not covered. Its levels are FW-082's, `sanity`, `unit`, `integration`, `end-to-end` and
+`by hand`, and a guard reads them from the coverage code. Setup copies it to
+`docs/playbooks/test-strategy.md` after the pipeline and drafts each level's row from
+the project's stage scripts, and the developer confirms or corrects each row and what is
+not covered. `/update` offers the same once, on the take whose Added list carries the
+template, to a project without the page. The planning rule has every plan carry
+`## Test levels`, naming each level its change needs from the page, with a reason for
+one the page calls for and the plan leaves out.
+
+**Alternatives considered:** a script that writes the page, which cannot know what a
+stage proves or what the project leaves untested; the strategy inside `AGENTS.md`, which
+every session loads; a page per level; a refusal in the plan check for a plan without
+`## Test levels`, which would turn every plan in flight red on the release that brings
+the rule, for a section a planning session is told about by the rule it reads.
+
+**Consequences:** a project set up before this release has the page only if the
+developer says yes to the offer or copies the template. Nothing checks that a plan
+carries the section, or that the page stays true when a stage changes; the page's own
+comment and the operator guide say to change it in the same plan.

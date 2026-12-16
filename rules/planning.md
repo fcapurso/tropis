@@ -143,6 +143,23 @@ or `None.` Completes, not touches — a plan that only advances work another pla
 finish lists nothing. The heading exists so delivery can be checked: a merged plan
 whose Delivers ids stay unpromoted must fail the build.
 
+## A plan names the test levels its change needs
+
+Every plan carries `## Test levels`: each level of testing its change needs, and for
+each what it must prove about this change. Take them from the project's test strategy
+page, `docs/playbooks/test-strategy.md`: its *Which levels a change needs* table says
+which levels a kind of change needs, and its *Test levels* table what each level
+proves, when it runs and where its tests live. Use the page's level names, which are
+the ones the backlog board's coverage and the tests' `covers` tags use: `sanity`,
+`unit`, `integration`, `end-to-end` and `by hand`. A level the table calls for that the
+plan leaves out says why, in the same section; a change with more than one kind names
+the levels of each.
+
+Without the section, which tests a change owes is decided by whoever writes them, after
+the plan, and a level nobody named is a level nobody runs. Where the project has no
+such page, the plan says so in the section and names its levels from the pipeline
+stages the project fills; drafting the page is then worth proposing to the developer.
+
 ## A plan names the checkouts it may touch
 
 Every plan carries `## Repositories`: one row per checkout, its role — execute here,

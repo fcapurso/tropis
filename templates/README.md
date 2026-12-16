@@ -244,6 +244,18 @@ move the user documentation it already had into `docs/user/` and to retire each 
 way it built or published documentation. `migration` turns those items off; `all` turns
 off the skeleton as well. A later update files none of them again.
 
+## Your test strategy
+
+`docs/playbooks/test-strategy.md` says what your project tests where: its principles,
+each test level with what it proves, when it runs, whether it blocks a merge and where
+its tests live, which levels each kind of change needs, and what is deliberately not
+covered. Setup drafted it from your pipeline's stages and you confirmed it; where your
+project has none, copy `.tropis/templates/test-strategy.md` there and fill it in. Every
+plan names the test levels its change needs from this page, so change it in the same
+plan that adds, fills or empties a stage. Keep its level names: `sanity`, `unit`,
+`integration`, `end-to-end` and `by hand` are the ones the backlog board's coverage
+counts.
+
 ## Your dependencies' licences
 
 To have the framework checks hold your product's dependencies to the licences you
