@@ -458,15 +458,19 @@ off.
 A pull request that is a draft starts no job: the pipeline runs once it is marked
 ready, so the pushes made while the work is unfinished cost nothing. To have one run
 while still working, mark it ready and convert it back to a draft once the run has
-started; converting starts nothing, and the run goes on. The run that marking it
-ready starts creates the pull request's environment unless a green run of that pull
-request already had code, and skips sanity, unit, integration, the end-to-end stage
-and the deploy when the code is the code such a run passed on. To prove a test on a
-draft's environment, mark it ready once so its run creates the environment, then use
-the one-test workflow below: an environment the one-test run creates on a draft that
-was never ready carries no label, so its close does not remove it and the sweep does.
-While it is a draft it holds no merge token: it takes the token when it is marked
-ready, as `.claude/framework/workflow.md` says.
+started; converting starts nothing, and the run goes on. Let the push's own run show
+before marking a draft ready: a mark a few seconds after a push can start no run on
+the pushed commit, and `main-status.mjs --pull-request` then says so after three
+minutes. A push run that starts after the mark creates the environment when no earlier
+run of the pull request did. The run that marking it ready starts creates the pull
+request's environment unless a green run of that pull request already had code, and
+skips sanity, unit, integration, the end-to-end stage and the deploy when the code is
+the code such a run passed on. To prove a test on a draft's environment, mark it ready
+once so its run creates the environment, then use the one-test workflow below: an
+environment the one-test run creates on a draft that was never ready carries no label,
+so its close does not remove it and the sweep does. While it is a draft it holds no
+merge token: it takes the token when it is marked ready, as
+`.claude/framework/workflow.md` says.
 
 A stage that uses something every run shares, such as one test account or one site,
 fails at random when two pull requests run at once. Give it the stage lock: in its

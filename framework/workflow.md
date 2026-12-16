@@ -405,15 +405,22 @@ It is taken and released by git pushes alone, so it works where `gh` cannot writ
   that once, so the run creates the environment, then run the one-test workflow as often
   as needed. When it is ready: take the token, rebase once on `origin/main`, commit what
   belongs in the merge (a backlog item's move to `shipped`, a review record), re-run the
-  merge criteria, push with `--force-with-lease`, mark it ready, set it to merge itself
-  with `node .tropis/scripts/auto-merge.mjs <N> --subject <subject> --body <body>` on
-  every route, and run `main-status.mjs --pull-request <N>`.
-  Until that run starts, the pull request reads clean, because GitHub counts the draft's skipped required check as passing: do
-  not merge it by hand then, since nothing has tested its code. `auto-merge.mjs` waits up
-  to 3 minutes for the run to make the check pending before setting anything, and says
-  so; `gh pr merge --auto` alone would merge a clean pull request at once. The run that
-  marking it ready starts is the one that merges it, and it skips the stages that
-  already passed on that code, as a push's run does.
+  merge criteria, push with `--force-with-lease`, wait until `gh run list --branch
+  <branch> --limit 1` shows the push's own run on the pushed commit, mark it ready, set
+  it to merge itself with `node .tropis/scripts/auto-merge.mjs <N> --subject <subject>
+  --body <body>` on every route, and run `main-status.mjs --pull-request <N>`. Until
+  the ready run starts, the pull request reads clean, because GitHub counts the draft's
+  skipped required check as passing: do not merge it by hand then, since nothing has
+  tested its code. `auto-merge.mjs` waits up to 3 minutes for the run to make the check
+  pending before setting anything, and says so; `gh pr merge --auto` alone would merge a
+  clean pull request at once. A mark made a few seconds after a push can reach GitHub
+  first: the ready run then tests the commit before, and the push's run, which still saw
+  a draft, starts no job. `main-status.mjs` stops when no run has tested the head for
+  three minutes, and says to convert the pull request to a draft and mark it ready
+  again; set it to merge itself again with `auto-merge.mjs` before waiting, since a
+  draft holds no auto-merge. The run that marking it ready starts is the one that
+  merges it, and it skips the stages that already passed on that code, as a push's run
+  does.
 - **Release it once that command has reported**, green or red: `node
   .tropis/scripts/merge-token.mjs release`. Keep it instead for a follow-up pull request
   straight after, where one is needed, and release it after the last one. A backlog
@@ -558,8 +565,9 @@ because the host's update merges `main` into the branch, and a rebase would carr
 merge commit onto `main`: the command stops with exit 4 instead, and the session runs
 `paperwork.mjs land` again, which rebases and pushes it, and waits again. Its exits are
 those of `--wait` below, plus 4 when the pull request did not merge. Its line then names why:
-a conflict, a failed check, auto-merge off, the pull request closed, or a pipeline that
-finished without a check the main branch requires. On 4, fix what it names, set
+a conflict, a failed check, auto-merge off, the pull request closed, a ready pull request
+whose head no run has tested for three minutes, or a pipeline that finished without a
+check the main branch requires. On 4, fix what it names, set
 auto-merge again if it was off, and run it again. **A pipeline that finished without
 its required check** leaves nothing on the branch to fix, and nothing will start the
 check: re-run that run once by hand, with `gh run rerun` and the run id from the address

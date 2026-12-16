@@ -520,8 +520,72 @@ describe('main branch status', () => {
       });
     });
 
+    // covers unit: ready-right-after-a-push-is-not-lost#2
+    describe('a ready pull request with no run on its head', () => {
+      const SKIPPED_RUN = run('completed', 'skipped', HEAD_SHA, '2026-10-31T12:00:00Z');
+      const LINE = 'Pull request #7: did not merge — no pipeline run is testing feed000 after 0 seconds: a push and '
+        + 'a mark ready seconds apart can start none. Convert it to a draft and mark it ready again, '
+        + 'which starts one, and run this again.\n';
+      const now = ['--no-run-after', '0', ...settles];
+      beforeEach(() => checks(['pipeline / plan', 'skipped'], ['pipeline / gate', 'skipped']));
+
+      it('stops with exit 4 when the only run on the head is a draft\'s skipped run', () => {
+        pulls(pull({ mergeable_state: 'clean' }));
+        runs([SKIPPED_RUN]);
+        const r = cli('--pull-request', '7', ...now);
+        expect(r.status).toBe(4);
+        expect(r.stdout).toBe(LINE);
+        expect(lines('run list').some((l) => l.includes(`--commit ${HEAD_SHA}`))).toBe(true);
+      });
+
+      it('stops when the head has no check and no run at all', () => {
+        pulls(pull({ mergeable_state: 'clean' }));
+        writeFileSync(join(dir, 'checks.json'), JSON.stringify({ total_count: 0, check_runs: [] }));
+        runs([]);
+        const r = cli('--pull-request', '7', ...now);
+        expect(r.status).toBe(4);
+        expect(r.stdout).toBe(LINE);
+      });
+
+      it('waits on while a run on the head is going', () => {
+        pulls(pull({ mergeable_state: 'clean' }), pull({ mergeable_state: 'clean' }), MERGED);
+        runs([run('in_progress', '', HEAD_SHA, '2026-10-31T12:30:00Z'), SKIPPED_RUN], 1);
+        runs([run('in_progress', '', HEAD_SHA, '2026-10-31T12:30:00Z'), SKIPPED_RUN], 2);
+        const r = cli('--pull-request', '7', ...now);
+        expect(r.status).toBe(0);
+        expect(r.stdout).toBe(GREEN);
+      });
+
+      it('does not ask about a draft', () => {
+        pulls(pull({ draft: true }), MERGED);
+        const r = cli('--pull-request', '7', ...now);
+        expect(r.status).toBe(0);
+        expect(r.stdout).toBe(GREEN);
+        expect(lines('run list').filter((l) => l.includes(HEAD_SHA))).toEqual([]);
+      });
+
+      it('does not ask while a check on the head is going', () => {
+        pulls(pull({ mergeable_state: 'clean' }), MERGED);
+        writeFileSync(join(dir, 'checks.json'), JSON.stringify({ total_count: 1, check_runs: [
+          { name: 'pipeline / plan', status: 'in_progress', conclusion: null, html_url: 'https://github.com/acme/example/runs/1' },
+        ] }));
+        const r = cli('--pull-request', '7', ...now);
+        expect(r.status).toBe(0);
+        expect(r.stdout).toBe(GREEN);
+        expect(lines('run list').filter((l) => l.includes(HEAD_SHA))).toEqual([]);
+      });
+
+      it('waits three minutes by default before it stops', () => {
+        pulls(pull({ mergeable_state: 'clean' }), MERGED);
+        runs([SKIPPED_RUN], 1);
+        const r = cli('--pull-request', '7', ...settles);
+        expect(r.status).toBe(0);
+        expect(r.stdout).toBe(GREEN);
+      });
+    });
+
     it.each([[['--pull-request']], [['--pull-request', 'abc']], [['--pull-request', '0']],
-      [['--wait', 'HEAD', '--pull-request', '1']]])(
+      [['--wait', 'HEAD', '--pull-request', '1']], [['--pull-request', '1', '--no-run-after', 'soon']]])(
       'refuses %j with the usage and exit 2', (args) => {
         const r = cli(...args);
         expect(r.status).toBe(2);

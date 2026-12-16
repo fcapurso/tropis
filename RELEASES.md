@@ -32,6 +32,11 @@ For the full development history, see the git log.
   check done by hand is now a file of its own in `docs/verification/`, so two plans never
   write the same lines, and the update moves your existing `docs/verification-log.md`
   there, one file per entry.
+- **Mark a draft ready right after a push without losing its run.** A push run that
+  starts after the mark creates the pull request's environment when no earlier run did,
+  and `main-status.mjs --pull-request` says within three minutes when no run is testing
+  the head, and what to do. The workflow now waits for the push's own run before marking
+  a draft ready.
 
 ## [0.15.1] — 2026-12-14
 
