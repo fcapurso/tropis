@@ -118,3 +118,9 @@ The format of an entry:
 - Rule file: none
 - Outcome: skipped
 - Why: no rule file grew since v0.15.0; 0.15.1 only installs 0.15.0 in this repository.
+
+## Since v0.15.1
+
+- Rule file: `rules/planning.md`
+- Outcome: skipped
+- Why: the only growth is the section that every plan names its test levels, added the day of this release with its own fresh-agent check. It is the one place that tells a plan to carry that section, so a run without it could only show it kept; the developer chose to skip.
