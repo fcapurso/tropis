@@ -31,7 +31,8 @@ For the full development history, see the git log.
 - **Build plans at the same time without conflicts in the verification record.** Each
   check done by hand is now a file of its own in `docs/verification/`, so two plans never
   write the same lines, and the update moves your existing `docs/verification-log.md`
-  there, one file per entry.
+  there, one file per entry. It also points your own paragraphs that named the old log at
+  the folder.
 - **Mark a draft ready right after a push without losing its run.** A push run that
   starts after the mark creates the pull request's environment when no earlier run did,
   and `main-status.mjs --pull-request` says within three minutes when no run is testing
