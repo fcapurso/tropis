@@ -17,27 +17,26 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.15.2] — 2026-12-16
+
+This release makes plans built at the same time get along better: they no longer collide in the record of checks done by hand, and the pipeline tests a plan's code before its review is written down. It also gives your project one page that says what it tests where, and every plan names its test levels from it.
+
 ### What you can now do
 
-- Keep one page that says what your project tests where: setting a project up drafts
-  `docs/playbooks/test-strategy.md` from your pipeline's stages for you to confirm, and
-  taking this release offers once to draft it where you have none. Every plan then
-  names the test levels its change needs from that page, in the level names the
-  backlog board's coverage uses (FW-120).
-- Mark a draft ready and set it to merge itself straight away: `auto-merge.mjs` waits
-  for the ready run to make the required check pending, instead of merging a pull
-  request no run has tested or being refused.
-- **A pull request is tested before its review record is written.** A plan with a handover report and no review record no longer stops the code stages: they run, and the gate holds the run, naming the plan, until the record is committed. Nothing to do: the pipeline's framework step passes `--output` to `pipeline.mjs run framework`.
-- **Build plans at the same time without conflicts in the verification record.** Each
-  check done by hand is now a file of its own in `docs/verification/`, so two plans never
-  write the same lines, and the update moves your existing `docs/verification-log.md`
-  there, one file per entry. It also points your own paragraphs that named the old log at
-  the folder.
-- **Mark a draft ready right after a push without losing its run.** A push run that
-  starts after the mark creates the pull request's environment when no earlier run did,
-  and `main-status.mjs --pull-request` says within three minutes when no run is testing
-  the head, and what to do. The workflow now waits for the push's own run before marking
-  a draft ready.
+- **Keep one page that says what your project tests where.** Setting a project up drafts `docs/playbooks/test-strategy.md` from your pipeline's stages for you to confirm, and taking this release offers once to draft it; every plan then names the levels of testing its change needs from that page.
+- **Build plans at the same time without conflicts in the record of checks done by hand.** Each such check is now a file of its own in `docs/verification/`, and taking this release moves your existing `docs/verification-log.md` there, one file per entry, and points your own paragraphs that named it at the folder.
+- **Have a plan's code tested before its review record is written.** The pipeline runs the code stages while the review record is still missing, and holds the merge, naming the plan, until the record is committed.
+
+### Smaller corrections
+
+- A draft pull request marked ready and set to merge itself is no longer merged before any run has tested its code.
+- Marking a draft ready a few seconds after a push no longer loses its run or its environment, and the wait on a pull request now says within three minutes when no run is testing it.
+
+Tried on this repository: v0.15.2-rc.3, passed
+
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.15.1] — 2026-12-14
 
