@@ -451,7 +451,7 @@ about a hundred lines.
 **Consequences:** A project changes a shipped rule's area in one file it owns and runs one
 command. Existing projects keep the old layout until `project-takes-a-framework-version`.
 A glob with a comma cannot be written. Whether a single-file glob and a glob beginning with
-`*` attach in Cursor is measured in `docs/verification-log.md`.
+`*` attach in Cursor is measured in this repository's verification entry of 2026-10-15.
 
 ## FW-013: A project adds to a shipped rule in its own file
 
@@ -3535,6 +3535,17 @@ marked ready creates an environment no label marks, which the close does not rem
 sweep does, where the project has `pipeline/branch/list.sh`. The change is in the file
 `/update` replaces, so projects get it with no step by hand.
 
+**Amended 2026-12-16 by `readied-draft-waits-for-its-run`:** between marking a draft
+ready and its run starting, the pull request reads clean, because GitHub counts the
+draft's skipped required check as passing. A hand merge then lands code no run tested;
+`gh pr merge --auto` merges a clean pull request at once rather than enabling
+auto-merge, and the cloud session's route is refused. `auto-merge.mjs` therefore reads
+the pull request first and waits, up to 3 minutes, while it reads `clean`, `unstable`,
+`has_hooks` or `unknown`, and refuses with what to do when the wait runs out; the
+workflow says not to merge by hand in that window. Rejected: only telling a session in
+the workflow to set auto-merge once the run has started, which reaches only a session
+that reads it.
+
 ## FW-104: The plan job decides the gate when the plan starts no stage job
 
 **Context:** A run whose plan says `framework=run` or `skipped` and every other stage
@@ -4115,3 +4126,139 @@ the page, which VitePress's `base` does not support across version folders.
 it, so this repository's release job publishes only once a release carrying it is
 installed: its last step checks that the installed `user-docs.mjs` reads the configured
 root, and otherwise says in the run's summary why the documentation was not built.
+
+## FW-120: A project's test strategy is one page, and every plan names its test levels from it
+
+**Date:** 2026-12-16 · **Status:** Accepted; built by the backlog item
+`test-strategy-page-is-drafted`.
+
+**Context:** the entry template has told agents since its first version to read
+`docs/playbooks/test-strategy.md` before writing tests, and nothing created it. Which
+tests a change owed was decided by whoever wrote them, after the plan. In one project
+the answer was spread over the entry file, the decision record and a test folder's
+README; another project set up with Tropis wrote the page by hand, with a planning rule
+addition, and it worked well.
+
+**Decision:** Tropis ships `templates/test-strategy.md`, installed as
+`.tropis/templates/test-strategy.md`: principles (each boundary tested once, in the
+cheapest place that can see it; outside services checked on a schedule, never blocking a
+merge; nothing retried; no paid calls; a fixed defect gets a test at the lowest level
+that would have caught it), a table of the test levels with what each proves, when it
+runs, whether it blocks a merge and where its tests live, a table of kinds of change
+against the levels each needs, where tests and test data live, and what is deliberately
+not covered. Its levels are FW-082's, `sanity`, `unit`, `integration`, `end-to-end` and
+`by hand`, and a guard reads them from the coverage code. Setup copies it to
+`docs/playbooks/test-strategy.md` after the pipeline and drafts each level's row from
+the project's stage scripts, and the developer confirms or corrects each row and what is
+not covered. `/update` offers the same once, on the take whose Added list carries the
+template, to a project without the page. The planning rule has every plan carry
+`## Test levels`, naming each level its change needs from the page, with a reason for
+one the page calls for and the plan leaves out.
+
+**Alternatives considered:** a script that writes the page, which cannot know what a
+stage proves or what the project leaves untested; the strategy inside `AGENTS.md`, which
+every session loads; a page per level; a refusal in the plan check for a plan without
+`## Test levels`, which would turn every plan in flight red on the release that brings
+the rule, for a section a planning session is told about by the rule it reads.
+
+**Consequences:** a project set up before this release has the page only if the
+developer says yes to the offer or copies the template. Nothing checks that a plan
+carries the section, or that the page stays true when a stage changes; the page's own
+comment and the operator guide say to change it in the same plan.
+
+## FW-121: A missing review record holds the gate, and the code stages still run
+
+**Date:** 2026-12-16 · **Status:** Accepted; built by the backlog item
+`code-stages-run-before-the-review-record`. Amends FW-096's consequences.
+
+**Decision:** The pipeline's framework step runs `pipeline.mjs run framework --output`.
+The review-record check then leaves out a plan that has a handover report and no review
+record; the step names each such plan in its `review-record` output, the code stages run
+as if the framework checks had passed, and the gate holds the run, naming each plan, on
+the summary and in its log. Every other framework finding fails the step and stops the
+code stages as before. Run without `--output` — locally, by another host, or by the
+deploy to staging — the check fails on a missing record as before.
+
+**Context:** Under parent review the record is written after the code is reviewed, so
+a pull request opened with the handover ran nothing but the framework checks and ended
+red having tested nothing. Projects worked around it by committing the handover last.
+
+**Alternatives considered:** a second framework job run after the code stages, which
+bills a job on every run; dropping the check from pull requests, which lets a plan merge
+without its record; and having the gate read the plan files itself, which ties the gate
+to a checkout and to the review-record logic.
+
+**Consequences:** A pull request opened before its review record shows its code stages'
+real results and a red gate naming the plan. The run held only for the record does not
+count as passed, so the push that adds the record runs the code stages again.
+## FW-122: A verification entry is a file of its own
+
+**Date:** 2026-12-16 · **Status:** Accepted; built by the backlog item
+`verification-log-entries-do-not-collide`.
+
+**Context:** every check done by hand was an entry in one newest-first log, and each plan
+inserted its entry at the top of it, so every pair of plans built at the same time wrote
+the same lines. In one project eight pull requests merged in a day, and every second
+rebase conflicted there, resolved by hand.
+
+**Decision:** each entry is a file of its own, `docs/verification/<YYYY-MM-DD>-<slug>.md`:
+the entry's date (`undated` without one) and a slug of its subject, the heading after
+`— ` without the kinds in brackets, lower case, each run of characters other than `a-z`
+and `0-9` made one `-`, trimmed, cut to 60 characters and trimmed again, `entry` when
+empty, with `-2`, `-3` before `.md` when the name is taken. The file holds the entry as
+the log did, later rounds included. `docs/verification/README.md` holds the intro and the
+entry template and is never an entry. An update moves a project's existing log once: each
+entry to its file, never overwriting one, the README from the template unless one
+exists, the log deleted and the move reported. Until a project has taken that update,
+its log counts among the files every plan touches: a rebase conflict there is resolved
+mechanically, keeping both sides' entries. The update also rewrites the backticked old
+path in the text the project owns (a command's fill-ins, each rule addition, `AGENTS.md`),
+because a fill-in keeps the project's words and the old path would leave the project's
+framework check failing on a file the move deleted.
+
+**Alternatives considered:** an append-only log, rejected because two branches appending
+at the end of one file conflict in git too; keeping the one file and resolving its
+conflicts mechanically, kept only as the interim until the update moves it.
+
+**Consequences:** the board's by-hand level reads the folder and an unmoved log, and
+`/manual-check` and `/release` find entries in both. This repository keeps its own log
+until it installs a release carrying the move, and its candidate try writes the log until
+the folder exists.
+## FW-123: A push run after a draft is marked ready creates its environment, and a head no run tests is reported
+
+**Date:** 2026-12-16 · **Status:** Accepted; built by the backlog item
+`ready-right-after-a-push-is-not-lost`. Amends FW-094's walk and FW-103's ready sequence.
+
+**Context:** An agent that pushed to a draft and marked it ready a few seconds later got,
+in one project, sometimes no run on the head, sometimes two runs on one head about 40
+seconds apart, and once a run whose end-to-end stage failed for want of an environment.
+GitHub may deliver the mark before the push has moved the head, so the ready run tests
+the commit before and the push's run, whose payload says draft, skips every job. Or the
+push's payload already says ready, so both runs test the head. A push run decides the
+environment through FW-094's walk, which read a draft's run, completed and skipped, as a
+run that had decided the environment existed.
+
+**Decision:** `cancelledCreateDecision` treats a run concluded `skipped` as it treats a
+cancelled or unfinished one: it says nothing, and the next older run is asked. A push run
+whose earlier runs are all a draft's therefore creates the environment.
+`main-status.mjs --pull-request` lists the pipeline's runs on the head of a pull request
+that is not a draft, not behind, and whose check runs are all skipped or absent; when
+none is unfinished or concluded otherwise for `--no-run-after` seconds (180 by default),
+it stops with exit 4 and says to convert the pull request to a draft and mark it ready
+again. The workflow's ready sequence waits until the push's own run shows before marking
+the pull request ready.
+
+**Alternatives considered:** reading the live draft state in the plan step (the plan job
+does not start on a draft's payload, and starting it to ask would bill a job per draft
+push, FW-103's cost); one concurrency group for `synchronize` and `ready_for_review`
+(FW-094 rejected it: a pending ready run would be replaced by a newer one); creating the
+environment on every push of a ready pull request (FW-079's saving undone); keying the
+stall on `mergeable_state` (a head whose only gate is a draft's skipped one reads
+`clean`).
+
+**Consequences:** Two runs on one head still happen when the push's payload already says
+ready; the workflow's wait avoids it, and the fixes reach a project only when it
+installs the release, so the wait stays. Both runs may then create the environment,
+which `create.sh` must already survive. The walk asks at most ten runs, so a draft with
+more than ten pushes since the environment was created creates it again. The stall check
+costs one `gh run list` call per poll, only in the stuck shape.

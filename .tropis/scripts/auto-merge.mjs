@@ -27,6 +27,14 @@
  * retried by the other route. Prints one line; exits 0 when set, 1 when not, 2 on a
  * command line it does not understand. gh is run only when origin is on GitHub.
  *
+ * Before setting anything it reads the pull request, for a squash and a rebase alike, and
+ * waits, up to 3 minutes and saying so on stderr, while it reads `clean`, `unstable`,
+ * `has_hooks` or `unknown` (FW-103). A draft starts no pipeline job, so its required
+ * check is skipped, and GitHub counts a skipped check as passing: a pull request just
+ * marked ready reads clean until its run starts. `gh pr merge --auto` merges a clean pull
+ * request at once rather than enabling auto-merge (`isImmediatelyMergeable` in cli/cli),
+ * and the cloud route is refused on one. Any other state, or none, goes ahead at once.
+ *
  * The cloud route answered "enabled" for a pull request already merged (2026-11-05), so
  * its answer is not proof: `main-status.mjs --pull-request` reads auto_merge afterwards
  * and stops on "auto-merge is off". For a rebase, the route answered enabled with
@@ -62,24 +70,37 @@ export function parseArgs(argv) {
   return opts.subject !== undefined && opts.body !== undefined ? opts : null;
 }
 
+// The merge states a pull request just marked ready can show before its run starts.
+const WAITS_FOR_RUN = new Set(['clean', 'unstable', 'has_hooks', 'unknown']);
+
+const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+const minutes = (ms) => (ms === 60000 ? '1 minute' : `${ms / 60000} minutes`);
+
 /**
- * Why a rebase merge is refused for the pull request, or null when it is prose by the
- * pipeline's own plan. Reads the pull request through gh and runs git locally, no fetch.
+ * The pull request as GitHub's REST read gives it, or why it could not be read.
+ * @returns {{ pull: object } | { error: string }}
+ */
+function readPull(number, gh) {
+  const read = gh(['api', `repos/{owner}/{repo}/pulls/${number}`]);
+  if (read.error?.code === 'ENOENT') return { error: 'gh is not installed' };
+  if (read.error) return { error: `gh could not run: ${read.error.message}` };
+  if (read.status !== 0) {
+    return { error: `gh could not read the pull request: ${(firstLine(read.stderr) ?? `exit ${read.status}`).replace(/\.$/, '')}` };
+  }
+  try {
+    return { pull: JSON.parse(read.stdout) };
+  } catch {
+    return { error: 'gh answered the pull request read with something other than JSON' };
+  }
+}
+
+/**
+ * Why a rebase merge is refused for the pull request read, or null when it is prose by the
+ * pipeline's own plan. Runs git locally, no fetch.
  * @returns {string | null}
  */
-function refuseUnlessProse(root, number, gh) {
-  const read = gh(['api', `repos/{owner}/{repo}/pulls/${number}`]);
-  if (read.error?.code === 'ENOENT') return 'gh is not installed';
-  if (read.error) return `gh could not run: ${read.error.message}`;
-  if (read.status !== 0) {
-    return `gh could not read the pull request: ${(firstLine(read.stderr) ?? `exit ${read.status}`).replace(/\.$/, '')}`;
-  }
-  let pull;
-  try {
-    pull = JSON.parse(read.stdout);
-  } catch {
-    return 'gh answered the pull request read with something other than JSON';
-  }
+function refuseUnlessProse(root, pull) {
   const base = pull?.base?.sha;
   const head = pull?.head?.sha;
   if (!base || !head) return 'the pull request read named no base or head commit';
@@ -100,15 +121,43 @@ function refuseUnlessProse(root, number, gh) {
  * cloud session's route.
  * @returns {{ line: string, exit: number }}
  */
-export function autoMerge(root, { number, subject, body, rebase = false }, { env = process.env } = {}) {
+export function autoMerge(root, { number, subject, body, rebase = false }, {
+  env = process.env,
+  waitMs = 180000,
+  intervalMs = 10000,
+  say = (line) => process.stderr.write(`${line}\n`),
+} = {}) {
   const name = `Pull request #${number}`;
   const notSet = (why) => ({ line: `${name}: not set to merge itself — ${why}.`, exit: 1 });
   const origin = originOnGitHub(root, env);
   if (origin.error) return notSet(origin.error);
   const gh = (args) => spawnSync('gh', args, { cwd: root, env, encoding: 'utf8' });
 
+  let read = readPull(number, gh);
+  if (read.error) return notSet(read.error);
+  const started = Date.now();
+  let waiting = false;
+  while (WAITS_FOR_RUN.has(read.pull?.mergeable_state)) {
+    const state = read.pull.mergeable_state;
+    const head = String(read.pull?.head?.sha ?? '').slice(0, 7);
+    if (!waiting) {
+      say(`auto-merge: pull request #${number} reads ${state} on ${head}, which a draft's skipped check also gives; `
+        + `waiting up to ${minutes(waitMs)} for its run to make the required check pending`);
+      waiting = true;
+    }
+    if (Date.now() - started >= waitMs) {
+      return notSet(`it still reads ${state} on ${head} after ${minutes(waitMs)}, so no run has made its required `
+        + 'check pending since it was marked ready, and GitHub would merge it at once or refuse auto-merge. '
+        + `If a run on ${head} has passed since it was marked ready, merge it by hand; `
+        + 'otherwise convert it to a draft, mark it ready again, and run this again');
+    }
+    sleep(intervalMs);
+    read = readPull(number, gh);
+    if (read.error) return notSet(read.error);
+  }
+
   if (rebase) {
-    const refused = refuseUnlessProse(root, number, gh);
+    const refused = refuseUnlessProse(root, read.pull);
     if (refused) return notSet(refused);
   }
   const how = rebase ? 'by rebase' : 'as a squash';

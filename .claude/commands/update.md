@@ -201,6 +201,14 @@ Do these in order. The take's report is the list: `Next:`, then *Needs a decisio
    pipeline fails on every run until the tags are protected, so print
    `gh api repos/<owner>/<name>/rulesets -X POST --input .tropis/templates/release-tag-ruleset.json`
    for the developer to run once this branch has merged. Never apply it yourself.
+11. **The test strategy page, when the take's Added list includes
+   `.tropis/templates/test-strategy.md`** and the project has no
+   `docs/playbooks/test-strategy.md`. Offer once to draft it: say that plans name the
+   test levels a change needs from that page, and ask whether to draft it now. On yes,
+   draft it as bootstrap's Stage 3c does, the developer confirming each row, so it is
+   committed with the update. On no, write nothing. The template is Added only on the
+   take that first brings it, so a declined offer is never offered again; the developer
+   can draft the page later by copying the template.
 
 ## Stage 7 — Check again
 

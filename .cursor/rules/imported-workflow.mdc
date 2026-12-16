@@ -51,7 +51,7 @@ them.
 |---|---|---|
 | 1 | **Specifying session → executing agent** | A self-contained plan, and the thin prompt `/dispatch` prints for it |
 | 2 | **Executing agent → reviewing session** | A pull request and a handover report on the branch |
-| 3 | **Reviewing session → developer** | A statement of what to look at, once the branch is deployable — drafted with `/manual-check`, which writes the numbered steps to `docs/verification-log.md` as `pending` before the developer runs them |
+| 3 | **Reviewing session → developer** | A statement of what to look at, once the branch is deployable — drafted with `/manual-check`, which writes the numbered steps as a file of `docs/verification/` as `pending` before the developer runs them |
 | 4 | **Developer → reviewing session** | What they found by using it — recorded on that same entry as `pass`, or `fail` naming the step and what was seen instead |
 | 5 | **Reviewing session → `main`** | A review record, then the squash-merge |
 
@@ -359,10 +359,12 @@ items.
   every earlier claim is already on `main` when the check runs.
 - **It compares files, not lines.** Two plans touching one file in unrelated places
   still wait for each other; the one rebase settles it. It ignores the files every plan
-  touches — the backlog, the bands file, the generated board, the release notes and the
-  decision record — or every pair of plans would overlap. A conflict in one of those on
-  rebase is resolved mechanically, keeping both sides' additions and rebuilding the
-  board, and needs no review. A conflict in any other file needs its resolution reviewed.
+  touches — the backlog, the bands file, the generated board, the release notes, the
+  decision record, and a verification log an update has not yet moved into
+  `docs/verification/` — or every pair of plans would overlap. A conflict in one of those
+  on rebase is resolved mechanically, keeping both sides' additions (both sides' entries,
+  in the verification log) and rebuilding the board, and needs no review. A conflict in
+  any other file needs its resolution reviewed.
 - **A session may add to `Merges after`, never remove from it**, also when it finds a
   dependency while planning. Needing the other backlog item's code is not this: that is
   `blockedBy`, and no branch is built on another unmerged branch.
@@ -402,16 +404,28 @@ It is taken and released by git pushes alone, so it works where `gh` cannot writ
   while still working, mark it ready and, once the run has started (`gh run list
   --branch <branch> --limit 1` shows it), convert it back to a draft (`gh pr ready <N>`
   and `gh pr ready <N> --undo`, or where `gh pr` is refused, the session's own route,
-  such as its GitHub tool's ready-for-review and convert-to-draft operations): converting
-  starts nothing, and the run goes on. That mark takes no token, since nothing merges
-  while auto-merge is not set. To prove a
-  test on its own environment, do that once, so the run creates the environment, then
-  run the one-test workflow as often as needed. When it is ready: take the token, rebase
-  once on `origin/main`, re-run the merge criteria, commit what belongs in the merge (a
-  backlog item's move to `shipped`, a review record), push with `--force-with-lease`,
-  mark it ready, set it to merge itself, and run `main-status.mjs --pull-request <N>`.
-  The run that marking it ready starts is the one that merges it, and it skips the
-  stages that already passed on that code, as a push's run does.
+  such as its GitHub tool's ready-for-review and convert-to-draft operations):
+  converting starts nothing, and the run goes on. That mark takes no token, since
+  nothing merges while auto-merge is not set. To prove a test on its own environment, do
+  that once, so the run creates the environment, then run the one-test workflow as often
+  as needed. When it is ready: take the token, rebase once on `origin/main`, commit what
+  belongs in the merge (a backlog item's move to `shipped`, a review record), re-run the
+  merge criteria, push with `--force-with-lease`, wait until `gh run list --branch
+  <branch> --limit 1` shows the push's own run on the pushed commit, mark it ready, set
+  it to merge itself with `node .tropis/scripts/auto-merge.mjs <N> --subject <subject>
+  --body <body>` on every route, and run `main-status.mjs --pull-request <N>`. Until
+  the ready run starts, the pull request reads clean, because GitHub counts the draft's
+  skipped required check as passing: do not merge it by hand then, since nothing has
+  tested its code. `auto-merge.mjs` waits up to 3 minutes for the run to make the check
+  pending before setting anything, and says so; `gh pr merge --auto` alone would merge a
+  clean pull request at once. A mark made a few seconds after a push can reach GitHub
+  first: the ready run then tests the commit before, and the push's run, which still saw
+  a draft, starts no job. `main-status.mjs` stops when no run has tested the head for
+  three minutes, and says to convert the pull request to a draft and mark it ready
+  again; set it to merge itself again with `auto-merge.mjs` before waiting, since a
+  draft holds no auto-merge. The run that marking it ready starts is the one that
+  merges it, and it skips the stages that already passed on that code, as a push's run
+  does.
 - **Release it once that command has reported**, green or red: `node
   .tropis/scripts/merge-token.mjs release`. Keep it instead for a follow-up pull request
   straight after, where one is needed, and release it after the last one. A backlog
@@ -541,7 +555,9 @@ project's own CI and host settings stand in for them.
 
 **Where the main branch is gated, the merge is
 `gh pr merge <N> --auto --squash --subject "…" --body "…"`**, in place of the command
-above. It returns at once, and the host merges when the required check passes. With
+above. It returns at once, and the host merges when the required check passes, except
+on a pull request that reads clean, which it merges at once: for one just marked ready
+from a draft, use `auto-merge.mjs` instead (*The merge token*). With
 auto-merge enabled, `gh` deletes neither the local nor the remote branch, so the local
 branch is deleted beforehand, as above, and the remote one by the repository setting
 *Automatically delete head branches*. Then run
@@ -554,8 +570,9 @@ because the host's update merges `main` into the branch, and a rebase would carr
 merge commit onto `main`: the command stops with exit 4 instead, and the session runs
 `paperwork.mjs land` again, which rebases and pushes it, and waits again. Its exits are
 those of `--wait` below, plus 4 when the pull request did not merge. Its line then names why:
-a conflict, a failed check, auto-merge off, the pull request closed, or a pipeline that
-finished without a check the main branch requires. On 4, fix what it names, set
+a conflict, a failed check, auto-merge off, the pull request closed, a ready pull request
+whose head no run has tested for three minutes, or a pipeline that finished without a
+check the main branch requires. On 4, fix what it names, set
 auto-merge again if it was off, and run it again. **A pipeline that finished without
 its required check** leaves nothing on the branch to fix, and nothing will start the
 check: re-run that run once by hand, with `gh run rerun` and the run id from the address
@@ -634,8 +651,11 @@ merge:
    with `--once` where a session may not last.
 3. `git fetch origin && git rebase origin/main`
 4. **Re-run the plan's full merge criteria, not just the test suite.** A rebase can
-   invalidate a criterion with no textual conflict — new files shift coverage figures and
-   can turn another plan's guard red.
+   invalidate a criterion with no textual conflict — new files shift coverage figures
+   and can turn another plan's guard red. Commit what belongs in the merge — the review
+   record, the backlog item's move to shipped — before re-running them, not after: a
+   check that reads the review record runs in the suite, so a record written after the
+   suites passed is pushed unchecked and turns the run red.
 5. Squash-merge, and once `main-status.mjs` has reported,
    `node .tropis/scripts/merge-token.mjs release --holder <the plan's branch>`.
 
@@ -649,6 +669,13 @@ project, six of seven such re-runs of the end-to-end stage failed again, and the
 that passed was a flake already being tracked. A pipeline that finished without its
 required check is re-run as *Merge and clean up* says: that re-run starts a check that
 never ran.
+
+**A deploy is not a check.** A deploy step may try once more, and only once, when its
+output names a network error from a fixed list in the project (a dropped TLS
+connection, a reset, a timeout), and must say so in the run, as a warning naming the
+error. Any other failure stops the deploy. A retried deploy hides no test result, while
+a main-branch deploy that failed on a dropped connection leaves the development
+environment behind until someone notices.
 
 The message states the **net functional gain**, not the files touched:
 
@@ -680,7 +707,11 @@ session the developer started by hand — runs the whole of this document, in th
    paperwork queue and land the queue, under the merge token (*Branching*, *A claim
    enters the queue only under the merge token*).
 3. Dispatch an executor on the model the plan's tier calls for — a subagent or session
-   where the tool can start one, otherwise yourself — and review its branch.
+   where the tool can start one, otherwise yourself — and review its branch. An executor
+   dispatched as a subagent cannot start agents of its own, so it cannot run the review
+   subagents it may dispatch (*Who does what*) or the fresh-agent check the workflow
+   asks of it. The session that dispatched it runs them as its own subagents and hands
+   the findings back; the executor stops and asks for them, and never skips them.
 4. Merge as *Merging* says: wait for what the plan merges after, take the token, rebase,
    re-run the merge criteria, and open the pull request. Where the backlog item names
    `issues`, its description says `Closes #<n>` for each from the start, as
@@ -703,7 +734,7 @@ session the developer started by hand — runs the whole of this document, in th
    sprint's status and the team members waiting on this backlog item see it.
 
 **Stop only for one of three things:** a judgement only the developer can make, a check
-only a person can perform by hand (written to the verification log as `pending` through
+only a person can perform by hand (written to `docs/verification/` as `pending` through
 `/manual-check` first), or work outside what was agreed. Anything else you decide, and
 report the decision. What you may run is the tool's own permission settings; a prompt
 for a permission is answered in your session. A parked backlog item goes back on the board
@@ -745,8 +776,8 @@ overlap check do that.
 3. **Implement,** with tests. Run the suite immediately after writing or changing a
    test — do not batch and do not proceed with a failing suite.
 4. **Verify.** Automated checks, plus any check only a person can perform. Use
-   `/manual-check`: it decides the kind from the diff, drafts the steps, writes them to
-   `docs/verification-log.md` before the developer runs them, and records the outcome.
+   `/manual-check`: it decides the kind from the diff, drafts the steps, writes them as a
+   file of `docs/verification/` before the developer runs them, and records the outcome.
 5. **Close out.** See below.
 
 ## Doc closeout — required
@@ -852,6 +883,12 @@ hook's included — and quote the call and its answer in the record. Found revie
 hook FW-040 added: the executor's probe passed but could not say whether the hook had
 fired, and a second run with the calls visible showed the refusal reaching the agent.
 
+**Where the tool's command line is not signed in**, as in a Claude Code cloud
+container, run the probe as a subagent of the session, with only the repository and a
+task, and record it as such: the tool and its version, the platform, "subagent", and
+the calls and answers quoted from the session's own transcript, which shows them. A
+probe run that way is not one that skipped the visible calls.
+
 **Keep the probe to the route the clause watches.** A clause that acts on one tool — a
 hook on file writes, say — is tested only by a probe that does the work through that
 tool. Give it the shell as well and it can write the same file with a heredoc, the hook
@@ -923,7 +960,7 @@ from local. Insert as steps between *Implement* and *Close out*:
 - **Run the end-to-end suite** against the deployed instance.
 - **Run the manual checks** for anything the suite cannot reach — native dialogs, file
   pickers, third-party redirects, output only a person can judge — through
-  `/manual-check`, which writes each one to `docs/verification-log.md` before it is run
+  `/manual-check`, which writes each one as a file of `docs/verification/` before it is run
   and records the outcome. A recorded pass is what makes "verified" mean something a
   month later.
 
@@ -966,7 +1003,12 @@ that had this; the rest is release-tool specific.
      call `.github/workflows/tropis-docs.yml` with `<commit>` once the tag is pushed,
      which builds the user documentation and publishes it through the project's
      `pipeline/docs/publish.sh` unless the project has turned that off; and roll back
-     on failure, as below. It never commits and never pushes a branch.
+     on failure, as below. It never commits and never pushes a branch, with one
+     exception: the documentation upload. An upload such as GitHub Pages' commits the
+     built site to its own publishing branch, such as gh-pages, and pushes it; that
+     branch holds only the built site, and no pull request merges into it. What the
+     rule protects is the main branch (*Branching*, *A promote pipeline never writes to
+     the main branch*).
 
   **Where the project leaves `pipeline/staging/` empty, there is no step 1 and no
   check.** `/release` commits the version with the notes, ending them
@@ -997,4 +1039,4 @@ that had this; the rest is release-tool specific.
   file that was bumped, a tag that was pushed. Use `set -euo pipefail` in the rollback
   script; without it a transient network error leaves remote state dirty while the step
   exits zero.
-<!-- generated by .tropis/scripts/generate-rules.mjs · sha256:f974c7cb4195dbc2a9f9851bff78a66bf9fb8e9641802be74d15ab37cb468961 -->
+<!-- generated by .tropis/scripts/generate-rules.mjs · sha256:51800b02067eb1897109e85245e7511d29999aac2c005cd0e55d97d8f1998641 -->

@@ -1,16 +1,16 @@
 ---
-description: Draft a check only a person can perform, write it to the log, wait, and record the outcome
+description: Draft a check only a person can perform, write it down, wait, and record the outcome
 ---
 
 Some things only a person can confirm: output looked at, a screen clicked through, a
-flow followed end to end. This command drafts such a check, writes it to
-`docs/verification-log.md` **before** anyone runs it, waits, and records what they
+flow followed end to end. This command drafts such a check, writes it as a file of its
+own in `docs/verification/` **before** anyone runs it, waits, and records what they
 found. Run it at handover 3 of the workflow — when the branch is runnable and the
 reviewing session tells the developer what to look at — or after a fix, when it adds the
 next round to the same entry.
 
-**Delete this command and the log if nothing the project produces needs a person to look
-at it.** A ceremony with no subject reads as though someone decided it applied.
+**Delete this command and `docs/verification/` if nothing the project produces needs a
+person to look at it.** A ceremony with no subject reads as though someone decided it applied.
 
 ## 1. Decide the kind
 
@@ -47,17 +47,23 @@ of a paid service, a simulator instead of a device — and say when it is not.
 
 ## 3. Write the entry before anything is run
 
-Read the log; do not infer from context:
+Read the entries; do not infer from context:
 
 ```bash
-grep -n "plan/<branch>" docs/verification-log.md || echo "NEW"
+grep -l "plan/<branch>" docs/verification/*.md docs/verification-log.md 2>/dev/null || echo NEW
 ```
 
-- **`NEW`** — add an entry under the log's last heading, newest first, from the template
-  at the head of the file, with the kind in the heading and `Result: pending`.
+- **`NEW`** — write a new file in `docs/verification/`, from the entry template in
+  `docs/verification/README.md`, with the kind in the heading and `Result: pending`. Name
+  it as that README says: `<YYYY-MM-DD>-<slug>.md`, the entry's date and its subject in
+  lower case with each run of other characters made one `-`, cut to 60 characters, and
+  `-2`, `-3` before `.md` when the name is taken. One entry to a file, so a plan built at
+  the same time never writes the same lines.
 - **Found** — this is a re-check after a fix. Add `#### Round N` under the existing
-  entry, N one more than the last round there, saying what changed since the previous
-  round. Do not edit earlier rounds.
+  entry, in the file that holds it, N one more than the last round there, saying what
+  changed since the previous round. Do not edit earlier rounds. An entry found in a
+  verification log an update has not yet moved into `docs/verification/` gets its round
+  there.
 
 Show the entry, then stop.
 
@@ -65,7 +71,7 @@ Show the entry, then stop.
 
 Ask the developer to run it. Do not assume, do not proceed on silence, and do not run the
 steps yourself — the developer's observation is the deliverable, and a result written
-without it is the false record this log exists to prevent.
+without it is the false record these entries exist to prevent.
 
 ## 5. Record
 
@@ -83,5 +89,5 @@ Replace `pending` with one of:
 
 If a step verified an acceptance criterion of a backlog item, name the backlog item and
 quote the criterion on the `Closes` line. `/feature` needs that to promote the backlog
-item to `shipped`, and the backlog rule names this log as the evidence a backlog item
+item to `shipped`, and the backlog rule names these entries as the evidence a backlog item
 ships on.
