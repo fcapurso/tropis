@@ -244,6 +244,14 @@ Public exposure: the diff was read for private material; nothing.
   sentence ran past the file's width. Fixed on the branch by the reviewer, a mechanical
   change, in `refactor(take-version): the rewrite's doc comment sits on its function`.
 
+- The pull request's unit stage failed in `guards/release.test.js`, *tries the candidate
+  on this repository in its notes-file block*: it expected this repository's `/release`
+  notes-file block to name `docs/verification-log.md`, which PR 555 had repointed at the
+  folder. That case runs only on the self-check's full copy, in the unit stage, which PR
+  555 (a change under `.claude/` only) did not start, so main carried it unnoticed. Fixed
+  on the branch by the reviewer, mechanically, in `test(release): this repository's
+  /release block names the verification folder`, and added to the File Structure.
+
 ### Outstanding disposition
 
 - Review record: this record.
@@ -267,3 +275,13 @@ proved on this repository's own text, with the guard's new case red without the 
 
 - `guards/take-version.test.js` — **adapts**: read its diff on its own; it adds one case
   and removes or changes no line, so no expectation moves.
+- `guards/release.test.js` — **changes**: the expectation that this repository's
+  `/release` notes-file block names `docs/verification-log.md` stops holding, allowed by
+  the decision of PR 555 that the block names `docs/verification/`. Replayed by hand, the
+  main-branch version against this branch's committed code on a full copy
+  (`FRAMEWORK_ROOT` set to the worktree, jest from `.tropis/`, `-t 'notes-file block'`):
+  replay `guards/release.test.js`: fails — `Expected substring: "docs/verification-log.md"`,
+  `Tests: 1 failed, 116 skipped, 117 total`, on the expectation the row names; the branch's
+  version: `Tests: 116 skipped, 1 passed, 117 total`. The replay script itself runs the
+  guard against a composed project, where this describe skips, so it could not observe the
+  case.
