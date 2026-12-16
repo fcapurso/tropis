@@ -78,7 +78,7 @@ Do not read these at session start. Read the one that matches the work:
 | `.claude/framework/DECISIONS.md` | The same, for the framework itself. Before changing how it works. |
 | `.claude/framework/doc-architecture.md` | Before adding a document, or describing current state in prose. |
 | `docs/<generated feature document>` | What ships today and what is planned. Generated — edit the backlog. |
-| `docs/playbooks/test-strategy.md` | Before writing tests. |
+| `docs/playbooks/test-strategy.md` | Before writing tests, and before writing a plan: it says which test levels a change needs. |
 
 Area rules under `.claude/rules/` reach you without asking, when you first touch a file
 in their area: Claude Code loads the rule whose `paths:` header covers the file. Cursor

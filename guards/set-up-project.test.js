@@ -183,6 +183,7 @@ describe('set-up-project.sh', () => {
         '.tropis/templates/workflow-triggers.yaml',
         '.tropis/templates/branch-list.sh',
         '.tropis/templates/allowed-licences.yaml',
+        '.tropis/templates/test-strategy.md',
         '.tropis/templates/main-branch-ruleset.json',
         '.tropis/templates/release-tag-ruleset.json',
         '.github/workflows/tropis-staging.yml',

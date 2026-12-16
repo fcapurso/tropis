@@ -174,6 +174,26 @@ open-source, or with no clear answer, copy nothing: the installed default,
 `.tropis/templates/readme-skeleton.md`, is the open product's skeleton, and a copy
 would stop later releases improving it.
 
+## Step 3b — Draft the test strategy page
+
+When `docs/playbooks/test-strategy.md` already exists, ask nothing and leave it.
+Otherwise copy `.tropis/templates/test-strategy.md` there (create `docs/playbooks/` if
+needed) and draft it from the pipeline. For each level of its *Test levels* table, look
+for the stage script that runs it, `pipeline/<stage>.sh`: where there is one, read it
+and fill the row with what it runs, when, and where those tests live; where there is
+none yet, ask whether the project will have that level, and fill the row from the
+answer or write "Not used yet" in it with the reason. Keep the level names and the
+*Principles* as shipped: the level names are the ones the backlog board's coverage and
+the tests' `covers` tags use. Fill *Where tests and test data live* from the repository,
+and add the project's own kinds of change to *Which levels a change needs*.
+
+Then show the page and ask the developer to confirm or correct each row of the levels
+table and *What is deliberately not covered*, which only they can answer: do not
+invent what is left out. Apply their answers, delete the template's comment and any
+placeholder still standing, and commit the page with the setup. Plans name their test
+levels from this page (`.claude/rules/planning.md`, *A plan names the test levels its
+change needs*), so a row nobody confirmed misleads every plan after it.
+
 ## Step 4 — Fill the operator guide
 
 The setup copied `templates/README.md` to `.tropis/README.md` with the display name at
@@ -345,6 +365,7 @@ still empty.
 - [ ] `.claude/settings.json` parses, `_comment` removed
 - [ ] `/scope` (or `commands/scope.md`) produced a brief and backlog from conversation
 - [ ] README level chosen (`docs/readme/readme.yaml`)
+- [ ] `docs/playbooks/test-strategy.md` drafted from the pipeline and confirmed by the developer
 - [ ] `.tropis/README.md` placeholders filled
 - [ ] Entry file written, gotchas section first (or an explicit "expected to grow" note)
 - [ ] Each first rule confirmed before writing, with a `paths:` header; `npm --prefix .tropis run rules` run

@@ -17,7 +17,13 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+### What you can now do
+
+- Keep one page that says what your project tests where: setting a project up drafts
+  `docs/playbooks/test-strategy.md` from your pipeline's stages for you to confirm, and
+  taking this release offers once to draft it where you have none. Every plan then
+  names the test levels its change needs from that page, in the level names the
+  backlog board's coverage uses (FW-120).
 
 ## [0.15.1] — 2026-12-14
 

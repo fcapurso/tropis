@@ -31,7 +31,8 @@ Open your agent tool at the root of your project's repository and run `/bootstra
    `AGENTS.md` entry file and an empty backlog;
 4. runs `/scope`, a conversation about what the project is for and who uses it, which
    writes the project brief and the first backlog items;
-5. asks how Tropis should keep your README, and sets up the pipeline;
+5. asks how Tropis should keep your README, sets up the pipeline, and drafts your test
+   strategy page, which says what is tested where, for you to confirm;
 6. drafts the project's own instructions and first rules for you to confirm;
 7. installs Tropis's checks, runs them and commits everything it wrote.
 
