@@ -32,6 +32,12 @@
  * there and to retire each other way it builds or publishes documentation, honouring
  * `userDocs.off` in `.tropis/project.json`.
  *
+ * A project that still has `docs/verification-log.md` has it moved once into
+ * `docs/verification/` (framework/DECISIONS.md, FW-122): each entry becomes a file of its
+ * own, named by `entryFileName` and never overwriting one already there, the folder's
+ * README.md is written from this checkout's template unless the project has one, the log
+ * is deleted, and the report lists the move under Moved. With no log, nothing moves.
+ *
  * Exit 0 with a report on stdout, or exit 1 with one `take-version:` line on stderr.
  *
  * Library callers use `takeVersion()`, and `appendMissingLines()`, for the ignore files.
@@ -40,7 +46,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import {
-  appendFileSync, chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
+  appendFileSync, chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync,
   renameSync, rmSync, statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -51,6 +57,9 @@ import {
 } from './installed-files.js';
 import { joinAdditions } from './rule-areas.js';
 import { SKELETON, adoptionFindings, settingsOf } from './user-docs.mjs';
+import {
+  LEGACY_LOG, VERIFICATION_DIR, entryFileName, splitLog,
+} from './verification.js';
 
 const tropis = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -828,6 +837,23 @@ function apply(input) {
     if (existsSync(join(project, '.tropis/worktree-setup.txt'))) rmSync(join(project, '.claude/worktree-setup.txt'));
     else renameSync(join(project, '.claude/worktree-setup.txt'), join(project, '.tropis/worktree-setup.txt'));
     moved.push('.claude/worktree-setup.txt → .tropis/worktree-setup.txt');
+  }
+  const log = join(project, LEGACY_LOG);
+  if (existsSync(log)) {
+    const folder = join(project, VERIFICATION_DIR);
+    mkdirSync(folder, { recursive: true });
+    const taken = new Set(readdirSync(folder));
+    const entries = splitLog(readFileSync(log, 'utf8'));
+    for (const { heading, text } of entries) {
+      const name = entryFileName(heading, taken);
+      taken.add(name);
+      writeFileSync(join(folder, name), text);
+    }
+    if (!existsSync(join(folder, 'README.md'))) {
+      writeFileSync(join(folder, 'README.md'), readFileSync(join(tropis, 'templates/verification/README.md'), 'utf8'));
+    }
+    rmSync(log);
+    moved.push(`${LEGACY_LOG} → ${VERIFICATION_DIR}/ (${entries.length} entries; its head is now ${VERIFICATION_DIR}/README.md)`);
   }
 
   for (const file of ['.gitignore', '.gitattributes']) {

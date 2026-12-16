@@ -451,7 +451,7 @@ about a hundred lines.
 **Consequences:** A project changes a shipped rule's area in one file it owns and runs one
 command. Existing projects keep the old layout until `project-takes-a-framework-version`.
 A glob with a comma cannot be written. Whether a single-file glob and a glob beginning with
-`*` attach in Cursor is measured in `docs/verification-log.md`.
+`*` attach in Cursor is measured in this repository's verification entry of 2026-10-15.
 
 ## FW-013: A project adds to a shipped rule in its own file
 
@@ -4191,3 +4191,33 @@ to a checkout and to the review-record logic.
 **Consequences:** A pull request opened before its review record shows its code stages'
 real results and a red gate naming the plan. The run held only for the record does not
 count as passed, so the push that adds the record runs the code stages again.
+## FW-122: A verification entry is a file of its own
+
+**Date:** 2026-12-16 · **Status:** Accepted; built by the backlog item
+`verification-log-entries-do-not-collide`.
+
+**Context:** every check done by hand was an entry in one newest-first log, and each plan
+inserted its entry at the top of it, so every pair of plans built at the same time wrote
+the same lines. In one project eight pull requests merged in a day, and every second
+rebase conflicted there, resolved by hand.
+
+**Decision:** each entry is a file of its own, `docs/verification/<YYYY-MM-DD>-<slug>.md`:
+the entry's date (`undated` without one) and a slug of its subject, the heading after
+`— ` without the kinds in brackets, lower case, each run of characters other than `a-z`
+and `0-9` made one `-`, trimmed, cut to 60 characters and trimmed again, `entry` when
+empty, with `-2`, `-3` before `.md` when the name is taken. The file holds the entry as
+the log did, later rounds included. `docs/verification/README.md` holds the intro and the
+entry template and is never an entry. An update moves a project's existing log once: each
+entry to its file, never overwriting one, the README from the template unless one
+exists, the log deleted and the move reported. Until a project has taken that update,
+its log counts among the files every plan touches: a rebase conflict there is resolved
+mechanically, keeping both sides' entries.
+
+**Alternatives considered:** an append-only log, rejected because two branches appending
+at the end of one file conflict in git too; keeping the one file and resolving its
+conflicts mechanically, kept only as the interim until the update moves it.
+
+**Consequences:** the board's by-hand level reads the folder and an unmoved log, and
+`/manual-check` and `/release` find entries in both. This repository keeps its own log
+until it installs a release carrying the move, and its candidate try writes the log until
+the folder exists.

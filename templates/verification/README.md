@@ -1,4 +1,4 @@
-# Manual verification log
+# Manual verification
 
 Outcomes of checks only a person can perform. Every entry names its kind; the kinds this
 project uses are listed in `.claude/commands/manual-check.md`.
@@ -6,7 +6,7 @@ project uses are listed in `.claude/commands/manual-check.md`.
 A check that is not recorded did not happen — including the ones that passed and the ones
 that were skipped. Each entry is written **before** anyone runs it, with the result
 `pending`, so a check nobody came back to is visible rather than forgotten. Drafted and
-recorded through `/manual-check`. Newest first.
+recorded through `/manual-check`.
 
 ## Entry template
 
@@ -29,4 +29,11 @@ recorded through `/manual-check`. Newest first.
 <same fields; earlier rounds are never edited>
 ```
 
-## Entries
+## Where entries go
+
+Each entry is a file of its own in this folder, so two plans built at the same time never
+write the same lines. It is named `<YYYY-MM-DD>-<slug>.md`: the entry's date, then its
+subject (the heading after `— `, without the kinds in brackets) in lower case, each run
+of characters other than `a-z` and `0-9` made one `-`, cut to 60 characters. A name
+already taken gets `-2`, `-3` before `.md`. A later round is added to the same file.
+This file is never an entry.

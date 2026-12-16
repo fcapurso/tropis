@@ -68,7 +68,8 @@ that cover each: sanity, unit, integration, end-to-end and by hand. A criterion 
 building or shipped item that nothing covers is a gap. A test names the criterion it
 covers in a comment of the form `covers <level>: <backlog id>#<criterion number>`,
 several separated by commas, numbers counting from 1, and the project's checks refuse one
-that names nothing. The by-hand level is the passed entries of `docs/verification-log.md`.
+that names nothing. The by-hand level is the passed entries in `docs/verification/`, one
+file each, and in a verification log an update has not yet moved there.
 Line and branch coverage is your test tool's own report; Tropis measures nothing itself. A
 stage script that measures writes it into `coverage/<stage>/`: `lcov.info`, in LCOV, which
 most coverage tools write, plus whatever the tool writes beside it, such as its HTML

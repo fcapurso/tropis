@@ -70,7 +70,7 @@ function stage(catalog, bands) {
   const fw = join(dir, '.tropis');
   mkdirSync(join(fw, 'scripts'), { recursive: true });
   mkdirSync(join(fw, 'templates'), { recursive: true });
-  for (const file of ['build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'board-markdown.js', 'coverage.js', 'pipeline.mjs']) {
+  for (const file of ['build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'board-markdown.js', 'coverage.js', 'pipeline.mjs', 'verification.js']) {
     copyFileSync(join(shipped, file), join(fw, 'scripts', file));
   }
   copyFileSync(join(shipped, '../templates/backlog-board.html'), join(fw, 'templates', 'backlog-board.html'));
@@ -625,6 +625,23 @@ describe('the build writes the page and BOARD.md', () => {
     expect(md).toBe(boardMarkdown(inputs));
     expect(md.startsWith('# Acme backlog\n')).toBe(true);
     expect(md).toContain('| 1 | It can be done. | unit |');
+  }));
+
+  // covers unit: verification-log-entries-do-not-collide#2
+  it('shows by hand for a passed entry in docs/verification/', () => withStage((dir) => {
+    mkdirSync(join(dir, 'docs/verification'), { recursive: true });
+    writeFileSync(join(dir, 'docs/verification/README.md'), '# Manual verification\n');
+    writeFileSync(join(dir, 'docs/verification/2026-12-16-open-a-is-done.md'), [
+      '### 2026-12-16 — Open A is done (visual)',
+      '',
+      '- **Result:** pass',
+      '- **Closes:** `open-a` — "It can be done."',
+      '',
+    ].join('\n'));
+    expect(build(dir, ['--file-only']).status).toBe(0);
+    const md = readFileSync(filePath(dir), 'utf8');
+    expect(md).toBe(boardMarkdown(boardInputs(dir)));
+    expect(md).toContain('| 1 | It can be done. | by hand |');
   }));
 
   // covers unit: board-is-a-markdown-file-on-main#4

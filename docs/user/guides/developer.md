@@ -15,8 +15,8 @@ shaping to merged.
    for a check only a person can do, or for work you did not agree. A decision comes
    with the options and a recommendation; your answer decides only what was asked.
 3. **Check by hand what has a screen.** A session sets the check out with
-   `/manual-check`: numbered steps, written to `docs/verification-log.md` as `pending`
-   before you start. You look, take a screenshot of each step, and say pass or what you
+   `/manual-check`: numbered steps, written as a file of `docs/verification/` as
+   `pending` before you start. You look, take a screenshot of each step, and say pass or what you
    saw instead. You are asked only what a person alone can judge, how a screen looks and
    reads; anything a test can do is the session's job.
 4. **Capture ideas as they come.** `/idea` adds one to the backlog as it stands, without

@@ -10,6 +10,7 @@
 /docs/superpowers/ export-ignore
 /docs/backlog-board/ export-ignore
 /docs/verification-log.md export-ignore
+/docs/verification/ export-ignore
 /docs/project-brief.md export-ignore
 /docs/BLUEPRINT-UPSTREAM.md export-ignore
 # docs/readme/ stays in exported copies: the self-check reads the README settings there.

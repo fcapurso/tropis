@@ -231,7 +231,7 @@ const setUserDocsOff = (w, off) => {
 const userDocsSection = (stdout) => /^User documentation:\n((?: {2}.*\n)*)/m.exec(stdout)?.[1] ?? null;
 
 const PROJECT_FILES = [
-  'CLAUDE.md', 'AGENTS.md', 'feature-catalog.yaml', 'docs/verification-log.md', '.tropis/README.md',
+  'CLAUDE.md', 'AGENTS.md', 'feature-catalog.yaml', 'docs/verification/README.md', '.tropis/README.md',
 ];
 
 describe('take-version.mjs', () => {
@@ -476,6 +476,47 @@ describe('take-version.mjs', () => {
     const again = w.take('v0.2.2');
     expect(again.status).toBe(0);
     expect(read(w.project, '.tropis/worktree-setup.txt')).toBe(setup);
+  }), SLOW);
+
+  // covers unit: verification-log-entries-do-not-collide#4
+  it('moves docs/verification-log.md into docs/verification/, once', () => inWorld({}, (w) => {
+    const fence = '`'.repeat(3);
+    const head = [
+      '# Manual verification log', '', 'Our intro.', '', '## Entry template', '',
+      `${fence}markdown`, '### YYYY-MM-DD — <what was checked> (<kind>)', fence, '', '## Entries', '', '',
+    ].join('\n');
+    const first = [
+      '### 2026-12-02 — The board shows bands (visual)', '', '- **Result:** fail — step 1: nothing', '',
+      '#### Round 2 — 2026-12-03 — fixed', '', '- **Result:** pass', '',
+    ].join('\n');
+    const second = ['### 2026-12-01 — Setup prints the steps', '', '- **Result:** pending', ''].join('\n');
+    rmSync(join(w.project, 'docs/verification'), { recursive: true, force: true });
+    write(w.project, 'docs/verification-log.md', `${head}${first}\n${second}`);
+    w.commit('a project from before the folder');
+    w.release('v0.2.1', bumpNext);
+
+    const r = w.take('v0.2.1');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(existsSync(join(w.project, 'docs/verification-log.md'))).toBe(false);
+    expect(readdirSync(join(w.project, 'docs/verification')).sort()).toEqual([
+      '2026-12-01-setup-prints-the-steps.md', '2026-12-02-the-board-shows-bands.md', 'README.md',
+    ]);
+    expect(read(w.project, 'docs/verification/2026-12-02-the-board-shows-bands.md')).toBe(first);
+    expect(read(w.project, 'docs/verification/2026-12-01-setup-prints-the-steps.md')).toBe(second);
+    expect(read(w.project, 'docs/verification/README.md')).toBe(w.at('v0.2.1', 'templates/verification/README.md'));
+    expect(r.stdout).toContain('Moved:\n');
+    expect(r.stdout).toContain(
+      'docs/verification-log.md → docs/verification/ (2 entries; its head is now docs/verification/README.md)',
+    );
+
+    w.commit('taken');
+    w.release('v0.2.2', (root) => edit(root, 'commands/next.md', (t) => `${t}\nAnother line.\n`));
+    const before = snapshot(join(w.project, 'docs/verification'));
+    const again = w.take('v0.2.2');
+    expect(again.status).toBe(0);
+    expect(again.stdout).not.toContain('docs/verification-log.md →');
+    expect(snapshot(join(w.project, 'docs/verification'))).toEqual(before);
   }), SLOW);
 
   it('refuses when both worktree setup files exist and differ', () => inWorld({}, (w) => {

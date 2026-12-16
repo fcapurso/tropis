@@ -70,7 +70,7 @@ will hear from one only when it needs you, for one of three reasons:
 
 - **a decision only you can make**, put to you with a recommendation;
 - **a check only a person can do**, such as looking at a screen, set out as numbered
-  steps that `/manual-check` records in `docs/verification-log.md`;
+  steps that `/manual-check` records as a file in `docs/verification/`;
 - **work outside what you agreed**, which it will not start without you.
 
 Ask `/sprint` where things stand at any time. When an item merges, its pull request is

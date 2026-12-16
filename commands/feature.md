@@ -21,7 +21,7 @@ same files*.
 - `modules` lists the implementing paths, and they exist.
 <!-- project-owned: begin ship-requires — what else this project requires before an item ships. -->
 - Every acceptance criterion is covered by an automated test **or** a recorded entry
-  in `docs/verification-log.md`, drafted and recorded through `/manual-check`. State
+  in `docs/verification/`, drafted and recorded through `/manual-check`. State
   which, per criterion, in the commit body.
 - The project's checks pass (`npm --prefix .tropis test`).
 <!-- project-owned: end -->

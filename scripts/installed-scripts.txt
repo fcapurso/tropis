@@ -41,3 +41,4 @@ user-docs.mjs
 closing-issues.mjs
 dependency-licences.mjs
 replay-tests.mjs
+verification.js
