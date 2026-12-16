@@ -9384,9 +9384,11 @@
     - docs/superpowers/plans/2026-12-16-test-strategy-page-is-drafted.md
 
 # Raised by adopter-053214's upstream flush (2026-12-14). Amends FW-103 and FW-097.
+# Claimed 2026-12-16 for sprint 2026-12-16: gh pr merge --auto merges a clean pull request
+# at once, so auto-merge.mjs waits, bounded, while the pull request reads clean.
 - id: readied-draft-waits-for-its-run
   title: A pull request just marked ready is not merged before its ready run is under way
-  status: shaped
+  status: building
   value: A pull request just marked ready is never merged on the strength of its draft's
     skipped gate, and setting it to merge itself does not fail. GitHub counts a skipped
     required check as passing, so between marking a draft ready and its ready run
@@ -9404,7 +9406,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-16-readied-draft-waits-for-its-run.md
 
 # Raised by adopter-053214's upstream flush (2026-12-14). Touches FW-103 and FW-094.
 - id: ready-right-after-a-push-is-not-lost
