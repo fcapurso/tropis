@@ -9449,3 +9449,28 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by first-adopter's upstream contribution (PR 540, 2026-12-16), which asked plans
+# to commit the handover report last. Filippo chose to fix the pipeline instead
+# (2026-12-16), so the ordering rule protects against nothing once this ships.
+- id: code-stages-run-before-the-review-record
+  title: A plan's code is tested even before its review record is written
+  status: idea
+  value: A pull request whose plan already has its handover report but not yet its review
+    record still gets its code tested, so the run says whether the code works. Today the
+    review-record check fails the framework stage on a pull request, every code stage is
+    gated on that stage passing, and the run ends red having tested nothing; the review
+    record is written after the code is tested, so the executor learns nothing and pays
+    for a run that decides nothing. Projects work around it by committing the handover
+    last.
+  acceptanceCriteria:
+    - A pull request whose only framework finding is a plan with a handover report and no
+      review record runs its code stages as if the framework stage had passed.
+    - That run still fails its gate, naming the missing review record, so nothing merges
+      without one.
+    - Any other framework finding still stops the code stages as today.
+    - A test covers both cases.
+  type: bug
+  layer: product
+  modules: []
+  refs: []
