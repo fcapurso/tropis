@@ -9410,9 +9410,11 @@
     - docs/superpowers/plans/2026-12-16-readied-draft-waits-for-its-run.md
 
 # Raised by adopter-053214's upstream flush (2026-12-14). Touches FW-103 and FW-094.
+# Claimed 2026-12-16 for sprint 2026-12-16: a draft's runs conclude skipped, and the walk
+# for a cut-short creation read them as runs that decided the environment existed.
 - id: ready-right-after-a-push-is-not-lost
   title: Marking a draft ready right after a push gets one run and its environment
-  status: shaped
+  status: building
   value: Marking a pull request ready a few seconds after a push starts exactly one run
     that tests the head, and that run creates the environment when there is none. In one
     project this sometimes started no run, sometimes two runs on one head about 40
@@ -9432,7 +9434,8 @@
   type: bug
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-16-ready-right-after-a-push-is-not-lost.md
 
 # Raised by adopter-053214's upstream flush (2026-12-14). Keeps to FW-085.
 # Claimed 2026-12-16 for sprint 2026-12-16: one file per entry under docs/verification/,

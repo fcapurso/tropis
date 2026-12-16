@@ -220,7 +220,7 @@ ready-right-after-a-push-is-not-lost:
   evidence: "2026-12-15: scripts/pipeline.mjs createDecision returns skipped for a
     synchronize whose earlier commit had code, whatever the draft state."
   seen:
-    status: shaped
+    status: building
     blockers: []
 release-notes-stay-a-readable-size:
   band: C
