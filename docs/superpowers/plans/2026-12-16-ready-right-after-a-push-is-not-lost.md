@@ -620,10 +620,10 @@ x86_64), after rebasing on `origin/main` at `4eac602`:
 Public exposure: read the whole diff for private material; nothing.
 
 - The probe's gap above, fixed on the branch by the reviewer (two sentences, mechanical).
-  The reason it gives, that a draft holds no auto-merge, is from GitHub's behaviour as the
-  sibling item records it (auto-merge refused on drafts); GitHub's auto-merge
-  documentation does not say whether converting to a draft turns it off, so the wording
-  does not claim that.
+  The reason it gives, that a draft holds no auto-merge, is not checked against GitHub:
+  its auto-merge documentation does not say whether converting to a draft turns
+  auto-merge off. Setting it again is harmless either way, and `main-status.mjs` says
+  `auto-merge is off.` if it was.
 - The rebase met `readied-draft-waits-for-its-run`, which rewrote the same ready
   sentence in `framework/workflow.md` (auto-merge set with `auto-merge.mjs`, which waits
   for the ready run). The resolution keeps both: the wait for the push's run comes before
