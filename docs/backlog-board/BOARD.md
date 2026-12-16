@@ -4,11 +4,11 @@
 
 23 open, 216 shipped. Next: A pull request just marked ready is not merged before its ready run is under way (`readied-draft-waits-for-its-run`).
 
-163 of 982 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 819 are gaps.
+163 of 986 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 823 are gaps.
 
 ## In flight
 
-Nothing is being built.
+- A project's test strategy has a page, and every plan names its test levels (`test-strategy-page-is-drafted`)
 
 ## A — Do now
 
@@ -94,6 +94,28 @@ No acceptance criteria yet.
 </details>
 
 <details>
+<summary><b>A project's test strategy has a page, and every plan names its test levels</b> · <code>test-strategy-page-is-drafted</code> · building · product · 3/3</summary>
+
+Worth doing, no deadline: one adopter wrote the page by hand and it worked. Fills a pointer the entry template already ships.
+
+Value 3: Plans decide which tests a change owes without one page saying so, and the entry template already points at a page nothing creates. Effort 3: A template, a setup and update step to draft it, and a planning rule line.
+
+A planning session has one page saying what is tested where, when each level runs and what blocks a merge, so it decides which tests a change owes from the page. The entry template already lists docs/playbooks/test-strategy.md to read before writing tests, but nothing creates it. In one project the answer was spread over the entry file, the decision record and a test folder's README; another project set up with Tropis wrote the page by hand, with a planning rule addition, and it worked well.
+
+Evidence: 2026-12-15: templates/AGENTS.md lists docs/playbooks/test-strategy.md and no template or command creates it.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | Tropis ships a template for the test strategy page with principles (each boundary tested once, in the cheapest place that can see it; outside services checked on a schedule, never blocking a merge; nothing retried), a table of the project's test levels with what each proves, when it runs, whether it blocks a merge and where its tests live, a table of change types against the levels each needs, where tests and test data live, what is deliberately not covered and why, and the rule that a fixed defect gets a test at the lowest level that would have caught it. | gap |
+| 2 | Setup drafts the page from the project's pipeline stages and asks the developer to confirm it; an update offers once to draft it for a project that lacks it. | gap |
+| 3 | The planning rule says a plan names the test levels its change needs, from that page. | gap |
+| 4 | The page uses the level names the board's coverage uses (FW-082). | gap |
+
+Refs: `docs/superpowers/plans/2026-12-16-test-strategy-page-is-drafted.md`
+
+</details>
+
+<details>
 <summary><b>Find out whether measuring a rule with and without it is worth doing here</b> · <code>rule-is-measured-with-and-without</code> · idea · product · 3/3</summary>
 
 Do next among spikes: it needs no decision from the developer, only a measurement, and rule-pruning-keeps-pace (value 4) waits on its answer.
@@ -118,26 +140,6 @@ Blocked by `rule-is-measured-with-and-without`.
 Every sentence in a rule file is read by every session working in its area, and the files only grow, while the trial before each release removes at most one sentence on one run's evidence. Here each rule file gets a word budget a release cannot exceed. When a file is over it, a fresh agent proposes deletions and merges across the whole file, such as repeated sentences, stories that belong in the incident records and wordy passages, which the developer accepts or refuses as one pull request. A deletion that changes what an agent is told, rather than removing a repeat, is tested first with a fresh agent where no plugins load, three times.
 
 No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>A project's test strategy has a page, and every plan names its test levels</b> · <code>test-strategy-page-is-drafted</code> · shaped · product · 3/3</summary>
-
-Worth doing, no deadline: one adopter wrote the page by hand and it worked. Fills a pointer the entry template already ships.
-
-Value 3: Plans decide which tests a change owes without one page saying so, and the entry template already points at a page nothing creates. Effort 3: A template, a setup and update step to draft it, and a planning rule line.
-
-A planning session has one page saying what is tested where, when each level runs and what blocks a merge, so it decides which tests a change owes from the page. The entry template already lists docs/playbooks/test-strategy.md to read before writing tests, but nothing creates it. In one project the answer was spread over the entry file, the decision record and a test folder's README; another project set up with Tropis wrote the page by hand, with a planning rule addition, and it worked well.
-
-Evidence: 2026-12-15: templates/AGENTS.md lists docs/playbooks/test-strategy.md and no template or command creates it.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | Tropis ships a template for the test strategy page with principles (each boundary tested once, in the cheapest place that can see it; outside services checked on a schedule, never blocking a merge; nothing retried), a table of the project's test levels with what each proves, when it runs, whether it blocks a merge and where its tests live, a table of change types against the levels each needs, where tests and test data live, what is deliberately not covered and why, and the rule that a fixed defect gets a test at the lowest level that would have caught it. | — |
-| 2 | Setup drafts the page from the project's pipeline stages and asks the developer to confirm it; an update offers once to draft it for a project that lacks it. | — |
-| 3 | The planning rule says a plan names the test levels its change needs, from that page. | — |
-| 4 | The page uses the level names the board's coverage uses (FW-082). | — |
 
 </details>
 
