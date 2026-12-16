@@ -363,6 +363,10 @@ without those lines, naming the issue. Editing a description starts no run, so a
 fixing it re-run the failed run with `gh run rerun <run id> --failed`. An item without
 `issues` is not checked.
 
+A plan that has a handover report and no review record does not stop the code stages.
+The framework checks leave that finding to the gate: the stages run, and the gate holds
+the run, naming the plan, until the review record is committed.
+
 Each stage starts from a shallow checkout of the commit, with no submodules and no ref
 for the base branch. The framework stage has `.tropis/` installed. A stage script that
 reads git history, such as a file as it stands on the main branch, fetches that history
