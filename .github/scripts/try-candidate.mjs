@@ -1,16 +1,22 @@
 // This repository's own try of a release candidate, which /release starts before its notes
 // commit: tag a commit of origin/main vX.Y.Z-rc.N, run that tag's check-version against this
-// repository, and log the result. It is run by .github/workflows/try-candidate.yml, because
-// it pushes a tag and a Claude Code cloud session's git connection refuses one; `record`
-// then puts the run's entry, downloaded from the run, into the releasing checkout's log.
+// repository, and record the result. It is run by .github/workflows/try-candidate.yml,
+// because it pushes a tag and a Claude Code cloud session's git connection refuses one;
+// `record` then puts the run's entry, downloaded from the run, into the releasing checkout.
+// Where docs/verification/ exists the entry is a file of its own there,
+// `<date>-release-candidate-<tag>.md`; otherwise it goes first under the old log's
+// `## Entries`. It does not import scripts/verification.js: its test copies it alone.
 // Tested by guards/release.test.js. Not shipped to projects.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const LOG = 'docs/verification-log.md';
+const FOLDER = 'docs/verification';
 const ENTRIES = '## Entries';
 const USAGE = [
   'usage: node .github/scripts/try-candidate.mjs <X.Y.Z> [--commit <hash>] [--entry <file>] [--run <url>]',
@@ -85,6 +91,25 @@ export function recordEntry(logText, entryText) {
   return { log: insertEntry(logText, entryText), tag: heading[1], passed: result[1] === 'pass' };
 }
 
+/** The file of docs/verification/ an entry for `tag` on `date` goes to. */
+export const entryPath = (date, tag) => `${FOLDER}/${date}-release-candidate-${tag.toLowerCase().replace(/[^a-z0-9]/g, '-')}.md`;
+
+/**
+ * Writes `entryText` into the checkout at `root`: as its own file when docs/verification/
+ * exists, first in the log otherwise.
+ * @returns {string} the path written, relative to `root`
+ */
+function store(root, date, tag, entryText) {
+  if (existsSync(join(root, FOLDER))) {
+    const rel = entryPath(date, tag);
+    writeFileSync(join(root, rel), entryText);
+    return rel;
+  }
+  const logPath = join(root, LOG);
+  writeFileSync(logPath, insertEntry(readFileSync(logPath, 'utf8'), entryText));
+  return LOG;
+}
+
 const sh = (command, args, options = {}) => spawnSync(command, args, { encoding: 'utf8', maxBuffer: 1 << 28, ...options });
 const firstLine = (r) => `${r.stderr || r.stdout || ''}`.trim().split('\n')[0];
 
@@ -92,16 +117,17 @@ function record(file) {
   try {
     const top = sh('git', ['rev-parse', '--show-toplevel']);
     if (top.status !== 0) throw new Error(`not in a git checkout: ${firstLine(top)}`);
-    const logPath = join(top.stdout.trim(), LOG);
+    const root = top.stdout.trim();
     let entryText;
     try {
       entryText = readFileSync(file, 'utf8');
     } catch {
       throw new Error(`could not read ${file}`);
     }
-    const { log, tag, passed: ok } = recordEntry(readFileSync(logPath, 'utf8'), entryText);
-    writeFileSync(logPath, log);
-    console.log(`try-candidate: recorded ${tag}, which ${ok ? 'passed' : 'failed'} on this repository; the entry is in ${LOG}`);
+    const { tag, passed: ok } = recordEntry(`${ENTRIES}\n`, entryText);
+    const date = /^### (\d{4}-\d{2}-\d{2}) /m.exec(entryText)?.[1] ?? 'undated';
+    const written = store(root, date, tag, entryText);
+    console.log(`try-candidate: recorded ${tag}, which ${ok ? 'passed' : 'failed'} on this repository; the entry is in ${written}`);
     return ok ? 0 : 1;
   } catch (error) {
     console.error(`try-candidate: ${error.message}`);
@@ -212,15 +238,14 @@ export function main(argv) {
     process.stdout.write(output.endsWith('\n') || output === '' ? output : `${output}\n`);
     const ok = passed(output, checked.status);
     const date = new Date().toISOString().slice(0, 10);
-    const logPath = join(root, LOG);
     const text = entry({
       date, tag, commit, output, passed: ok, run: options.run,
     });
     // The entry file first: it is what the workflow publishes, so it must not depend on
     // the log being readable.
     if (options.entry) writeFileSync(options.entry, text);
-    writeFileSync(logPath, insertEntry(readFileSync(logPath, 'utf8'), text));
-    console.log(`try-candidate: ${tag} ${ok ? 'passed' : 'failed'} on this repository; the entry is in ${LOG}`);
+    const written = store(root, date, tag, text);
+    console.log(`try-candidate: ${tag} ${ok ? 'passed' : 'failed'} on this repository; the entry is in ${written}`);
     return ok ? 0 : 1;
   } finally {
     rmSync(tmp, { recursive: true, force: true });

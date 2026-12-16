@@ -46,7 +46,7 @@ them.
 |---|---|---|
 | 1 | **Specifying session → executing agent** | A self-contained plan, and the thin prompt `/dispatch` prints for it |
 | 2 | **Executing agent → reviewing session** | A pull request and a handover report on the branch |
-| 3 | **Reviewing session → developer** | A statement of what to look at, once the branch is deployable — drafted with `/manual-check`, which writes the numbered steps to `docs/verification-log.md` as `pending` before the developer runs them |
+| 3 | **Reviewing session → developer** | A statement of what to look at, once the branch is deployable — drafted with `/manual-check`, which writes the numbered steps as a file of `docs/verification/` as `pending` before the developer runs them |
 | 4 | **Developer → reviewing session** | What they found by using it — recorded on that same entry as `pass`, or `fail` naming the step and what was seen instead |
 | 5 | **Reviewing session → `main`** | A review record, then the squash-merge |
 
@@ -354,10 +354,12 @@ items.
   every earlier claim is already on `main` when the check runs.
 - **It compares files, not lines.** Two plans touching one file in unrelated places
   still wait for each other; the one rebase settles it. It ignores the files every plan
-  touches — the backlog, the bands file, the generated board, the release notes and the
-  decision record — or every pair of plans would overlap. A conflict in one of those on
-  rebase is resolved mechanically, keeping both sides' additions and rebuilding the
-  board, and needs no review. A conflict in any other file needs its resolution reviewed.
+  touches — the backlog, the bands file, the generated board, the release notes, the
+  decision record, and a verification log an update has not yet moved into
+  `docs/verification/` — or every pair of plans would overlap. A conflict in one of those
+  on rebase is resolved mechanically, keeping both sides' additions (both sides' entries,
+  in the verification log) and rebuilding the board, and needs no review. A conflict in
+  any other file needs its resolution reviewed.
 - **A session may add to `Merges after`, never remove from it**, also when it finds a
   dependency while planning. Needing the other backlog item's code is not this: that is
   `blockedBy`, and no branch is built on another unmerged branch.
@@ -719,7 +721,7 @@ session the developer started by hand — runs the whole of this document, in th
    sprint's status and the team members waiting on this backlog item see it.
 
 **Stop only for one of three things:** a judgement only the developer can make, a check
-only a person can perform by hand (written to the verification log as `pending` through
+only a person can perform by hand (written to `docs/verification/` as `pending` through
 `/manual-check` first), or work outside what was agreed. Anything else you decide, and
 report the decision. What you may run is the tool's own permission settings; a prompt
 for a permission is answered in your session. A parked backlog item goes back on the board
@@ -761,8 +763,8 @@ overlap check do that.
 3. **Implement,** with tests. Run the suite immediately after writing or changing a
    test — do not batch and do not proceed with a failing suite.
 4. **Verify.** Automated checks, plus any check only a person can perform. Use
-   `/manual-check`: it decides the kind from the diff, drafts the steps, writes them to
-   `docs/verification-log.md` before the developer runs them, and records the outcome.
+   `/manual-check`: it decides the kind from the diff, drafts the steps, writes them as a
+   file of `docs/verification/` before the developer runs them, and records the outcome.
 5. **Close out.** See below.
 
 ## Doc closeout — required
@@ -945,7 +947,7 @@ from local. Insert as steps between *Implement* and *Close out*:
 - **Run the end-to-end suite** against the deployed instance.
 - **Run the manual checks** for anything the suite cannot reach — native dialogs, file
   pickers, third-party redirects, output only a person can judge — through
-  `/manual-check`, which writes each one to `docs/verification-log.md` before it is run
+  `/manual-check`, which writes each one as a file of `docs/verification/` before it is run
   and records the outcome. A recorded pass is what makes "verified" mean something a
   month later.
 

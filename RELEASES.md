@@ -28,6 +28,10 @@ For the full development history, see the git log.
   for the ready run to make the required check pending, instead of merging a pull
   request no run has tested or being refused.
 - **A pull request is tested before its review record is written.** A plan with a handover report and no review record no longer stops the code stages: they run, and the gate holds the run, naming the plan, until the record is committed. Nothing to do: the pipeline's framework step passes `--output` to `pipeline.mjs run framework`.
+- **Build plans at the same time without conflicts in the verification record.** Each
+  check done by hand is now a file of its own in `docs/verification/`, so two plans never
+  write the same lines, and the update moves your existing `docs/verification-log.md`
+  there, one file per entry.
 
 ## [0.15.1] — 2026-12-14
 

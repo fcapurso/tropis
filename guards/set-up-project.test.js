@@ -195,7 +195,7 @@ describe('set-up-project.sh', () => {
         'CLAUDE.md',
         'AGENTS.md',
         'feature-catalog.yaml',
-        'docs/verification-log.md',
+        'docs/verification/README.md',
         '.gitignore',
         '.gitattributes',
       ];
@@ -541,8 +541,8 @@ describe('set-up-project.sh', () => {
       git(dir, 'commit', '-qm', 'set up');
       const archive = spawnSync('sh', ['-c', 'git archive HEAD | tar -t'], { cwd: dir, encoding: 'utf8' });
       const entries = archive.stdout.split('\n').filter(Boolean);
-      const leaked = entries.filter((e) => /^(\.claude|\.cursor|\.tropis|docs\/superpowers|docs\/backlog-board)\//.test(e)
-        || ['CLAUDE.md', 'AGENTS.md', 'feature-catalog.yaml', 'docs/verification-log.md'].includes(e));
+      const leaked = entries.filter((e) => /^(\.claude|\.cursor|\.tropis|docs\/superpowers|docs\/backlog-board|docs\/verification)\//.test(e)
+        || ['CLAUDE.md', 'AGENTS.md', 'feature-catalog.yaml'].includes(e));
       expect(leaked).toEqual([]);
       // An empty archive would pass the check above.
       expect(entries).toContain('src/app.js');

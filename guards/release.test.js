@@ -11,6 +11,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -1283,6 +1284,70 @@ console.log('check-version: ' + process.argv[2] + ' holds v0.1.0; taking v0.2.0-
       expect(run('record', join(tmp, 'missing.md')).status).toBe(2);
       expect(run('0.2.0', '--commit', 'abc').status).toBe(2);
       expect(run('0.2.0', '--entry').status).toBe(2);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, SLOW);
+
+  // covers integration: verification-log-entries-do-not-collide#2
+  it('writes its entry as a file of docs/verification/ when the folder exists, in a try and a record', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'try-candidate-test-'));
+    try {
+      const gitIn = (cwd, ...args) => {
+        const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' });
+        if (r.status !== 0) throw new Error(r.stderr || args.join(' '));
+        return r.stdout;
+      };
+      const origin = join(tmp, 'origin.git');
+      const repo = join(tmp, 'repo');
+      const folder = join(repo, 'docs/verification');
+      gitIn(tmp, 'init', '-q', '--bare', origin);
+      mkdirSync(folder, { recursive: true });
+      mkdirSync(join(repo, 'scripts'), { recursive: true });
+      mkdirSync(join(repo, '.github/scripts'), { recursive: true });
+      writeFileSync(join(folder, 'README.md'), '# Manual verification\n');
+      writeFileSync(
+        join(repo, 'scripts/check-version.mjs'),
+        "console.log('check-version: ' + process.argv[2] + ' holds v0.1.0; taking v0.2.0-rc.1 is safe.');\n",
+      );
+      copyFileSync(join(repoRoot, '.github/scripts/try-candidate.mjs'), join(repo, '.github/scripts/try-candidate.mjs'));
+      gitIn(repo, 'init', '-q', '-b', 'main');
+      gitIn(repo, 'add', '-A');
+      gitIn(repo, 'commit', '-qm', 'start');
+      gitIn(repo, 'remote', 'add', 'origin', origin);
+      gitIn(repo, 'push', '-q', 'origin', 'main');
+      const globalConfig = join(tmp, 'gitconfig');
+      writeFileSync(globalConfig, '[user]\n\tname = t\n\temail = t@t\n');
+      const run = (...args) => spawnSync('node', ['.github/scripts/try-candidate.mjs', ...args], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: { ...process.env, GIT_CONFIG_GLOBAL: globalConfig, TMPDIR: tmp },
+        timeout: SLOW - 10000,
+      });
+      const entryFile = join(tmp, 'candidate-entry.md');
+
+      const r = run('0.2.0', '--entry', entryFile);
+      expect(r.stderr).toBe('');
+      expect(r.status).toBe(0);
+      const files = readdirSync(folder).filter((f) => f !== 'README.md');
+      expect(files).toHaveLength(1);
+      expect(files[0]).toMatch(/^\d{4}-\d{2}-\d{2}-release-candidate-v0-2-0-rc-1\.md$/);
+      expect(readFileSync(join(folder, files[0]), 'utf8')).toBe(readFileSync(entryFile, 'utf8'));
+      expect(r.stdout).toContain(`try-candidate: v0.2.0-rc.1 passed on this repository; the entry is in docs/verification/${files[0]}`);
+      expect(existsSync(join(repo, 'docs/verification-log.md'))).toBe(false);
+
+      rmSync(join(folder, files[0]));
+      const recordedFile = join(tmp, 'recorded.md');
+      writeFileSync(recordedFile, candidateEntry(ENTRY_ARGS));
+      const recorded = run('record', recordedFile);
+      expect(recorded.stderr).toBe('');
+      expect(recorded.status).toBe(0);
+      expect(readdirSync(folder).sort()).toEqual(['2026-01-03-release-candidate-v0-2-0-rc-1.md', 'README.md']);
+      expect(readFileSync(join(folder, '2026-01-03-release-candidate-v0-2-0-rc-1.md'), 'utf8')).toBe(candidateEntry(ENTRY_ARGS));
+      expect(recorded.stdout).toContain(
+        'try-candidate: recorded v0.2.0-rc.1, which passed on this repository; the entry is in docs/verification/2026-01-03-release-candidate-v0-2-0-rc-1.md',
+      );
+      expect(existsSync(join(repo, 'docs/verification-log.md'))).toBe(false);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

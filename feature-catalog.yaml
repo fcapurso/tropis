@@ -9452,9 +9452,10 @@
 # read with the old log by the board, written by manual-check, release and this repository's
 # candidate try; the update moves an existing log once, and until then the log is a file
 # every plan touches.
+# Shipped by docs/superpowers/plans/2026-12-16-verification-log-entries-do-not-collide.md.
 - id: verification-log-entries-do-not-collide
   title: Plans built at the same time do not conflict in the verification log
-  status: building
+  status: shipped
   value: Plans built in parallel each record their checks without touching lines another
     plan touches, so a sprint's merges stop rebasing into conflicts in the log. Each plan
     inserts its entry at the top of the newest-first log; in one project eight pull
@@ -9470,7 +9471,14 @@
     - An update moves an existing log once.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/verification.js
+    - scripts/take-version.mjs
+    - scripts/board-markdown.js
+    - scripts/set-up-project.sh
+    - templates/verification/README.md
+    - commands/manual-check.md
+    - commands/release.md
   refs:
     - docs/superpowers/plans/2026-12-16-verification-log-entries-do-not-collide.md
 

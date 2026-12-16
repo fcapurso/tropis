@@ -61,7 +61,7 @@ Run from the project's root.
 | `feature-catalog.yaml` | the backlog | sessions and `/idea` |
 | `docs/backlog-board/` | the board and its bands | commits, `/refresh-board` |
 | `docs/superpowers/` | specs and plans | sessions |
-| `docs/verification-log.md` | each check done by hand, and its result | `/manual-check` |
+| `docs/verification/` | each check done by hand, and its result, one file each; an update moves an older project's verification log here | `/manual-check` |
 | `docs/BLUEPRINT-UPSTREAM.md` | what waits to be sent to Tropis | `/capture-learning`, `/flush-upstream` |
 | `docs/model-picks.md` | which model runs each tier of work | `/refresh-model-tiers` |
 | `docs/user/` | your product's user documentation | you and sessions |

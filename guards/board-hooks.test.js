@@ -85,7 +85,7 @@ function fill(dir) {
   mkdirSync(join(fw, 'templates'), { recursive: true });
   for (const f of [
     'build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js',
-    'install-board-hooks.mjs', 'board-markdown.js', 'coverage.js', 'pipeline.mjs',
+    'install-board-hooks.mjs', 'board-markdown.js', 'coverage.js', 'pipeline.mjs', 'verification.js',
   ]) {
     copyFileSync(join(scripts, f), join(fw, 'scripts', f));
   }

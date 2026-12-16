@@ -43,6 +43,7 @@ export const BOOKKEEPING = new Set([
   'RELEASES.md',
   'DECISIONS.md',
   'framework/DECISIONS.md',
+  'docs/verification-log.md',
 ]);
 
 /** The files both plans list, bookkeeping files excluded, sorted. */

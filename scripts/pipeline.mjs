@@ -127,6 +127,7 @@ export const FRAMEWORK_PATHS = Object.freeze([
   'feature-catalog.yaml',
   'docs/superpowers/',
   'docs/backlog-board/',
+  'docs/verification/',
   'docs/verification-log.md',
   'docs/project-brief.md',
   'docs/readme/',

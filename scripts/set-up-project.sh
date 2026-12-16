@@ -74,7 +74,7 @@ fi
 present=()
 for t in .claude/rules .claude/rule-areas.json .claude/framework .claude/commands .claude/settings.json \
          .cursor/rules .tropis CLAUDE.md AGENTS.md feature-catalog.yaml \
-         docs/verification-log.md; do
+         docs/verification docs/verification-log.md; do
   if [ -e "$PROJECT/$t" ]; then present+=("$t"); fi
 done
 if [ "${#present[@]}" -gt 0 ]; then
@@ -164,7 +164,8 @@ sed "s/PROJECT_SLUG/$slug/" "$BP/templates/package-lock.json" > "$PROJECT/.tropi
 cp "$BP"/templates/AGENTS.md "$PROJECT/AGENTS.md"
 cp "$BP"/templates/CLAUDE.md "$PROJECT/CLAUDE.md"
 cp "$BP"/templates/catalog.yaml "$PROJECT/feature-catalog.yaml"
-cp "$BP"/templates/verification-log.md "$PROJECT/docs/verification-log.md"
+mkdir -p "$PROJECT/docs/verification"
+cp "$BP"/templates/verification/README.md "$PROJECT/docs/verification/README.md"
 
 # Appended once, never replacing the project's own lines. A line with a leading slash
 # and the same line without one count as the same line.
@@ -197,7 +198,7 @@ append_once .gitignore 'docs/backlog-board/index.html'
 append_once .gitignore 'coverage/'
 append_once .gitattributes '# The framework and its planning material: kept out of any exported copy (git archive).'
 for p in .claude/ .cursor/ .tropis/ CLAUDE.md AGENTS.md feature-catalog.yaml \
-         docs/superpowers/ docs/backlog-board/ docs/verification-log.md docs/project-brief.md docs/readme/ \
+         docs/superpowers/ docs/backlog-board/ docs/verification/ docs/project-brief.md docs/readme/ \
          docs/BLUEPRINT-UPSTREAM.md; do
   export_ignore_once "$p"
 done

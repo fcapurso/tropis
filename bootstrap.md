@@ -40,7 +40,7 @@ non-zero when something required is absent. Nothing below will work until it exi
 
 Confirm the project path is the root of a git repository (`git init` there first if it is
 not). If it already holds any path the setup writes — `CLAUDE.md`, `AGENTS.md`,
-`feature-catalog.yaml`, `docs/verification-log.md`, `.claude/rules/`,
+`feature-catalog.yaml`, `docs/verification/` (or an old verification log), `.claude/rules/`,
 `.claude/framework/`, `.claude/commands/`, `.claude/settings.json`, `.cursor/rules/` or
 `.tropis/` — move those aside first and merge your own content back into `AGENTS.md`
 afterwards.
@@ -87,7 +87,7 @@ Refuse to continue if that exits non-zero. It writes these, inside the project o
 | `.tropis/templates/project-brief.md` | the skeleton `/scope` drafts the brief from |
 | `AGENTS.md` | the entry file, from the template |
 | `CLAUDE.md` | the single line `@AGENTS.md` |
-| `feature-catalog.yaml`, `docs/verification-log.md` | the backlog, and the record of manual checks |
+| `feature-catalog.yaml`, `docs/verification/README.md` | the backlog, and the record of manual checks: one file per check in `docs/verification/`, the README holding the entry template |
 | `.gitignore`, `.gitattributes` | lines appended once, never replacing yours: ignore `.tropis/node_modules/`, and keep the framework out of any exported copy |
 
 It does not commit. A project's additions to a framework document go in its own `AGENTS.md`, because each framework version replaces `.claude/framework/`.
@@ -99,9 +99,9 @@ When setup prints `no version recorded` or `no source recorded` on stderr, it co
 Carrying a file with no subject is worse than not having it, because it reads as
 though someone decided it applied. From the project root:
 
-- `.claude/commands/manual-check.md` and `docs/verification-log.md` — keep both only if
+- `.claude/commands/manual-check.md` and `docs/verification/` — keep both only if
   something the project produces needs a person to look at it or click through it.
-  Otherwise delete both, and drop the verification-log clause from
+  Otherwise delete both, and drop the clause naming `docs/verification/` from
   `.claude/commands/feature.md` and `.claude/rules/catalogs.md`.
 - `.claude/commands/release.md` — keep only if the project ships versioned releases. Then
   copy `templates/RELEASES.md` from the blueprint to the project root, fill in the
