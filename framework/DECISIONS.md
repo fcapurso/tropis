@@ -4221,3 +4221,41 @@ conflicts mechanically, kept only as the interim until the update moves it.
 `/manual-check` and `/release` find entries in both. This repository keeps its own log
 until it installs a release carrying the move, and its candidate try writes the log until
 the folder exists.
+## FW-123: A push run after a draft is marked ready creates its environment, and a head no run tests is reported
+
+**Date:** 2026-12-16 · **Status:** Accepted; built by the backlog item
+`ready-right-after-a-push-is-not-lost`. Amends FW-094's walk and FW-103's ready sequence.
+
+**Context:** An agent that pushed to a draft and marked it ready a few seconds later got,
+in one project, sometimes no run on the head, sometimes two runs on one head about 40
+seconds apart, and once a run whose end-to-end stage failed for want of an environment.
+GitHub may deliver the mark before the push has moved the head, so the ready run tests
+the commit before and the push's run, whose payload says draft, skips every job. Or the
+push's payload already says ready, so both runs test the head. A push run decides the
+environment through FW-094's walk, which read a draft's run, completed and skipped, as a
+run that had decided the environment existed.
+
+**Decision:** `cancelledCreateDecision` treats a run concluded `skipped` as it treats a
+cancelled or unfinished one: it says nothing, and the next older run is asked. A push run
+whose earlier runs are all a draft's therefore creates the environment.
+`main-status.mjs --pull-request` lists the pipeline's runs on the head of a pull request
+that is not a draft, not behind, and whose check runs are all skipped or absent; when
+none is unfinished or concluded otherwise for `--no-run-after` seconds (180 by default),
+it stops with exit 4 and says to convert the pull request to a draft and mark it ready
+again. The workflow's ready sequence waits until the push's own run shows before marking
+the pull request ready.
+
+**Alternatives considered:** reading the live draft state in the plan step (the plan job
+does not start on a draft's payload, and starting it to ask would bill a job per draft
+push, FW-103's cost); one concurrency group for `synchronize` and `ready_for_review`
+(FW-094 rejected it: a pending ready run would be replaced by a newer one); creating the
+environment on every push of a ready pull request (FW-079's saving undone); keying the
+stall on `mergeable_state` (a head whose only gate is a draft's skipped one reads
+`clean`).
+
+**Consequences:** Two runs on one head still happen when the push's payload already says
+ready; the workflow's wait avoids it, and the fixes reach a project only when it
+installs the release, so the wait stays. Both runs may then create the environment,
+which `create.sh` must already survive. The walk asks at most ten runs, so a draft with
+more than ten pushes since the environment was created creates it again. The stall check
+costs one `gh run list` call per poll, only in the stuck shape.

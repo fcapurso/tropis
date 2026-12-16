@@ -251,7 +251,9 @@ export function pullRequestProse(root, { base, head }) {
  * push creates it only when the pull request was prose (or cannot be told, as
  * after a force push) before it, since otherwise the environment exists. A push
  * also creates it when `cancelledCreate` says an earlier run's creation may have
- * been cancelled (FW-094). Marking a draft ready decides as a push does, with the
+ * been cancelled (FW-094). A draft's runs skip every job, so a push run that
+ * starts after a draft was marked ready finds no run that created the environment
+ * and creates it (FW-123). Marking a draft ready decides as a push does, with the
  * commit a green run of the pull request passed at as the head before: a draft's
  * pushes start no run, so no environment was created unless that run had code
  * (FW-103).
@@ -2461,10 +2463,11 @@ function createdEnvironment(jobs) {
  * Whether an earlier run's creation of the environment may have been cut short
  * by a cancel. `runs` are this branch's earlier pull request runs, newest first,
  * the current run excluded. A run that created the environment answers no; a run
- * cancelled or not completed says nothing, and the next older one is asked; any
- * other completed run answers no, since the rule `createDecision` applies held
- * from it on. No run left answers yes. `jobsOf(run)` returns `{ jobs }` or
- * `{ error, permission? }`; an error ends the walk, carrying the permission.
+ * cancelled, skipped (a draft's run, whose jobs all skipped) or not completed says
+ * nothing, and the next older one is asked; any other completed run answers no,
+ * since the rule `createDecision` applies held from it on. No run left answers
+ * yes. `jobsOf(run)` returns `{ jobs }` or `{ error, permission? }`; an error ends
+ * the walk, carrying the permission.
  * @returns {{ cancelled: boolean, line: string } | { error: string, permission?: string }}
  */
 export function cancelledCreateDecision(runs, jobsOf) {
@@ -2474,7 +2477,7 @@ export function cancelledCreateDecision(runs, jobsOf) {
     if (createdEnvironment(answer.jobs)) {
       return { cancelled: false, line: `cancelled-create: run ${run.id} created the environment` };
     }
-    if (run.conclusion === 'cancelled' || run.status !== 'completed') continue;
+    if (run.conclusion === 'cancelled' || run.conclusion === 'skipped' || run.status !== 'completed') continue;
     return {
       cancelled: false,
       line: `cancelled-create: run ${run.id} finished without a cancel, so the push decides as before`,
@@ -2482,7 +2485,7 @@ export function cancelledCreateDecision(runs, jobsOf) {
   }
   return {
     cancelled: true,
-    line: 'cancelled-create: no earlier run shows the environment created and none finished without a cancel, so this run creates it',
+    line: 'cancelled-create: no earlier run shows the environment created and none finished without a cancel or a skip, so this run creates it',
   };
 }
 

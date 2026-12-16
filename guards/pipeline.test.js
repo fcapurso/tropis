@@ -4049,6 +4049,24 @@ describe('cancelled-create', () => {
     expect(refused).toEqual({ error: 'no', permission: 'actions: read' });
   });
 
+  // covers unit: ready-right-after-a-push-is-not-lost#1, ready-right-after-a-push-is-not-lost#4
+  it('walks past a draft\'s skipped runs, so a push run that starts after the mark creates the environment', () => {
+    // Opened as a draft with code (run 1), pushed to as a draft (run 2), then pushed to
+    // and marked ready seconds apart: the ready run (4) is still going when the push's
+    // run (5, excluded as the current run) asks.
+    const skipped = [{ name: 'pipeline / plan', conclusion: 'skipped' }, { name: 'pipeline / branch-create', conclusion: 'skipped' }];
+    const decided = decide([run(4, 'in_progress', null), run(2, 'completed', 'skipped'), run(1, 'completed', 'skipped')],
+      { 2: skipped, 1: skipped });
+    expect(decided.cancelled).toBe(true);
+    expect(decided.line).toMatch(/^cancelled-create: /);
+    expect(createDecision({
+      branch: 'filled', action: 'synchronize', prose: false, proseBefore: false, cancelledCreate: decided.cancelled,
+    })).toBe('run');
+    // Past a draft's runs, a run that created the environment, or that ran and left it, still answers no.
+    expect(decide([run(5, 'completed', 'skipped'), run(3, 'completed', 'success')], { 5: skipped, 3: created() }).cancelled).toBe(false);
+    expect(decide([run(5, 'completed', 'skipped'), run(3, 'completed', 'success')], { 5: skipped }).cancelled).toBe(false);
+  });
+
   // covers unit: a-superseded-pull-request-run-is-cancelled#4
   it('prints nothing and exits 0 outside GitHub Actions, and refuses missing options with status 2', () => {
     const root = repository();

@@ -4,7 +4,7 @@
 
 19 open, 220 shipped. Nothing is ready.
 
-175 of 1002 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 827 are gaps.
+178 of 1002 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 824 are gaps.
 
 ## In flight
 
@@ -27,10 +27,10 @@ Evidence: 2026-12-15: scripts/pipeline.mjs createDecision returns skipped for a 
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A synchronize run that finds the pull request no longer a draft and no environment for it creates the environment instead of skipping the create. | gap |
-| 2 | main-status.mjs with --pull-request notices a ready pull request with no run on its head after a set time and says what to do (convert to draft and mark ready again), instead of waiting silently. | gap |
+| 1 | A synchronize run that finds the pull request no longer a draft and no environment for it creates the environment instead of skipping the create. | unit |
+| 2 | main-status.mjs with --pull-request notices a ready pull request with no run on its head after a set time and says what to do (convert to draft and mark ready again), instead of waiting silently. | unit |
 | 3 | Until both hold, the workflow says, where it describes marking a draft ready, to let the push's own run start first. | gap |
-| 4 | Tests cover a synchronize run that starts after the mark, for a pull request whose previous commit already had code. | gap |
+| 4 | Tests cover a synchronize run that starts after the mark, for a pull request whose previous commit already had code. | unit |
 
 Refs: `docs/superpowers/plans/2026-12-16-ready-right-after-a-push-is-not-lost.md`
 

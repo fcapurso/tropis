@@ -52,6 +52,7 @@ the line names one of these reasons.
 | `it is behind main and set to merge by rebase, which this does not update: …` | this is the paperwork queue. Run `node .tropis/scripts/paperwork.mjs land` again, which rebases it, and wait again |
 | `it is behind main and could not be brought up to date: <reason>.` | fix what the reason names, usually a conflict, then rebase and push as above |
 | `the pipeline finished on <commit> without the required check <name>, and nothing will start it now. Run: <address>` | re-run that run once by hand, `gh run rerun` with its id, and wait again. If the check is missing a second time, report both runs |
+| `no pipeline run is testing <commit> after 180 seconds: …` | the pull request was marked ready a few seconds after a push, and no run started on the pushed commit. Convert it to a draft and mark it ready again (`gh pr ready <N> --undo`, then `gh pr ready <N>`), which starts one. A draft holds no auto-merge, so set it to merge itself again with `node .tropis/scripts/auto-merge.mjs <N> --subject <subject> --body <body>`, and wait again. Next time, let the push's own run show in `gh run list --branch <branch> --limit 1` before marking it ready |
 | `still open — not merged within 30 minutes.` | the checks are still running. Run the same command again |
 
 ## Other lines you may meet
