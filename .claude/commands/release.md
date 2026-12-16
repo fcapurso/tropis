@@ -65,7 +65,8 @@ an empty one adds nothing.
   checkout where Stage 5 makes the notes commit (its worktree, where the main branch is
   gated), before writing the notes there, run
   `node .github/scripts/try-candidate.mjs record <that folder>/candidate-entry.md`: it
-  writes the run's entry to `docs/verification-log.md`. On exit 0, add the line
+  writes the run's entry as a file of its own in `docs/verification/`, or first in the
+  old verification log where an update has not yet made that folder. On exit 0, add the line
   `Tried on this repository: v<version>-rc.<N>, passed` directly above the
   `Checked on staging` line, and commit the log entry with the notes: it is the one
   file besides the notes file that commit carries, and Stage 5's stop on any other file
