@@ -36,7 +36,7 @@ code-stages-run-before-the-review-record:
     record on a pull request; templates/github/tropis-pipeline.yml gates sanity, unit,
     integration and end-to-end on framework-result success."
   seen:
-    status: idea
+    status: building
     blockers: []
 commands-reach-cursor:
   band: D
