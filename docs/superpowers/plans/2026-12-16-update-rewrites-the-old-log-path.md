@@ -124,6 +124,7 @@ The branch exists, pushed, with this plan as its first commit, and the worktree
 |---|---|
 | `scripts/take-version.mjs` | the rewrite and its report lines, in the move block |
 | `guards/take-version.test.js` | **adapts** — one case added; no existing expectation moves |
+| `guards/release.test.js` | **changes** — stops holding: this repository's `/release` notes-file block names `docs/verification-log.md`; allowed by: decision — that block now names `docs/verification/` (PR 555, the first fix the 0.15.2 candidate needed). Added at review |
 | `framework/DECISIONS.md` | one sentence in FW-122 |
 | `RELEASES.md` | one sentence in the verification folder's bullet |
 | `docs/superpowers/plans/2026-12-16-update-rewrites-the-old-log-path.md` | this plan; the handover report; the review record (the specifying session) |
