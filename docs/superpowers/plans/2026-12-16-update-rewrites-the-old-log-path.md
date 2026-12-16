@@ -162,7 +162,54 @@ it. Push the branch: `git push -u origin plan/update-rewrites-the-old-log-path`.
 
 ## Handover report
 
-_The executor writes this._
+### Task completion
+
+- Task 0: done. `npm --prefix .tropis ci` skipped: `.tropis/node_modules` is a symlink already present. `git status --porcelain` printed only `?? .tropis/node_modules` (the symlink).
+- Task 1: done. New case `points the old log path at the folder in the text the project owns, once` in `guards/take-version.test.js`, tagged `// covers unit: verification-log-entries-do-not-collide#4`, committed first; the guard was red on that case only (`Tests: 1 failed, 69 passed, 70 total`, failing at the fill-in assertion).
+- Task 2: done. `pointLogAtFolder` in `scripts/take-version.mjs`, called in the move block after the log is deleted.
+- Task 3: done. One sentence in FW-122, one in the `RELEASES.md` bullet. Handover written. Pushed. No pull request, review record, merge or token, as told.
+
+### Verification results
+
+Tools: git 2.43.0, node v22.23.5, Linux x86_64 (`uname -sm`).
+
+- `bash scripts/check-blueprint.sh --guard take-version` before the change: `Tests:       1 failed, 69 passed, 70 total`
+- after the change: `Tests:       70 passed, 70 total`
+- `--guard installed-files`: `Tests:       24 passed, 24 total`
+- `--guard framework-integrity`: `Tests:       1 passed, 1 total`
+- `--guard release`: `Tests:       2 skipped, 115 passed, 117 total`
+- `npm --prefix .tropis test`: `Tests: 2 failed, 302 passed, 304 total`, both in `guards/review-record.test.js` (`gives every review record a Learnings routed section`, `lists every test the plan marks in a Tests changed section`): this plan has no review record yet, which the specifying session writes. Not caused by the change; the plan said the run must stay green, so the reviewer should see it go green once the record exists.
+
+### Scope
+
+`git diff --stat origin/main...HEAD`:
+
+```
+ RELEASES.md                                        |   3 +-
+ .../2026-12-16-update-rewrites-the-old-log-path.md | 169 +++++++++++++++++++++ (before this report)
+ framework/DECISIONS.md                             |   5 +-
+ guards/take-version.test.js                        |  34 +++++
+ scripts/take-version.mjs                           |  45 +++++-
+```
+
+Every file is in the plan's File Structure table. Worktree used: `/home/user/tropis-oldpath`. Named source: none; written against this repository's own `carryBlocks` and `blocks`.
+
+### Judgment calls
+
+- `allBlocks` is not exported from `scripts/installed-files.js`, and that file is not in the plan's file table. I did not edit it. I reused its exported `blocks` and `carryBlocks` instead: `inBlocks` in `take-version.mjs` builds a synthetic text of the swapped blocks and lets `carryBlocks` put them back into the original, so only text inside project-owned blocks changes.
+- The rule-addition in the test is `.claude/rule-additions/planning.md`: an addition must be named after a shipped rule or the take fails generating rules (the first run of the red test failed for that reason; fixed before the red was recorded).
+- The "shipped line outside the fill-in" is added by the next release's `commands/release.md`, so the take rewrites it from the new text, and the test asserts it still names the old path.
+- Report lines are sorted by file name within commands, rule additions, then `AGENTS.md`.
+
+### What the plan got wrong
+
+- Nothing that blocked. The test sketch ("a `.claude/rule-additions/x.md`") would fail: an addition must be named after a shipped rule.
+- The plan's "`npm --prefix .tropis test` must stay green" cannot hold while the plan has no review record (`review-record` guard).
+
+### Outstanding
+
+- The review record (specifying session), after which `review-record` should pass.
+- Re-run the release candidate on this repository after merge, as the plan says.
 
 ## Review record
 
