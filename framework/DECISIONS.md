@@ -4211,7 +4211,10 @@ entry template and is never an entry. An update moves a project's existing log o
 entry to its file, never overwriting one, the README from the template unless one
 exists, the log deleted and the move reported. Until a project has taken that update,
 its log counts among the files every plan touches: a rebase conflict there is resolved
-mechanically, keeping both sides' entries.
+mechanically, keeping both sides' entries. The update also rewrites the backticked old
+path in the text the project owns (a command's fill-ins, each rule addition, `AGENTS.md`),
+because a fill-in keeps the project's words and the old path would leave the project's
+framework check failing on a file the move deleted.
 
 **Alternatives considered:** an append-only log, rejected because two branches appending
 at the end of one file conflict in git too; keeping the one file and resolving its

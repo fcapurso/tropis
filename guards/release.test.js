@@ -1387,7 +1387,7 @@ describeIf('this repository\'s /release', () => {
     expect(block).toBeDefined();
     const text = block.body.join('\n');
     expect(text).toContain('.github/scripts/try-candidate.mjs');
-    expect(text).toContain('docs/verification-log.md');
+    expect(text).toContain('docs/verification/');
     expect(text).toContain('Tried on this repository');
     expect(text).toContain('try-candidate.yml');
     expect(text).toContain('try-candidate.mjs record');

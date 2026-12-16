@@ -519,6 +519,40 @@ describe('take-version.mjs', () => {
     expect(snapshot(join(w.project, 'docs/verification'))).toEqual(before);
   }), SLOW);
 
+  // covers unit: verification-log-entries-do-not-collide#4
+  it('points the old log path at the folder in the text the project owns, once', () => inWorld({}, (w) => {
+    const old = '`docs/verification-log.md`';
+    const folder = '`docs/verification/`';
+    const shippedLine = `Shipped text may still say ${old} where it means the log.`;
+    rmSync(join(w.project, 'docs/verification'), { recursive: true, force: true });
+    write(w.project, 'docs/verification-log.md', '# Log\n\n## Entries\n\n### 2026-12-01 — One (visual)\n\n- **Result:** pass\n');
+    edit(w.project, RELEASE, (t) => fillNamed(t, 'run-from', `- Run from: the entry in ${old}, unquoted docs/verification-log.md stays.`));
+    write(w.project, '.claude/rule-additions/planning.md', `Record checks in ${old}.\nAgain ${old}.\n`);
+    write(w.project, 'AGENTS.md', `# Ours\n\nSee ${old}.\n`);
+    w.commit('a project from before the folder');
+    w.release('v0.2.1', (root) => edit(root, 'commands/release.md', (t) => `${t}\n${shippedLine}\n`));
+
+    const r = w.take('v0.2.1');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(read(w.project, RELEASE)).toContain(`- Run from: the entry in ${folder}, unquoted docs/verification-log.md stays.`);
+    expect(read(w.project, RELEASE)).toContain(shippedLine);
+    expect(read(w.project, '.claude/rule-additions/planning.md')).toBe(`Record checks in ${folder}.\nAgain ${folder}.\n`);
+    expect(read(w.project, 'AGENTS.md')).toBe(`# Ours\n\nSee ${folder}.\n`);
+    for (const f of [RELEASE, '.claude/rule-additions/planning.md', 'AGENTS.md']) {
+      expect(r.stdout).toContain(`docs/verification-log.md → docs/verification/ in ${f}\n`);
+    }
+
+    w.commit('taken');
+    w.release('v0.2.2', (root) => edit(root, 'commands/next.md', (t) => `${t}\nAnother line.\n`));
+    const before = snapshot(w.project);
+    const again = w.take('v0.2.2');
+    expect(again.status).toBe(0);
+    expect(again.stdout).not.toContain('docs/verification-log.md → docs/verification/ in');
+    expect(read(w.project, 'AGENTS.md')).toBe(`# Ours\n\nSee ${folder}.\n`);
+    expect(before).toBeDefined();
+  }), SLOW);
+
   it('refuses when both worktree setup files exist and differ', () => inWorld({}, (w) => {
     write(w.project, '.claude/worktree-setup.txt', 'npm ci\n');
     write(w.project, '.tropis/worktree-setup.txt', 'npm run other\n');
