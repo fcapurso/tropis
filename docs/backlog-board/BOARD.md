@@ -4,12 +4,13 @@
 
 23 open, 216 shipped. Next: Marking a draft ready right after a push gets one run and its environment (`ready-right-after-a-push-is-not-lost`).
 
-163 of 994 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 831 are gaps.
+163 of 998 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 835 are gaps.
 
 ## In flight
 
 - A project's test strategy has a page, and every plan names its test levels (`test-strategy-page-is-drafted`)
 - A pull request just marked ready is not merged before its ready run is under way (`readied-draft-waits-for-its-run`)
+- Plans built at the same time do not conflict in the verification log (`verification-log-entries-do-not-collide`)
 - A plan's code is tested even before its review record is written (`code-stages-run-before-the-review-record`)
 
 ## A — Do now
@@ -122,6 +123,28 @@ Refs: `docs/superpowers/plans/2026-12-16-test-strategy-page-is-drafted.md`
 </details>
 
 <details>
+<summary><b>Plans built at the same time do not conflict in the verification log</b> · <code>verification-log-entries-do-not-collide</code> · building · product · 3/3</summary>
+
+Worth doing once sprints run several plans a day; the interim criterion (treat the log as a file every plan touches) is cheap and could land first.
+
+Value 3: Parallel plans rebase into conflicts in the log, each resolved by hand. Effort 3: A new log form read by manual-check, release and the board, plus a one-time move on update.
+
+Plans built in parallel each record their checks without touching lines another plan touches, so a sprint's merges stop rebasing into conflicts in the log. Each plan inserts its entry at the top of the newest-first log; in one project eight pull requests merged in one day and every second merge rebased into a conflict there, resolved by hand. The committed board's conflicts are left as FW-085 has them.
+
+Evidence: 2026-12-15: commands/manual-check.md adds each entry under the log's last heading, newest first, so parallel entries land on the same lines.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | Each verification entry goes where two plans never write the same lines, one file per entry under a folder or an append-only log; the item decides which. | gap |
+| 2 | The manual-check and release commands and the board's by-hand level read the new form. | gap |
+| 3 | Until then, the workflow lists the verification log among the files whose rebase conflicts are resolved mechanically, keeping both sides' entries. | gap |
+| 4 | An update moves an existing log once. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-16-verification-log-entries-do-not-collide.md`
+
+</details>
+
+<details>
 <summary><b>Find out whether measuring a rule with and without it is worth doing here</b> · <code>rule-is-measured-with-and-without</code> · idea · product · 3/3</summary>
 
 Do next among spikes: it needs no decision from the developer, only a measurement, and rule-pruning-keeps-pace (value 4) waits on its answer.
@@ -146,26 +169,6 @@ Blocked by `rule-is-measured-with-and-without`.
 Every sentence in a rule file is read by every session working in its area, and the files only grow, while the trial before each release removes at most one sentence on one run's evidence. Here each rule file gets a word budget a release cannot exceed. When a file is over it, a fresh agent proposes deletions and merges across the whole file, such as repeated sentences, stories that belong in the incident records and wordy passages, which the developer accepts or refuses as one pull request. A deletion that changes what an agent is told, rather than removing a repeat, is tested first with a fresh agent where no plugins load, three times.
 
 No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>Plans built at the same time do not conflict in the verification log</b> · <code>verification-log-entries-do-not-collide</code> · shaped · product · 3/3</summary>
-
-Worth doing once sprints run several plans a day; the interim criterion (treat the log as a file every plan touches) is cheap and could land first.
-
-Value 3: Parallel plans rebase into conflicts in the log, each resolved by hand. Effort 3: A new log form read by manual-check, release and the board, plus a one-time move on update.
-
-Plans built in parallel each record their checks without touching lines another plan touches, so a sprint's merges stop rebasing into conflicts in the log. Each plan inserts its entry at the top of the newest-first log; in one project eight pull requests merged in one day and every second merge rebased into a conflict there, resolved by hand. The committed board's conflicts are left as FW-085 has them.
-
-Evidence: 2026-12-15: commands/manual-check.md adds each entry under the log's last heading, newest first, so parallel entries land on the same lines.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | Each verification entry goes where two plans never write the same lines, one file per entry under a folder or an append-only log; the item decides which. | — |
-| 2 | The manual-check and release commands and the board's by-hand level read the new form. | — |
-| 3 | Until then, the workflow lists the verification log among the files whose rebase conflicts are resolved mechanically, keeping both sides' entries. | — |
-| 4 | An update moves an existing log once. | — |
 
 </details>
 
