@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { autoMerge } from '../scripts/auto-merge.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const script = join(resolve(here, '..'), 'scripts/auto-merge.mjs');
@@ -25,8 +26,9 @@ const GRAPHQL_403 = 'non-200 OK status code: 403 Forbidden body: "{\\"message\\"
 // without the file it succeeds. `api` answers with route-answer the same way, or prints
 // route-stdout and succeeds, or {"enabled":true,"merge_method":"squash"} without either.
 // An `api` call whose path is exactly repos/{owner}/{repo}/pulls/<n>, with no further
-// segment, is the pull request read: it prints pull.json, or fails with a 404 while the
-// file pull-fails exists; every other `api` call answers as above.
+// segment, is the pull request read: each one appends a line to pull-reads, and the n-th
+// prints pull.<n>.json where that file exists and pull.json otherwise, or fails with a 404
+// while the file pull-fails exists; every other `api` call answers as above.
 const STUB_GH = `#!/usr/bin/env bash
 for a in "$@"; do printf '%s\\n' "$a" >> "$STUB_DIR/gh.log"; done
 echo -- >> "$STUB_DIR/gh.log"
@@ -44,8 +46,11 @@ if [ "$1" = api ]; then
       case "\${2#repos/*/*/pulls/}" in
         *[!0-9]*) ;;
         *)
+          echo read >> "$STUB_DIR/pull-reads"
+          n=$(( $(wc -l < "$STUB_DIR/pull-reads") ))
           if [ -f "$STUB_DIR/pull-fails" ]; then echo 'gh: Not Found (HTTP 404)' >&2; exit 1; fi
-          cat "$STUB_DIR/pull.json"; exit 0 ;;
+          if [ -f "$STUB_DIR/pull.$n.json" ]; then cat "$STUB_DIR/pull.$n.json"; else cat "$STUB_DIR/pull.json"; fi
+          exit 0 ;;
       esac ;;
   esac
   answer route-answer
@@ -69,11 +74,20 @@ describe('auto-merge', () => {
   let baseSha;
   let proseSha;
   let codeSha;
-  const pullIs = (head, base = baseSha) => writeFileSync(join(dir, 'pull.json'), JSON.stringify({
-    number: 17, base: { ref: 'main', sha: base }, head: { sha: head },
-  }));
+  const pullIs = (head, base = baseSha, state = undefined, file = 'pull.json') => writeFileSync(
+    join(dir, file),
+    JSON.stringify({
+      number: 17,
+      base: { ref: 'main', sha: base },
+      head: { sha: head },
+      ...(state === undefined ? {} : { mergeable_state: state }),
+    }),
+  );
   const calls = () => readFileSync(join(dir, 'gh.log'), 'utf8')
     .split('--\n').filter(Boolean).map((c) => c.replace(/\n$/, '').split('\n'));
+  const reads = () => calls().filter((c) => c[0] === 'api' && c[1] === 'repos/{owner}/{repo}/pulls/17');
+  const merges = () => calls().filter((c) => c[0] === 'pr');
+  const routes = () => calls().filter((c) => c[0] === 'api' && c[3]?.endsWith('/ccr/auto_merge'));
   const cli = (...args) => spawnSync('node', [script, ...args], { cwd: repo, env, encoding: 'utf8' });
   const subject = 'fix(release): a release runs from a cloud session';
   const body = 'Line one: with a colon.\n\nImplements: example';
@@ -111,15 +125,17 @@ describe('auto-merge', () => {
     codeSha = git(repo, 'rev-parse', 'HEAD');
     git(repo, 'checkout', '-q', 'main');
     env = { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, STUB_DIR: dir };
+    pullIs(codeSha, baseSha, 'blocked');
   });
 
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  it('sets it with gh pr merge, the subject and the body, and calls nothing else', () => {
+  it('reads the pull request once, then sets it with gh pr merge, the subject and the body', () => {
     const r = cli(...standard);
     expect(r.status).toBe(0);
     expect(r.stdout).toBe('Pull request #17: set to merge itself as a squash.\n');
     expect(calls()).toEqual([
+      ['api', 'repos/{owner}/{repo}/pulls/17'],
       ['pr', 'merge', '17', '--auto', '--squash', '--subject', subject, '--body', ...body.split('\n')],
     ]);
   });
@@ -131,8 +147,7 @@ describe('auto-merge', () => {
     expect(r.stdout).toBe(
       "Pull request #17: set to merge itself as a squash, through the cloud session's route.\n",
     );
-    const routed = calls().filter((c) => c[0] === 'api');
-    expect(routed).toEqual([[
+    expect(routes()).toEqual([[
       'api', '-X', 'PUT', 'repos/{owner}/{repo}/pulls/17/ccr/auto_merge',
       '-f', 'merge_method=squash', '-f', `commit_title=${subject}`,
       '-f', ...`commit_message=${body}`.split('\n'),
@@ -146,7 +161,7 @@ describe('auto-merge', () => {
     expect(r.status).toBe(1);
     expect(r.stdout).toBe('Pull request #17: not set to merge itself — gh pr merge answered: '
       + 'GraphQL: Pull request Auto merge is not allowed for this repository (enablePullRequestAutoMerge).\n');
-    expect(calls().filter((c) => c[0] === 'api')).toEqual([]);
+    expect(routes()).toEqual([]);
   });
 
   it('reports a refused cloud route with its answer', () => {
@@ -199,9 +214,6 @@ describe('auto-merge', () => {
   describe('--rebase, for a pull request of prose alone', () => {
     const NOT_PROSE = "Pull request #17: not set to merge itself — it is not prose: the pipeline's plan runs "
       + 'sanity, unit, integration, end-to-end, deploy on it, and only prose merges by rebase.\n';
-    const reads = () => calls().filter((c) => c[0] === 'api' && c[1] === 'repos/{owner}/{repo}/pulls/17');
-    const merges = () => calls().filter((c) => c[0] === 'pr');
-    const routes = () => calls().filter((c) => c[0] === 'api' && c[3]?.endsWith('/ccr/auto_merge'));
 
     it('sets a rebase with gh pr merge, no title and no message', () => {
       pullIs(proseSha);
@@ -260,11 +272,98 @@ describe('auto-merge', () => {
       expect(merges()).toEqual([]);
     });
 
-    it('does not read the pull request for a squash', () => {
-      pullIs(codeSha);
+    it('reads the pull request once for a squash that reads blocked', () => {
       const r = cli(...standard);
       expect(r.status).toBe(0);
-      expect(reads()).toEqual([]);
+      expect(reads()).toHaveLength(1);
+    });
+  });
+
+  describe('a pull request that reads clean waits for its run', () => {
+    let said;
+    const say = (line) => said.push(line);
+    const opts = { number: 17, subject, body };
+    const run = (o = opts, sayWith = say) => autoMerge(repo, o, { env, waitMs: 300, intervalMs: 20, say: sayWith });
+    const short = () => codeSha.slice(0, 7);
+
+    beforeEach(() => {
+      said = [];
+    });
+
+    // covers unit: readied-draft-waits-for-its-run#2, readied-draft-waits-for-its-run#3
+    it.each(['clean', 'unstable', 'has_hooks'])('refuses one that still reads %s when the wait runs out', (state) => {
+      pullIs(codeSha, baseSha, state);
+      const r = run();
+      expect(r.exit).toBe(1);
+      expect(r.line).toBe(`Pull request #17: not set to merge itself — it still reads ${state} on ${short()} `
+        + 'after 0.005 minutes, so no run has made its required check pending since it was marked ready, '
+        + 'and GitHub would merge it at once or refuse auto-merge. '
+        + `If a run on ${short()} has passed since it was marked ready, merge it by hand; `
+        + 'otherwise convert it to a draft, mark it ready again, and run this again.');
+      expect(merges()).toEqual([]);
+      expect(routes()).toEqual([]);
+      expect(reads().length).toBeGreaterThanOrEqual(2);
+      expect(said).toEqual([`auto-merge: pull request #17 reads ${state} on ${short()}, which a draft's `
+        + 'skipped check also gives; waiting up to 0.005 minutes for its run to make the required check pending']);
+    });
+
+    // covers unit: readied-draft-waits-for-its-run#2, readied-draft-waits-for-its-run#3
+    it('sets it once the pull request reads blocked', () => {
+      pullIs(codeSha, baseSha, 'clean');
+      pullIs(codeSha, baseSha, 'blocked', 'pull.3.json');
+      const r = autoMerge(repo, opts, { env, waitMs: 60000, intervalMs: 20, say });
+      expect(r.exit).toBe(0);
+      expect(reads()).toHaveLength(3);
+      expect(merges()).toHaveLength(1);
+    });
+
+    // covers unit: readied-draft-waits-for-its-run#2, readied-draft-waits-for-its-run#3
+    it('reads again while the state is unknown', () => {
+      pullIs(codeSha, baseSha, 'unknown');
+      pullIs(codeSha, baseSha, 'blocked', 'pull.2.json');
+      const r = autoMerge(repo, opts, { env, waitMs: 60000, intervalMs: 20, say });
+      expect(r.exit).toBe(0);
+      expect(reads()).toHaveLength(2);
+    });
+
+    // covers unit: readied-draft-waits-for-its-run#2, readied-draft-waits-for-its-run#3
+    it('goes ahead at once on blocked', () => {
+      const r = run();
+      expect(r.exit).toBe(0);
+      expect(said).toEqual([]);
+      expect(reads()).toHaveLength(1);
+    });
+
+    // covers unit: readied-draft-waits-for-its-run#2, readied-draft-waits-for-its-run#3
+    it('waits on the cloud route too', () => {
+      writeFileSync(join(dir, 'merge-answer'), `1\n${GRAPHQL_403}\n`);
+      pullIs(codeSha, baseSha, 'clean');
+      pullIs(codeSha, baseSha, 'blocked', 'pull.2.json');
+      const r = autoMerge(repo, opts, { env, waitMs: 60000, intervalMs: 20, say });
+      expect(r.exit).toBe(0);
+      expect(routes()).toHaveLength(1);
+    });
+
+    // covers unit: readied-draft-waits-for-its-run#2, readied-draft-waits-for-its-run#3
+    it('waits before a rebase too', () => {
+      pullIs(proseSha, baseSha, 'clean');
+      pullIs(proseSha, baseSha, 'blocked', 'pull.2.json');
+      const r = autoMerge(repo, { number: 17, rebase: true }, { env, waitMs: 60000, intervalMs: 20, say });
+      expect(r.exit).toBe(0);
+      expect(merges()).toEqual([['pr', 'merge', '17', '--auto', '--rebase']]);
+    });
+
+    // covers unit: readied-draft-waits-for-its-run#2, readied-draft-waits-for-its-run#3
+    it('a failed re-read sets nothing', () => {
+      pullIs(codeSha, baseSha, 'clean');
+      const r = run(opts, (line) => {
+        if (said.length === 0) writeFileSync(join(dir, 'pull-fails'), '');
+        said.push(line);
+      });
+      expect(r.exit).toBe(1);
+      expect(r.line).toContain('gh could not read the pull request');
+      expect(merges()).toEqual([]);
+      expect(routes()).toEqual([]);
     });
   });
 });

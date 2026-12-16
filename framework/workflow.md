@@ -403,10 +403,15 @@ It is taken and released by git pushes alone, so it works where `gh` cannot writ
   that once, so the run creates the environment, then run the one-test workflow as often
   as needed. When it is ready: take the token, rebase once on `origin/main`, commit what
   belongs in the merge (a backlog item's move to `shipped`, a review record), re-run the
-  merge criteria, push with `--force-with-lease`, mark it ready, set it to merge itself,
-  and run `main-status.mjs --pull-request <N>`. The run that marking it ready starts is
-  the one that merges it, and it skips the stages that already passed on that code, as a
-  push's run does.
+  merge criteria, push with `--force-with-lease`, mark it ready, set it to merge itself
+  with `node .tropis/scripts/auto-merge.mjs <N> --subject <subject> --body <body>` on
+  every route, and run `main-status.mjs --pull-request <N>`.
+  Until that run starts, the pull request reads clean, because GitHub counts the draft's skipped required check as passing: do
+  not merge it by hand then, since nothing has tested its code. `auto-merge.mjs` waits up
+  to 3 minutes for the run to make the check pending before setting anything, and says
+  so; `gh pr merge --auto` alone would merge a clean pull request at once. The run that
+  marking it ready starts is the one that merges it, and it skips the stages that
+  already passed on that code, as a push's run does.
 - **Release it once that command has reported**, green or red: `node
   .tropis/scripts/merge-token.mjs release`. Keep it instead for a follow-up pull request
   straight after, where one is needed, and release it after the last one. A backlog
@@ -536,7 +541,9 @@ project's own CI and host settings stand in for them.
 
 **Where the main branch is gated, the merge is
 `gh pr merge <N> --auto --squash --subject "…" --body "…"`**, in place of the command
-above. It returns at once, and the host merges when the required check passes. With
+above. It returns at once, and the host merges when the required check passes, except
+on a pull request that reads clean, which it merges at once: for one just marked ready
+from a draft, use `auto-merge.mjs` instead (*The merge token*). With
 auto-merge enabled, `gh` deletes neither the local nor the remote branch, so the local
 branch is deleted beforehand, as above, and the remote one by the repository setting
 *Automatically delete head branches*. Then run

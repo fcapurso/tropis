@@ -112,7 +112,9 @@ is not on GitHub — it says it could not tell, and why.
 request to merge itself as a squash, with that subject and body: through
 `gh pr merge --auto`, or, in a Claude Code cloud session, which refuses `gh` GitHub's
 GraphQL interface, through that session's own route. It prints one line and exits
-non-zero, saying why, when the pull request was not set.
+non-zero, saying why, when the pull request was not set. Before setting anything it
+waits up to 3 minutes while the pull request reads clean, as one just marked ready does
+until its run starts, and says so.
 `node .tropis/scripts/auto-merge.mjs <N> --rebase` sets it to merge by
 rebase instead, keeping each of its commits on `main`, and refuses unless the pull
 request is prose by the pipeline's own plan: the paperwork queue lands this
