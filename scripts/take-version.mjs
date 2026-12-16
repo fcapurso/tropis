@@ -53,7 +53,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  blocks, carryFillIns, fingerprint, recordOf,
+  blocks, carryBlocks, carryFillIns, fingerprint, recordOf,
 } from './installed-files.js';
 import { joinAdditions } from './rule-areas.js';
 import { SKELETON, adoptionFindings, settingsOf } from './user-docs.mjs';
@@ -664,6 +664,48 @@ export function fillInLines(fillIns) {
   return out;
 }
 
+/**
+ * After the log has moved: the backticked old log path becomes the folder in the text
+ * the project owns, so its own framework check does not name a file the move deleted.
+ * A command's fill-ins are the project's; each rule addition and AGENTS.md is
+ * the project's whole. Returns one report line per file changed.
+ */
+/** `text` with `change` applied to each project-owned block's lines and nothing else. */
+const inBlocks = (text, change) => carryBlocks(
+  blocks(text).map((inner) => ['<!-- project-owned: begin -->', ...inner.map(change), '<!-- project-owned: end -->'].join('\n')).join('\n'),
+  text,
+).text;
+
+function pointLogAtFolder(project) {
+  const from = `\`${LEGACY_LOG}\``;
+  const to = `\`${VERIFICATION_DIR}/\``;
+  const swap = (t) => t.split(from).join(to);
+  const lines = [];
+  const rewrite = (rel, change) => {
+    const file = join(project, rel);
+    if (!existsSync(file)) return;
+    const before = readFileSync(file, 'utf8');
+    const after = change(before);
+    if (after === before) return;
+    writeFileSync(file, after);
+    lines.push(`${LEGACY_LOG} → ${VERIFICATION_DIR}/ in ${rel}`);
+  };
+  const commands = join(project, '.claude/commands');
+  if (existsSync(commands)) {
+    for (const f of readdirSync(commands).filter((n) => n.endsWith('.md')).sort()) {
+      rewrite(`.claude/commands/${f}`, (t) => inBlocks(t, swap));
+    }
+  }
+  const additions = join(project, '.claude/rule-additions');
+  if (existsSync(additions)) {
+    for (const f of readdirSync(additions).filter((n) => n.endsWith('.md')).sort()) {
+      rewrite(`.claude/rule-additions/${f}`, swap);
+    }
+  }
+  rewrite('AGENTS.md', swap);
+  return lines;
+}
+
 function apply(input) {
   const {
     project, target, held, fromRecord, baseline, next, nextFiles, projectSettings,
@@ -854,6 +896,7 @@ function apply(input) {
     }
     rmSync(log);
     moved.push(`${LEGACY_LOG} → ${VERIFICATION_DIR}/ (${entries.length} entries; its head is now ${VERIFICATION_DIR}/README.md)`);
+    moved.push(...pointLogAtFolder(project));
   }
 
   for (const file of ['.gitignore', '.gitattributes']) {
