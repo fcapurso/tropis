@@ -9435,9 +9435,13 @@
   refs: []
 
 # Raised by adopter-053214's upstream flush (2026-12-14). Keeps to FW-085.
+# Claimed 2026-12-16 for sprint 2026-12-16: one file per entry under docs/verification/,
+# read with the old log by the board, written by manual-check, release and this repository's
+# candidate try; the update moves an existing log once, and until then the log is a file
+# every plan touches.
 - id: verification-log-entries-do-not-collide
   title: Plans built at the same time do not conflict in the verification log
-  status: shaped
+  status: building
   value: Plans built in parallel each record their checks without touching lines another
     plan touches, so a sprint's merges stop rebasing into conflicts in the log. Each plan
     inserts its entry at the top of the newest-first log; in one project eight pull
@@ -9454,7 +9458,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-16-verification-log-entries-do-not-collide.md
 
 # Raised by first-adopter's upstream contribution (PR 540, 2026-12-16), which asked plans
 # to commit the handover report last. Filippo chose to fix the pipeline instead

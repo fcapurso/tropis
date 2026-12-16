@@ -326,5 +326,5 @@ verification-log-entries-do-not-collide:
   evidence: "2026-12-15: commands/manual-check.md adds each entry under the log's last
     heading, newest first, so parallel entries land on the same lines."
   seen:
-    status: shaped
+    status: building
     blockers: []
