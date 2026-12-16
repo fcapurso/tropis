@@ -128,6 +128,24 @@ one of the two is done, the `host` step at the end of the pipeline's plan job fa
 **Any other host.** Show the output of `node .tropis/scripts/pipeline.mjs commands`
 and say that those are the commands to put in that host's CI.
 
+## Stage 3c — The test strategy page
+
+When `docs/playbooks/test-strategy.md` already exists, ask nothing and leave it.
+Otherwise copy `.tropis/templates/test-strategy.md` there (create `docs/playbooks/` if
+needed) and draft it from the pipeline. For each level of its *Test levels* table, look
+for the stage script that runs it, `pipeline/<stage>.sh`: where there is one, read it
+and fill the row with what it runs, when, and where those tests live; where there is
+none, ask whether the project will have that level, and fill the row from the answer
+or write "Not used yet" in it with the reason. Keep the level names and the
+*Principles* as shipped. Fill *Where tests and test data live* from the repository, and
+add the project's own kinds of change to *Which levels a change needs*.
+
+Then show the page and ask the developer to confirm or correct each row of the levels
+table and *What is deliberately not covered*, which only they can answer: do not
+invent what is left out. Apply their answers, delete the template's comment and any
+placeholder still standing, and commit the page with the setup. Plans name their test
+levels from this page, so a row nobody confirmed misleads every plan after it.
+
 ## Stage 4 — Fill the operator guide
 
 In `.tropis/README.md`, replace `{{BLUEPRINT_URL}}` from the Stage 1 answers.

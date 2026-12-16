@@ -98,9 +98,9 @@ folder.
   `project-takes-a-framework-version`.
 - **Cursor — an area rule from the generator.** The generator now writes `.cursor/rules/*.mdc`
   in the form measured on 2026-10-15: an unquoted `globs` line, several globs separated by
-  a comma and a space. Measured 2026-10-15 (Cursor 3.24.12,
-  `docs/verification-log.md`): all four shapes attached on a read — a glob naming one file
-  (`feature-catalog.yaml`), a glob beginning with `*` (`**/*.test.*`), several
+  a comma and a space. Measured 2026-10-15 (Cursor 3.24.12, this repository's
+  verification entry of 2026-10-15): all four shapes attached on a read — a glob naming
+  one file (`feature-catalog.yaml`), a glob beginning with `*` (`**/*.test.*`), several
   comma-separated globs, and a project's own rule — and, with the hash line after the body,
   the rule's text arrived intact. Nothing attached before a read.
 

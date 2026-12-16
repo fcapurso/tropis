@@ -50,6 +50,7 @@ jobs:
     outputs:
       framework: ${{ steps.plan.outputs.framework }}
       framework-result: ${{ steps.issues.outcome == 'failure' && 'failure' || steps.framework.outcome }}
+      review-record: ${{ steps.framework.outputs.review-record }}
       gated: ${{ steps.gate.outputs.gated }}
       sanity: ${{ steps.plan.outputs.sanity }}
       unit: ${{ steps.plan.outputs.unit }}
@@ -173,11 +174,13 @@ jobs:
       # for one job before its stages. Skipped when the plan says framework=skipped: a
       # push whose files are those its pull request's green run checked. The stages
       # read this step's outcome, or the issues step's failure, as framework-result.
+      # A plan with a handover report and no review record does not fail it: the step
+      # writes the plan to review-record, the code stages run, and the gate holds the run.
       - id: framework
         if: ${{ steps.plan.outputs.framework == 'run' }}
         run: |
           npm --prefix .tropis ci
-          node .tropis/scripts/pipeline.mjs run framework
+          node .tropis/scripts/pipeline.mjs run framework --output "$GITHUB_OUTPUT"
       # The issues a pull request that ships backlog items must close: it fails when
       # an item it moves to shipped names an issue its description does not close
       # (FW-114). After the framework step, whose npm ci installs what the script
@@ -198,17 +201,19 @@ jobs:
       # gated unset and the gate job decides as it always did.
       - id: gate
         name: gate
-        if: ${{ !cancelled() && steps.plan.outputs.branch != '' && steps.plan.outputs.sanity != 'run' && steps.plan.outputs.unit != 'run' && steps.plan.outputs.integration != 'run' && steps.plan.outputs.end-to-end != 'run' && steps.plan.outputs.end-to-end-on != 'environment' && steps.framework.outcome != 'failure' && steps.issues.outcome != 'failure' }}
+        if: ${{ !cancelled() && steps.plan.outputs.branch != '' && steps.plan.outputs.sanity != 'run' && steps.plan.outputs.unit != 'run' && steps.plan.outputs.integration != 'run' && steps.plan.outputs.end-to-end != 'run' && steps.plan.outputs.end-to-end-on != 'environment' && steps.framework.outcome != 'failure' && steps.issues.outcome != 'failure' && steps.framework.outputs.review-record == '' }}
         env:
           EVENT_NAME: ${{ github.event_name }}
           BRANCH: ${{ steps.plan.outputs.branch }}
           FRAMEWORK: ${{ steps.issues.outcome == 'failure' && 'failure' || steps.framework.outcome }}
+          REVIEW_RECORD: ${{ steps.framework.outputs.review-record }}
           PLAN_LINES: ${{ steps.plan.outputs.lines }}
         run: |
           decision=$(printf '%s\n' "$PLAN_LINES" | node .tropis/scripts/pipeline.mjs gate \
             --plan - --event "$EVENT_NAME" --branch "$BRANCH" --summary "$GITHUB_STEP_SUMMARY" \
             "framework=$FRAMEWORK" "sanity=skipped" "unit=skipped" \
-            "integration=skipped" "end-to-end=skipped" "end-to-end-deployed=skipped")
+            "integration=skipped" "end-to-end=skipped" "end-to-end-deployed=skipped" \
+            "review-record=$REVIEW_RECORD")
           if [ "$decision" != "deploy=run" ]; then
             echo "gated=yes" >> "$GITHUB_OUTPUT"
           fi
@@ -567,13 +572,15 @@ jobs:
           INTEGRATION: ${{ needs.integration.result }}
           END_TO_END: ${{ needs.end-to-end.result }}
           END_TO_END_DEPLOYED: ${{ needs.end-to-end-deployed.result }}
+          REVIEW_RECORD: ${{ needs.plan.outputs.review-record }}
           PLAN_LINES: ${{ needs.plan.outputs.lines }}
         # The gate exits 1 when it holds the deploy, so this job is the run's required check.
         run: |
           decision=$(printf '%s\n' "$PLAN_LINES" | node .tropis/scripts/pipeline.mjs gate \
             --plan - --event "$EVENT_NAME" --branch "$BRANCH" --summary "$GITHUB_STEP_SUMMARY" \
             "framework=$FRAMEWORK" "sanity=$SANITY" "unit=$UNIT" \
-            "integration=$INTEGRATION" "end-to-end=$END_TO_END" "end-to-end-deployed=$END_TO_END_DEPLOYED")
+            "integration=$INTEGRATION" "end-to-end=$END_TO_END" "end-to-end-deployed=$END_TO_END_DEPLOYED" \
+            "review-record=$REVIEW_RECORD")
           echo "deploy=${decision#deploy=}" >> "$GITHUB_OUTPUT"
 
   # !cancelled() rather than always(), so a cancelled run does not deploy.

@@ -253,7 +253,7 @@ function git(root, ...args) {
   return spawnSync('git', args, { cwd: root, encoding: 'utf8' });
 }
 
-const NOT_USER_DOCS_UNDER = /^(docs\/(user|superpowers|backlog-board|history|readme)\/|\.claude\/|\.cursor\/|\.tropis\/|\.github\/)|(^|\/)node_modules\//;
+const NOT_USER_DOCS_UNDER = /^(docs\/(user|superpowers|verification|backlog-board|history|readme)\/|\.claude\/|\.cursor\/|\.tropis\/|\.github\/)|(^|\/)node_modules\//;
 const NOT_USER_DOCS_FILE = /^(docs\/verification-log\.md|docs\/model-picks\.md|README[^/]*|AGENTS\.md|CLAUDE\.md|RELEASES\.md|CHANGELOG[^/]*|CONTRIBUTING[^/]*|CODE_OF_CONDUCT[^/]*|SECURITY[^/]*|LICENSE[^/]*)$/;
 const USER_DOCS_WORDS = /(user|guide|manual|handbook|help|faq|getting[-_ ]?started|tutorial|how[-_]?to|privacy|terms|licen[cs]e|install|troubleshoot|support)/;
 const SITE_CONFIG = /(^|\/)(mkdocs\.ya?ml|book\.toml|antora\.yml|antora-playbook\.yml|hugo\.toml|_config\.yml|\.readthedocs\.ya?ml|docusaurus\.config\.[^/]+)$/;

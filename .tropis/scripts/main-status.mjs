@@ -12,9 +12,11 @@
  * on the merge commit as --wait does; it exits 4 naming why when the pull request did not
  * merge: a conflict, a failed check, auto-merge off, the pull request closed, a pull
  * request set to merge by rebase that fell behind (never updated here: the session
- * rebases and pushes the branch and runs this again), or a blocked
- * pull request whose pipeline runs have all finished while a check the base branch's rules
- * require has no check run (nothing will start it). Where it cannot ask — origin not on
+ * rebases and pushes the branch and runs this again), or a blocked pull request whose
+ * pipeline runs have all finished while a check the base branch's rules require has no
+ * check run (nothing will start it). A ready pull request whose head no pipeline run has
+ * tested for --no-run-after seconds (180 by default) stops with exit 4 too, saying to
+ * convert it to a draft and mark it ready again. Where it cannot ask — origin not on
  * GitHub, no gh, gh failing — it prints that it could not tell and why, and exits 0.
  *
  * The backlog report and the isolation helper import mainStatus, and merge-token.mjs
@@ -163,7 +165,7 @@ export async function waitForRun(root, sha, {
  * @returns {Promise<{ state: string, line: string, exit: number }>}
  */
 export async function seeThrough(root, number, {
-  env = process.env, ghTimeoutMs = 20000, intervalMs = 30000, timeoutMs = 1800000,
+  env = process.env, ghTimeoutMs = 20000, intervalMs = 30000, timeoutMs = 1800000, noRunMs = 180000,
 } = {}) {
   const options = { env, ghTimeoutMs };
   const name = `Pull request #${number}`;
@@ -174,6 +176,7 @@ export async function seeThrough(root, number, {
   const updated = new Set();
   let required;
   const deadline = Date.now() + timeoutMs;
+  const quiet = new Map();
   for (;;) {
     const asked = askGh(root, ['api', `repos/{owner}/{repo}/pulls/${number}`], options);
     if (asked.error) return cannotTell(asked.error);
@@ -221,6 +224,25 @@ export async function seeThrough(root, number, {
         }
       }
     }
+    // A push and a mark ready seconds apart can leave the head with no run: the ready
+    // run tested the commit before, and the push's run saw a draft and skipped every job.
+    // Asked only when nothing on the head is going or has run, and never on a draft.
+    const checkRuns = checks.value?.check_runs ?? [];
+    const untested = checkRuns.every((check) => check.status === 'completed' && check.conclusion === 'skipped');
+    if (pull.draft !== true && pull.mergeable_state !== 'behind' && untested) {
+      const onHead = listRuns(root, ['--commit', head], options);
+      const testing = !onHead.error && onHead.value.some((r) => r.headSha === head
+        && (r.status !== 'completed' || r.conclusion !== 'skipped'));
+      if (onHead.error || testing) quiet.delete(head);
+      else {
+        if (!quiet.has(head)) quiet.set(head, Date.now());
+        if (Date.now() - quiet.get(head) >= noRunMs) {
+          return stopped(`no pipeline run is testing ${short(head)} after ${noRunMs / 1000} seconds: a push and `
+            + 'a mark ready seconds apart can start none. Convert it to a draft and mark it ready again, '
+            + 'which starts one, and run this again.');
+        }
+      }
+    }
     if (Date.now() >= deadline) {
       return { state: 'waiting', line: `${name}: still open — not merged within ${timeoutMs / 60000} minutes.`, exit: 3 };
     }
@@ -228,11 +250,11 @@ export async function seeThrough(root, number, {
   }
 }
 
-const USAGE = 'usage: main-status.mjs [--wait <commit> | --pull-request <number>] [--interval <seconds>] [--timeout <minutes>]\n';
+const USAGE = 'usage: main-status.mjs [--wait <commit> | --pull-request <number>] [--interval <seconds>] [--timeout <minutes>] [--no-run-after <seconds>]\n';
 
 /** The options the command line asks for, or null when it is not understood. */
 function parseArgs(argv) {
-  const opts = { intervalMs: 30000, timeoutMs: 1800000 };
+  const opts = { intervalMs: 30000, timeoutMs: 1800000, noRunMs: 180000 };
   if (argv.length === 0) return opts;
   for (let i = 0; i < argv.length; i += 2) {
     const flag = argv[i];
@@ -242,6 +264,7 @@ function parseArgs(argv) {
     else if (flag === '--pull-request' && /^[1-9]\d*$/.test(value)) opts.pullRequest = Number(value);
     else if (flag === '--interval' && Number(value) >= 0) opts.intervalMs = Number(value) * 1000;
     else if (flag === '--timeout' && Number(value) > 0) opts.timeoutMs = Number(value) * 60000;
+    else if (flag === '--no-run-after' && Number(value) >= 0) opts.noRunMs = Number(value) * 1000;
     else return null;
   }
   return (opts.commit === undefined) !== (opts.pullRequest === undefined) ? opts : null;

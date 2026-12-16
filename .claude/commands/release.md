@@ -426,7 +426,8 @@ run it in the background, or run it again: each run waits for the same run.
 the commit, the reset, the deploy, and the **By hand** list, numbered.
 
 **A failed run** — `gh run watch` exits non-zero, or the block says something failed:
-add an entry to `docs/verification-log.md` for this commit, its *Change* line
+write an entry for this commit as a file of its own in `docs/verification/`, named as
+`docs/verification/README.md` says, its *Change* line
 ``staging deploy at `<short hash>` ``, *Result* `fail — <what the summary says failed>`,
 naming the run's URL. The notes stay. Say that once a fix has merged, `/release` goes
 *Back to staging for a newer commit*, and from there to step 1. Stop.
@@ -445,9 +446,14 @@ On `fail`, the entry records it; stop as for a failed run. On `pass`, go to Stag
 ## Resume at staging
 
 1. `git status --porcelain` must print nothing, then `git fetch origin`.
-2. Find the newest entry in `docs/verification-log.md` whose *Change* line names
-   `staging deploy at`, or `release candidate at` as an earlier release of this command
-   wrote it. Read its short hash — the staged commit; resolve it to the full hash with
+2. Find the newest entry whose *Change* line names `staging deploy at`, or `release
+   candidate at` as an earlier release of this command wrote it, among the files of
+   `docs/verification/` and in a verification log an update has not yet moved there:
+   `grep -l -e "staging deploy at" -e "release candidate at" docs/verification/*.md
+   docs/verification-log.md 2>/dev/null`. The newest is the one with the latest date, in
+   its file's name or, in the old log, its heading; between files of one date, the one
+   git added last (`git log -1 --format=%ct -- <file>`, the larger number). Read its
+   short hash — the staged commit; resolve it to the full hash with
    `git rev-parse <short hash>^{commit}` — and its latest round's *Result*.
 3. No such entry: go to *Step 1*, with `<commit>` the commit on `origin/main` that last
    changed the notes file (`git log -1 --format=%H origin/main -- <notes file>`).
