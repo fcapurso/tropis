@@ -22,6 +22,22 @@ adopt-into-a-project-with-its-own-framework:
   seen:
     status: idea
     blockers: []
+code-stages-run-before-the-review-record:
+  band: A
+  value: 4
+  valueWhy: Every executed plan opens its pull request with a handover and no review
+    record yet, so its first ready run tests no code and costs a full run.
+  effort: 3
+  effortWhy: The review-record finding told apart from other framework findings, the
+    stage conditions in the pipeline template, and guards for both cases.
+  verdict: "Supersedes first-adopter's ordering rule (PR 540). Plan it alongside the
+    ready-step items, which touch the same template."
+  evidence: "2026-12-16: scripts/review-records.js reports a handover without a review
+    record on a pull request; templates/github/tropis-pipeline.yml gates sanity, unit,
+    integration and end-to-end on framework-result success."
+  seen:
+    status: idea
+    blockers: []
 commands-reach-cursor:
   band: D
   value: 1
