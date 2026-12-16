@@ -24,6 +24,9 @@ For the full development history, see the git log.
   taking this release offers once to draft it where you have none. Every plan then
   names the test levels its change needs from that page, in the level names the
   backlog board's coverage uses (FW-120).
+- Mark a draft ready and set it to merge itself straight away: `auto-merge.mjs` waits
+  for the ready run to make the required check pending, instead of merging a pull
+  request no run has tested or being refused.
 
 ## [0.15.1] — 2026-12-14
 

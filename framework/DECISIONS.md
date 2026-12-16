@@ -3535,6 +3535,17 @@ marked ready creates an environment no label marks, which the close does not rem
 sweep does, where the project has `pipeline/branch/list.sh`. The change is in the file
 `/update` replaces, so projects get it with no step by hand.
 
+**Amended 2026-12-16 by `readied-draft-waits-for-its-run`:** between marking a draft
+ready and its run starting, the pull request reads clean, because GitHub counts the
+draft's skipped required check as passing. A hand merge then lands code no run tested;
+`gh pr merge --auto` merges a clean pull request at once rather than enabling
+auto-merge, and the cloud session's route is refused. `auto-merge.mjs` therefore reads
+the pull request first and waits, up to 3 minutes, while it reads `clean`, `unstable`,
+`has_hooks` or `unknown`, and refuses with what to do when the wait runs out; the
+workflow says not to merge by hand in that window. Rejected: only telling a session in
+the workflow to set auto-merge once the run has started, which reaches only a session
+that reads it.
+
 ## FW-104: The plan job decides the gate when the plan starts no stage job
 
 **Context:** A run whose plan says `framework=run` or `skipped` and every other stage
