@@ -4,12 +4,13 @@
 
 23 open, 216 shipped. Next: Marking a draft ready right after a push gets one run and its environment (`ready-right-after-a-push-is-not-lost`).
 
-163 of 990 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 827 are gaps.
+163 of 994 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 831 are gaps.
 
 ## In flight
 
 - A project's test strategy has a page, and every plan names its test levels (`test-strategy-page-is-drafted`)
 - A pull request just marked ready is not merged before its ready run is under way (`readied-draft-waits-for-its-run`)
+- A plan's code is tested even before its review record is written (`code-stages-run-before-the-review-record`)
 
 ## A — Do now
 
@@ -38,7 +39,7 @@ Refs: `docs/superpowers/plans/2026-12-16-readied-draft-waits-for-its-run.md`
 </details>
 
 <details>
-<summary><b>A plan's code is tested even before its review record is written</b> · <code>code-stages-run-before-the-review-record</code> · idea · product · 4/3</summary>
+<summary><b>A plan's code is tested even before its review record is written</b> · <code>code-stages-run-before-the-review-record</code> · building · product · 4/3</summary>
 
 Supersedes first-adopter's ordering rule (PR 540). Plan it alongside the ready-step items, which touch the same template.
 
@@ -50,10 +51,12 @@ Evidence: 2026-12-16: scripts/review-records.js reports a handover without a rev
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A pull request whose only framework finding is a plan with a handover report and no review record runs its code stages as if the framework stage had passed. | — |
-| 2 | That run still fails its gate, naming the missing review record, so nothing merges without one. | — |
-| 3 | Any other framework finding still stops the code stages as today. | — |
-| 4 | A test covers both cases. | — |
+| 1 | A pull request whose only framework finding is a plan with a handover report and no review record runs its code stages as if the framework stage had passed. | gap |
+| 2 | That run still fails its gate, naming the missing review record, so nothing merges without one. | gap |
+| 3 | Any other framework finding still stops the code stages as today. | gap |
+| 4 | A test covers both cases. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-16-code-stages-run-before-the-review-record.md`
 
 </details>
 
