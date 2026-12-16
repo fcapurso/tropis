@@ -4165,3 +4165,29 @@ the rule, for a section a planning session is told about by the rule it reads.
 developer says yes to the offer or copies the template. Nothing checks that a plan
 carries the section, or that the page stays true when a stage changes; the page's own
 comment and the operator guide say to change it in the same plan.
+
+## FW-121: A missing review record holds the gate, and the code stages still run
+
+**Date:** 2026-12-16 · **Status:** Accepted; built by the backlog item
+`code-stages-run-before-the-review-record`. Amends FW-096's consequences.
+
+**Decision:** The pipeline's framework step runs `pipeline.mjs run framework --output`.
+The review-record check then leaves out a plan that has a handover report and no review
+record; the step names each such plan in its `review-record` output, the code stages run
+as if the framework checks had passed, and the gate holds the run, naming each plan, on
+the summary and in its log. Every other framework finding fails the step and stops the
+code stages as before. Run without `--output` — locally, by another host, or by the
+deploy to staging — the check fails on a missing record as before.
+
+**Context:** Under parent review the record is written after the code is reviewed, so
+a pull request opened with the handover ran nothing but the framework checks and ended
+red having tested nothing. Projects worked around it by committing the handover last.
+
+**Alternatives considered:** a second framework job run after the code stages, which
+bills a job on every run; dropping the check from pull requests, which lets a plan merge
+without its record; and having the gate read the plan files itself, which ties the gate
+to a checkout and to the review-record logic.
+
+**Consequences:** A pull request opened before its review record shows its code stages'
+real results and a red gate naming the plan. The run held only for the record does not
+count as passed, so the push that adds the record runs the code stages again.

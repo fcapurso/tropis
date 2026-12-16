@@ -409,6 +409,28 @@ function stagesThatDidNotPass(plan, results) {
 }
 
 /**
+ * Plan file names from the gate's `review-record=<names>` argument: the plans the
+ * framework step found with a handover report and no review record. Absent or empty
+ * is none.
+ * @param {Record<string, string>} results
+ * @returns {string[]}
+ */
+function missingRecords(results) {
+  const value = results['review-record'];
+  return typeof value === 'string' ? value.split(/\s+/).filter((name) => name !== '') : [];
+}
+
+/** Why the gate holds: the stages that did not pass, then the plans with no review record. */
+function holdReasons(plan, results) {
+  const reasons = [];
+  const failed = stagesThatDidNotPass(plan, results);
+  if (failed.length > 0) reasons.push(`${failed.join(', ')} did not pass`);
+  const missing = missingRecords(results);
+  if (missing.length > 0) reasons.push(`no review record in ${missing.join(', ')}`);
+  return reasons.join('; ');
+}
+
+/**
  * `run`, `held`, `empty` or `skipped`. Held wins over everything. On a pull
  * request, a plan carrying `passed` (the same code already passed, and the
  * branch's environment holds it) skips, as does prose and framework alone; a filled branch slot
@@ -417,7 +439,8 @@ function stagesThatDidNotPass(plan, results) {
  * ignores the slot and uses the deploy's own planned value. Where the plan
  * says `end-to-end-on=environment` on a pull request, `results['end-to-end-deployed']` is the
  * end-to-end stage's result, and a pull request that is not held skips: that
- * job already deployed the commit.
+ * job already deployed the commit. A non-empty `results['review-record']` holds too,
+ * whatever the stages did: a plan with a handover report has no review record yet.
  * @param {{
  *   plan: Record<string, string>,
  *   results: Record<string, string>,
@@ -429,6 +452,7 @@ function stagesThatDidNotPass(plan, results) {
 export function gateDecision({ plan, results: rawResults, event, branch = 'empty' }) {
   const results = stageResults(plan, rawResults, event);
   if (stagesThatDidNotPass(plan, results).length > 0) return 'held';
+  if (missingRecords(results).length > 0) return 'held';
   if (event === 'pull_request') {
     if (plan['end-to-end-on'] === 'environment') return 'skipped';
     if (plan.passed) return 'skipped';
@@ -460,7 +484,7 @@ function deployCell(plan, rawResults, event, branch = 'empty') {
   const results = stageResults(plan, rawResults, event);
   const decision = gateDecision({ plan, results: rawResults, event, branch });
   if (decision === 'held') {
-    return `held — ${stagesThatDidNotPass(plan, results).join(', ')} did not pass`;
+    return `held — ${holdReasons(plan, results)}`;
   }
   if (event === 'pull_request') {
     if (plan['end-to-end-on'] === 'environment') {
@@ -497,7 +521,9 @@ export function summaryTable({ plan, results: rawResults, event, branch = 'empty
       : plannedCell(stage, plan, results);
     return `| ${stage} | ${cell} |`;
   });
-  return ['| Stage | Result |', '| --- | --- |', ...rows, ''].join('\n');
+  const table = ['| Stage | Result |', '| --- | --- |', ...rows, ''].join('\n');
+  const notes = missingRecords(results).map((name) => `**No review record:** \`docs/superpowers/plans/${name}\` has a handover report and no review record. The code stages ran; this run fails until the record is written.\n\n`);
+  return notes.length > 0 ? `${table}\n${notes.join('')}` : table;
 }
 
 function parsePlanArgs(argv) {
@@ -1689,13 +1715,17 @@ function stageScript(root, stage, script, env) {
  * within it: the stage sees `TROPIS_TEST_FILE` and `TROPIS_TEST_TITLES`.
  * Without them both variables are removed from the stage's environment, so a
  * selection inherited from the caller's shell never reaches it. Each option
- * may be given once, in any order.
+ * may be given once, in any order. `--output <file>` (framework only) leaves a
+ * plan with a handover report and no review record to the gate: the tests run
+ * with `TROPIS_REVIEW_RECORD=gate`, and once they and the project script pass,
+ * `review-record=<plan file names>` is appended to the file. Without it the
+ * variable is removed, so one set outside cannot defer the finding.
  * @param {string} root
  * @param {string | undefined} stage
  * @param {string[]} [rest] arguments after the stage
- * @returns {number}
+ * @returns {Promise<number>}
  */
-function runCommand(root, stage, rest = []) {
+async function runCommand(root, stage, rest = []) {
   if (!STAGES.includes(stage)) {
     process.stderr.write(`pipeline: unknown stage ${stage ?? ''}. Stages: ${STAGES.join(', ')}\n`);
     return 2;
@@ -1703,14 +1733,30 @@ function runCommand(root, stage, rest = []) {
   let branch;
   let file;
   let titles;
+  let output;
   for (let i = 0; i < rest.length; i += 1) {
     const option = rest[i];
     const repeated = (option === '--branch' && branch !== undefined)
       || (option === '--file' && file !== undefined)
-      || (option === '--titles' && titles !== undefined);
-    if (!['--branch', '--file', '--titles'].includes(option) || repeated) {
+      || (option === '--titles' && titles !== undefined)
+      || (option === '--output' && output !== undefined);
+    if (!['--branch', '--file', '--titles', '--output'].includes(option) || repeated) {
       process.stderr.write(`run: unknown argument ${option}\n`);
       return 2;
+    }
+    if (option === '--output') {
+      if (stage !== 'framework') {
+        process.stderr.write('run: --output is for framework only\n');
+        return 2;
+      }
+      const value = rest[i + 1];
+      if (value === undefined || value === '') {
+        process.stderr.write('run: --output needs a file\n');
+        return 2;
+      }
+      output = value;
+      i += 1;
+      continue;
     }
     if (option === '--file' && stage !== 'end-to-end' && stage !== 'unit') {
       process.stderr.write('run: --file is for unit and end-to-end only\n');
@@ -1785,14 +1831,30 @@ function runCommand(root, stage, rest = []) {
   if (titles !== undefined) env.TROPIS_TEST_TITLES = titles;
   const script = join(root, 'pipeline', `${stage}.sh`);
   if (stage === 'framework') {
+    delete env.TROPIS_REVIEW_RECORD;
+    if (output !== undefined) env.TROPIS_REVIEW_RECORD = 'gate';
     const tests = spawnSync('npm', ['--prefix', '.tropis', 'test'], { cwd: root, env, stdio: 'inherit' });
     const status = tests.status ?? 1;
     if (status !== 0) {
       process.stderr.write(`framework: npm --prefix .tropis test exited ${status}\n`);
       return status;
     }
-    if (!existsSync(script)) return 0;
-    return stageScript(root, stage, script, env);
+    if (existsSync(script)) {
+      const scripted = stageScript(root, stage, script, env);
+      if (scripted !== 0) return scripted;
+    }
+    if (output === undefined) return 0;
+    // The same call the review-record guard makes, so the gate names what the guard left
+    // out. Imported here, not at the top: several guards copy this script into a scratch
+    // .tropis/scripts/ without review-records.js and its imports.
+    const { onPullRequest, reviewRecordFindings } = await import('./review-records.js');
+    const missing = reviewRecordFindings(root, { pullRequest: onPullRequest() }).missing
+      .map((entry) => entry.slice(0, entry.indexOf(': a handover report')));
+    for (const name of missing) {
+      process.stderr.write(`framework: ${name} has a handover report and no review record; the code stages run, and the gate holds until the record is written\n`);
+    }
+    appendFileSync(output, `review-record=${missing.join(' ')}\n`);
+    return 0;
   }
   if (!existsSync(script)) {
     process.stdout.write(`${stage}: empty — no pipeline/${stage}.sh\n`);
@@ -1857,7 +1919,9 @@ function readPlan(text) {
  * the plan job did not finish; that is said on stderr and in the summary, no
  * `deploy=` line is printed, and it exits 1. On a pull request, a plan saying
  * `end-to-end-on=environment` needs an `end-to-end-deployed=<result>` argument too, which
- * stands in for the end-to-end result; without it the command exits 2.
+ * stands in for the end-to-end result; without it the command exits 2. A
+ * `review-record=<names>` argument naming plans with no review record holds it
+ * too, and the summary names each plan below the table.
  */
 function gateCommand({ event, summary, results, branch }) {
   const plan = readPlan(readFileSync(0, 'utf8'));
@@ -1877,8 +1941,7 @@ function gateCommand({ event, summary, results, branch }) {
   else process.stderr.write(table);
   process.stdout.write(`deploy=${decision}\n`);
   if (decision !== 'held') return 0;
-  const failed = stagesThatDidNotPass(plan, stageResults(plan, results, event));
-  process.stderr.write(`gate: deploy held — ${failed.join(', ')} did not pass\n`);
+  process.stderr.write(`gate: deploy held — ${holdReasons(plan, stageResults(plan, results, event))}\n`);
   return 1;
 }
 
@@ -2597,8 +2660,8 @@ function commandList() {
     'node .tropis/scripts/pipeline.mjs keep',
     '# When the plan says framework=run, before the framework stage.',
     'npm --prefix .tropis ci',
-    '# When the plan says framework=run. It says skipped only on a push whose files passed.',
-    'node .tropis/scripts/pipeline.mjs run framework',
+    '# When the plan says framework=run. It says skipped only on a push whose files passed. --output names the plans that lack a review record, for the gate.',
+    'node .tropis/scripts/pipeline.mjs run framework --output "$OUTPUT"',
   ];
   for (const stage of STAGES) {
     if (stage === 'framework' || stage === 'deploy') continue;
@@ -2608,7 +2671,7 @@ function commandList() {
     '# After the five stages. Reads the plan on stdin, one result per stage, and whether the slot is filled.',
     'node .tropis/scripts/pipeline.mjs gate --plan - --event "$EVENT" --branch "$SLOT" '
       + 'framework="$FRAMEWORK" sanity="$SANITY" unit="$UNIT" '
-      + 'integration="$INTEGRATION" end-to-end="$END_TO_END" end-to-end-deployed="$END_TO_END_DEPLOYED"',
+      + 'integration="$INTEGRATION" end-to-end="$END_TO_END" end-to-end-deployed="$END_TO_END_DEPLOYED" review-record="$REVIEW_RECORD"',
     '# When the gate prints deploy=run on a push. That deploys the shared environment.',
     'node .tropis/scripts/pipeline.mjs run deploy',
     '# When the plan says create=run: a pull request that is not prose opens or reopens, or a push first gives it other changes. It labels the pull request tropis-environment first.',
@@ -2742,7 +2805,7 @@ if (ranDirectly) {
       process.stderr.write('pipeline: not a git repository\n');
       process.exitCode = 1;
     } else {
-      process.exitCode = runCommand(found, args[0], args.slice(1));
+      process.exitCode = await runCommand(found, args[0], args.slice(1));
     }
   } else if (command === 'gate') {
     const parsed = parseGateArgs(args);

@@ -9480,9 +9480,10 @@
 # Claimed 2026-12-16 for sprint 2026-12-16: the framework step defers a missing review record
 # to the gate through pipeline.mjs run framework --output, so the code stages run and the gate
 # holds the run naming the plan.
+# Shipped by docs/superpowers/plans/2026-12-16-code-stages-run-before-the-review-record.md.
 - id: code-stages-run-before-the-review-record
   title: A plan's code is tested even before its review record is written
-  status: building
+  status: shipped
   value: A pull request whose plan already has its handover report but not yet its review
     record still gets its code tested, so the run says whether the code works. Today the
     review-record check fails the framework stage on a pull request, every code stage is
@@ -9499,6 +9500,9 @@
     - A test covers both cases.
   type: bug
   layer: product
-  modules: []
+  modules:
+    - scripts/pipeline.mjs
+    - scripts/review-records.js
+    - templates/github/tropis-pipeline.yml
   refs:
     - docs/superpowers/plans/2026-12-16-code-stages-run-before-the-review-record.md

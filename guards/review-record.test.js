@@ -15,11 +15,13 @@
  *
  * On a pull request event the exemption for a plan executed on this branch is dropped,
  * so the pull request that delivers a plan without its record is the run that fails:
- * see scripts/review-records.js.
+ * see scripts/review-records.js. Run by pipeline.mjs run framework --output, the missing
+ * record is left to the gate, which holds the run naming the plan, so the code stages
+ * still run.
  */
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { onPullRequest, reviewRecordFindings } from '../scripts/review-records.js';
+import { missingOwedNow, onPullRequest, reviewRecordFindings } from '../scripts/review-records.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Installed at .tropis/guards/, two levels below the project root. Pointed at fixtures/
@@ -30,7 +32,7 @@ const findings = reviewRecordFindings(root, { pullRequest: onPullRequest() });
 
 describe('review and verification records', () => {
   it('gives every executed plan a review record', () => {
-    expect(findings.missing).toEqual([]);
+    expect(missingOwedNow(findings)).toEqual([]);
   });
 
   it('has no unfilled placeholder in a record that exists', () => {

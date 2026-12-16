@@ -129,6 +129,15 @@ export function onPullRequest(env = process.env) {
 }
 
 /**
+ * The missing records the framework checks fail on now. Empty when the pipeline's
+ * framework step defers them to the gate (TROPIS_REVIEW_RECORD=gate, set by
+ * `pipeline.mjs run framework --output`), so the code stages still run.
+ */
+export function missingOwedNow(findings, env = process.env) {
+  return env.TROPIS_REVIEW_RECORD === 'gate' ? [] : findings.missing;
+}
+
+/**
  * `{ missing, placeholders, unrouted, tests }`, each a list of `<plan file>: <what it lacks>`:
  *   missing      `<plan>: a handover report and no review record`
  *   placeholders `<plan>: an unfilled placeholder <hit>`

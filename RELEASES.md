@@ -27,6 +27,7 @@ For the full development history, see the git log.
 - Mark a draft ready and set it to merge itself straight away: `auto-merge.mjs` waits
   for the ready run to make the required check pending, instead of merging a pull
   request no run has tested or being refused.
+- **A pull request is tested before its review record is written.** A plan with a handover report and no review record no longer stops the code stages: they run, and the gate holds the run, naming the plan, until the record is committed. Nothing to do: the pipeline's framework step passes `--output` to `pipeline.mjs run framework`.
 
 ## [0.15.1] — 2026-12-14
 

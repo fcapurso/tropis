@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { onPullRequest, reviewRecordFindings } from '../scripts/review-records.js';
+import { missingOwedNow, onPullRequest, reviewRecordFindings } from '../scripts/review-records.js';
 
 let repo;
 let env;
@@ -178,5 +178,20 @@ describe('review-record findings', () => {
     expect(onPullRequest({ GITHUB_EVENT_NAME: 'pull_request' })).toBe(true);
     expect(onPullRequest({ GITHUB_EVENT_NAME: 'push' })).toBe(false);
     expect(onPullRequest({})).toBe(false);
+  });
+});
+
+describe('missingOwedNow', () => {
+  const found = { missing: ['a.md: a handover report and no review record'] };
+
+  // covers unit: code-stages-run-before-the-review-record#3
+  it('keeps a missing record without TROPIS_REVIEW_RECORD=gate', () => {
+    expect(missingOwedNow(found, {})).toEqual(found.missing);
+    expect(missingOwedNow(found, { TROPIS_REVIEW_RECORD: 'other' })).toEqual(found.missing);
+  });
+
+  // covers unit: code-stages-run-before-the-review-record#3
+  it('leaves a missing record to the gate with TROPIS_REVIEW_RECORD=gate', () => {
+    expect(missingOwedNow(found, { TROPIS_REVIEW_RECORD: 'gate' })).toEqual([]);
   });
 });

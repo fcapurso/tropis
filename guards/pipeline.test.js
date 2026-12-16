@@ -3027,15 +3027,111 @@ describe('run, gate and commands', () => {
     for (const stage of STAGES) expect(result.stderr).toContain(stage);
   });
 
-  function gate(root, { plan, event, results, summary, prior, branch, input }) {
+  function gate(root, { plan, event, results, summary, prior, branch, input, extra = [] }) {
     if (prior !== undefined) writeFileSync(summary, prior);
     return runPipeline(root, [
       'gate', '--plan', '-', '--event', event,
       ...(branch ? ['--branch', branch] : []),
       ...(summary ? ['--summary', summary] : []),
       ...STAGES.slice(0, -1).map((stage) => `${stage}=${results[stage]}`),
+      ...extra,
     ], { input: input ?? `${STAGES.map((stage) => `${stage}=${plan[stage]}`).join('\n')}\n` });
   }
+
+  describe('a plan with a handover report and no review record', () => {
+    const PLAN_FILE = 'docs/superpowers/plans/2026-01-01-a.md';
+    const HANDOVER = '# A plan\n\n## Handover report\n\nEvery task done.\n';
+    const NO_RECORD = 'framework: 2026-01-01-a.md has a handover report and no review record; '
+      + 'the code stages run, and the gate holds until the record is written\n';
+
+    function deferring(root, test) {
+      write(root, '.tropis/package.json', `${JSON.stringify({ scripts: { test } })}\n`);
+    }
+
+    // covers unit: code-stages-run-before-the-review-record#1
+    it('run framework --output passes and names the plan for the gate', () => {
+      const root = repository();
+      deferring(root, 'test "$TROPIS_REVIEW_RECORD" = gate');
+      write(root, PLAN_FILE, HANDOVER);
+      const out = join(root, 'out.txt');
+      const result = runPipeline(root, ['run', 'framework', '--output', out]);
+      expect(result.status).toBe(0);
+      expect(readFileSync(out, 'utf8')).toBe('review-record=2026-01-01-a.md\n');
+      expect(result.stderr).toContain(NO_RECORD);
+    });
+
+    // covers unit: code-stages-run-before-the-review-record#1
+    it('run framework --output writes an empty review-record when every plan has its record', () => {
+      const root = repository();
+      deferring(root, 'test "$TROPIS_REVIEW_RECORD" = gate');
+      write(root, PLAN_FILE, `${HANDOVER}\n## Review record\n\n### Learnings routed\n\nNone.\n`);
+      const out = join(root, 'out.txt');
+      const result = runPipeline(root, ['run', 'framework', '--output', out]);
+      expect(result.status).toBe(0);
+      expect(readFileSync(out, 'utf8')).toBe('review-record=\n');
+      expect(result.stderr).not.toContain('no review record');
+    });
+
+    // covers unit: code-stages-run-before-the-review-record#3
+    it('run framework --output returns the failing tests\' status and writes nothing', () => {
+      const root = repository();
+      deferring(root, 'false');
+      write(root, PLAN_FILE, HANDOVER);
+      const out = join(root, 'out.txt');
+      const result = runPipeline(root, ['run', 'framework', '--output', out]);
+      expect(result.status).toBe(1);
+      expect(existsSync(out)).toBe(false);
+    });
+
+    // covers unit: code-stages-run-before-the-review-record#3
+    it('run framework without --output cannot be deferred by a variable set outside', () => {
+      const root = repository();
+      deferring(root, 'test -z "$TROPIS_REVIEW_RECORD"');
+      const result = runPipeline(root, ['run', 'framework'], { env: { TROPIS_REVIEW_RECORD: 'gate' } });
+      expect(result.status).toBe(0);
+    });
+
+    it('refuses --output for another stage, and --output with no file', () => {
+      const root = repository();
+      const other = runPipeline(root, ['run', 'unit', '--output', 'f']);
+      expect(other.status).toBe(2);
+      expect(other.stderr).toBe('run: --output is for framework only\n');
+      const bare = runPipeline(root, ['run', 'framework', '--output']);
+      expect(bare.status).toBe(2);
+      expect(bare.stderr).toBe('run: --output needs a file\n');
+    });
+
+    // covers unit: code-stages-run-before-the-review-record#2
+    it('the gate holds on review-record with every stage green, naming the plan', () => {
+      const root = repository();
+      const summary = join(root, 'summary.md');
+      const held = gate(root, {
+        plan: planOf(), event: 'push', results: resultsOf(), summary, extra: ['review-record=2026-01-01-a.md'],
+      });
+      expect(held.status).toBe(1);
+      expect(held.stdout).toBe('deploy=held\n');
+      expect(held.stderr).toContain('gate: deploy held — no review record in 2026-01-01-a.md');
+      const text = readFileSync(summary, 'utf8');
+      expect(text).toContain('| deploy | held — no review record in 2026-01-01-a.md |');
+      expect(text).toContain('**No review record:** `docs/superpowers/plans/2026-01-01-a.md` has a handover report and no review record. The code stages ran; this run fails until the record is written.\n\n');
+      const both = gate(root, {
+        plan: planOf(), event: 'push', results: resultsOf({ unit: 'failure' }), extra: ['review-record=2026-01-01-a.md'],
+      });
+      expect(both.status).toBe(1);
+      expect(both.stderr).toContain('gate: deploy held — unit did not pass; no review record in 2026-01-01-a.md');
+      const none = gate(root, { plan: planOf(), event: 'push', results: resultsOf(), extra: ['review-record='] });
+      expect(none.status).toBe(0);
+      expect(none.stdout).toBe('deploy=run\n');
+    });
+
+    // covers unit: code-stages-run-before-the-review-record#2
+    it('gateDecision holds on a non-empty review-record', () => {
+      const plan = planOf();
+      expect(gateDecision({ plan, results: { ...resultsOf(), 'review-record': 'a.md' }, event: 'push' })).toBe('held');
+      expect(gateDecision({ plan, results: { ...resultsOf(), 'review-record': '' }, event: 'push' }))
+        .toBe(gateDecision({ plan, results: resultsOf(), event: 'push' }));
+    });
+  });
 
   it('words a skip because the same code passed, and does not deploy a pull request', () => {
     const root = repository();
@@ -4204,7 +4300,7 @@ describe('GitHub workflow', () => {
     expect(steps[0].with['fetch-depth']).toBe(0);
     const framework = steps.find((step) => step.id === 'framework');
     expect(framework.if).toBe("${{ steps.plan.outputs.framework == 'run' }}");
-    expect(framework.run).toBe('npm --prefix .tropis ci\nnode .tropis/scripts/pipeline.mjs run framework\n');
+    expect(framework.run).toBe('npm --prefix .tropis ci\nnode .tropis/scripts/pipeline.mjs run framework --output "$GITHUB_OUTPUT"\n');
     expect(framework['continue-on-error']).toBeUndefined();
     const env = framework.env ?? {};
     expect(env.TROPIS_SECRETS).toBeUndefined();
@@ -4214,6 +4310,19 @@ describe('GitHub workflow', () => {
     const host = steps.at(-1);
     expect(host.name).toBe('host');
     expect(host.if).toBe('${{ !cancelled() }}');
+  });
+
+  // covers unit: code-stages-run-before-the-review-record#1, code-stages-run-before-the-review-record#2
+  it('carries the plans with no review record from the framework step to both gate steps', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    expect(jobs.plan.outputs['review-record']).toBe('${{ steps.framework.outputs.review-record }}');
+    const own = jobs.plan.steps.find((s) => s.id === 'gate');
+    expect(own.if).toContain("steps.framework.outputs.review-record == ''");
+    expect(own.env.REVIEW_RECORD).toBe('${{ steps.framework.outputs.review-record }}');
+    expect(String(own.run)).toContain('"review-record=$REVIEW_RECORD"');
+    const job = jobs.gate.steps.find((s) => s.id === 'gate');
+    expect(job.env.REVIEW_RECORD).toBe('${{ needs.plan.outputs.review-record }}');
+    expect(String(job.run)).toContain('"review-record=$REVIEW_RECORD"');
   });
 
   // covers unit: paperwork-pull-request-runs-one-job#1
