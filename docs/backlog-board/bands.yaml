@@ -205,7 +205,7 @@ readied-draft-waits-for-its-run:
     required check is pending; FW-103 counts a draft's skipped gate as safe only because
     a draft cannot merge."
   seen:
-    status: shaped
+    status: building
     blockers: []
 ready-right-after-a-push-is-not-lost:
   band: A
