@@ -29,8 +29,9 @@ fail while the area leaves one out.
 - **Colour every diagram node by its layer, from the one palette.** Start each flowchart
   with `%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}}}%%`, so
   labels are SVG text: HTML labels were seen cut off on GitHub, and Mermaid 11.17.2 drew
-  HTML labels with only the key under `flowchart`. Do not configure a diagram with front
-  matter or colour a node with `style`: the checks refuse both. Give every
+  HTML labels with only the key under `flowchart`. Do not configure a flowchart with front
+  matter or colour a node with `style`: the checks refuse both, and a `style` line naming
+  several nodes, which Mermaid draws as one new node. Give every
   node a class named for its layer, and define each class with one entry of the palette
   the template lists, the same class with the same colours in every diagram: light
   fills, dark text and darker strokes read in GitHub's light and dark modes alike.
