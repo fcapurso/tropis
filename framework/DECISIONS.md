@@ -2429,7 +2429,13 @@ have to be repeated on every project's own repository.
 **Consequences:** Two more overrides, each with an entry in
 `guards/dependency-overrides.test.js` that fails once Jest's own dependency catches up,
 which is when to remove it. A project on Node.js 18 sees the setup check refuse it and
-must upgrade Node.js before running its checks; the release notes say so.
+must upgrade Node.js before running its checks; the release notes say so. An advisory
+published later is fixed the same way, by raising a floor or refreshing the lockfile within
+range, as on 2026-12-17 (glob 14.0.6, minimatch 11.0.8, cross-spawn and semver refreshed).
+No check runs `npm audit`: it would turn unrelated changes red the day an advisory is
+published. Dependabot on this repository's `templates/package-lock.json` raises most of
+them, not all (on 2026-12-17 it had raised seven of the nine `npm audit` reported), so
+a refresh runs `npm audit` by hand.
 
 ## FW-074: A pull request's end-to-end stage tests the commit deployed to its environment
 
