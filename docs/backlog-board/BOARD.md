@@ -4,15 +4,37 @@
 
 27 open, 221 shipped. Next: The published release notes start at the first release (`published-notes-drop-the-maintainer-intro`).
 
-178 of 1002 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 824 are gaps.
+178 of 1006 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 828 are gaps.
 
 ## In flight
 
-Nothing is being built.
+- The test tools Tropis installs have no known vulnerabilities (`shipped-test-tools-have-no-known-vulnerabilities`)
 
 ## A — Do now
 
 High value, and urgent or blocking other work.
+
+<details>
+<summary><b>The test tools Tropis installs have no known vulnerabilities</b> · <code>shipped-test-tools-have-no-known-vulnerabilities</code> · building · product · 3/1</summary>
+
+Do now: a lock file refresh clears every advisory, and until it ships each adopter's alerts point at files that are not theirs to fix.
+
+Value 3: Every project set up or updated inherits 14 advisories, one critical, from the test tools Tropis pins, on a public repository's security tab and in npm audit. Effort 1: Refresh the lock file Tropis ships; every advisory has a fix within the pinned ranges, so nothing needs a forced major upgrade.
+
+A project set up or updated with Tropis gets test tools with no known security advisories, so its own Dependabot alerts and npm audit start clean and point only at the project's own dependencies. Today every project inherits 14 alerts, one of them critical, from the Jest dependencies Tropis pins, and a developer has to work out each time that they are not theirs to fix.
+
+Evidence: 2026-12-17: npm audit on templates/package-lock.json reports 14 (12 moderate, 1 high, 1 critical: cross-spawn, glob, minimatch, semver); npm audit fix --package-lock-only on a copy leaves 0, with no --force.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | npm audit on a copy of templates/package.json and templates/package-lock.json prints found 0 vulnerabilities on the day this merges. | gap |
+| 2 | The lockfile still installs Jest 30 and the same packages, and the self-check passes on the tools it installs. | gap |
+| 3 | Each override in templates/package.json keeps its entry in guards/dependency-overrides.test.js, its reason naming the advisory it now keeps out. | gap |
+| 4 | The release notes tell a project that taking the next release clears these alerts from its own .tropis/. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-17-shipped-test-tools-have-no-known-vulnerabilities.md`
+
+</details>
 
 <details>
 <summary><b>The published release notes start at the first release</b> · <code>published-notes-drop-the-maintainer-intro</code> · shaped · product · 3/1</summary>
@@ -32,21 +54,6 @@ Evidence: 2026-12-17: publishedNotes in scripts/user-docs.mjs drops only the Unr
 | 1 | The published release notes page keeps the notes file's first-level title and starts its body at the first release heading, dropping everything between them. | — |
 | 2 | A notes file without an introduction publishes as before. | — |
 | 3 | A test with an introduction paragraph proves it. | — |
-
-</details>
-
-<details>
-<summary><b>The test tools Tropis installs have no known vulnerabilities</b> · <code>shipped-test-tools-have-no-known-vulnerabilities</code> · idea · product · 3/1</summary>
-
-Do now: a lock file refresh clears every advisory, and until it ships each adopter's alerts point at files that are not theirs to fix.
-
-Value 3: Every project set up or updated inherits 14 advisories, one critical, from the test tools Tropis pins, on a public repository's security tab and in npm audit. Effort 1: Refresh the lock file Tropis ships; every advisory has a fix within the pinned ranges, so nothing needs a forced major upgrade.
-
-A project set up or updated with Tropis gets test tools with no known security advisories, so its own Dependabot alerts and npm audit start clean and point only at the project's own dependencies. Today every project inherits 14 alerts, one of them critical, from the Jest dependencies Tropis pins, and a developer has to work out each time that they are not theirs to fix.
-
-Evidence: 2026-12-17: npm audit on templates/package-lock.json reports 14 (12 moderate, 1 high, 1 critical: cross-spawn, glob, minimatch, semver); npm audit fix --package-lock-only on a copy leaves 0, with no --force.
-
-No acceptance criteria yet.
 
 </details>
 
