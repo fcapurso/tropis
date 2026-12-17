@@ -3,7 +3,9 @@
   "budget": 14,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "shipped-test-tools-have-no-known-vulnerabilities"
+  ],
   "entries": [
     {
       "id": "shipped-test-tools-have-no-known-vulnerabilities",
