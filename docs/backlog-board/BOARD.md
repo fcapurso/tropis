@@ -34,6 +34,21 @@ Evidence: 2026-12-17: publishedNotes in scripts/user-docs.mjs drops only the Unr
 </details>
 
 <details>
+<summary><b>The test tools Tropis installs have no known vulnerabilities</b> · <code>shipped-test-tools-have-no-known-vulnerabilities</code> · idea · product · 3/1</summary>
+
+Do now: a lock file refresh clears every advisory, and until it ships each adopter's alerts point at files that are not theirs to fix.
+
+Value 3: Every project set up or updated inherits 14 advisories, one critical, from the test tools Tropis pins, on a public repository's security tab and in npm audit. Effort 1: Refresh the lock file Tropis ships; every advisory has a fix within the pinned ranges, so nothing needs a forced major upgrade.
+
+A project set up or updated with Tropis gets test tools with no known security advisories, so its own Dependabot alerts and npm audit start clean and point only at the project's own dependencies. Today every project inherits 14 alerts, one of them critical, from the Jest dependencies Tropis pins, and a developer has to work out each time that they are not theirs to fix.
+
+Evidence: 2026-12-17: npm audit on templates/package-lock.json reports 14 (12 moderate, 1 high, 1 critical: cross-spawn, glob, minimatch, semver); npm audit fix --package-lock-only on a copy leaves 0, with no --force.
+
+No acceptance criteria yet.
+
+</details>
+
+<details>
 <summary><b>Two plans in flight never end up waiting for each other to merge</b> · <code>plans-never-wait-for-each-other</code> · shaped · product · 4/2</summary>
 
 Do now: sprints claim several plans at once, and a team member already met the loop and had to leave the line out by hand.
@@ -65,7 +80,7 @@ Value 2: A wrong tier sends a plan to a model that is too weak or too costly, an
 
 The session writing a plan chooses its model tier knowing what each tier can be trusted with, and a plan naming a tier that does not exist is refused at dispatch instead of being handed over with no picks.
 
-Evidence: 2026-12-12: scripts/dispatch.mjs prints (no row for this tier) for a tier it does not know rather than refusing; only --tier checks isTier.
+Evidence: 2026-12-17: scripts/dispatch.mjs prints (no row for this tier) for a tier it does not know rather than refusing; only --tier checks isTier.
 
 No acceptance criteria yet.
 
@@ -131,7 +146,7 @@ Evidence: 2026-12-17: templates/README.md introduces TROPIS_RUNS_ON as moving th
 <details>
 <summary><b>Find out whether measuring a rule with and without it is worth doing here</b> · <code>rule-is-measured-with-and-without</code> · idea · product · 3/3</summary>
 
-Do next among spikes: it needs no decision from the developer, only a measurement, and rule-pruning-keeps-pace (value 4) waits on its answer.
+Do next among spikes: it needs no decision from the developer, only a measurement, and rule-pruning-keeps-pace (value 4) waits on its answer. Run it on the developer's signed-in machine: a cloud session cannot give a probe a clean context without the rule (seen 2026-12-12).
 
 Value 3: Would let rules be judged by evidence rather than memory. Effort 3: A spike with repeated agent runs.
 
@@ -242,7 +257,7 @@ No acceptance criteria yet.
 <details>
 <summary><b>Every document a project keeps current is refreshed like the README</b> · <code>living-documents-stay-current</code> · idea · product · 4/4</summary>
 
-The second half of the README arc, but still an idea with no criteria: which documents count as living, and what refreshes each, are undecided. Shape it before anyone builds; product-docs-are-published-per-release already covers the product's user documentation, so its shaping can leave that out.
+The second half of the README arc, but still an idea with no criteria: which documents count as living, and what refreshes each, are undecided. Shape it before anyone builds; product-docs-are-published-per-release already covers the product's user documentation, so its shaping can leave that out, and architecture-page-stays-true gives the architecture page its shape.
 
 Value 4: Every living document other than the README drifts unless someone remembers. Effort 4: A refresh mechanism per document kind, after deciding which documents count.
 
@@ -263,7 +278,7 @@ Value 2: Still readable at today's size. Effort 2: Archiving or splitting, once 
 
 Someone opening the release notes finds the recent releases without scrolling past every release there has ever been, and an agent drafting the next notes does not read the whole history to do it. Today every release adds to one file and nothing ever takes anything out, so it grows without limit.
 
-Evidence: 2026-12-12: RELEASES.md is 1,387 lines, about 86 KB.
+Evidence: 2026-12-17: RELEASES.md is 1,496 lines, about 95 KB, up from 1,387 lines on 2026-12-12.
 
 No acceptance criteria yet.
 
@@ -291,7 +306,7 @@ Value 3: The two prose lists already disagree here. Effort 4: One list read by t
 
 An operator can see every file they own to tailor Tropis, and the two lists that decide whether a change needs a pull request can no longer disagree - which today leads to a commit warned about wrongly, or a pull request skipped wrongly.
 
-Evidence: 2026-10-29 — scripts/framework-commit-check.sh:31 allows README.md and docs/ straight to main; pipeline/prose.txt lists nothing.
+Evidence: 2026-12-17 (rechecked; first seen 2026-10-29) — scripts/framework-commit-check.sh:31 allows README.md and docs/ straight to main; pipeline/prose.txt lists nothing.
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
@@ -394,6 +409,8 @@ Value 2: Only closed-source projects that copied the skeleton benefit, and only 
 
 A closed-source project that owns a copy of its README skeleton is told, after an update, that the skeleton it was copied from changed, as an open project is told of the default, and is offered the difference.
 
+Evidence: 2026-12-17: templates/readme-skeleton-closed.md is unchanged between v0.15.0 and main.
+
 No acceptance criteria yet.
 
 </details>
@@ -452,15 +469,6 @@ Someone running the self-check can trust a red result to mean something is wrong
 No acceptance criteria yet.
 
 Refs: `docs/superpowers/plans/2026-10-16-framework-moves-to-tropis.md`
-
-</details>
-
-<details>
-<summary><b>The test tools Tropis installs have no known vulnerabilities</b> · <code>shipped-test-tools-have-no-known-vulnerabilities</code> · idea · product</summary>
-
-A project set up or updated with Tropis gets test tools with no known security advisories, so its own Dependabot alerts and npm audit start clean and point only at the project's own dependencies. Today every project inherits 14 alerts, one of them critical, from the Jest dependencies Tropis pins, and a developer has to work out each time that they are not theirs to fix.
-
-No acceptance criteria yet.
 
 </details>
 

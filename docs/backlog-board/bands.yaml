@@ -1,8 +1,8 @@
 # Bands and verdicts for the backlog board — the judgment layer, kept apart from the
 # catalog so an opinion about priority never sits beside a fact about the product.
 #
-# One entry per open catalog id. band: A do now · B do next · C cheap win, batch it ·
-# D decide, don't build · E leave alone. verdict: one or two sentences, plain English.
+# One entry per open catalog id. band: A do now · B do next · C decide first ·
+# D leave it. verdict: one or two sentences, plain English.
 # evidence (optional): what was checked against the code, dated, so a reader can tell a
 # verified claim from the entry's own text.
 #
@@ -37,22 +37,6 @@ architecture-page-stays-true:
     architecture document, diagrams included, and no template or guard for it exists."
   seen:
     status: shaped
-    blockers: []
-code-stages-run-before-the-review-record:
-  band: A
-  value: 4
-  valueWhy: Every executed plan opens its pull request with a handover and no review
-    record yet, so its first ready run tests no code and costs a full run.
-  effort: 3
-  effortWhy: The review-record finding told apart from other framework findings, the
-    stage conditions in the pipeline template, and guards for both cases.
-  verdict: "Supersedes first-adopter's ordering rule (PR 540). Plan it alongside the
-    ready-step items, which touch the same template."
-  evidence: "2026-12-16: scripts/review-records.js reports a handover without a review
-    record on a pull request; templates/github/tropis-pipeline.yml gates sanity, unit,
-    integration and end-to-end on framework-result success."
-  seen:
-    status: shipped
     blockers: []
 commands-reach-cursor:
   band: D
@@ -122,7 +106,7 @@ living-documents-stay-current:
   valueWhy: Every living document other than the README drifts unless someone remembers.
   effort: 4
   effortWhy: A refresh mechanism per document kind, after deciding which documents count.
-  verdict: "The second half of the README arc, but still an idea with no criteria: which documents count as living, and what refreshes each, are undecided. Shape it before anyone builds; product-docs-are-published-per-release already covers the product's user documentation, so its shaping can leave that out."
+  verdict: "The second half of the README arc, but still an idea with no criteria: which documents count as living, and what refreshes each, are undecided. Shape it before anyone builds; product-docs-are-published-per-release already covers the product's user documentation, so its shaping can leave that out, and architecture-page-stays-true gives the architecture page its shape."
   seen:
     status: idea
     blockers: []
@@ -167,22 +151,6 @@ pipeline-runs-on-gitlab:
   seen:
     status: idea
     blockers: []
-plain-english-requests-reach-the-right-command:
-  band: B
-  value: 3
-  valueWhy: The developer drives Tropis in plain words from a Claude Project, and which
-    command those words start is the model's judgment, unmeasured; a phrasing that goes
-    elsewhere is found only in use.
-  effort: 3
-  effortWhy: A when_to_use line with real phrasings in each command the developer uses,
-    and a pre-release probe that sends each phrasing to a fresh agent and reads which
-    skill it called.
-  verdict: "Do next: nothing to decide, since command files already take when_to_use and
-    the probe method is known, but it is still an idea with no criteria, so shape it first."
-  evidence: "2026-12-13: no file under commands/ sets when_to_use (grep)."
-  seen:
-    status: shipped
-    blockers: []
 plan-folder-names-no-plugin:
   band: C
   value: 2
@@ -204,7 +172,7 @@ plan-tier-is-chosen-against-the-tiers:
   effortWhy: A refusal in plan-binding.js beside the one --tier already has, and a
     pointer in planning.md.
   verdict: "Do next, as a cheap win beside other dispatch work: nothing to decide, and a plan naming no real tier still goes out with no picks."
-  evidence: "2026-12-12: scripts/dispatch.mjs prints (no row for this tier) for a tier it does not know rather than refusing; only --tier checks isTier."
+  evidence: "2026-12-17: scripts/dispatch.mjs prints (no row for this tier) for a tier it does not know rather than refusing; only --tier checks isTier."
   seen:
     status: idea
     blockers: []
@@ -223,23 +191,6 @@ plans-never-wait-for-each-other:
   seen:
     status: shaped
     blockers: []
-project-chooses-its-repository-host:
-  band: B
-  value: 3
-  valueWhy: A project off GitHub silently loses the merge reminder and the
-    in-flight list.
-  effort: 5
-  effortWhy: Host-neutral merge steps, hooks, report and pipeline wiring.
-  verdict: "Shaped with checkable criteria; today a project off GitHub silently
-    loses the merge-time reminder and the in-flight list. The GitHub-only surface
-    has grown since it was shaped - the main-branch ruleset and the pipeline's host
-    check - so its last criterion's inventory is larger than when it was written."
-  evidence: "2026-10-19 — templates/settings.json:54 gates the hook on Bash(gh pr
-    merge *); scripts/capture-at-merge.sh:31 matches gh pr merge;
-    commands/next.md:13 runs gh pr list."
-  seen:
-    status: shipped
-    blockers: []
 project-settings-are-listed-and-held-once:
   band: C
   value: 3
@@ -249,7 +200,7 @@ project-settings-are-listed-and-held-once:
   verdict: "The two prose lists already disagree in this repository. Its shaping
     has one open question - how the README and release notes, committed straight
     to main but read by checks, fit one list."
-  evidence: "2026-10-29 — scripts/framework-commit-check.sh:31 allows README.md
+  evidence: "2026-12-17 (rechecked; first seen 2026-10-29) — scripts/framework-commit-check.sh:31 allows README.md
     and docs/ straight to main; pipeline/prose.txt lists nothing."
   seen:
     status: shaped
@@ -270,36 +221,6 @@ published-notes-drop-the-maintainer-intro:
   seen:
     status: shaped
     blockers: []
-readied-draft-waits-for-its-run:
-  band: A
-  value: 4
-  valueWhy: Every pull request now opens as a draft, so every one passes through the
-    window where a hand merge lands untested code and auto-merge is refused.
-  effort: 2
-  effortWhy: One bounded wait in auto-merge.mjs or one reordered step, with a test.
-  verdict: "Closes a gap every merge crosses since drafts start no run (FW-103). Plan it
-    with ready-right-after-a-push-is-not-lost, which is about the same moment."
-  evidence: "2026-12-15: auto-merge.mjs enables auto-merge without checking the head's
-    required check is pending; FW-103 counts a draft's skipped gate as safe only because
-    a draft cannot merge."
-  seen:
-    status: shipped
-    blockers: []
-ready-right-after-a-push-is-not-lost:
-  band: A
-  value: 4
-  valueWhy: A ready pull request with no run, or with no environment, stalls a merge
-    with nobody told; agents work around it by waiting about 40 seconds.
-  effort: 3
-  effortWhy: A change to createDecision, a stall notice in main-status.mjs, and tests of
-    a synchronize run that starts after the mark.
-  verdict: "A real defect in the ready sequence every merge uses. Plan it with
-    readied-draft-waits-for-its-run."
-  evidence: "2026-12-15: scripts/pipeline.mjs createDecision returns skipped for a
-    synchronize whose earlier commit had code, whatever the draft state."
-  seen:
-    status: shipped
-    blockers: []
 release-notes-stay-a-readable-size:
   band: C
   value: 2
@@ -307,7 +228,7 @@ release-notes-stay-a-readable-size:
   effort: 2
   effortWhy: Archiving or splitting, once decided.
   verdict: "Decide first: archive old releases into a second file, or split the notes per release? The file is now large enough that /release reads a lot of history to draft one entry."
-  evidence: "2026-12-12: RELEASES.md is 1,387 lines, about 86 KB."
+  evidence: "2026-12-17: RELEASES.md is 1,496 lines, about 95 KB, up from 1,387 lines on 2026-12-12."
   seen:
     status: idea
     blockers: []
@@ -317,7 +238,7 @@ rule-is-measured-with-and-without:
   valueWhy: Would let rules be judged by evidence rather than memory.
   effort: 3
   effortWhy: A spike with repeated agent runs.
-  verdict: "Do next among spikes: it needs no decision from the developer, only a measurement, and rule-pruning-keeps-pace (value 4) waits on its answer."
+  verdict: "Do next among spikes: it needs no decision from the developer, only a measurement, and rule-pruning-keeps-pace (value 4) waits on its answer. Run it on the developer's signed-in machine: a cloud session cannot give a probe a clean context without the rule (seen 2026-12-12)."
   seen:
     status: idea
     blockers: []
@@ -345,29 +266,21 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
-test-strategy-page-is-drafted:
-  band: B
+shipped-test-tools-have-no-known-vulnerabilities:
+  band: A
   value: 3
-  valueWhy: Plans decide which tests a change owes without one page saying so, and the
-    entry template already points at a page nothing creates.
-  effort: 3
-  effortWhy: A template, a setup and update step to draft it, and a planning rule line.
-  verdict: "Worth doing, no deadline: one adopter wrote the page by hand and it worked.
-    Fills a pointer the entry template already ships."
-  evidence: "2026-12-15: templates/AGENTS.md lists docs/playbooks/test-strategy.md and
-    no template or command creates it."
+  valueWhy: Every project set up or updated inherits 14 advisories, one critical, from
+    the test tools Tropis pins, on a public repository's security tab and in npm audit.
+  effort: 1
+  effortWhy: Refresh the lock file Tropis ships; every advisory has a fix within the
+    pinned ranges, so nothing needs a forced major upgrade.
+  verdict: "Do now: a lock file refresh clears every advisory, and until it ships each
+    adopter's alerts point at files that are not theirs to fix."
+  evidence: "2026-12-17: npm audit on templates/package-lock.json reports 14 (12
+    moderate, 1 high, 1 critical: cross-spawn, glob, minimatch, semver); npm audit fix
+    --package-lock-only on a copy leaves 0, with no --force."
   seen:
-    status: shipped
-    blockers: []
-tropis-releases-publish-its-user-docs:
-  band: B
-  value: 3
-  valueWhy: Adopters on any release read that release's documentation online instead of the repository's newest README.
-  effort: 3
-  effortWhy: A docs job in ci.yml, a publish.sh that writes into a gh-pages branch keeping earlier versions, and its test.
-  verdict: "Do next, after user-docs-move-into-docs-user: until then there is nothing worth publishing. Costs one short job per release and nothing on pull requests."
-  seen:
-    status: shipped
+    status: idea
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
@@ -377,6 +290,8 @@ update-names-a-changed-closed-skeleton:
   effort: 2
   effortWhy: A comparison of the project's copy's origin with the release's skeleton, and
     a line in /update's report.
+  evidence: "2026-12-17: templates/readme-skeleton-closed.md is unchanged between v0.15.0
+    and main."
   verdict: "Leave it until the closed-source skeleton changes in a release; until then
     there is nothing for an update to say."
   seen:
@@ -411,16 +326,6 @@ user-docs-list-install-before-getting-started:
   seen:
     status: shaped
     blockers: []
-user-docs-move-into-docs-user:
-  band: B
-  value: 4
-  valueWhy: Tropis ships per-version user documentation but its own docs/user pages are an empty skeleton; this fills them without a second copy of the README or operator guide.
-  effort: 5
-  effortWhy: A topic map the developer approves, eight pages drawn from README.md and the operator guide, and a check against repeated paragraphs.
-  verdict: "Do next: the first adopter of the docs feature should be Tropis itself. Stops once for the developer to approve the topic map before any page is filled."
-  seen:
-    status: shipped
-    blockers: []
 user-docs-take-a-project-stylesheet:
   band: B
   value: 3
@@ -435,18 +340,4 @@ user-docs-take-a-project-stylesheet:
     with the version picker only, and is replaced on every update."
   seen:
     status: shaped
-    blockers: []
-verification-log-entries-do-not-collide:
-  band: B
-  value: 3
-  valueWhy: Parallel plans rebase into conflicts in the log, each resolved by hand.
-  effort: 3
-  effortWhy: A new log form read by manual-check, release and the board, plus a one-time
-    move on update.
-  verdict: "Worth doing once sprints run several plans a day; the interim criterion (treat
-    the log as a file every plan touches) is cheap and could land first."
-  evidence: "2026-12-15: commands/manual-check.md adds each entry under the log's last
-    heading, newest first, so parallel entries land on the same lines."
-  seen:
-    status: shipped
     blockers: []
