@@ -41,6 +41,13 @@ describe('parseRegions', () => {
     expect(regions.map((r) => [r.name, r.inner])).toEqual([['modules', '| a |'], ['workflows', '']]);
   });
 
+  it('reads no marker inside a fenced code block', () => {
+    const text = ['```html', '<!-- generated: modules begin -->', '```', region('workflows')].join('\n');
+    const { regions, errors } = parseRegions(text);
+    expect(errors).toEqual([]);
+    expect(regions.map((r) => r.name)).toEqual(['workflows']);
+  });
+
   it('reports a marker without its pair and a name used twice', () => {
     expect(parseRegions('<!-- generated: modules begin -->\ntext').errors)
       .toEqual(['region "modules" (line 1) has no end marker']);
@@ -88,7 +95,10 @@ describe('proseFindings', () => {
   it('names a path in backticks that does not exist, and passes one that does', () => {
     const text = 'Screens live in `src/ui/` and the store in `src/store.ts`.';
     const exists = (p) => p === 'src/ui';
-    expect(proseFindings(text, { ...nothing, exists })).toEqual(['line 1 names `src/store.ts`, which does not exist']);
+    expect(proseFindings(text, { ...nothing, exists })).toEqual([
+      'line 1 names `src/store.ts`, which does not exist; a name that is not a path in the repository goes without backticks',
+    ]);
+    expect(proseFindings('See `src/ui/README.md#layers`.', { ...nothing, exists: (p) => p === 'src/ui/README.md' })).toEqual([]);
   });
 
   it('leaves alone commands, globs, placeholders, code blocks and generated regions', () => {
@@ -139,6 +149,31 @@ describe('diagramFindings', () => {
       'diagram at line 1: node "b" has no class, so it is not coloured by its layer',
       'diagram at line 7: class "ui" has other colours than in an earlier diagram',
       'diagram at line 7: class "gone" is used and not defined by a classDef in this diagram',
+    ]);
+  });
+
+  it('passes comments, quoted labels holding brackets, and hyphenated ids', () => {
+    const text = diagram(
+      DIAGRAM_INIT,
+      'flowchart LR',
+      '  %% the storage layer',
+      `  classDef ui ${style(blue)}`,
+      '  a["Save (draft)"]:::ui --> b["List [all]"]:::ui',
+      '  web-app["Web"]:::ui-->a',
+      '  class b,web-app ui',
+    );
+    expect(diagramFindings(text)).toEqual([]);
+  });
+
+  it('names an init line with one key, front matter, and a node styled off the palette', () => {
+    const oneKey = diagram('%%{init: {"htmlLabels": false}}%%', 'flowchart LR', `  classDef ui ${style(blue)}`, '  a[A]:::ui');
+    expect(diagramFindings(oneKey)).toEqual([
+      `diagram at line 1 does not start with ${DIAGRAM_INIT}, so its labels are HTML, which GitHub can cut off`,
+    ]);
+    const front = diagram('---', 'title: Layers', '---', DIAGRAM_INIT, 'flowchart LR', `  classDef ui ${style(blue)}`, '  a[A]:::ui', '  style a fill:#ff0000,stroke:#000000,color:#000000');
+    expect(diagramFindings(front)).toEqual([
+      `diagram at line 1 opens with front matter; configure it with ${DIAGRAM_INIT} on its first line instead, so it is checked`,
+      'diagram at line 1: node "a" is styled off the shared palette; give it a class instead',
     ]);
   });
 
@@ -216,6 +251,16 @@ describe('a project set up with the template and the skeleton', () => {
     expect(await pageFindings(root)).toEqual([
       'region "libraries" differs from a fresh render: run npm --prefix .tropis run architecture and commit docs/architecture.md',
     ]);
+  });
+
+  it('reads a page kept with CRLF line endings, and writes it back with them', async () => {
+    const lf = readFileSync(join(root, 'docs/architecture.md'), 'utf8');
+    writeFileSync(join(root, 'docs/architecture.md'), lf.replace(/\n/g, '\r\n'));
+    expect((await writePage(root)).errors).toEqual([]);
+    const page = readFileSync(join(root, 'docs/architecture.md'), 'utf8');
+    expect(page.includes('\r\n')).toBe(true);
+    expect(page.replace(/\r\n/g, '')).not.toContain('\n');
+    expect(await pageFindings(root)).toEqual([]);
   });
 
   it('is not checked without regions, but a page under the user documentation always is', async () => {

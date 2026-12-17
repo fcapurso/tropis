@@ -39,8 +39,9 @@ export const PALETTE = Object.freeze([
 
 /**
  * The line a flowchart starts with, so its labels are SVG text rather than HTML. Mermaid
- * 11 reads the top-level key and ignores the one under `flowchart`, which earlier
- * versions read; GitHub's version is not stated, so both are set.
+ * 11.17.2 drew HTML labels with only the key under `flowchart`, which Mermaid documents
+ * for flowcharts, and SVG text with the top-level key. GitHub does not say which version
+ * it runs, so both are set.
  */
 export const DIAGRAM_INIT = '%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}}}%%';
 
@@ -59,7 +60,15 @@ export function parseRegions(text) {
   const errors = [];
   const seen = new Set();
   let open = null;
+  let fence = null;
   lines.forEach((line, i) => {
+    const f = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (f) {
+      if (fence === null) fence = f[1][0];
+      else if (f[1][0] === fence) fence = null;
+      return;
+    }
+    if (fence !== null) return;
     const m = MARKER.exec(line);
     if (!m) return;
     const [, name, kind] = m;
@@ -207,9 +216,9 @@ export function proseFindings(text, { exists, decisions }) {
   const prefixes = new Set([...decisions].map((id) => id.replace(/-\d+$/, '')));
   for (const { line, n } of proseLines(text)) {
     for (const m of line.matchAll(/`([^`]+)`/g)) {
-      const span = m[1].replace(/\/+$/, '');
+      const span = m[1].replace(/#.*$/, '').replace(/\/+$/, '');
       if (looksLikePath(span) && !exists(span)) {
-        findings.push(`line ${n} names \`${m[1]}\`, which does not exist`);
+        findings.push(`line ${n} names \`${m[1]}\`, which does not exist; a name that is not a path in the repository goes without backticks`);
       }
     }
     for (const m of line.matchAll(/\b([A-Z][A-Z0-9]*)-(\d+)\b/g)) {
@@ -241,7 +250,7 @@ function mermaidBlocks(text) {
   return blocks;
 }
 
-const STATEMENT = /^(classDef|class|style|linkStyle|click|subgraph|end|direction|flowchart|graph|%%)\b/;
+const STATEMENT = /^(?:%%|(?:classDef|class|style|linkStyle|click|subgraph|end|direction|flowchart|graph)\b)/;
 
 /** Parses `fill:#abc,stroke:#def,color:#000` into lower-cased properties. */
 function styleOf(spec) {
@@ -260,7 +269,8 @@ function inPalette(style) {
 /** Node ids a flowchart line uses, and the classes it gives with `:::`. */
 function nodesOf(line) {
   const classed = [];
-  let s = line;
+  // Quoted text first, so a bracket inside a label cannot end its shape.
+  let s = line.replace(/"[^"]*"/g, '""');
   // Edge text: -->|text|, -- text -->, == text ==>, -. text .->
   s = s.replace(/\|[^|]*\|/g, ' ');
   s = s.replace(/--\s[^>]*?-->/g, '-->').replace(/==\s[^>]*?==>/g, '==>').replace(/-\.\s[^>]*?\.->/g, '-.->');
@@ -268,10 +278,12 @@ function nodesOf(line) {
   const shapes = /\[\[[^\]]*\]\]|\[\([^)]*\)\]|\(\([^)]*\)\)|\(\[[^\]]*\]\)|\{\{[^}]*\}\}|\[\/[^\]]*\]|\[\\[^\]]*\]|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}/g;
   s = s.replace(shapes, '');
   s = s.replace(/(\w)>[^\]]*\]/g, '$1');
-  for (const m of s.matchAll(/([A-Za-z_]\w*):::([A-Za-z_][\w-]*)/g)) classed.push([m[1], m[2]]);
+  // Links, so that a single hyphen is left only inside an id such as web-app.
+  s = s.replace(/<?(?:-{2,}|={2,}|-\.+-)[>ox]?|~~~|&/g, ' ');
+  const ID = '[A-Za-z_]\\w*(?:-\\w+)*';
+  for (const m of s.matchAll(new RegExp(`(${ID}):::([A-Za-z_][\\w-]*)`, 'g'))) classed.push([m[1], m[2]]);
   s = s.replace(/:::[A-Za-z_][\w-]*/g, ' ');
-  s = s.replace(/--[ox](?=\s|$)/g, '-->');
-  const ids = [...s.matchAll(/[A-Za-z_]\w*/g)].map((m) => m[0]);
+  const ids = [...s.matchAll(new RegExp(ID, 'g'))].map((m) => m[0]);
   return { ids, classed };
 }
 
@@ -287,11 +299,20 @@ export function diagramFindings(text) {
   const looks = new Map();
   for (const block of mermaidBlocks(text)) {
     const at = `diagram at line ${block.start}`;
-    const lines = block.lines.map((l) => l.trim()).filter((l) => l !== '');
+    let lines = block.lines.map((l) => l.trim()).filter((l) => l !== '');
+    if (lines[0] === '---') {
+      const close = lines.indexOf('---', 1);
+      if (close > 0) {
+        findings.push(`${at} opens with front matter; configure it with ${DIAGRAM_INIT} on its first line instead, so it is checked`);
+        lines = lines.slice(close + 1);
+      }
+    }
     const init = lines[0] ?? '';
     const kind = lines.find((l) => !l.startsWith('%%')) ?? '';
     if (!/^(flowchart|graph)\b/.test(kind)) continue;
-    if (!/^%%\{\s*init\s*:\s*\{\s*"htmlLabels"\s*:\s*false\b/.test(init)) {
+    const topLevel = /^%%\{\s*init\s*:\s*\{\s*"htmlLabels"\s*:\s*false\b/.test(init);
+    const underFlowchart = /"flowchart"\s*:\s*\{[^}]*"htmlLabels"\s*:\s*false/.test(init);
+    if (!topLevel || !underFlowchart) {
       findings.push(`${at} does not start with ${DIAGRAM_INIT}, so its labels are HTML, which GitHub can cut off`);
     }
     const defined = new Set();
@@ -314,7 +335,15 @@ export function diagramFindings(text) {
         }
         continue;
       }
-      const cls = /^class\s+([\w,\s]+?)\s+([\w-]+)\s*;?$/.exec(line);
+      const own = /^style\s+([\w-]+)\s+(.+)$/.exec(line);
+      if (own) {
+        const look = styleOf(own[2]);
+        if (['fill', 'stroke', 'color'].some((k) => k in look) && !inPalette(look)) {
+          findings.push(`${at}: node "${own[1]}" is styled off the shared palette; give it a class instead`);
+        }
+        continue;
+      }
+      const cls = /^class\s+([\w,\s-]+?)\s+([\w-]+)\s*;?$/.exec(line);
       if (cls) {
         for (const id of cls[1].split(/\s*,\s*/)) classOf.set(id, cls[2]);
         continue;
@@ -385,11 +414,11 @@ async function rendering(root, mod) {
  */
 export async function pageFindings(root) {
   const findings = markdownFiles(join(root, USER_DOCS))
-    .filter((file) => parseRegions(readFileSync(file, 'utf8')).regions.length > 0)
+    .filter((file) => parseRegions(readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).regions.length > 0)
     .map((file) => `${relative(root, file)} carries generated architecture regions; the architecture page stays in ${PAGE}, never in the published user documentation`);
   const pagePath = join(root, PAGE);
   if (!existsSync(pagePath)) return findings;
-  const text = readFileSync(pagePath, 'utf8');
+  const text = readFileSync(pagePath, 'utf8').replace(/\r\n/g, '\n');
   const parsed = parseRegions(text);
   if (parsed.regions.length === 0 && parsed.errors.length === 0) return findings;
   const { mod, error } = await loadGenerator(root);
@@ -413,10 +442,13 @@ export async function writePage(root) {
   if (!existsSync(pagePath)) return { errors: [`${PAGE} does not exist: copy .tropis/templates/architecture.md there first`] };
   const { mod, error } = await loadGenerator(root);
   if (error) return { errors: [error] };
-  const text = readFileSync(pagePath, 'utf8');
+  const raw = readFileSync(pagePath, 'utf8');
+  const text = raw.replace(/\r\n/g, '\n');
   const result = replaceRegions(text, await rendering(root, mod));
-  if (result.errors.length === 0 && result.text !== text) writeFileSync(pagePath, result.text);
-  return { errors: result.errors, changed: result.text !== text };
+  const changed = result.text !== text;
+  // A page kept with CRLF line endings is written back with them.
+  if (result.errors.length === 0 && changed) writeFileSync(pagePath, raw === text ? result.text : result.text.replace(/\n/g, '\r\n'));
+  return { errors: result.errors, changed };
 }
 
 async function main(argv) {

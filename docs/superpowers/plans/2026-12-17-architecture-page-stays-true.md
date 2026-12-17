@@ -144,7 +144,8 @@ architecture-page-stays-true
 6. **Diagrams share one palette.** `PALETTE` holds six layer colours, each a light fill,
    a darker stroke of the same hue and near-black text, readable on GitHub's light and
    dark backgrounds because the node carries its own fill and text colour. Every Mermaid
-   flowchart on the page starts with `%%{init: {"flowchart": {"htmlLabels": false}}}%%`
+   flowchart on the page starts with
+   `%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}}}%%`
    so labels are SVG text, since HTML labels were seen cut off on GitHub; every
    `classDef` uses a palette entry; one class name has the same colours in every diagram;
    every node carries a class. Rejected: a Mermaid theme setting, which GitHub overrides

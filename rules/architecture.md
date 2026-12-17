@@ -24,11 +24,13 @@ fail while the area leaves one out.
   A change that adds, removes or moves a layer, a main flow, the identity it calls the
   platform as or the path from a commit to a running site updates that section, and its
   diagram. Name a file or folder in backticks only if it exists, and a decision only by
-  an id the decision record holds: the checks fail on either.
+  an id the decision record holds: the checks fail on either. A name that is not a path
+  in the repository, such as a branch or a property, goes without backticks.
 - **Colour every diagram node by its layer, from the one palette.** Start each flowchart
   with `%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}}}%%`, so
-  labels are SVG text: HTML labels were seen cut off on GitHub, and Mermaid reads the
-  top-level key in some versions and the one under `flowchart` in others. Give every
+  labels are SVG text: HTML labels were seen cut off on GitHub, and Mermaid 11.17.2 drew
+  HTML labels with only the key under `flowchart`. Do not configure a diagram with front
+  matter or colour a node with `style`: the checks refuse both. Give every
   node a class named for its layer, and define each class with one entry of the palette
   the template lists, the same class with the same colours in every diagram: light
   fills, dark text and darker strokes read in GitHub's light and dark modes alike.
