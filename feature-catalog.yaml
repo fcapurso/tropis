@@ -9517,3 +9517,23 @@
     - templates/github/tropis-pipeline.yml
   refs:
     - docs/superpowers/plans/2026-12-16-code-stages-run-before-the-review-record.md
+
+# Raised by first-adopter's upstream flush of 2026-12-17, from its queue entry of the same
+# day. Met in a sprint: a team member claiming a plan was told to merge after a plan that
+# already merged after it, saw the loop and left the line out by hand.
+- id: plans-never-wait-for-each-other
+  title: Two plans in flight never end up waiting for each other to merge
+  status: shaped
+  type: bug
+  layer: product
+  value: Two plans that share a file always merge one after the other. Today the
+    overlap check at claim looks only at the backlog's after and blockedBy fields, not
+    at the other plan's own Merges after line, so a plan claimed while another already
+    merges after it is told to merge after that one too. Both then wait for each other,
+    the wait has no time limit, and neither merges with nothing saying why.
+  acceptanceCriteria:
+    - The check at claim leaves out a plan in building whose Merges after already names
+      an item the claimed plan delivers, and says so as it does for one ordered after it.
+    - The wait before merging stops with a STOPPED line naming the plans when those it
+      waits for merge after it in turn, directly or through others, instead of waiting.
+    - Tests cover both cases.
