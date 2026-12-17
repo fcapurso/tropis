@@ -9669,3 +9669,30 @@
   modules:
     - scripts/user-docs.mjs
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-17). Touches FW-106 and FW-107.
+- id: own-workflows-follow-the-chosen-runner
+  title: A project learns that its own workflows do not follow TROPIS_RUNS_ON, and which to move
+  status: shaped
+  value: A project that sets TROPIS_RUNS_ON to move its jobs to a runner of its own also
+    knows that the workflows it wrote itself stay on GitHub's runners, and which of them to
+    move. Today the variable moves only the workflows Tropis ships and nothing says so. One
+    adopter's four own workflows (a scheduled watch, a hand-started test runner, a test-site
+    hold and its production promotion) stayed on GitHub-hosted runners for a week, found
+    only by reading their runs-on lines.
+  acceptanceCriteria:
+    - The operator guide, where it introduces TROPIS_RUNS_ON, says that it moves only the
+      shipped workflows and that a project's own workflows choose their runner themselves.
+    - It gives the rule for each of a project's own jobs - one started by hand while
+      someone works reads the variable as the shipped workflows do, with FW-107's
+      conditions for a self-hosted runner; one that runs unattended or does something
+      irreversible, such as a scheduled check or a production deploy, stays on GitHub's
+      runners with a comment saying why.
+    - Setup and the update that brings this, when the variable is set, list the project's
+      own workflows and propose that choice for each.
+    - A check lists every project-owned workflow job whose runs-on neither reads the
+      variable nor carries such a comment, and a test covers both cases.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
