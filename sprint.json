@@ -3,7 +3,9 @@
   "budget": 8,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "new-work-stays-on-the-test-strategy"
+  ],
   "entries": [
     {
       "id": "architecture-page-stays-true",
