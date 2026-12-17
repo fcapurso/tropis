@@ -5,7 +5,8 @@
   "archive": true,
   "archived": [
     "new-work-stays-on-the-test-strategy",
-    "architecture-page-stays-true"
+    "architecture-page-stays-true",
+    "architecture-checks-read-every-mermaid-form"
   ],
   "entries": [
     {
