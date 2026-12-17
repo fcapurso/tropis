@@ -6500,17 +6500,30 @@
 # 2026-11-04, from the framework-doc-delivery finding, gap 2: the session choosing a plan's
 # tier is told to choose one but not given the five definitions, and /dispatch passes a
 # tier name outside them with only "(no row for this tier)".
+# Claimed 2026-12-17 for sprint 2026-12-17: the refusal lives in dispatch.mjs, as the
+# finding recommends, so plans already written are not held by the plan check.
 - id: plan-tier-is-chosen-against-the-tiers
   title: A plan's tier is chosen against the five tier definitions
-  status: idea
+  status: building
   value: The session writing a plan chooses its model tier knowing what each tier can be
     trusted with, and a plan naming a tier that does not exist is refused at dispatch
     instead of being handed over with no picks.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - /dispatch refuses a plan whose model tier is not one of Small, Small–medium,
+      Medium, Medium–large and Large, or that names none, printing nothing to paste and,
+      on its error output, the problem followed by the five tiers with what each can be
+      trusted with, read from the project's model-tiers.md.
+    - The planning rule's tier clause tells the plan's author to choose one of the five
+      against the definitions in model-tiers.md and to write its name, and says that
+      /dispatch refuses any other.
+    - A tier written in lower case or with a hyphen still dispatches, and tests cover
+      the refusal for an unknown tier and for a missing one.
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-17-plan-tier-is-chosen-against-the-tiers.md
+    - docs/superpowers/specs/2026-11-04-framework-doc-delivery-finding.md
 # 2026-11-04, from the framework-doc-delivery finding, gap 3: doc-architecture.md's rule is
 # reached only through the entry file's load map; no area rule or hook marks the moment a
 # document is written.
