@@ -18,3 +18,7 @@ before its Stage 1.
 ## 2026-12-16 on 70e7696: skipped
 
 - Why: no command's `when_to_use` changed since the run on 69f6d82, which started 28 of 28; the one description that changed, `/manual-check`'s, has no phrasings to probe.
+
+## 2026-12-17 on aa8d9ef: skipped
+
+- Why: no command's `description` or `when_to_use` changed since the run on 69f6d82, which started 28 of 28.

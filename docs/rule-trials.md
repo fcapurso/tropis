@@ -124,3 +124,9 @@ The format of an entry:
 - Rule file: `rules/planning.md`
 - Outcome: skipped
 - Why: the only growth is the section that every plan names its test levels, added the day of this release with its own fresh-agent check. It is the one place that tells a plan to carry that section, so a run without it could only show it kept; the developer chose to skip.
+
+## Since v0.15.2
+
+- Rule file: `rules/architecture.md`
+- Outcome: skipped
+- Why: the rules that grew, the new `rules/architecture.md` and the additions to `rules/tests.md` and `rules/planning.md`, were all added the day of this release with their own fresh-agent checks, so a run without one could only show it kept; the developer chose to skip.
