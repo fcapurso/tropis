@@ -314,12 +314,16 @@
     },
     "published-notes-drop-the-maintainer-intro": {
       "state": "planning"
+    },
+    "plan-tier-is-chosen-against-the-tiers": {
+      "state": "planning"
     }
   },
   "notes": {},
   "moved": {
     "shipped-test-tools-have-no-known-vulnerabilities": "2026-12-17T16:51:13Z",
     "plans-never-wait-for-each-other": "2026-12-17T16:51:17Z",
-    "published-notes-drop-the-maintainer-intro": "2026-12-17T16:51:21Z"
+    "published-notes-drop-the-maintainer-intro": "2026-12-17T16:51:21Z",
+    "plan-tier-is-chosen-against-the-tiers": "2026-12-17T16:51:25Z"
   }
 }
