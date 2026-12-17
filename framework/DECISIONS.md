@@ -4353,7 +4353,9 @@ decision id whose prefix the decision records use but whose number none holds, a
 off the shared palette or with HTML labels, an architecture rule area that leaves out
 what the generator reads, and a page under docs/user/ carrying regions. A page with no
 regions is not checked. (5) One palette of six light fills with darker strokes and
-near-black text, each node carrying its class; every flowchart sets `htmlLabels` false.
+near-black text, each node carrying its class; every flowchart sets `htmlLabels` false at the top level
+and under `flowchart`: Mermaid 11.17.2 read only the top-level key in a headless render,
+where the `flowchart` key alone still drew HTML labels.
 (6) A shipped area rule, `architecture`, defaults to the page and the generator; setup
 adds the generator's sources. (7) Setup drafts the page and the generator; the update
 that brings the template offers once.

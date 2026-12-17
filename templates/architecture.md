@@ -32,7 +32,7 @@ can hold.>
 in backticks.>
 
 ```mermaid
-%%{init: {"flowchart": {"htmlLabels": false}}}%%
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}}}%%
 flowchart TB
   classDef ui fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
   classDef logic fill:#dcfce7,stroke:#15803d,color:#0f172a

@@ -26,11 +26,12 @@ fail while the area leaves one out.
   diagram. Name a file or folder in backticks only if it exists, and a decision only by
   an id the decision record holds: the checks fail on either.
 - **Colour every diagram node by its layer, from the one palette.** Start each flowchart
-  with `%%{init: {"flowchart": {"htmlLabels": false}}}%%`, so labels are SVG text: HTML
-  labels were seen cut off on GitHub. Give every node a class named for its layer, and
-  define each class with one entry of the palette the template lists, the same class
-  with the same colours in every diagram: light fills, dark text, darker strokes read in
-  GitHub's light and dark modes alike.
+  with `%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}}}%%`, so
+  labels are SVG text: HTML labels were seen cut off on GitHub, and Mermaid reads the
+  top-level key in some versions and the one under `flowchart` in others. Give every
+  node a class named for its layer, and define each class with one entry of the palette
+  the template lists, the same class with the same colours in every diagram: light
+  fills, dark text and darker strokes read in GitHub's light and dark modes alike.
 - **The page stays in the repository.** Never copy it, or any part of it, into
   `docs/user/`: the user documentation is published, and how the product is built is
   for those with access to the repository. The checks fail on a page under `docs/user/`

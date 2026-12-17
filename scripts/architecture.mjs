@@ -37,8 +37,12 @@ export const PALETTE = Object.freeze([
   Object.freeze({ fill: '#e2e8f0', stroke: '#475569', color: '#0f172a' }),
 ]);
 
-/** The line a flowchart starts with, so its labels are SVG text rather than HTML. */
-export const DIAGRAM_INIT = '%%{init: {"flowchart": {"htmlLabels": false}}}%%';
+/**
+ * The line a flowchart starts with, so its labels are SVG text rather than HTML. Mermaid
+ * 11 reads the top-level key and ignores the one under `flowchart`, which earlier
+ * versions read; GitHub's version is not stated, so both are set.
+ */
+export const DIAGRAM_INIT = '%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}}}%%';
 
 const MARKER = /^\s*<!--\s*generated:\s*([a-z0-9-]+)\s+(begin|end)\s*-->\s*$/;
 
@@ -287,7 +291,7 @@ export function diagramFindings(text) {
     const init = lines[0] ?? '';
     const kind = lines.find((l) => !l.startsWith('%%')) ?? '';
     if (!/^(flowchart|graph)\b/.test(kind)) continue;
-    if (!/^%%\{\s*init\s*:.*"htmlLabels"\s*:\s*false/.test(init)) {
+    if (!/^%%\{\s*init\s*:\s*\{\s*"htmlLabels"\s*:\s*false\b/.test(init)) {
       findings.push(`${at} does not start with ${DIAGRAM_INIT}, so its labels are HTML, which GitHub can cut off`);
     }
     const defined = new Set();
