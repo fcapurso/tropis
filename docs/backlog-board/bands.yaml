@@ -125,7 +125,7 @@ new-work-stays-on-the-test-strategy:
   evidence: "2026-12-17: scripts/coverage.js counts tests against backlog item criteria
     only; nothing in Tropis lists endpoints, screens or source paths against tests."
   seen:
-    status: building
+    status: shipped
     blockers: []
 own-workflows-follow-the-chosen-runner:
   band: B
