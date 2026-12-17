@@ -9608,9 +9608,10 @@
   refs: []
 
 # Raised by adopter-053214's upstream flush (2026-12-17). Touches FW-108.
+# Claimed 2026-12-17 for sprint 2026-12-17 with the user-docs-polish bundle, one plan.
 - id: user-docs-take-a-project-stylesheet
   title: A project can add its own stylesheet to its user documentation site
-  status: shaped
+  status: building
   value: A project whose product is light-themed can frame its screenshots, dim them in
     the site's dark mode and let a reader open them full size, so they no longer show as
     glaring white blocks in dark mode or fade into the page in light mode. Today the
@@ -9626,12 +9627,14 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-17-user-docs-polish.md
 
 # Raised by adopter-053214's upstream flush (2026-12-17). Touches FW-109.
+# Claimed 2026-12-17 for sprint 2026-12-17 with the user-docs-polish bundle, one plan.
 - id: published-notes-drop-the-maintainer-intro
   title: The published release notes start at the first release
-  status: shaped
+  status: building
   value: A product's users read release notes that start with a release, not with the
     notes file's introduction for whoever edits the file, which says how /release drafts
     the next section and points to the git log. One adopter's manual reader took that
@@ -9645,12 +9648,14 @@
   layer: product
   modules:
     - scripts/user-docs.mjs
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-17-user-docs-polish.md
 
 # Raised by adopter-053214's upstream flush (2026-12-17). Touches FW-108.
+# Claimed 2026-12-17 for sprint 2026-12-17 with the user-docs-polish bundle, one plan.
 - id: user-docs-list-install-before-getting-started
   title: The user documentation lists Install before Getting started
-  status: shaped
+  status: building
   value: A reader following the sidebar installs the product before the page that starts
     from a fresh install. Today the skeleton's fixed order lists Getting started first,
     and one adopter's manual reader flagged it.
@@ -9662,12 +9667,14 @@
   layer: product
   modules:
     - scripts/user-docs.mjs
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-17-user-docs-polish.md
 
 # Raised by adopter-053214's upstream flush (2026-12-17). Touches FW-108.
+# Claimed 2026-12-17 for sprint 2026-12-17 with the user-docs-polish bundle, one plan.
 - id: user-docs-have-a-description-and-link-preview
   title: A link to the user documentation previews with the product's description and picture
-  status: shaped
+  status: building
   value: Someone who shares a link to a product's user documentation, or finds it in a
     search, sees what the product does and its picture, not the generator's default text
     "A VitePress site" and no image, which reads as unfinished and hurts search results.
@@ -9690,7 +9697,8 @@
   layer: product
   modules:
     - scripts/user-docs.mjs
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-17-user-docs-polish.md
 
 # Raised by adopter-053214's upstream flush (2026-12-17). Touches FW-106 and FW-107.
 - id: own-workflows-follow-the-chosen-runner
