@@ -350,3 +350,158 @@ file is in the File Structure table. `guards/take-version.test.js` and
 - GitHub's own Mermaid version is not published; the two-key init line covers both
   readings measured. Seeing a page on github.com in both modes is left to the first
   project that drafts one.
+
+## Review record
+
+Reviewed by a fresh agent with only the repository, the branch and the evidence folder:
+a Claude Fable 5.2 subagent of a Claude Code 2.1.352 cloud session. node v22.23.5, git
+2.43.0, Jest as the self-check installs it, Mermaid 11.17.2 in Playwright 1.63.0's
+Chromium, Linux x86_64. Reviewed at `88addc9`, against `origin/main` at `2903f4a`. The
+reviewer changed no code; this record is its only commit.
+
+### Checks re-run
+
+- `git diff --stat origin/main...HEAD`: `27 files changed, 1315 insertions(+), 35
+  deletions(-)`. Each file is in the File Structure table. The whole diff was read.
+- `bash scripts/check-blueprint.sh --guard <name>`, each from `88addc9`, each exit 0:
+  architecture-check `Tests: 20 passed, 20 total`; architecture-page `1 passed, 1
+  total`; default-rule-areas `3 passed, 3 total`; set-up-project `29 passed, 29 total`;
+  rules-generated `19 passed, 19 total`; rule-delivery `203 passed, 203 total`;
+  framework-integrity `1 passed, 1 total`; take-version `71 passed, 71 total`;
+  installed-files `24 passed, 24 total` (all "passed against a clean composed
+  project"); backlog-words `9 passed, 9 total` (against the export of HEAD);
+  private-material `30 passed, 30 total` (against the full copy of HEAD). The figures
+  match the handover's.
+- `bash scripts/check-blueprint.sh`, whole, on `88addc9`: exit 0, `caught
+  stale-architecture-page architecture-page`, last line `Self-check passed: every guard
+  caught its defect, the clean baseline passed, and the framework repository's own
+  guards passed.`
+- The fixture fails for the reason it claims. `pageFindings` on the bare fixture folder
+  prints the stale `modules` region and a missing `architecture` area; the self-check
+  overlays the fixture on the composed project, whose area exists and whose fixture
+  generator has no sources, so there only the stale region is left.
+- The guard can fail: a throwaway commit replacing the comparison in `regionFindings`
+  with `if (false)` gave `--guard architecture-check`: `Tests: 2 failed, 18 passed, 20
+  total`. Removed with `git reset --hard HEAD~1`; `HEAD` was `88addc9` again and the
+  tree clean.
+- A real project satisfies the installed guard, under Jest and not only through `check`,
+  which is what the handover's probe ran. A scratch project in a temporary folder, set up
+  with `scripts/set-up-project.sh` from this branch and `npm --prefix .tropis ci`; the
+  template and the skeleton copied as Stage 3e says. `architecture.mjs check` then
+  printed eight `region "<name>" differs` lines and two `leaves out` lines
+  (`package.json`, `.github/workflows/**`), exit 1. After adding the two globs to the
+  area, `run rules` and `run architecture` ("rewrote the generated regions of
+  docs/architecture.md; commit it"): `check` printed `nothing to report`, a second
+  `run architecture` printed `docs/architecture.md is up to date`, and
+  `jest guards/architecture-page.test.js` in `.tropis/`: `Tests: 1 passed, 1 total`.
+  With a dependency added to `package.json`: `1 failed`, naming `region "libraries"
+  differs from a fresh render`; after the command, `1 passed`. With a line naming
+  `src/nope.ts` in backticks and FW-9999: `1 failed`, naming both.
+- The handover's diagnosis of the init line, re-run and not only re-read: the template's
+  nodes rendered with Mermaid 11.17.2 in headless Chromium, themes `default` and `dark`.
+  No init line: 3 `foreignObject`. `{"flowchart": {"htmlLabels": false}}` alone: 2, and
+  no SVG `text` in a node. `{"htmlLabels": false}` alone: 0, node texts "Screens",
+  "Services". Both keys: 0, the same texts. So in that version the top-level key is the
+  one that works, as the handover says. The two screenshots in `.review-evidence/` were
+  opened: four nodes, light fills, dark text, readable on white and on `#0d1117`.
+- Not re-run: the fresh-agent probe itself. Its commit in `.review-evidence/` was read:
+  the new Modules row sits inside the region beside a code change, and the prose and
+  diagram changed with it.
+
+### Found
+
+Public exposure: the diff, the three commit messages and the plan were read for people's
+names, customers, other projects' names or internals, home paths and hostnames: nothing.
+The adopter is named only by the pseudonym the backlog already carries on `main`, the
+one home path is `/home/user`, and FW-125 says of the adopter's page only that it had a
+generator, a guard and a rule and that HTML labels were cut off.
+
+Each of these was produced with `node` against `scripts/architecture.mjs` at `88addc9`.
+
+1. **A Mermaid comment fails the guard.** In a flowchart that is otherwise correct, the
+   line `%% the storage layer` gives `node "layer" has no class`, `node "storage" has no
+   class`, `node "the" has no class`. `STATEMENT` ends in `\b`, and there is no word
+   boundary between `%%` and a space, so the comment is parsed as nodes. `%%storage`,
+   with no space, passes, and the init line passes only because its braces are stripped
+   as a node shape. No case in `guards/architecture-check.test.js` has a comment.
+2. **A quoted label holding a bracket fails the guard.** `a["Save (draft)"]:::ui -->
+   b["List [all]"]:::ui` gives `node "b" has no class`: the shape patterns stop at the
+   first `]` inside the quotes. A hyphen in a node id does the same (`web-app["Web"]:::ui`
+   gives `node "web" has no class`).
+3. **The path check reads more than paths.** With nothing existing, each of these in
+   backticks is reported as a path that does not exist: `Node.js`, `process.env`,
+   `app.listen`, `application/json`, `origin/main`, `read/write`, `.env`, and
+   `docs/x.md#part` (a real file with an anchor). A page's delivery section is likely to
+   name a branch such as `origin/main`. The way out is to drop the backticks; nothing
+   tells the author so, and FW-125's Consequences say only that paths are checked "only
+   when written in backticks". The template's top comment and its placeholders are prose
+   to the check as well: `<!-- see D-3 -->` is checked for decisions.
+4. **Three ways a diagram leaves the palette unseen.** A `style a fill:#ff0000` line
+   passes (style statements are skipped); a flowchart that opens with a YAML front
+   matter block is not checked at all (its first line that is not a comment is `---`);
+   and an init line with only the top-level key passes, though the rule and the
+   template ask for both.
+5. **Markers and line endings.** A marker line inside a fenced code block counts as a
+   marker (`has no end marker`), in the page and in any page under `docs/user/`; a
+   project whose user documentation shows the marker syntax in a code block fails. A
+   page with CRLF line endings always reads as stale, since the region keeps its `\r`.
+6. The plan's decision 6 still gives the init line with the `flowchart` key only; the
+   handover corrects it and the template, the rule, FW-125 and the code agree with each
+   other on both keys. No other contradiction was found between the template, the rule,
+   both bootstrap texts, `/update` step 14, the operator guide, the release notes,
+   FW-125 and the code.
+
+Not found: a defect in region parsing or replacement on LF pages (pairing, a name used
+twice, nesting, an empty rendering, idempotent rewrite all behaved as documented), in
+the decision check, in the area check, or in what setup installs.
+
+### Outstanding disposition
+
+- *This repository has no `docs/architecture.md` of its own.* Dropped as the handover
+  says: not this item's, and the update that installs the release carrying this offers
+  it.
+- *GitHub's own Mermaid version is not published; seeing a page on github.com in both
+  modes is left to the first project that drafts one.* Not dispositioned by a backlog id
+  yet: the criterion names GitHub's light and dark modes, and only a person with a page
+  on github.com can observe it. Owed by the specifying session as a backlog item or a
+  `/manual-check` entry for the developer, on the first page pushed.
+- Added by the review, unexplained and not a learning: the rule and the script's comment
+  say that Mermaid "earlier versions" read the key under `flowchart`. Only 11.17.2 was
+  measured, by the author and by this review; no version was seen reading that key. The
+  sentence should say what was measured, or the older version be measured.
+- Added by the review: findings 3, 4 and 5 need backlog items (suggested: one for the
+  path check's false alarms, one for the diagram check's gaps, one for markers in code
+  blocks and CRLF). The reviewer's only commit is this record, so the specifying session
+  captures them with `/idea`.
+
+### Learnings routed
+
+- A guard built on a line parser needs a case for each line kind the language allows,
+  comments first: findings 1 and 2 passed 20 tests because every test diagram was
+  written by the parser's author. Not written into a rule by this review, which commits
+  the record alone; proposed to the specifying session for `rules/harness-scripts.md` or
+  the testing rule, through `/capture-learning`.
+- A fresh-agent probe that runs a script's command does not show that the installed
+  guard passes under Jest; here it did, once tried. Nothing to route: the plan's Test
+  levels already name the installed guard, and the self-check's clean baseline covers a
+  project without a page only.
+
+### Merged because
+
+Held: the installed guard fails a correct diagram that carries an ordinary Mermaid
+comment (`%% text`) or a quoted label with a bracket in it (findings 1 and 2), and it
+ships into every project that drafts the page, so both are fixed in
+`scripts/architecture.mjs`, each with a case in `guards/architecture-check.test.js`,
+before this merges. The seven criteria are otherwise met and every check above is
+green; findings 3 to 5 do not hold the merge and go to the backlog.
+
+### Tests changed
+
+- `guards/default-rule-areas.test.js` — **adapts**. Its diff was read on its own: six
+  added lines, one new case for the `architecture` area. No existing case, glob or
+  assertion changes; 3 tests where there were 2. It moves no expectation.
+- `guards/set-up-project.test.js` — **adapts**. Its diff was read on its own: three
+  added entries in the list of files setup must install (the guard and the two
+  templates). The list is checked for presence (`expected.filter((p) =>
+  !existsSync(...))`), so nothing that held before stops being required; 29 tests
+  before and after. It moves no expectation.
