@@ -7,7 +7,8 @@
     "shipped-test-tools-have-no-known-vulnerabilities",
     "plans-never-wait-for-each-other",
     "published-notes-drop-the-maintainer-intro",
-    "plan-tier-is-chosen-against-the-tiers"
+    "plan-tier-is-chosen-against-the-tiers",
+    "own-workflows-follow-the-chosen-runner"
   ],
   "entries": [
     {
