@@ -4,11 +4,12 @@
 
 27 open, 221 shipped. Next: The published release notes start at the first release (`published-notes-drop-the-maintainer-intro`).
 
-178 of 1006 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 828 are gaps.
+178 of 1010 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 832 are gaps.
 
 ## In flight
 
 - The test tools Tropis installs have no known vulnerabilities (`shipped-test-tools-have-no-known-vulnerabilities`)
+- A project learns that its own workflows do not follow TROPIS_RUNS_ON, and which to move (`own-workflows-follow-the-chosen-runner`)
 
 ## A — Do now
 
@@ -137,7 +138,7 @@ Evidence: 2026-12-17: templates/docs-site/theme/index.mjs extends the default th
 </details>
 
 <details>
-<summary><b>A project learns that its own workflows do not follow TROPIS_RUNS_ON, and which to move</b> · <code>own-workflows-follow-the-chosen-runner</code> · shaped · product · 3/3</summary>
+<summary><b>A project learns that its own workflows do not follow TROPIS_RUNS_ON, and which to move</b> · <code>own-workflows-follow-the-chosen-runner</code> · building · product · 3/3</summary>
 
 Worth doing, no deadline: one adopter ran four of its own workflows on GitHub's runners for a week before noticing.
 
@@ -149,10 +150,12 @@ Evidence: 2026-12-17: templates/README.md introduces TROPIS_RUNS_ON as moving th
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | The operator guide, where it introduces TROPIS_RUNS_ON, says that it moves only the shipped workflows and that a project's own workflows choose their runner themselves. | — |
-| 2 | It gives the rule for each of a project's own jobs - one started by hand while someone works reads the variable as the shipped workflows do, with FW-107's conditions for a self-hosted runner; one that runs unattended or does something irreversible, such as a scheduled check or a production deploy, stays on GitHub's runners with a comment saying why. | — |
-| 3 | Setup and the update that brings this, when the variable is set, list the project's own workflows and propose that choice for each. | — |
-| 4 | A check lists every project-owned workflow job whose runs-on neither reads the variable nor carries such a comment, and a test covers both cases. | — |
+| 1 | The operator guide, where it introduces TROPIS_RUNS_ON, says that it moves only the shipped workflows and that a project's own workflows choose their runner themselves. | gap |
+| 2 | It gives the rule for each of a project's own jobs - one started by hand while someone works reads the variable as the shipped workflows do, with FW-107's conditions for a self-hosted runner; one that runs unattended or does something irreversible, such as a scheduled check or a production deploy, stays on GitHub's runners with a comment saying why. | gap |
+| 3 | Setup and the update that brings this, when the variable is set, list the project's own workflows and propose that choice for each. | gap |
+| 4 | A check lists every project-owned workflow job whose runs-on neither reads the variable nor carries such a comment, and a test covers both cases. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-17-own-workflows-follow-the-chosen-runner.md`
 
 </details>
 
