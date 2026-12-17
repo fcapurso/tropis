@@ -31,4 +31,10 @@ describe('the default rule areas', () => {
     ];
     expect(globs.filter((g) => !(areas.dependencies ?? []).includes(g))).toEqual([]);
   });
+
+  // covers unit: architecture-page-stays-true#4
+  it('hand the architecture rule to whoever edits the architecture page or its generator', () => {
+    const globs = ['docs/architecture.md', 'pipeline/architecture.mjs'];
+    expect(globs.filter((g) => !(areas.architecture ?? []).includes(g))).toEqual([]);
+  });
 });

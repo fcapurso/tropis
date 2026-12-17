@@ -281,6 +281,21 @@ plan that adds, fills or empties a stage. Keep its level names: `sanity`, `unit`
 `integration`, `end-to-end` and `by hand` are the ones the backlog board's coverage
 counts.
 
+## Your architecture page
+
+`docs/architecture.md` shows how your project is built: hand-written prose for what
+lasts (its layers, main flows, who it calls the platform as, the path from a commit to a
+running site, pointers into your decision record), and lists of what exists, written
+from your code between generated markers. Your own `pipeline/architecture.mjs` reads the
+code and renders those lists; after changing anything it reads, run
+`npm --prefix .tropis run architecture` and commit the page. The framework checks fail
+on a list that differs from a fresh render, on a path or decision the prose names that
+does not exist, and on a diagram off the shared palette. The page stays in the
+repository: it is never published with the user documentation. Setup drafted it; where
+your project has none, copy `.tropis/templates/architecture.md` there and
+`.tropis/templates/architecture-generator.mjs` to `pipeline/architecture.mjs`, and fill
+them in.
+
 ## Your dependencies' licences
 
 To have the framework checks hold your product's dependencies to the licences you

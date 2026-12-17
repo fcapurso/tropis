@@ -41,6 +41,7 @@ export -n COVERAGE
 # defect directory : guard filename fragment
 CASES="${CASES:-
 orphan-rule:rule-areas
+stale-architecture-page:architecture-page
 stale-verification:doc-currency
 stale-picks:doc-currency
 missing-review:review-record

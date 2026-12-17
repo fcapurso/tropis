@@ -73,7 +73,7 @@ Do not read these at session start. Read the one that matches the work:
 
 | File | When |
 |---|---|
-| `docs/architecture.md` | Module boundaries, seams, data flow. Before any structural change. |
+| `docs/architecture.md` | Module boundaries, seams, data flow. Before any structural change. Its lists of what exists are generated: run `npm --prefix .tropis run architecture`, never edit them. |
 | `DECISIONS.md` | **Before proposing an architectural approach.** Records what was already decided and rejected. |
 | `.claude/framework/DECISIONS.md` | The same, for the framework itself. Before changing how it works. |
 | `.claude/framework/doc-architecture.md` | Before adding a document, or describing current state in prose. |

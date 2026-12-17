@@ -36,7 +36,7 @@ architecture-page-stays-true:
   evidence: "2026-12-17: the doc closeout row in framework/workflow.md names the
     architecture document, diagrams included, and no template or guard for it exists."
   seen:
-    status: building
+    status: shipped
     blockers: []
 commands-reach-cursor:
   band: D

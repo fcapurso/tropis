@@ -218,6 +218,30 @@ setup. Leave out what the developer cannot give yet, and say that the documentat
 build warns, release after release, until it is set: they can add it to
 `.tropis/project.json` later.
 
+## Step 3d — Draft the architecture page
+
+When `docs/architecture.md` already carries generated regions, ask nothing and leave
+it. Otherwise copy `.tropis/templates/architecture.md` there (keeping any prose the
+existing page has, moved into the template's sections) and
+`.tropis/templates/architecture-generator.mjs` to `pipeline/architecture.mjs`. Fill the
+generator for the project's stack: make `read()` return each region's rows from the
+code (modules from its source folders, permissions and storage from its manifest or
+schema, interfaces from its routes, screens or commands, outside APIs from the hosts it
+calls), delete from the page and from `COLUMNS` together a region the project has no
+use for, and list in `sources` every glob `read()` reads. Add those globs to the
+`architecture` area in `.claude/rule-areas.json`, run `npm --prefix .tropis run rules`,
+then `npm --prefix .tropis run architecture`, which writes every region.
+
+Draft the prose from the repository, the brief and the pipeline: the layers and what
+each may call, the main flows, who the product calls the platform as, the path from a
+commit to a running site, and pointers to decisions already recorded. Draw the layers
+diagram with the template's palette, one class per layer. Then show the page and ask the
+developer to confirm or correct the prose, which only they can vouch for; apply their
+answers, delete the template's comment and every placeholder still standing, and commit
+the page, the generator and the area with the setup. `npm --prefix .tropis test` fails
+on a stale region, a path or decision the prose names that does not exist, or a diagram
+off the palette (`.claude/rules/architecture.md`).
+
 ## Step 4 — Fill the operator guide
 
 The setup copied `templates/README.md` to `.tropis/README.md` with the display name at
@@ -390,6 +414,7 @@ still empty.
 - [ ] `/scope` (or `commands/scope.md`) produced a brief and backlog from conversation
 - [ ] README level chosen (`docs/readme/readme.yaml`)
 - [ ] `docs/playbooks/test-strategy.md` drafted from the pipeline and confirmed by the developer
+- [ ] `docs/architecture.md` drafted, its regions written by `npm --prefix .tropis run architecture`, its prose confirmed by the developer
 - [ ] `.tropis/README.md` placeholders filled
 - [ ] Entry file written, gotchas section first (or an explicit "expected to grow" note)
 - [ ] Each first rule confirmed before writing, with a `paths:` header; `npm --prefix .tropis run rules` run
