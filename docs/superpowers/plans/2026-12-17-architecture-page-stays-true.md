@@ -489,12 +489,10 @@ the decision check, in the area check, or in what setup installs.
 
 ### Merged because
 
-Held: the installed guard fails a correct diagram that carries an ordinary Mermaid
-comment (`%% text`) or a quoted label with a bracket in it (findings 1 and 2), and it
-ships into every project that drafts the page, so both are fixed in
-`scripts/architecture.mjs`, each with a case in `guards/architecture-check.test.js`,
-before this merges. The seven criteria are otherwise met and every check above is
-green; findings 3 to 5 do not hold the merge and go to the backlog.
+Held at `88addc9` on findings 1 and 2; the fix at `9957a14` was reviewed in *Review of
+the fix*, which kept the hold only on a test case that could not fail, tightened at
+`7ce4629` as that review specified (below). Findings 3 to 5 were fixed in the same
+change; what the second review left is the idea `architecture-checks-read-every-mermaid-form`.
 
 ### Tests changed
 
@@ -689,3 +687,18 @@ case's three diagram lines with the four under A (or any diagram shown red with 
 quote blanking removed) lifts the hold; nothing else in the fix needs another look, so
 the session that makes that change may record the red run and the green one here and
 merge. `### Merged because` above is left as the first record wrote it until then.
+
+### The hold lifted
+
+By the author, for the one point *Review of the fix* kept: the quoted-label case now
+carries the four lines that review measured, `a["Save (draft)"]:::ui --> b["List
+[all]"]:::ui`, `web-app["Web"]:::ui-->a`, `step-2["Next"] --> a` and `class step-2 ui`,
+at `7ce4629`. A throwaway commit removing the quote blanking from `nodesOf`: `Tests: 1
+failed, 23 passed, 24 total`, `Guard architecture-check FAILED against a clean composed
+project.`; reset, then on `7ce4629`: `Tests: 24 passed, 24 total`, `Guard
+architecture-check passed against a clean composed project.` (Claude Code 2.1.352, node
+v22.23.5, Linux x86_64). The change is the replacement the review wrote out, so it is
+mechanical and is not reviewed a third time; the pull request's required check runs the
+whole self-check on it. The review's other notes became the idea
+`architecture-checks-read-every-mermaid-form`, which also carries its proposed lesson
+until it recurs. The hold is lifted.
