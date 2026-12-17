@@ -253,6 +253,43 @@ describe('dispatch command', () => {
     }
   });
 
+  // covers unit: plan-tier-is-chosen-against-the-tiers#1
+  it('refuses a plan whose tier is not one of the five, or that names none, and prints the definitions', () => {
+    const base = plan(PROJECT_ONLY);
+    const names = 'Small, Small–medium, Medium, Medium–large, Large';
+    for (const [text, said] of [
+      [base.replace('**Model tier: small.**', '**Model tier: Huge.**'), `Model tier "Huge" is not a tier: write one of ${names}`],
+      [base.replace('**Model tier: small.** Everything is specified.\n\n', ''), `The plan names no model tier: write **Model tier:** followed by one of ${names}`],
+    ]) {
+      const { parent, root } = project(text);
+      try {
+        const r = run(root, 'node', ['.tropis/scripts/dispatch.mjs', PLAN]);
+        expect(r.status).toBe(1);
+        expect(r.stdout).toBe('');
+        expect(r.stderr).toContain(said);
+        expect(r.stderr).toContain('Choose by what executing the plan needs, from .claude/framework/model-tiers.md:');
+        expect(r.stderr).toContain('| Tier | Can be trusted with |');
+        expect(r.stderr).toContain('Applying verbatim specifications');
+      } finally {
+        rmSync(parent, { recursive: true, force: true });
+      }
+    }
+  });
+
+  // covers unit: plan-tier-is-chosen-against-the-tiers#3
+  it('dispatches a tier written in lower case or with a hyphen', () => {
+    for (const tier of ['small', 'Small-medium', 'medium–large']) {
+      const { parent, root } = project(plan(PROJECT_ONLY).replace('**Model tier: small.**', `**Model tier: ${tier}.**`));
+      try {
+        const r = run(root, 'node', ['.tropis/scripts/dispatch.mjs', PLAN]);
+        expect(r.status).toBe(0);
+        expect(r.stdout).toContain(`**Tier:** ${tier}`);
+      } finally {
+        rmSync(parent, { recursive: true, force: true });
+      }
+    }
+  });
+
   it('refuses a plan that lists a rule file without its projection, where rules are projected', () => {
     const unpaired = `${plan(PROJECT_ONLY)}\n## File Structure\n\n| File | Change |\n|---|---|\n| \`.claude/rules/tests.md\` | One bullet |\n`;
     const { parent, root } = project(unpaired);

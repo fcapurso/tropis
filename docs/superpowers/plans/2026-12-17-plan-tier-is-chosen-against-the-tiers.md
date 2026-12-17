@@ -289,3 +289,116 @@ Append `## Handover report` to this plan with the six sections the planning rule
 scope — `git diff --stat origin/main...HEAD` and the worktree path used; judgment calls;
 what the plan got wrong; outstanding). Commit it, re-run `--guard dispatch`, and push:
 `git push origin plan/plan-tier-is-chosen-against-the-tiers`. Stop.
+
+## Handover report
+
+**1. Task completion.** Tasks 0 to 4 done. Commits on `plan/plan-tier-is-chosen-against-the-tiers`:
+`1e83954` test cases (Task 1), `e4da03c` refusal (Task 2), `8d34c24` prose (Task 3), and this
+report commit (Task 4). No pull request, review record or merge.
+
+**2. Verification.** Tool versions: git 2.43.0, node v22.23.5, Linux x86_64, jest 30.5.2 (installed release).
+- Task 1, before the refusal: `--guard dispatch` failed the new case
+  `refuses a plan whose tier is not one of the five, or that names none, and prints the definitions`
+  (`Expected: 1 / Received: 0`); the lower-case and hyphen case passed.
+- Task 2: `--guard dispatch`: `Tests: 51 passed, 51 total`. `--guard plan-dispatchable`: `Tests: 20 passed, 20 total`.
+- Task 3: `--guard framework-integrity`: `Tests: 1 passed, 1 total`. `--guard release`: `Tests: 2 skipped, 115 passed, 117 total`.
+- Task 4: re-run of `--guard dispatch` is recorded below.
+
+**3. Scope.** Worktree used: `/home/user/tropis-plan-tier` (no other checkout touched).
+`git diff --stat origin/main...HEAD` at the time of writing:
+```
+ RELEASES.md                 |  4 +++-
+ docs/backlog-board/BOARD.md | 24 +++++++++++++++++-------
+ framework/dispatch.md       |  4 +++-
+ guards/dispatch.test.js     | 37 +++++++++++++++++++++++++++++++++++++
+ rules/planning.md           |  8 ++++++--
+ scripts/dispatch.mjs        | 21 +++++++++++++++++++++
+ scripts/plan-binding.js     | 30 ++++++++++++++++++++++++++++++
+ 7 files changed, 117 insertions(+), 11 deletions(-)
+```
+`docs/backlog-board/BOARD.md` is not an executor change: it comes from the specifying session's
+claim commit `8ef080a` already on the branch. The executor's own changes touch the six other files
+the plan's File Structure names, plus this plan file. `origin/main` has since advanced (now `f8e8bb2`),
+so the branch is behind; the merge step rebases it.
+
+**4. Judgment calls.**
+- Task 0 `npm --prefix .tropis ci` ran the installed release's `prepare` script, which rebuilt
+  `docs/backlog-board/BOARD.md` from the working tree and left the tree dirty. I reverted it with
+  `git checkout -- docs/backlog-board/BOARD.md` before committing anything.
+- Task 3's commit body says the fresh-agent check was not run by the executor, since the plan gives it to the specifying session.
+
+**5. What the plan got wrong.**
+- Task 0 says `git status --porcelain` is expected to print nothing after `npm --prefix .tropis ci`.
+  It did not: the install's `prepare` step (`install-board-hooks.mjs` path, see `.tropis/package.json`)
+  regenerated `BOARD.md`. Worth a note in the plan's Task 0 for future executors.
+- The plan's Task 3 anchor, "the sentence that ends `stops the dispatch, naming its line.`", does not match the
+  text as wrapped: the sentence breaks as `naming its` / `line.`. I inserted the new sentence after `naming its line.`, which is the same position.
+- `Small–medium` and `Medium–large` in the new text were copied with en dashes as the Traps section requires; the case
+  `dispatches a tier written in lower case or with a hyphen` passes with `Small-medium` and `medium–large`.
+
+**6. Outstanding.**
+- Fresh-agent check on the `rules/planning.md` change: owned by the specifying session.
+- Review record, handover-to-review, the pull request, the backlog move to `shipped`, and the merge: owned by the specifying session.
+- Rebase onto `origin/main` (now `f8e8bb2`) before the merge.
+
+## Review record
+
+Reviewed by the specifying session (a sprint team member, Claude Opus 5.5 in a Claude Code
+cloud session), 2026-12-17.
+
+### Checks re-run
+
+All with `bash scripts/check-blueprint.sh --guard <name>` from committed `HEAD`, git 2.43.0,
+node v22.23.5, Linux x86_64:
+
+- `dispatch`: `Tests: 51 passed, 51 total`.
+- Re-broken: a throwaway commit restoring `scripts/dispatch.mjs` from `origin/main` gave
+  `Tests: 1 failed, 50 passed, 51 total` (the refusal case); the commit was dropped.
+- `plan-dispatchable`: `Tests: 20 passed, 20 total`.
+- `framework-integrity`: `Tests: 1 passed, 1 total`.
+- `release`: `Tests: 2 skipped, 115 passed, 117 total`.
+
+The handover's diagnosis of the dirty tree after `npm --prefix .tropis ci` holds: the
+installed `prepare` step installs the board hooks, and the plan's commit hook rebuilds
+`docs/backlog-board/BOARD.md` when tests gain `covers` tags. Its claim that the BOARD.md
+change came from the claim commit is wrong: the claim did not touch BOARD.md; the rebuild
+came from that hook on the executor's test commit. The file is in the File Structure
+table either way.
+
+Fresh-agent check of the `rules/planning.md` clause: a subagent (Claude Code cloud
+session, model Claude Fable 5.2, the Large pick `dispatch.mjs --tier Large` names; Linux
+x86_64) was given only a scratch project set up from this branch with
+`scripts/set-up-project.sh` and told to read the rules whose paths cover a file before
+writing it, then to write a plan for an invented change (a discount code in a cart
+total) and dispatch it. It read `.claude/rules/planning.md`, followed its pointer to
+`.claude/framework/model-tiers.md`, *What the tiers mean*, chose **Small** quoting that
+table's definition, weighed Small–medium against it, and `dispatch.mjs` printed a
+prompt on the first run. The probe's output was discarded.
+
+### Found
+
+Nothing beyond the handover. The two Task 3 anchors the handover names (the wrapped
+sentence in `framework/dispatch.md`) were placed correctly.
+
+### Outstanding disposition
+
+- Fresh-agent check: run, above.
+- Pull request, shipped move and merge: done by this session.
+- Plan Task 0's expectation of a clean tree after the install: dropped as a one-plan
+  wording slip; the dirty tree is the known board-hook behaviour, already in the
+  project's notes.
+
+### Learnings routed
+
+None generalise: the change itself is the routed learning (gap 2 of the doc-delivery
+finding). No decision record: the finding chose the design.
+
+### Merged because
+
+The refusal and its definitions are covered by a case that goes red without them, and
+a fresh agent writing a plan reached the tier definitions through the rule alone.
+
+### Tests changed
+
+- `guards/dispatch.test.js` — **adapts**: I read its diff on its own; it adds two cases
+  and moves no existing expectation.
