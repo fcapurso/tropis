@@ -9547,3 +9547,40 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-17). Complements living-documents-stay-current.
+- id: architecture-page-stays-true
+  title: A project has one page that shows how it is built, and its checks keep it true
+  status: shaped
+  value: Someone joining a project reads one page that says how it is built - its layers,
+    its main flows, the path from a commit to a running site - and what exists in it, and
+    can trust it, because the parts that list what exists are written from the code and a
+    guard fails when they fall behind. Today the doc closeout names the architecture
+    document, diagrams included, but gives it no shape and nothing keeps it true. One
+    project set up with Tropis built such a page with a generator, a guard and an area
+    rule, and its developer reviewed it.
+  acceptanceCriteria:
+    - Tropis ships a page template with hand-written prose for what lasts (the layers, the
+      main flows, who the product calls the platform as, the path from a commit to a
+      running site, pointers to decision records) and regions between generated markers,
+      each naming its region, for what exists (modules, permissions, storage, interfaces,
+      outside APIs called, libraries, source units, workflows).
+    - Tropis ships a generator skeleton that a project fills for its stack, with the pure
+      rendering apart from the reading and writing of files, and one command that rewrites
+      every region from the code.
+    - A guard fails when a region differs from a fresh render, and when the prose names a
+      path or a decision record that does not exist.
+    - An area rule reaches anyone changing the files the regions are written from and says
+      to run the generator and commit the page, never to edit between markers, and to
+      update the prose when a layer, a flow or the delivery path changes.
+    - The page's diagrams colour every node by layer with one shared palette (light fills,
+      dark text, darker strokes) readable in GitHub's light and dark modes, and draw labels
+      as SVG text, since HTML labels were seen cut off on GitHub.
+    - The page stays in the repository and is never published on the user documentation
+      site, which is public; a contributor document stays where repository access gates it.
+    - Setup drafts the page and the update that brings this offers once to draft it for a
+      project that lacks it.
+  type: feature
+  layer: product
+  modules: []
+  refs: []
