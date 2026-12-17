@@ -283,7 +283,7 @@ shipped-test-tools-have-no-known-vulnerabilities:
     moderate, 1 high, 1 critical: cross-spawn, glob, minimatch, semver); npm audit fix
     --package-lock-only on a copy leaves 0, with no --force."
   seen:
-    status: idea
+    status: building
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D

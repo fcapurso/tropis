@@ -9536,17 +9536,26 @@
 # only when a release carrying the new lockfile is installed here.
 - id: shipped-test-tools-have-no-known-vulnerabilities
   title: The test tools Tropis installs have no known vulnerabilities
-  status: idea
+  status: building
   value: A project set up or updated with Tropis gets test tools with no known security
     advisories, so its own Dependabot alerts and npm audit start clean and point only at
     the project's own dependencies. Today every project inherits 14 alerts, one of them
     critical, from the Jest dependencies Tropis pins, and a developer has to work out each
     time that they are not theirs to fix.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - npm audit on a copy of templates/package.json and templates/package-lock.json
+      prints found 0 vulnerabilities on the day this merges.
+    - The lockfile still installs Jest 30 and the same packages, and the self-check
+      passes on the tools it installs.
+    - Each override in templates/package.json keeps its entry in
+      guards/dependency-overrides.test.js, its reason naming the advisory it now keeps out.
+    - The release notes tell a project that taking the next release clears these alerts
+      from its own .tropis/.
   type: chore
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-17-shipped-test-tools-have-no-known-vulnerabilities.md
 
 # Raised by adopter-053214's upstream flush (2026-12-17). Complements living-documents-stay-current.
 - id: architecture-page-stays-true
