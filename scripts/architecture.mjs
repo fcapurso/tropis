@@ -340,17 +340,19 @@ function nodesOf(line) {
   // Shape data on one line, and edge ids: an id directly followed by @ and a link.
   s = s.replace(/@\{[^}]*\}/g, ' ');
   s = s.replace(new RegExp(`${ID}@(?=[<=~.ox-])`, 'g'), ' ');
-  // Edge text: -->|text|, then text between a link's opening and its end, with or
-  // without spaces: --text-->, -- text ---, ==text==>, == text ===, -.text.->, -. text .-
-  // An opening is never part of a longer run of its character, nor a link's end.
+  // Edge text in the -->|text| form.
   s = s.replace(/\|[^|]*\|/g, ' ');
+  // Shapes and their labels, outermost first, before link text, so a label's own
+  // dashes, as in a[pre--post], are not read as a link.
+  const shapes = /\[\[[^\]]*\]\]|\[\([^)]*\)\]|\(\([^)]*\)\)|\(\[[^\]]*\]\)|\{\{[^}]*\}\}|\[\/[^\]]*\]|\[\\[^\]]*\]|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}/g;
+  s = s.replace(shapes, '');
+  // Text between a link's opening and its end, with or without spaces: --text-->,
+  // -- text ---, ==text==>, == text ===, -.text.->, -. text .-. An opening is never
+  // part of a longer run of its character, nor a link's end.
   s = s
     .replace(/(?<!-)--(?![->]|[ox](?:\s|$))(.+?)(?:-{2,}[>ox]|-{3,})/g, ' --> ')
     .replace(/(?<!=)==(?![=>]|[ox](?:\s|$))(.+?)(?:={2,}[>ox]|={3,})/g, ' ==> ')
     .replace(/(?<![-.])-\.(?![-.]|[ox](?:\s|$))(.+?)\.+-[>ox]?/g, ' -.-> ');
-  // Shapes and their labels, outermost first.
-  const shapes = /\[\[[^\]]*\]\]|\[\([^)]*\)\]|\(\([^)]*\)\)|\(\[[^\]]*\]\)|\{\{[^}]*\}\}|\[\/[^\]]*\]|\[\\[^\]]*\]|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}/g;
-  s = s.replace(shapes, '');
   s = s.replace(/(\w)>[^\]]*\]/g, '$1');
   // A circle or cross at a link's left end, read only after whitespace, so ao--ob is ao.
   s = s.replace(/(^|\s)[ox](?=-{2,}|={2,}|-\.)/g, '$1');

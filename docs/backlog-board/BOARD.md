@@ -4,7 +4,7 @@
 
 18 open, 231 shipped. Nothing is ready.
 
-210 of 1048 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 838 are gaps.
+215 of 1048 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 833 are gaps.
 
 ## In flight
 
@@ -27,11 +27,11 @@ Evidence: 2026-12-17: raised by the second review of architecture-page-stays-tru
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | A flowchart that Mermaid 11.17.2 draws gets no "has no class" finding for a word that is not a node - link text with or without spaces, open links with text, circle and cross ends on both sides, edge ids, a subgraph's id used as a link end, node shape data on one line or several, and accessibility title and description lines. | gap |
-| 2 | Code fences are read as CommonMark reads them - one closes only on the same character at least as long, a marker inside a longer fence is no marker, and a Mermaid block in a tilde fence or a longer fence is checked. | gap |
-| 3 | A code fence never closed, with region markers after it, is reported with its line, instead of hiding every region. | gap |
-| 4 | Front matter is reported only on flowcharts, the diagrams the check reads; other diagrams may carry it. | gap |
-| 5 | A style line naming several nodes is reported, and nothing inside an HTML comment is read as prose for paths or decisions. | gap |
+| 1 | A flowchart that Mermaid 11.17.2 draws gets no "has no class" finding for a word that is not a node - link text with or without spaces, open links with text, circle and cross ends on both sides, edge ids, a subgraph's id used as a link end, node shape data on one line or several, and accessibility title and description lines. | unit |
+| 2 | Code fences are read as CommonMark reads them - one closes only on the same character at least as long, a marker inside a longer fence is no marker, and a Mermaid block in a tilde fence or a longer fence is checked. | unit |
+| 3 | A code fence never closed, with region markers after it, is reported with its line, instead of hiding every region. | unit |
+| 4 | Front matter is reported only on flowcharts, the diagrams the check reads; other diagrams may carry it. | unit |
+| 5 | A style line naming several nodes is reported, and nothing inside an HTML comment is read as prose for paths or decisions. | unit |
 | 6 | Each behaviour has its own test case that fails when that behaviour alone is undone, and the testing rule says a fix's case counts only once seen to fail without it. | gap |
 
 Refs: `docs/superpowers/plans/2026-12-17-architecture-checks-read-every-mermaid-form.md`
