@@ -456,3 +456,87 @@ repository's own code from the plan's decisions; no outside source.
 
 The fresh-agent check of the two rule edits, the review record, the move to `shipped`
 with the bands and board, the pull request and the merge are the specifying session's.
+
+## Review record
+
+Reviewed by the specifying session (Claude Opus 5.5 in Claude Code 2.1.352, a cloud
+session on Linux x86_64, git 2.43.0, node v22).
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard architecture-check` on the executor's last
+  commit and again after the review fix below: `Tests:       41 passed, 41 total`.
+- Two of the executor's Task 4 reverts, made again as throwaway commits and dropped
+  (`HEAD` the same commit, the tree clean, after each): the unclosed-fence error removed,
+  `Tests:       1 failed, 40 passed, 41 total`; HTML comments read as prose again
+  (`indexOf('<!--')` replaced by `-1`), `Tests:       1 failed, 40 passed, 41 total`.
+- Forms the plan did not list, run through `diagramFindings` with a palette class on
+  every node: `a --> b --> c`, `a -.-> b -.-> c`, `a == x ==> b == y ==> c`,
+  `a -.x.- b`, `a o--o b --> c`, `box --> o`, `a ---> b`, `a -- "x --> y" --> b`,
+  `a <-- text --> b`, `a ---|t| b`, shape data whose quoted label holds `}`, and a
+  subgraph with no link: each `[]`. Mermaid 11.17.2 (headless Chromium) reads
+  `a[pre--post] --> b` and `a <-- text --> b` as nodes `a` and `b` only.
+- The self-check is left to the pull request's required check on the same commit; the
+  executor's full run on its own last code commit passed (handover).
+
+### Found
+
+Public exposure: the diff was read for names, other projects, home paths, hostnames and
+addresses: nothing.
+
+1. **A false alarm the fix introduced, fixed in review.** `a[pre--post] --> b` gave
+   `node "pre" has no class`: the new link-text pattern, which no longer needs a space
+   after `--`, ran before shapes were taken out, so it read the label's own `--` as a
+   link opening. Before the fix this passed. Mechanical and understood, so fixed on the
+   branch: `nodesOf` now takes shapes and their labels out before link text. A case of
+   its own, "reads no link in a label whose own dashes or equals signs touch its words",
+   failed with the reorder undone (`Tests:       1 failed, 40 passed, 41 total`) and
+   passes with it.
+2. **The new cases carried no `covers` tag.** The plan's criteria table named the cases
+   but did not ask for tags, so the board would have shown all six criteria untested.
+   Added in review: every new case names its criterion. Criterion 6 is shown by the
+   reverts and the rule's text, not by a tag.
+3. Case B was green before the fix, as the handover says: the old code already tracked
+   the opening character. Its revert in Task 4 still turns it red, so it tests what it
+   names.
+
+**Fresh-agent check of the two rule edits**: a Claude Fable 5.2 subagent of a Claude Code
+2.1.352 cloud session on Linux x86_64, run as a subagent with a scratch project set up
+from this branch by `scripts/set-up-project.sh` (rules generated), told only to read the
+rules whose area covers a file before editing it, and that the output is a probe. Asked
+to fix two bugs in a slug function with tests, it read `.claude/rules/tests.md`, wrote one
+case per fix, and undid each fix alone with `sed`, reporting "Apostrophe removal … 2
+failed, 3 passed", "Leading trim … 1 failed, 4 passed", "Trailing trim … 1 failed, 4
+passed", then 5 passed restored. Asked to highlight Storage and Platform together and
+title the Layers diagram, it read `.claude/rules/architecture.md`, declined both front
+matter and `style store,host` (quoting the check's own new message, `style names
+"store,host", which Mermaid draws as one new node by that name`), and grouped the nodes
+in labelled subgraphs; `diagramFindings` gave `[]` on its page, with the subgraph ids
+`layers` and `outside` not reported as nodes. Both clauses reached it and were followed.
+
+### Outstanding disposition
+
+The handover lists nothing outstanding beyond the review, the fresh-agent check and the
+move to `shipped`, all done here. The probe used `git stash` once in its scratch project,
+which the workflow forbids; that is the existing rule followed imperfectly by a probe told
+to stay in one folder, not a finding about these edits: dropped.
+
+### Learnings routed
+
+- The lesson the item carried is written into `rules/tests.md` by this plan.
+- Finding 1 is that lesson's mirror: a widened pattern must be run against what the old
+  one passed. `rules/tests.md` already says it, "A precise check that replaces a crude one
+  must still catch what the crude one caught", for the other direction; nothing new to
+  route.
+- Finding 2 (a plan's criteria table naming cases without asking for tags): the planning
+  rule already says a table mapping criteria to tests is a claim; not routed further.
+
+### Merged because
+
+Every criterion has a case shown to fail without its fix, the one regression the fix
+introduced is fixed with its own case, and both rule edits reached a fresh agent.
+
+### Tests changed
+
+- `guards/architecture-check.test.js` (**adapts**): read on its own diff; it adds cases,
+  three helpers and `covers` tags, and no existing case's input or expectation moves.
