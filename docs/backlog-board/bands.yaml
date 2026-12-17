@@ -22,6 +22,22 @@ adopt-into-a-project-with-its-own-framework:
   seen:
     status: idea
     blockers: []
+architecture-page-stays-true:
+  band: B
+  value: 3
+  valueWhy: Every project is told to keep an architecture document and none is given its
+    shape or a check, so a newcomer cannot tell whether the page is still true.
+  effort: 4
+  effortWhy: A page template, a generator skeleton, a guard, an area rule and a setup and
+    update step, plus a diagram palette checked in both GitHub themes.
+  verdict: "Worth doing, no deadline: one adopter built and reviewed the whole thing.
+    Large; it fills the architecture page that living-documents-stay-current would keep
+    refreshed."
+  evidence: "2026-12-17: the doc closeout row in framework/workflow.md names the
+    architecture document, diagrams included, and no template or guard for it exists."
+  seen:
+    status: shaped
+    blockers: []
 code-stages-run-before-the-review-record:
   band: A
   value: 4
@@ -110,6 +126,37 @@ living-documents-stay-current:
   seen:
     status: idea
     blockers: []
+new-work-stays-on-the-test-strategy:
+  band: B
+  value: 3
+  valueWhy: A new endpoint, screen or source file joins the tests only if someone
+    remembers, and the test strategy page shipped on 2026-12-16 cannot say when nobody did.
+  effort: 4
+  effortWhy: A coverage file format, a check over it, a shipped reader of source paths,
+    a reader interface named in the config, and the guidance to go with them.
+  verdict: "Worth doing, no deadline: the first adopter built and uses three such guards.
+    It keeps the test strategy page true as the code grows."
+  evidence: "2026-12-17: scripts/coverage.js counts tests against backlog item criteria
+    only; nothing in Tropis lists endpoints, screens or source paths against tests."
+  seen:
+    status: shaped
+    blockers: []
+own-workflows-follow-the-chosen-runner:
+  band: B
+  value: 3
+  valueWhy: A project that moves its jobs to its own runner keeps paying for the
+    workflows it wrote itself without knowing.
+  effort: 3
+  effortWhy: A paragraph in the operator guide, a setup and update step, and a check
+    over the project's own workflow files with a test.
+  verdict: "Worth doing, no deadline: one adopter ran four of its own workflows on
+    GitHub's runners for a week before noticing."
+  evidence: "2026-12-17: templates/README.md introduces TROPIS_RUNS_ON as moving the
+    pipeline, the deploy to staging and the one-test run, and says nothing of a
+    project's own workflows."
+  seen:
+    status: shaped
+    blockers: []
 pipeline-runs-on-gitlab:
   band: D
   value: 2
@@ -161,6 +208,21 @@ plan-tier-is-chosen-against-the-tiers:
   seen:
     status: idea
     blockers: []
+plans-never-wait-for-each-other:
+  band: A
+  value: 4
+  valueWhy: Two plans that wait for each other never merge and nothing says why, which
+    stalls a sprint with no time limit to end it.
+  effort: 2
+  effortWhy: Read the other plan's Merges after line at claim, detect a loop in the wait,
+    and two tests.
+  verdict: "Do now: sprints claim several plans at once, and a team member already met
+    the loop and had to leave the line out by hand."
+  evidence: "2026-12-17: orderedAfter in scripts/plan-overlap.mjs follows only after and
+    blockedBy, and the wait has no loop check."
+  seen:
+    status: shaped
+    blockers: []
 project-chooses-its-repository-host:
   band: B
   value: 3
@@ -189,6 +251,22 @@ project-settings-are-listed-and-held-once:
     to main but read by checks, fit one list."
   evidence: "2026-10-29 — scripts/framework-commit-check.sh:31 allows README.md
     and docs/ straight to main; pipeline/prose.txt lists nothing."
+  seen:
+    status: shaped
+    blockers: []
+published-notes-drop-the-maintainer-intro:
+  band: A
+  value: 3
+  valueWhy: The release notes page is the first one a returning user opens, and it
+    opens on text written for the maintainer.
+  effort: 1
+  effortWhy: One function that drops the lines between the title and the first release
+    heading, and a test.
+  verdict: "Do now: Tropis's own published notes page opens with RELEASES.md's
+    maintainer introduction today, and the fix is a few lines."
+  evidence: "2026-12-17: publishedNotes in scripts/user-docs.mjs drops only the
+    Unreleased section and the Checked on lines, and RELEASES.md opens with two
+    paragraphs for the maintainer."
   seen:
     status: shaped
     blockers: []
@@ -304,6 +382,35 @@ update-names-a-changed-closed-skeleton:
   seen:
     status: idea
     blockers: []
+user-docs-have-a-description-and-link-preview:
+  band: B
+  value: 3
+  valueWhy: Every shared link and search result for a project's manual shows the
+    generator's default text and no picture.
+  effort: 3
+  effortWhy: Two settings, head tags with an absolute image address, a setup and update
+    question, a build warning, and tests.
+  verdict: "Worth doing, no deadline: cheap polish that every project with user
+    documentation gets at once."
+  evidence: "2026-12-17: stage() in scripts/user-docs.mjs writes a VitePress config with
+    a title and no description or head tags."
+  seen:
+    status: shaped
+    blockers: []
+user-docs-list-install-before-getting-started:
+  band: B
+  value: 2
+  valueWhy: A reader following the sidebar meets the page that assumes a fresh install
+    before the page that installs.
+  effort: 1
+  effortWhy: Swap two lines of the skeleton's order and its test.
+  verdict: "Worth doing whenever the user documentation is next touched: a two-line
+    change."
+  evidence: "2026-12-17: the skeleton in scripts/user-docs.mjs lists getting-started.md
+    before install.md."
+  seen:
+    status: shaped
+    blockers: []
 user-docs-move-into-docs-user:
   band: B
   value: 4
@@ -313,6 +420,21 @@ user-docs-move-into-docs-user:
   verdict: "Do next: the first adopter of the docs feature should be Tropis itself. Stops once for the developer to approve the topic map before any page is filled."
   seen:
     status: shipped
+    blockers: []
+user-docs-take-a-project-stylesheet:
+  band: B
+  value: 3
+  valueWhy: Light-themed products' screenshots glare in the site's dark mode, and the
+    project has no place to fix it that survives an update.
+  effort: 2
+  effortWhy: Load an optional project stylesheet from the theme, keep it on update, and
+    test a build with and without it.
+  verdict: "Worth doing, no deadline: three reader reviews of one adopter's manual raised
+    it, and it is small."
+  evidence: "2026-12-17: templates/docs-site/theme/index.mjs extends the default theme
+    with the version picker only, and is replaced on every update."
+  seen:
+    status: shaped
     blockers: []
 verification-log-entries-do-not-collide:
   band: B
