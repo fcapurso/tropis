@@ -9517,3 +9517,24 @@
     - templates/github/tropis-pipeline.yml
   refs:
     - docs/superpowers/plans/2026-12-16-code-stages-run-before-the-review-record.md
+
+# Raised by adopter-053214's upstream flush (2026-12-17). Touches FW-108.
+- id: user-docs-take-a-project-stylesheet
+  title: A project can add its own stylesheet to its user documentation site
+  status: shaped
+  value: A project whose product is light-themed can frame its screenshots, dim them in
+    the site's dark mode and let a reader open them full size, so they no longer show as
+    glaring white blocks in dark mode or fade into the page in light mode. Today the
+    shipped theme is replaced on every update and takes no styles from the project; a
+    frame can be baked into each picture, but dimming and zoom need CSS. Three independent
+    reader reviews of one adopter's manual raised it.
+  acceptanceCriteria:
+    - The user documentation theme loads a stylesheet from the project's user
+      documentation folder (for example theme.css there) when the file exists, and builds
+      exactly as before when it does not.
+    - An update that replaces the shipped theme leaves the project's stylesheet in place.
+    - A test covers a build with and without the stylesheet.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
