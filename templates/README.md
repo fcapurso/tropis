@@ -216,6 +216,27 @@ project site at `https://<owner>.github.io/<repository>/`, sets
 `"userDocs": { "root": "/<repository>/" }` in `.tropis/project.json`, so every link, the
 version picker and the `index.html` redirect stay inside it. The default is `/`.
 
+A link to the documentation previews with what the project says about it. Set
+`"userDocs": { "description", "image", "address" }` in `.tropis/project.json`:
+`description` is one sentence on what the product does; `image` is a picture, either an
+`http://` or `https://` address or a path under `docs/user/public/` such as
+`preview.png`; `address` is the full address the site's root is published at, such as
+`https://<owner>.github.io/<repository>/`, whose path must equal `root`. Every page then
+carries the description as its meta description and Open Graph and Twitter card tags
+with the site title, the description and the picture, whose address is made absolute
+from `address` and the version's own folder (a path picture without `address` writes no
+picture tag). While one is not set, or the picture's file is missing, `build` and
+`preview` print a warning saying how to set it, and the release run shows it as an
+annotation; the build still succeeds. Setup and `/update` ask for them.
+
+The project can add its own styles. A file `docs/user/theme.css`, beside the pages, is
+loaded after the shipped theme's styles when it exists, in the build and the preview. It
+is yours: an update replaces `.tropis/docs-site/` and never touches it. It suits framing
+screenshots, or dimming them in dark mode:
+
+    .vp-doc img { border: 1px solid var(--vp-c-divider); }
+    .dark .vp-doc img { filter: brightness(0.85); }
+
 A release publishes it. Your promote pipeline calls `.github/workflows/tropis-docs.yml`
 after it pushes the tag, with a job such as
 
@@ -239,7 +260,7 @@ To turn any of it off, list it in `.tropis/project.json`:
 
 `all` turns the whole of it off; `publishing`, `migration` and `closeout` turn off a
 part; a section's name, such as `troubleshooting` or `release-notes`, tells Tropis to
-leave that page to you. The section names are `overview`, `getting-started`, `install`,
+leave that page to you. The section names are `overview`, `install`, `getting-started`,
 `guides`, `reference`, `troubleshooting`, `data-and-security` and `release-notes`.
 
 A project that took the release bringing this, rather than being set up with it, got the

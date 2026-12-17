@@ -56,8 +56,8 @@ record of why it works as it does, are in the framework's
 
 | If you want to | Read |
 |---|---|
-| set Tropis up in a project and reach a first result | [Getting started](getting-started.md) |
 | know what it needs, install it, or take a newer release | [Install and update](install.md) |
+| set Tropis up in a project and reach a first result | [Getting started](getting-started.md) |
 | work in a project day to day | [The developer's guide](guides/developer.md) |
 | look after a project's host, pipeline and releases | [The maintainer's guide](guides/maintainer.md) |
 | send what your project learnt back to Tropis | [The contributor's guide](guides/contributor.md) |

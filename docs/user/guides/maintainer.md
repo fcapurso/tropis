@@ -76,7 +76,9 @@ paragraphs on releases, and `.claude/framework/workflow.md`, *Optional — relea
 Your product's own documentation lives in `docs/user/`, one Markdown page per section,
 and each release can build it into a site with a version picker and publish it to the
 host you choose. Tropis names no host: you write `pipeline/docs/publish.sh`. Any part of
-it can be turned off in `.tropis/project.json`. Details: *The product's user
+it can be turned off in `.tropis/project.json`. You can also set a description and a
+preview picture there, so a link to the documentation previews with them, and add a
+`docs/user/theme.css` of your own styles. Details: *The product's user
 documentation*.
 
 ## Hold dependencies to the licences you allow

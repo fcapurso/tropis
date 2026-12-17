@@ -146,6 +146,30 @@ invent what is left out. Apply their answers, delete the template's comment and 
 placeholder still standing, and commit the page with the setup. Plans name their test
 levels from this page, so a row nobody confirmed misleads every plan after it.
 
+## Stage 3d — Describe the user documentation
+
+When `.tropis/project.json` turns the user documentation `off` with `all`
+(`"userDocs": { "off": ["all"] }`), ask nothing and skip this. Otherwise ask three
+things, each answered in a sentence or not at all:
+
+- **The product's description,** in one sentence: what the product does. It becomes the
+  meta description of every page of the user documentation and the text a link to it
+  previews with.
+- **A picture to show in link previews.** Save the file in docs/user/public/ and note
+  its name, such as `preview.png`; an `http://` or `https://` address to a picture also
+  works.
+- **The address the documentation will be published at,** in full, such as
+  `https://docs.example.com/` (for a GitHub Pages project site,
+  `https://<owner>.github.io/<repository>/`). Its path must be the same as
+  `userDocs.root` in the same file, `/` by default. It makes the picture's address
+  absolute, which link previews need.
+
+Write each answer given into `userDocs` in `.tropis/project.json` as `description`,
+`image` and `address`, keeping every key already there, and commit the file with the
+setup. Leave out what the developer cannot give yet, and say that the documentation
+build warns, release after release, until it is set: they can add it to
+`.tropis/project.json` later.
+
 ## Stage 4 — Fill the operator guide
 
 In `.tropis/README.md`, replace `{{BLUEPRINT_URL}}` from the Stage 1 answers.

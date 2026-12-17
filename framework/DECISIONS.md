@@ -4268,3 +4268,45 @@ installs the release, so the wait stays. Both runs may then create the environme
 which `create.sh` must already survive. The walk asks at most ten runs, so a draft with
 more than ten pushes since the environment was created creates it again. The stall check
 costs one `gh run list` call per poll, only in the stuck shape.
+
+## FW-124: The user documentation takes a project stylesheet, a description and a link preview, and the notes start at the first release
+
+**Date:** 2026-12-17 · **Status:** Accepted; built by the backlog items
+`published-notes-drop-the-maintainer-intro`, `user-docs-list-install-before-getting-started`,
+`user-docs-take-a-project-stylesheet` and `user-docs-have-a-description-and-link-preview`
+(plan `2026-12-17-user-docs-polish`). Amends FW-108 (the shipped theme takes no project
+styles) and FW-119 (the settings under `userDocs`).
+
+**Context:** One adopter's first published documentation showed four things that read as
+unfinished: the release notes page opened with the maintainer's introduction, the sidebar
+listed Getting started before Install, a project could not style its own screenshots
+without editing the shipped theme, which an update replaces, and a link to the site
+previewed with VitePress's default description and no picture.
+
+**Decision:** (1) The notes page keeps the notes file's first-level title and starts at
+the first `## ` heading outside a code fence; a file with no such heading left is
+published whole. (2) The skeleton, and so the sidebar, lists Install before Getting
+started. (3) The project's stylesheet is docs/user/theme.css, the project's own file
+beside its pages: when present, the generated theme entry imports its staged copy before
+re-exporting the shipped theme, and without it the entry is unchanged. (4) Three
+settings join `userDocs`: `description` (one sentence), `image` (an address, or a path
+under docs/user/public/) and `address` (where the site's root is published, whose path
+equals `root`); the build refuses a wrong value as it refuses a bad `root`. (5) Every
+page carries the description as its meta description and Open Graph and Twitter card
+tags; a path picture is made absolute from `address` and the build's base, the version's
+own folder, where VitePress copies docs/user/public/, and writes no tag without
+`address`; the preview, served at `/`, writes none. (6) `build` and `preview` warn on
+stderr, and under GitHub Actions as an annotation, while a setting or the picture's file
+is missing, and do not fail. (7) Setup and the update ask for the description, picture
+and address, write the answers into `userDocs`, and leave out what cannot be given yet;
+the update asks again on a later update while the keys stay unset.
+
+**Alternatives considered:** a stylesheet under `.tropis/docs-site/`, which an update
+replaces; deriving the address from the git remote, which names no host-independent
+site; failing the build while the settings are unset, which would break every project on
+taking the release; recording a refusal to answer in a fourth key, for a warning that
+already says the same every release.
+
+**Consequences:** the new keys are ignored by an installed release before this one, so a
+project may write them first. A `theme.css` is published only where a page or the theme
+imports it. Projects that never set the keys get one warning line per build.

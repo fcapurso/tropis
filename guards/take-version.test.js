@@ -382,6 +382,21 @@ describe('take-version.mjs', () => {
     expect(read(w.project, '.tropis/templates/readme-skeleton.md')).toContain('A line from the next version.');
   }), SLOW);
 
+  // covers unit: user-docs-take-a-project-stylesheet#2
+  it("leaves a project's user documentation stylesheet alone when the shipped theme changes", () => inWorld({}, (w) => {
+    const css = '.vp-doc img { border: 1px solid red; }\n';
+    write(w.project, 'docs/user/theme.css', css);
+    w.commit();
+    w.release('v0.2.1', (root) => edit(root, 'templates/docs-site/theme/index.mjs', (t) => `${t}\n// A line from the next version.\n`));
+
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    expect(read(w.project, 'docs/user/theme.css')).toBe(css);
+    expect(existsSync(join(w.project, 'docs/user/theme.css.new'))).toBe(false);
+    // The take did replace the shipped theme, so the stylesheet survived by choice.
+    expect(read(w.project, '.tropis/docs-site/theme/index.mjs')).toContain('A line from the next version.');
+  }), SLOW);
+
   // covers unit: dependency-licences-are-checked#2
   it("never touches a project's allowed licences or its notices", () => inWorld({}, (w) => {
     const allowed = 'licences: [MIT]\nexceptions: []\n';

@@ -22,11 +22,19 @@ For the full development history, see the git log.
 - Build two plans that share a file without them waiting on each other forever: the
   claim no longer tells a plan to merge after one that already merges after it, and the
   wait before merging stops at once, naming the plans, when they wait on each other.
+- **Give your product's documentation a description and a preview picture.** Set `description`, `image` and `address` under `userDocs` in `.tropis/project.json`, and every page carries them as its meta description and Open Graph and Twitter card tags, so a link to the documentation previews with them. The documentation build warns, and says how to set them, until they are set.
+- **Add your own styles to the documentation.** A `docs/user/theme.css` is loaded after the shipped theme's, and an update never touches it.
 
 ### Smaller corrections
 
 - `/dispatch` refuses a plan whose model tier is not one of the five, or that names none, and prints what each tier can be trusted with; the planning rule points at those definitions.
 - The test tools Tropis installs in your project's `.tropis/` have no known vulnerabilities: taking this release closes the seven Dependabot alerts, one of them critical, that Tropis's Jest dependencies raised on your repository's `.tropis/package-lock.json`.
+- The published release notes page now starts at the first release, instead of with the introduction written for the maintainer.
+- The documentation's sidebar and section list now put Install before Getting started.
+
+### What to do by hand
+
+- Taking this release, `/update` asks for your documentation's description, a preview picture and the address it is published at. You may leave them for later and set them in `.tropis/project.json`; the documentation build warns until you do.
 
 ## [0.15.2] — 2026-12-16
 

@@ -210,6 +210,18 @@ Do these in order. The take's report is the list: `Next:`, then *Needs a decisio
    take that first brings it, so a declined offer is never offered again; the developer
    can draft the page later by copying the template.
 
+12. **The user documentation's description and picture, when the project has
+   `docs/user/`**, `.tropis/project.json` does not turn the user documentation `off` with
+   `all`, and its `userDocs` lacks `description` or `image`. The build warns on every
+   release while they are missing, so ask for the missing keys, as bootstrap's Stage 3d
+   does: one sentence on what the product does; a picture for link previews, saved in
+   docs/user/public/; and, where `address` is missing too, the full address the site is
+   published at, whose path equals `userDocs.root`. Write each answer given into
+   `userDocs` in `.tropis/project.json`, keeping every key already there, so it is
+   committed with the update. On no answer, write nothing: it is asked again on the next
+   update while the keys stay unset, since the build's warning says the same each
+   release. The developer may also set them later by hand.
+
 ## Stage 7 — Check again
 
 ```bash
