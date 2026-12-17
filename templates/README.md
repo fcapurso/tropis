@@ -151,8 +151,9 @@ When two plans are built at once, `node .tropis/scripts/plan-overlap.mjs --claim
 runs as a backlog item moves to `building`: where the plan shares a file with a plan
 already in `building` it writes `Merges after` into the plan's header, and `node
 .tropis/scripts/plan-overlap.mjs --wait <plan>` before the merge waits until those backlog
-items have shipped. The backlog, the bands file, the board, the release notes and the
-decision record do not count as shared.
+items have shipped. It stops, naming the plans, when those it waits for merge after it in
+turn, and the claim never writes such a loop. The backlog, the bands file, the board, the
+release notes and the decision record do not count as shared.
 
 Pull requests open one at a time, under a merge token on `origin`, the branch
 `tropis/merge-token`:

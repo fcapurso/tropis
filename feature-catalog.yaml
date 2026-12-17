@@ -9766,9 +9766,12 @@
 # Raised by first-adopter's upstream flush of 2026-12-17, from its queue entry of the same
 # day. Met in a sprint: a team member claiming a plan was told to merge after a plan that
 # already merged after it, saw the loop and left the line out by hand.
+# Claimed 2026-12-17 for sprint 2026-12-17: the claim follows the Merges after of plans in
+# building, and the wait stops with a STOPPED line when plans wait on each other. Shipped
+# 2026-12-17.
 - id: plans-never-wait-for-each-other
   title: Two plans in flight never end up waiting for each other to merge
-  status: building
+  status: shipped
   type: bug
   layer: product
   value: Two plans that share a file always merge one after the other. Today the
