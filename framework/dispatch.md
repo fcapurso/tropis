@@ -33,7 +33,9 @@ belongs with the parent session. It is never a constraint on the executor.
   the date they were last verified — with a warning when they are older than ~45 days,
   because picks change and the tier does not. Each field is read to the end of its
   paragraph, and a field that is there but reads empty stops the dispatch, naming its
-  line. A plan's `Merges after` field is read and refused the same way; the prompt does
+  line. A model tier that is not one of the five, or none, stops it too, and the
+  refusal prints the five tiers with what each can be trusted with, from `model-tiers.md`.
+  A plan's `Merges after` field is read and refused the same way; the prompt does
   not carry it, since the executor does not merge. A project with no picks file is told
   to run `/refresh-model-tiers`; the prompt never invents picks. Beneath the picks, the
   pick to use: of the picks for the plan's tier and every tier above it that a

@@ -176,7 +176,7 @@ plan-tier-is-chosen-against-the-tiers:
   verdict: "Do next, as a cheap win beside other dispatch work: nothing to decide, and a plan naming no real tier still goes out with no picks."
   evidence: "2026-12-17: scripts/dispatch.mjs prints (no row for this tier) for a tier it does not know rather than refusing; only --tier checks isTier."
   seen:
-    status: building
+    status: shipped
     blockers: []
 plans-never-wait-for-each-other:
   band: A

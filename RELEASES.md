@@ -17,7 +17,9 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+### Smaller corrections
+
+- `/dispatch` refuses a plan whose model tier is not one of the five, or that names none, and prints what each tier can be trusted with; the planning rule points at those definitions.
 
 ## [0.15.2] — 2026-12-16
 

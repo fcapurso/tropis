@@ -26,6 +26,8 @@ import {
   picksForTier,
   pickToUse,
   isTier,
+  tierProblem,
+  tierDefinitions,
   NO_PICKS_USE,
   renderThinPrompt,
 } from './plan-binding.js';
@@ -109,6 +111,25 @@ const v = validateDispatchable(markdown);
 if (!v.ok) {
   process.stderr.write(v.errors.map((e) => `${e}\n`).join(''));
   process.exit(1);
+}
+
+// A tier outside the five names no picks and tells the executor nothing about the
+// work, so it stops here, with the definitions its author chooses from.
+{
+  const problem = tierProblem(parseExecutionProtocol(markdown).tier);
+  if (problem) {
+    process.stderr.write(`${problem}\n`);
+    let definitions = '';
+    try {
+      definitions = tierDefinitions(readFileSync(resolve(root, '.claude/framework/model-tiers.md'), 'utf8'));
+    } catch { /* not installed: the names alone */ }
+    if (definitions) {
+      process.stderr.write(
+        `Choose by what executing the plan needs, from .claude/framework/model-tiers.md:\n\n${definitions}\n`,
+      );
+    }
+    process.exit(1);
+  }
 }
 
 // A test edited with the code it checks proves nothing about that change, so the plan
