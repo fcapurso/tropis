@@ -44,3 +44,4 @@ dependency-licences.mjs
 architecture.mjs
 replay-tests.mjs
 verification.js
+test-coverage.mjs

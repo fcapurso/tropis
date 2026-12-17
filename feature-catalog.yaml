@@ -9776,9 +9776,10 @@
 
 # Raised by first-adopter's upstream flush of 2026-12-17, from its queue entry of
 # 2026-11-14. Three such guards are built and in use there; this is their portable shape.
+# Claimed 2026-12-17 for sprint 2026-12-17b; shipped 2026-12-17.
 - id: new-work-stays-on-the-test-strategy
   title: The build says when an endpoint, a screen or a source path has no test watching it
-  status: building
+  status: shipped
   type: feature
   layer: product
   value: A project's test strategy holds as the code grows. Today a new outside
@@ -9798,7 +9799,8 @@
       not named is skipped, and says so once.
     - The workflow's test-strategy guidance says how to add an entry and how to write
       a reader.
-  modules: []
+  modules:
+    - scripts/test-coverage.mjs
   refs:
     - docs/superpowers/plans/2026-12-17-new-work-stays-on-the-test-strategy.md
 

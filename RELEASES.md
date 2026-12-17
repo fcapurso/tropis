@@ -33,6 +33,13 @@ For the full development history, see the git log.
   run `npm --prefix .tropis run architecture`. The framework checks fail when a list
   falls behind the code, the prose names a file or decision that does not exist, or a
   diagram leaves the shared palette.
+- **Have the build say when new code has no test watching it.** Copy
+  `.tropis/templates/test-coverage.yaml` to `docs/playbooks/test-coverage.yaml` and
+  list your endpoints, screens and source paths, each with the test that watches it,
+  why it is checked by hand, or the backlog item that will test it. The framework
+  checks then fail, naming the entry, when the code and the file part; name commands
+  that print your endpoints and screens in `.tropis/project.json` to have those
+  compared too. `node .tropis/scripts/test-coverage.mjs` lists the differences.
 
 ### Smaller corrections
 

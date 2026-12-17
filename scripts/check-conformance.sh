@@ -86,6 +86,7 @@ orphan-assertion:rule-claims
 undrained-flush:flush-drained
 unrecorded-trigger:workflow-triggers
 disallowed-licence:dependency-licences
+unwatched-endpoint:test-coverage-file
 }"
 
 fail=0

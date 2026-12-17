@@ -281,6 +281,28 @@ plan that adds, fills or empties a stage. Keep its level names: `sanity`, `unit`
 `integration`, `end-to-end` and `by hand` are the ones the backlog board's coverage
 counts.
 
+**Keeping new work on the strategy.** To have the framework checks say when an
+endpoint, a screen or a source file has no test watching it, copy
+`.tropis/templates/test-coverage.yaml` to `docs/playbooks/test-coverage.yaml` and
+list them there. Each endpoint, each journey through a screen, and each source path
+is marked `automated` with the test that watches it, `manual` with why it is checked
+by hand, or `planned` with the backlog item that will test it, which must not have
+shipped; a source path that cannot change what the product does, such as prose, is
+marked `none` with why. Source paths are patterns over the files git tracks, and
+each file belongs to the first entry that matches it. The checks fail on a tracked
+file no entry matches, an entry that matches nothing, and an endpoint or screen the
+code has and the file does not list, or the other way round, naming the entry to add
+or remove. So a plan that adds an endpoint, a screen or a source file adds its entry
+in the same plan.
+
+Tropis lists the tracked files itself. Endpoints and screens it cannot find for you:
+write a command that prints them, one id per line, run from the repository root —
+for instance a script that reads your router's table — and name it in
+`.tropis/project.json`, as `"testCoverage": { "endpoints": "<command>", "screens":
+"<command>" }`. The ids in the file are what the command prints. Until a command is
+named, that list is not compared, and the checks say so once.
+`node .tropis/scripts/test-coverage.mjs` lists the differences.
+
 ## Your architecture page
 
 `docs/architecture.md` shows how your project is built: hand-written prose for what

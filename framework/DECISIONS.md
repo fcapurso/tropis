@@ -4369,3 +4369,35 @@ no better than prose; publishing the page with the user documentation, which is 
 a dependency or workflow added without regenerating the page fails the framework stage.
 Decision ids are checked only for prefixes the project's records use, and paths only
 when written in backticks.
+
+## FW-126: A project's tests are listed against what its code exposes, and the build says when they part
+
+**Date:** 2026-12-17 · **Status:** Accepted; built by the backlog item
+`new-work-stays-on-the-test-strategy` (plan `2026-12-17-new-work-stays-on-the-test-strategy`).
+Extends FW-120 (a project's test strategy is one page).
+
+**Context:** FW-120 gave each project one test strategy page, and every plan names its
+test levels from it. Nothing said when a new endpoint, screen or source file joined no
+test: it did only if someone remembered. first-adopter built three guards of its own
+for this and uses them.
+
+**Decision:** A project that keeps docs/playbooks/test-coverage.yaml lists its
+outside endpoints, its screens with their journeys and its source paths there, each
+marked automated (naming the test), manual (why), planned (an unshipped backlog item)
+or, for a source path, none (why it cannot affect the product's output). An installed
+guard compares the file with what readers find and fails on any difference, naming
+the entry to add or remove. Tropis reads the source paths itself, from the files git
+tracks, matched by pattern with the first matching entry winning; the endpoint and
+screen readers are commands the project names in `.tropis/project.json`, printing
+one id per line, and an unnamed one is skipped and said once.
+
+**Alternatives considered:** Tropis shipping endpoint and screen readers for given
+frameworks, which would tie the framework to stacks; listing every tracked file one
+by one, which no project would keep up; a warning instead of a failure, which is
+what nobody reads.
+
+**Consequences:** The check is opt-in by the file: setup does not create it, since an
+empty file would fail on every tracked file of a new project. A reader is a shell
+command rather than a module so a project in any language can write one. A path
+marked `none` is the project's own claim; nothing checks that it really cannot affect
+the output.

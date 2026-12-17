@@ -543,3 +543,191 @@ green if the template is already copied); paste each `Tests:` line.
    review record and the move to `shipped` are the specifying session's). Commit and
    `git push -u origin plan/new-work-stays-on-the-test-strategy`. Do not open a pull
    request.
+
+## Handover report
+
+### Task completion
+
+- Task 0: done. `npm --prefix .tropis ci`; `git status --porcelain` printed nothing.
+  git 2.43.0, node v22.23.5, Linux x86_64, in a Claude Code cloud session (subagent).
+- Task 1: done (`536732d`). Red as expected: the module did not exist.
+- Task 2: done (`ed3e352`).
+- Task 3: done (`2e566ab`).
+- Task 4: done (`181c6ab`), with a follow-up (`4b0da52`) after `framework-integrity`
+  failed; see *What the plan got wrong*.
+- Task 5: done. A first full self-check failed on `private-material` (the invented git
+  identity's `example.invalid` address); fixed in `592bfc0`, then the full self-check
+  passed. This report is the last commit.
+
+### Verification results
+
+All on git 2.43.0, node v22.23.5, Linux x86_64, Claude Code cloud container.
+
+- Task 1, `bash scripts/check-blueprint.sh --guard test-coverage-check`:
+  `Cannot find module '../scripts/test-coverage.mjs' from 'guards/test-coverage-check.test.js'`,
+  `Tests: 0 total`.
+- Task 2:
+  - `--guard test-coverage-check`: `Tests: 2 failed, 17 passed, 19 total` — the
+    template case and the guidance case (setup's case passed once the script named
+    the template).
+  - `--guard test-coverage-file`: `Tests: 1 passed, 1 total`, printing
+    `No docs/playbooks/test-coverage.yaml: test coverage is not checked. To start, copy .tropis/templates/test-coverage.yaml there (.tropis/README.md, Your test strategy).`
+  - `--guard set-up-project`: `Tests: 24 failed, 5 passed, 29 total` — setup's `cp`
+    stops on the template that did not yet exist, so every case that runs setup failed,
+    not only the template line.
+- Task 3: `--guard test-coverage-check`: `Tests: 1 failed, 18 passed, 19 total` (the
+  guidance case, whose words land in Task 4); `--guard set-up-project`:
+  `Tests: 29 passed, 29 total`.
+- Task 4: `--guard test-coverage-check`: `Tests: 19 passed, 19 total`;
+  `--guard framework-integrity`: first `Tests: 1 failed` with
+  `"DECISIONS.md → docs/playbooks/test-coverage.yaml"`, then after `4b0da52`
+  `Tests: 1 passed, 1 total`; `--guard host-neutral`: `Tests: 8 passed, 8 total`;
+  `--guard operator-page-closeout`: `Tests: 5 passed, 5 total`.
+- Task 5, `bash scripts/check-blueprint.sh` on `592bfc0`: the conformance line
+  `caught      unwatched-endpoint     test-coverage-file`, and the last line
+  `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+  The run before it, on `4b0da52`, ended `Self-check FAILED: the framework repository's own guards (above).`
+  with `FAILED      private-material fails on the full copy of HEAD`, naming
+  the address at `guards/test-coverage-check.test.js:44` and this plan's
+  line 284.
+- `git diff --stat origin/main...HEAD` before this report: 15 files changed, 831
+  insertions(+), 8 deletions(-) — `RELEASES.md`, `docs/backlog-board/BOARD.md`, the two
+  fixture files, `framework/DECISIONS.md`, `guards/set-up-project.test.js`,
+  `guards/test-coverage-check.test.js`, `guards/test-coverage-file.test.js`,
+  `scripts/check-conformance.sh`, `scripts/installed-scripts.txt`,
+  `scripts/set-up-project.sh`, `scripts/test-coverage.mjs`, `templates/README.md`,
+  `templates/test-coverage.yaml`, and this plan.
+
+### Scope
+
+Worktree: `/home/user/tropis-test-coverage`, branch
+`plan/new-work-stays-on-the-test-strategy` from `origin/main` at `c31a5d2`. Every file
+in the diff is in the File Structure table. `docs/backlog-board/BOARD.md` was rebuilt
+by the commit hook as the `covers` tags landed.
+
+### Judgment calls
+
+- **The decision is FW-126, not FW-125**: the parallel plan
+  architecture-page-stays-true already took FW-125 (told by the specifying session).
+  Its labels follow FW-124 (`**Date:** · **Status:**`, `**Context:**`, `**Decision:**`,
+  `**Alternatives considered:**`, `**Consequences:**`), so the plan's "Rejected:"
+  sentence became the Alternatives considered paragraph.
+- **The decision names the coverage file in plain text**, not in backticks, so
+  `framework-integrity` does not require the file in a project that has not opted in.
+  The repository's own convention for such a file is an exemption in
+  `guards/framework-integrity.test.js`, which is outside this plan's table and would
+  widen a guard; the reviewer may prefer it.
+- **Order of findings**: all shape findings (endpoints, screens, paths; entries in file
+  order), then all mark-value findings in the same order, then reader findings, then
+  comparison findings.
+- **An entry with no id/path, or a repeat, is not checked further.** An endpoint or
+  journey carrying `none` (or a mark beside `none`) counts as not marked with exactly
+  one allowed mark. A mark value is trimmed; a non-string, non-number value reads as
+  empty. A `journeys` value that is not a list reads as no journey.
+- **Readers** keep the first occurrence of a duplicate id. A timeout is reported as
+  `timed out after 120 seconds`, a signal as `signal <name>`, an exit as `exit <n>`.
+- **The source paths reader removes git's location variables** (`GIT_DIR`,
+  `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_COMMON_DIR`, `GIT_OBJECT_DIRECTORY`,
+  `GIT_PREFIX`) from git's environment, so a guard run from inside a git hook reads the
+  project, not the repository the hook belongs to. Git config is left alone. If
+  `git ls-files` fails after `rev-parse` succeeds, the paths are treated as not read.
+- **An unreadable `.tropis/project.json` reads as naming no reader**, and an unreadable
+  `feature-catalog.yaml` as an empty backlog; other guards already fail on both.
+- **The git identity in the cases is `t@example.test`**, and this plan's line 284 was
+  changed to match: `private-material` refuses `example.invalid`.
+- **Provenance**: written against this repository's own `scripts/workflow-runners.mjs`
+  and its guards as the shape to follow; no outside source.
+
+### What the plan got wrong
+
+- *`guards/framework-integrity.test.js` scans only `.claude/rules`, `.claude/framework`,
+  `.claude/commands` and `AGENTS.md`. This plan writes no path into any of them* —
+  untrue: the self-check's composed project installs `framework/*.md` as
+  `.claude/framework/`, so FW-125/126's backticked `docs/playbooks/test-coverage.yaml`
+  failed the guard. Fixed in scope by writing it in plain text (above). This is the
+  third plan to meet the gotcha AGENTS.md names.
+- The plan's own text gave the cases' git identity with the `.invalid` example domain, which
+  `private-material` refuses on the full copy; this would also fail the self-check on
+  `main` as it stands, since the plan is there. Fixed on this branch.
+- Task 2 expected `--guard set-up-project` red "only on the template line"; setup's `cp`
+  aborts on the missing template, so 24 of 29 cases failed until Task 3.
+- Task 3 expected `--guard test-coverage-check` green; its guidance case can pass only
+  after Task 4 writes the operator guide.
+
+### Outstanding
+
+- The review record and the move of `new-work-stays-on-the-test-strategy` to
+  `shipped` (with its `modules`) are the specifying session's.
+- `FW-126` and the `RELEASES.md` line may conflict at rebase with
+  architecture-page-stays-true; both are files every plan touches.
+- Whether to replace the plain-text path in FW-126 with an exemption in
+  `framework-integrity` is the reviewer's call.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude Code
+cloud session, on the handover commit `0ad8d14`:
+
+- `bash scripts/check-blueprint.sh --guard <name>`: `test-coverage-check`
+  (`Tests: 19 passed, 19 total`), `test-coverage-file` (`Tests: 1 passed, 1 total`),
+  `set-up-project` (`Tests: 29 passed, 29 total`), `framework-integrity`
+  (`Tests: 1 passed, 1 total`), `private-material` (`Tests: 30 passed, 30 total`,
+  against the full copy).
+- Re-broken with a throwaway commit that never reports an id a reader finds and the
+  file does not list: `--guard test-coverage-check` gave `Tests: 3 failed, 16 passed,
+  19 total`. Dropped. The installed guard passes on the clean composed project either
+  way, since it keeps no coverage file; the conformance defect `unwatched-endpoint` is
+  what shows it failing, and the executor's full self-check printed
+  `caught unwatched-endpoint test-coverage-file`.
+- `node .tropis/scripts/test-coverage.mjs` in a scratch git project with a `src/` entry,
+  an unused `lib/` entry and an endpoint reader `printf "GET /a\n"`: exit 1, the
+  screens-skipped line, the add finding for `GET /a`, one add finding per untracked-by-
+  entry file (`README.md`, `test/a.test.js`, the coverage file itself and others) and
+  the remove finding for `lib/`.
+- The full self-check: the executor's run at `0ad8d14` passed; after the move to
+  `shipped` it runs as the pull request's required check.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found. The first
+adopter is named only as `first-adopter`.
+
+The executor's four corrections of the plan are right. The plan's test identity
+`t@example.invalid` was refused by `private-material`, and the plan was already on
+`main`, so the reviewer landed the same correction there through the paperwork queue
+(PR 583) before any code pull request could trip on it. FW-126 names the coverage file
+in plain text rather than in backticks: accepted, as FW-124 does for `docs/user/theme.css`,
+so no exemption is added to `framework-integrity`. The plan's claim that
+`framework-integrity` does not scan `framework/DECISIONS.md` was untrue: the composed
+project installs the framework documents under `.claude/framework/`. No code defect
+found: the module follows the plan's decisions, orders findings as decided, and strips
+git's location variables so it reads the project from inside a hook.
+
+### Outstanding disposition
+
+- The review record and the move to `shipped`: done here.
+- FW-126 and the release-note line against architecture-page-stays-true: resolved at
+  rebase, mechanically, in files every plan touches.
+- The exemption in `framework-integrity`: dropped; plain text is the convention for a
+  file no framework document needs to point at.
+
+### Learnings routed
+
+- "A decision in `framework/DECISIONS.md` is scanned by `framework-integrity` through the
+  composed project's `.claude/framework/`": already stated by this repository's
+  `AGENTS.md` gotcha on naming absent files; the plan's author misread its scope. Nothing
+  new to route.
+- `private-material` allows only `example.com`, `.org`, `.net` and `.test`: the guard's
+  own list is where that lives; nothing else generalises.
+
+### Merged because
+
+Each of the five criteria is met and tested, the new guard is seen to fail on a planted
+unlisted endpoint, and the command line reports adds and removes on a real git project.
+
+### Tests changed
+
+- `guards/set-up-project.test.js` — **adapts**: read on its own; two more expected
+  installed paths, and no expectation it held moves.
