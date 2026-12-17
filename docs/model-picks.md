@@ -7,272 +7,204 @@ least usage per task first. `/dispatch` names, of the picks for a plan's tier an
 tier above it that your subscriptions include, the one that costs least per task; the
 second table gives each pick's usage and the subscriptions that include it.
 
-**Last verified: 2026-11-02.**
+**Last verified: 2026-12-17.**
 
-Placement was re-done on 2026-11-04 under FW-069: each pick is judged at the lowest
-effort a supported tool starts it at, given in the third table, on CursorBench 4.0,
-Artificial Analysis Intelligence Index v5.0.1 and Terminal-Bench 4.0 as read that day,
-and under FW-067's bar for Large. The subscriptions, the command-line names, Arena WebDev
-and the departures were not read again and stand as of 2026-11-02. Every High-effort
-CursorBench 4.0 figure in the second table matched Cursor's page on 2026-11-04.
+This pass read Claude Code's side in full, and every board, on 2026-12-17. **It could not
+read Cursor's side.** Cursor now calls itself Grok Build, and its documentation,
+cursor.com/docs, redirects to docs.grok.com, which the session that ran this pass could
+not reach. So which models Cursor offers, the effort it starts each at, which of its
+plans include each, and each model's command-line name in Cursor stand as read on
+2026-11-02 and 2026-11-04, and every model tagged *(Cursor)* is marked so below. A pass
+that can reach docs.grok.com and run `cursor-agent --list-models` should read them again.
 
 | Tier | Models |
 |---|---|
-| **Large** | Claude Opus 5.5 *(all)* |
-| **Medium–large** | Gemini 4 Argon *(Cursor)*; Claude Fable 5.1 *(all)*; or any pick from a higher tier |
-| **Medium** | DeepSeek V4.1 Flash 1017 *(Cursor)*; Muse Wonder *(Cursor)*; Grok 4.7 *(Cursor)*; or any pick from a higher tier |
+| **Large** | Gemini 4 Argon *(Cursor)*; Claude Fable 5.2 *(Claude Code)* |
+| **Medium–large** | Claude Opus 5.5 *(all)*; or any pick from a higher tier |
+| **Medium** | Grok 4.7 *(Cursor)*; DeepSeek V4.1 Flash 1017 *(Cursor)*; Muse Wonder *(Cursor)*; or any pick from a higher tier |
 | **Small–medium** | Claude Haiku 5.5 *(all)*; Claude Sonnet 5.5 *(all)*; GPT-5.6 Sol *(Cursor)*; Gemini 3.8 Flash *(Cursor)*; or any pick from a higher tier |
 | **Small** | GPT-5.6 Luna *(Cursor)*; Composer 2.5 *(Cursor)*; GPT-5.6 Terra *(Cursor)*; or any pick from a higher tier |
 
 | Model | Usage per task | Included on | Command-line name |
 |---|---|---|---|
-| Claude Opus 5.5 | $3.97 per task (CursorBench 4.0, High effort; 53,078 tokens per task) | Claude Code: Pro, Max, Ultra, Team Standard, Team Premium; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: claude-opus-5-5; Cursor: claude-opus-5-5-high |
-| Gemini 4 Argon | $4.57 per task (CursorBench 4.0, High effort; 109,500 tokens per task) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: gemini-4-argon-high |
-| Claude Fable 5.1 | $9.08 per task (CursorBench 4.0, High effort; 58,438 tokens per task) | Claude Code: Max (up to 50% of the weekly limit), Ultra (up to 50% of the weekly limit), Team Premium (up to 50% of the weekly limit); Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: claude-fable-5-1; Cursor: claude-fable-5-1-high |
-| DeepSeek V4.1 Flash 1017 | $0.77 per task (CursorBench 4.0, High effort; 385,196 tokens per task) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: deepseek-v41-flash-1017-high |
-| Muse Wonder | $3.51 per task (CursorBench 4.0, High effort; 33,612 tokens per task) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: muse-wonder-1.0-high |
-| Grok 4.7 | $4.69 per task (CursorBench 4.0, High effort; 56,382 tokens per task) | Claude Code: none; Cursor: Free, Plus, Premium, Super, Ultra, Teams, Enterprise, Hobby, Start, Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: grok-4.7-high |
-| Claude Haiku 5.5 | $0.32 per task (CursorBench 4.0, High effort; 77,057 tokens per task) | Claude Code: Pro, Max, Ultra, Team Standard, Team Premium; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: claude-haiku-5-5; Cursor: claude-haiku-5-5-thinking-high |
-| Claude Sonnet 5.5 | $1.20 per task (CursorBench 4.0, High effort; 37,391 tokens per task) | Claude Code: Pro, Max, Ultra, Team Standard, Team Premium; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: claude-sonnet-5-5; Cursor: claude-sonnet-5-5-high |
-| GPT-5.6 Sol | $2.85 per task (CursorBench 4.0, High effort; 16,174 tokens per task) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: gpt-5.6-sol-high |
-| Gemini 3.8 Flash | $4.70 per task (CursorBench 4.0, High effort; 162,565 tokens per task) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: gemini-3.8-flash-high |
-| GPT-5.6 Luna | $0.25 per task (CursorBench 4.0, High effort; 23,368 tokens per task) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: gpt-5.6-luna-high |
-| Composer 2.5 | $0.68 per task (CursorBench 4.0, its only setting; 17,347 tokens per task) | Claude Code: none; Cursor: Free, Plus, Premium, Super, Ultra, Teams, Enterprise, Hobby, Start, Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: composer-2.5 |
-| GPT-5.6 Terra | $1.11 per task (CursorBench 4.0, High effort; 13,162 tokens per task) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: gpt-5.6-terra-high |
+| Gemini 4 Argon | $9.14 per task (CursorBench 4.1, High effort; 135,038 tokens per task) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: gemini-4-argon-high |
+| Claude Fable 5.2 | $10.51 per task (CursorBench 4.1, High effort; 108,213 tokens per task) | Claude Code: Max (up to 50% of the weekly limit), Ultra (up to 50% of the weekly limit), Team Premium (up to 50% of the weekly limit); Cursor: none | Claude Code: claude-fable-5-2; Cursor: none |
+| Claude Opus 5.5 | $3.87 per task (CursorBench 4.1, High effort; 56,162 tokens per task) | Claude Code: Pro, Max, Ultra, Team Standard, Team Premium; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: claude-opus-5-5; Cursor: claude-opus-5-5-high |
+| Grok 4.7 | $6.88 per task (CursorBench 4.1, High effort; 65,850 tokens per task) | Claude Code: none; Cursor: Free, Plus, Premium, Super, Ultra, Teams, Enterprise, Hobby, Start, Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: grok-4.7-high |
+| DeepSeek V4.1 Flash 1017 | unmeasured (no CursorBench 4.1 row) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: deepseek-v41-flash-1017-high |
+| Muse Wonder | unmeasured (no CursorBench 4.1 row) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: muse-wonder-1.0-high |
+| Claude Haiku 5.5 | $0.31 per task (CursorBench 4.1, High effort; 77,196 tokens per task) | Claude Code: Pro, Max, Ultra, Team Standard, Team Premium; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: claude-haiku-5-5; Cursor: claude-haiku-5-5-thinking-high |
+| Claude Sonnet 5.5 | $1.41 per task (CursorBench 4.1, High effort; 43,088 tokens per task) | Claude Code: Pro, Max, Ultra, Team Standard, Team Premium; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: claude-sonnet-5-5; Cursor: claude-sonnet-5-5-high |
+| GPT-5.6 Sol | $3.00 per task (CursorBench 4.1, High effort; 16,319 tokens per task) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: gpt-5.6-sol-high |
+| Gemini 3.8 Flash | unmeasured (no CursorBench 4.1 row) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: gemini-3.8-flash-high |
+| GPT-5.6 Luna | unmeasured (no CursorBench 4.1 row) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: gpt-5.6-luna-high |
+| Composer 2.5 | unmeasured (no CursorBench 4.1 row) | Claude Code: none; Cursor: Free, Plus, Premium, Super, Ultra, Teams, Enterprise, Hobby, Start, Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: composer-2.5 |
+| GPT-5.6 Terra | unmeasured (no CursorBench 4.1 row) | Claude Code: none; Cursor: Pro, Pro+, legacy Ultra, legacy Teams | Claude Code: none; Cursor: gpt-5.6-terra-high |
 
 | Model | Judged at | Starts at | Sources |
 |---|---|---|---|
-| Claude Opus 5.5 | medium | Claude Code: medium; Cursor: high, by its command-line name (Cursor states no default) | code.claude.com/docs/en/model-config; cursor.com/docs/models/claude-opus-5-5 |
-| Gemini 4 Argon | medium | Claude Code: none; Cursor: medium | cursor.com/docs/models/gemini-4-argon |
-| Claude Fable 5.1 | high | Claude Code: high; Cursor: high, by its command-line name (Cursor states no default) | code.claude.com/docs/en/model-config; cursor.com/docs/models/claude-fable-5-1 |
-| DeepSeek V4.1 Flash 1017 | high | Claude Code: none; Cursor: high, by its command-line name (Cursor states no default) | `cursor-agent --list-models` (version 2026.10.22); Cursor's documentation has no page for it |
-| Muse Wonder | high | Claude Code: none; Cursor: high | cursor.com/docs/models/muse-wonder |
-| Grok 4.7 | medium | Claude Code: none; Cursor: high, and medium, fixed, on Plus | cursor.com/docs/models/grok-4-7; cursor.com/docs/models-and-pricing |
-| Claude Haiku 5.5 | medium | Claude Code: medium; Cursor: high, by its command-line name (Cursor states no default) | code.claude.com/docs/en/model-config; cursor.com/docs/models/claude-haiku-5-5 |
-| Claude Sonnet 5.5 | medium | Claude Code: medium; Cursor: high | code.claude.com/docs/en/model-config; cursor.com/docs/models/claude-sonnet-5-5 |
-| GPT-5.6 Sol | high | Claude Code: none; Cursor: high, by its command-line name (Cursor states no default) | cursor.com/docs/models/gpt-5-6-sol |
-| Gemini 3.8 Flash | high | Claude Code: none; Cursor: high | cursor.com/docs/models/gemini-3-8-flash |
-| GPT-5.6 Luna | high | Claude Code: none; Cursor: high, by its command-line name (Cursor states no default) | cursor.com/docs/models/gpt-5-6-luna |
-| Composer 2.5 | no effort setting | Claude Code: none; Cursor: no effort setting | cursor.com/docs/models/cursor-composer-2-5 |
-| GPT-5.6 Terra | high | Claude Code: none; Cursor: high, by its command-line name (Cursor states no default) | cursor.com/docs/models/gpt-5-6-terra |
+| Gemini 4 Argon | medium | Claude Code: none; Cursor: medium (read 2026-11-04) | cursor.com/docs/models/gemini-4-argon |
+| Claude Fable 5.2 | medium | Claude Code: medium; Cursor: not read this pass | code.claude.com/docs/en/model-config |
+| Claude Opus 5.5 | medium | Claude Code: medium; Cursor: high, by its command-line name (Cursor states no default; read 2026-11-04) | code.claude.com/docs/en/model-config; cursor.com/docs/models/claude-opus-5-5 |
+| Grok 4.7 | medium | Claude Code: none; Cursor: high, and medium, fixed, on Plus (read 2026-11-04) | cursor.com/docs/models/grok-4-7; cursor.com/docs/models-and-pricing |
+| DeepSeek V4.1 Flash 1017 | high | Claude Code: none; Cursor: high, by its command-line name (Cursor states no default; read 2026-11-04) | `cursor-agent --list-models` (version 2026.10.22) |
+| Muse Wonder | high | Claude Code: none; Cursor: high (read 2026-11-04) | cursor.com/docs/models/muse-wonder |
+| Claude Haiku 5.5 | medium | Claude Code: medium; Cursor: high, by its command-line name (Cursor states no default; read 2026-11-04) | code.claude.com/docs/en/model-config; cursor.com/docs/models/claude-haiku-5-5 |
+| Claude Sonnet 5.5 | medium | Claude Code: medium; Cursor: high (read 2026-11-04) | code.claude.com/docs/en/model-config; cursor.com/docs/models/claude-sonnet-5-5 |
+| GPT-5.6 Sol | high | Claude Code: none; Cursor: high, by its command-line name (Cursor states no default; read 2026-11-04) | cursor.com/docs/models/gpt-5-6-sol |
+| Gemini 3.8 Flash | high | Claude Code: none; Cursor: high (read 2026-11-04) | cursor.com/docs/models/gemini-3-8-flash |
+| GPT-5.6 Luna | high | Claude Code: none; Cursor: high, by its command-line name (Cursor states no default; read 2026-11-04) | cursor.com/docs/models/gpt-5-6-luna |
+| Composer 2.5 | no effort setting | Claude Code: none; Cursor: no effort setting (read 2026-11-04) | cursor.com/docs/models/cursor-composer-2-5 |
+| GPT-5.6 Terra | high | Claude Code: none; Cursor: high, by its command-line name (Cursor states no default; read 2026-11-04) | cursor.com/docs/models/gpt-5-6-terra |
 
 ## Reading the tables
 
-- *(all)* means both supported tools, Claude Code and Cursor, offer the model. Claude
-  Code offers only Anthropic models; Cursor offers those and the others tagged
-  *(Cursor)*.
+- *(all)* means both supported tools, Claude Code and Cursor, offer the model;
+  *(Claude Code)* and *(Cursor)* mean only that one does. Claude Code offers only
+  Anthropic models.
+- **Claude Fable 5.2 is tagged Claude Code only because Cursor's side was not read.**
+  CursorBench 4.1 scores it, but a model on that board is not thereby selectable in
+  Cursor: the pass of 2026-11-02 found models there that Cursor did not offer.
 - **Judged at**, in the third table, is the lowest effort a supported tool starts the
-  pick at (FW-069), and every figure that places a pick below is read at it. **Starts
-  at** gives each tool's: Claude Code's documented default for the model, since
-  `/dispatch` and `sprint.mjs launch` set no effort; Cursor's documented default, and
-  any plan that fixes it; and where Cursor states no default, the effort its
-  command-line name selects. Where a board has no row at the judged effort, the nearest
-  row is given with its effort and the placement is marked **inferred**: a row above may
-  overstate the model, and never lifts it into a higher tier or sets Large's highest
-  score; a row below may understate it, and never keeps it out of one.
-- **Usage per task** is CursorBench 4.0's average cost per task at **High** effort, the
-  one setting every pick except Composer 2.5 has a row for. Cursor computes it by
-  applying each model's published per-token API prices to the tokens it spent. It is
-  the only board that covers every pick: Artificial Analysis's Intelligence Index
-  (v5.0.1) has no score for the GPT-5.6 models or Composer 2.5. Composer 2.5 has one
-  row, with no effort setting, and its figure is not strictly like-for-like with the
-  others. Usage orders models inside a tier, at one effort for every model (FW-057),
-  and never moved a model between tiers.
-- **The Cursor command-line names are the High-effort variants**, to match the usage
-  figure; `cursor-agent --list-models` lists the other efforts. The Claude Code names
-  run each model at Claude Code's own default effort: medium on Opus 5.5, Sonnet 5.5 and
-  Haiku 5.5, and high on Fable 5.1, per the model-config page.
-- **Cursor's plan names overlap.** Cursor's current plans are Free, Plus, Premium,
-  Super, Ultra, Teams and Enterprise; its legacy plans are Hobby, Start, Pro, Pro+,
-  Ultra and Teams (Standard and Premium seats). Current and legacy Ultra and Teams share
-  a name but not an allowance, so this file writes the legacy ones `legacy Ultra` and
-  `legacy Teams`.
-- **Third-party models in Cursor are included only on legacy plans.** On Pro, Pro+,
-  legacy Ultra and legacy Teams, a monthly "Other Models" pool covers third-party models
-  (Anthropic, Google, OpenAI, Meta, DeepSeek), drawn down at API price. On every current
-  plan they are paid from prepaid credit from the first request, which counts as billed
-  on top, and on Free and Plus they are not available at all. Start has no Other Models
-  pool, and Cursor's page does not say whether Hobby has one; both are left out.
-- **Cursor's own models (Grok 4.7, Composer 2.5)** are in the Cursor Models pool of
-  every paid current plan and every legacy plan. Free has "limited" usage of them. On
-  Plus they run "at fixed settings", effort medium, so the High-effort name does not
-  apply there, and Grok 4.7 is judged at medium.
-- **Claude Code:** Pro, Max, Ultra and both Team seat types include Opus, Sonnet and
-  Haiku. Fable 5.1 is included only on Max, Ultra and Team Premium seats, up to half
-  the weekly limit; on Pro and Team Standard it runs on usage credits. Enterprise is left
-  out of every cell: the current Enterprise plan is billed per seat plus usage, and
-  Fable on usage-based Enterprise is billed at API rates. Premium seats on legacy
-  seat-based Enterprise plans include Fable like Team Premium; a developer on one should
-  say so when the subscriptions record is written. Anthropic's pricing page lists Max at
-  5x Pro and Ultra at 10x Pro and no longer names Max 5x or Max 20x.
-- **In Claude Code, Medium and Medium–large have no pick of their own but Fable 5.1.**
-  `/dispatch` falls through to the next tier up, so a Medium or Medium–large plan runs
-  on Fable 5.1 where Max, Ultra or Team Premium includes it, the most expensive pick per
-  task, and on Opus 5.5 on Pro and Team Standard.
+  pick at (FW-069), and every figure that places a pick below is read at it. Claude
+  Code's model-configuration page, read 2026-12-17, says Fable 5.2, Opus 5.5, Sonnet 5.5
+  and Haiku 5.5 default to medium, and other models to high. Where a board has no row at
+  the judged effort, the nearest is given with its effort and the placement is marked
+  **inferred**.
+- **Usage per task** is CursorBench 4.1's average cost per task at **High** effort, the
+  one setting every measured pick has a row for. Cursor computes it by applying each
+  model's published per-token API prices to the tokens it spent. CursorBench 4.1 has no
+  row for six of the Cursor picks, which are `unmeasured` and rank after every measured
+  pick; their CursorBench 4.0 costs are not comparable and are not used. Usage orders
+  models inside a tier (FW-057) and never moved a model between tiers.
+- **The Cursor command-line names are the High-effort variants**, as read on
+  2026-11-02. The Claude Code names run each model at Claude Code's own default effort.
+- **Cursor's plans**, as read on 2026-11-02: current plans Free, Plus, Premium, Super,
+  Ultra, Teams and Enterprise; legacy plans Hobby, Start, Pro, Pro+, Ultra and Teams.
+  Current and legacy Ultra and Teams share a name but not an allowance, so this file
+  writes the legacy ones `legacy Ultra` and `legacy Teams`. Third-party models were
+  included only on legacy Pro, Pro+, Ultra and Teams, through a monthly "Other Models"
+  pool; on current plans they were paid from prepaid credit. Cursor's own models (Grok
+  4.7, Composer 2.5) were in the pool of every paid plan. Not read again this pass.
+- **Claude Code**, read 2026-12-17 on claude.com/pricing: Pro, Max, Ultra and both Team
+  seat types include Opus, Sonnet and Haiku. Fable is included on Max, Ultra and Team
+  Premium seats, up to half the weekly limit; on Pro it is paid with usage credits.
+  Enterprise is left out of every cell: it is billed per seat plus usage at API rates.
+- **In Claude Code, Large is Fable 5.2 alone.** A developer whose Claude subscription
+  does not include Fable, such as Pro or Team Standard, has no Large pick there, and
+  `/dispatch` names none for a Large plan rather than one that costs extra (FW-053).
 
 ## Why each pick sits where it does
 
 Boards used for placement, each compared only with itself:
 
-- **AA v5.0.1**: Artificial Analysis Intelligence Index v5.0.1, read 2026-11-04. Its
-  leaderboard lists each Claude model once per effort setting, labelled as in "Claude
-  Opus 5.5 (Medium, Default Fallback)", and other models at one or more settings. The
-  pass of 2026-11-02 read v5.0, which is not compared with it.
-- **CursorBench 4.0**: Cursor's benchmark, introduced 2026-09-10, with one row per model
-  and effort, read 2026-11-04.
-- **TB 4.0**: the Terminal-Bench 4.0 leaderboard on tbench.ai, read 2026-11-04. Each row
-  runs in its model vendor's own agent (Claude Code, Codex, Grok Build, Muse Code) or
-  mini-SWE-agent, so its harnesses differ: use it as an ordering hint only. Only Fable
-  5.1 has rows at more than one effort.
-- **Arena WebDev**: LMArena's WebDev board, 2026-10-27 snapshot, not read again: arena.ai
-  refused this pass's request. Its rows name no effort, so it orders models and decides
-  nothing.
+- **AA v5.0.2**: Artificial Analysis Intelligence Index v5.0.2, read 2026-12-17. It
+  lists each model once per effort setting. The previous pass read v5.0.1, which is not
+  compared with it. It no longer lists Fable 5.1, Gemini 3.8 Flash, DeepSeek V4.1 Flash
+  1017, the GPT-5.6 models or Composer 2.5.
+- **CursorBench 4.1**: Cursor's benchmark, changed on 2026-11-18 ("modified instruction
+  following problems", longer agent time limit), one row per model and effort, read
+  2026-12-17. Not compared with CursorBench 4.0. It no longer has rows for Fable 5.1,
+  Muse Wonder, DeepSeek V4.1 Flash 1017, Gemini 3.8 Flash, GPT-5.6 Luna and Terra, or
+  Composer 2.5.
+- **Terminal-Bench**: the leaderboard at tbench.ai's Terminal-Bench 4.0 address, read
+  2026-12-17. Its figures differ from the same rows read on 2026-11-04 (Opus 5.5 at max:
+  65.76%, against 64.85%), so they are not compared with that reading. Each row runs in
+  its vendor's own agent or mini-SWE-agent, so it orders models only.
+- **Arena WebDev**: not read; arena.ai refused the request, as on 2026-11-04.
 
-- **Claude Opus 5.5** (judged at medium, Claude Code's default): CursorBench 4.0 52.5%
-  (Medium), 0.3 below Gemini 4 Argon's 52.8%, the highest score at a judged effort; AA
-  v5.0.1 48 (medium), the highest at a judged effort; TB 4.0 64.85% (max, Claude Code)
-  only, which may overstate it; Arena WebDev 1810, first. **Alone in Large**: within 1
-  point of the highest score on both boards that score it at its judged effort. At max
-  it scores 57.8% and 59. Launched 2026-09-22.
-- **Gemini 4 Argon** (judged at medium, Cursor's default): CursorBench 4.0 52.8%
-  (Medium), the highest of any pick at its judged effort; AA v5.0.1 50 (high) only,
-  which may overstate it; Arena WebDev 1679. No TB 4.0 entry. **Large unconfirmed**: AA
-  scores it only above the medium Cursor starts it at, and a figure that may overstate
-  does not confirm Large (FW-069). Released 2026-09-30.
-- **Claude Fable 5.1** (judged at high, Claude Code's default; Cursor states none):
-  CursorBench 4.0 49.2% (High), 3.6 below Argon; AA v5.0.1 47 (high); TB 4.0 54.55%
-  (high, Claude Code), the highest TB 4.0 row at a judged effort; Arena WebDev 1746.
-  Kept out of Large by CursorBench. The most expensive pick per task. Launched
-  2026-09-01.
-- **DeepSeek V4.1 Flash 1017** (judged at high, its command-line name's; Cursor states
-  no default): CursorBench 4.0 45.6% (High), level with Muse Wonder's 46.1%; but AA
-  v5.0.1 29 (high), below the Small–medium picks' 31. **Placement contested**: one board
-  puts it with the Medium picks, one a tier lower. Arena WebDev 1665. Open weights
-  (MIT). Released 2026-10-17. Hidden by default in Cursor.
-- **Muse Wonder** (judged at high, Cursor's default): CursorBench 4.0 46.1% (High),
-  level with DeepSeek V4.1 Flash and 3.1 below Fable 5.1; AA v5.0.1 44 (max) only, which
-  may overstate it; Arena WebDev 1652. No TB 4.0 entry. **Moved down from
-  Medium–large**: its one figure at its judged effort puts it with the Medium picks.
-  Released 2026-10-12.
-- **Grok 4.7** (judged at medium, which Cursor fixes on Plus; its default elsewhere is
-  high): CursorBench 4.0 41.6% (Medium), 2.0 above Gemini 3.8 Flash and 2.4 above Sonnet
-  5.5; AA v5.0.1 has no medium row: 35 (high), which may overstate it, and 31 (low),
-  which may understate it; TB 4.0 37.58% (xhigh, Grok Build), which may overstate it;
-  Arena WebDev 1637. **Inferred** on AA. Released 2026-09-21.
-- **Claude Haiku 5.5** (judged at medium, Claude Code's default; Cursor states none):
-  CursorBench 4.0 36.9% (Medium); AA v5.0.1 25 (medium); Arena WebDev 1589. No TB 4.0
-  entry. At max it scores 48.4% and 36. Released 2026-10-07.
-- **Claude Sonnet 5.5** (judged at medium, Claude Code's default; Cursor's is high):
-  CursorBench 4.0 39.2% (Medium), level with Gemini 3.8 Flash's 39.6%; AA v5.0.1 31
-  (medium), level with Gemini 3.8 Flash; TB 4.0 61.82% (max, Claude Code) only, which may
-  overstate it; Arena WebDev 1770. **Moved down from Medium–large**: at max it scores
-  55.5% and 54, second only to Opus 5.5, and at the high Cursor starts it at, 47.8%;
-  Claude Code starts it at medium, and a pick is judged at the lowest effort a tool
-  starts it at. Launched 2026-09-28.
-- **GPT-5.6 Sol** (judged at high, its command-line name's; Cursor states no default):
-  CursorBench 4.0 35.7% (High), level with Haiku 5.5's 36.9%; TB 4.0 37.27% (max, Codex)
-  only, which may overstate it; Arena WebDev 1616. No AA v5.0.1 score (see
-  *Departures*). **Moved down from Medium**: at max it scores 41.7%. Launched
-  2026-07-09.
-- **Gemini 3.8 Flash** (judged at high, Cursor's default): CursorBench 4.0 39.6% (High);
-  AA v5.0.1 31 (high); TB 4.0 19.09% (high, mini-SWE-agent); Arena WebDev 1583
-  (preliminary). Released 2026-09-02.
-- **GPT-5.6 Luna** (judged at high, its command-line name's; Cursor states no default):
-  CursorBench 4.0 29.4% (High); TB 4.0 17.27% (max) only, which may overstate it; Arena
-  WebDev 1519. No AA v5.0.1 score. Launched 2026-07-09.
-- **Composer 2.5** (no effort setting): CursorBench 4.0 27.7%, its one row, the lowest of
-  any pick. On no other board found. **Unconfirmed**, and the figure is Cursor's own for
-  its own model. Released 2026-05-18, the oldest pick here.
-- **GPT-5.6 Terra** (judged at high, its command-line name's; Cursor states no default):
-  CursorBench 4.0 30.7% (High), level with GPT-5.6 Luna's 29.4%; TB 4.0 21.52% (max)
-  only, which may overstate it; Arena WebDev 1520. No AA v5.0.1 score. **Moved down
-  from Small–medium**: at max it scores 41.3%. Launched 2026-07-09.
+**Large is contested.** At the effort each pick is judged at, CursorBench 4.1's highest
+score is Gemini 4 Argon's 55.8% and AA v5.0.2's is Claude Fable 5.2's 56.32. Neither is
+within 1 point of the other board's highest (Fable 5.2 is 1.6 below on CursorBench; Argon
+8.6 below on AA), so Large holds each model that is highest on at least one board.
+Argon's place rests on Cursor's side as read on 2026-11-04; without it, Fable 5.2 would
+be highest on both boards and alone in Large.
+
+- **Gemini 4 Argon** (judged at medium, Cursor's default as of 2026-11-04): CursorBench
+  4.1 55.8% (Medium), the highest at a judged effort; AA v5.0.2 47.70 (medium); TB 55.45%
+  (high, Antigravity CLI). **Large, contested.** Released 2026-09-30.
+- **Claude Fable 5.2** (judged at medium, Claude Code's default): AA v5.0.2 56.32
+  (medium), the highest at a judged effort; CursorBench 4.1 54.2% (Medium); TB 65.76%
+  (max, Claude Code) only, which may overstate it. **Large, contested.** The most
+  expensive pick per task. Launched 2026-11-09.
+- **Claude Opus 5.5** (judged at medium, Claude Code's default): CursorBench 4.1 50.0%
+  (Medium), 5.8 below Argon; AA v5.0.2 48.25 (medium), 8.1 below Fable 5.2; TB 65.76%
+  (max, Claude Code) only. **Moved down from Large**: Fable 5.2 now scores above it on
+  both boards at the same effort. Launched 2026-09-22.
+- **Grok 4.7** (judged at medium, which Cursor fixed on Plus): CursorBench 4.1 42.5%
+  (Medium); AA v5.0.2 has no medium row: 35.17 (high), which may overstate it, and 31.13
+  (low), which may understate it; TB 38.79% (xhigh, Grok Build). **Inferred** on AA.
+  Released 2026-09-21.
+- **DeepSeek V4.1 Flash 1017** (judged at high): no row on CursorBench 4.1 or AA v5.0.2;
+  TB 38.48% (max, Claude Code), level with GPT-5.6 Sol's 38.48% and just below Grok 4.7.
+  **Unconfirmed**: kept in Medium on that ordering hint. A newer DeepSeek V4.1 Flash 1214
+  is on AA and TB; whether Cursor offers it was not read. Released 2026-10-17.
+- **Muse Wonder** (judged at high): AA v5.0.2 40.52 (high), 7.7 below Opus 5.5 and 9.7
+  above Sonnet 5.5; no CursorBench 4.1 row; TB 46.97% (xhigh, Muse Code), which may
+  overstate it. Released 2026-10-12.
+- **Claude Haiku 5.5** (judged at medium, Claude Code's default): CursorBench 4.1 34.2%
+  (Medium), level with Sonnet 5.5; AA v5.0.2 24.60 (medium); TB 40.00% (max) only.
+  Released 2026-10-07.
+- **Claude Sonnet 5.5** (judged at medium, Claude Code's default): CursorBench 4.1 34.3%
+  (Medium); AA v5.0.2 30.87 (medium); TB 63.94% (max) only, which may overstate it. At
+  max it scores 54.4% and 54.72. Launched 2026-09-28.
+- **GPT-5.6 Sol** (judged at high): CursorBench 4.1 33.2% (High), level with Sonnet 5.5
+  and Haiku 5.5 at medium; no AA v5.0.2 row; TB 38.48% (max, Codex). Launched 2026-07-09.
+- **Gemini 3.8 Flash** (judged at high): no row on CursorBench 4.1 or AA v5.0.2; TB
+  18.18% (high, mini-SWE-agent). **Unconfirmed**, kept in Small–medium from the
+  previous pass. Released 2026-09-02.
+- **GPT-5.6 Luna** and **GPT-5.6 Terra** (judged at high): no row on CursorBench 4.1
+  or AA v5.0.2; TB 17.58% and 21.52% (max, Codex) only. **Unconfirmed**, kept in Small
+  from the previous pass. Launched 2026-07-09.
+- **Composer 2.5** (no effort setting): on no current board. **Unconfirmed**, kept in
+  Small from the previous pass, where its only figure was Cursor's own. Released
+  2026-05-18.
 
 ## How much to trust the scores
 
-- **CursorBench 4.0 is Cursor's own benchmark**, and Cursor sells every model on it.
-  Composer 2.5 is Cursor's own model, and Grok 4.7 is sold as one of "Cursor's models"
-  in its own pool; their CursorBench figures are a tool's scores for models it offers as
-  its own. The cost-per-task figures are arithmetic on published prices, not a claim
-  about quality, and are used here only for ordering. Cursor's page says small
-  differences in scores may not be statistically meaningful.
-- **Terminal-Bench 4.0 rows are run in each vendor's own agent**: Anthropic's Claude
-  Code for Claude models, OpenAI's Codex, xAI's Grok Build. They are not one harness.
-  No TB 4.0 row exists for Gemini 4 Argon, Muse Wonder, Haiku 5.5, DeepSeek V4.1 Flash
-  or Composer 2.5.
-- **Artificial Analysis now publishes Intelligence Index v5.0.1.** Every AA figure here
-  was read from it on 2026-11-04; Opus 5.5 at max reads 59 there, against 58 on v5.0.
-  The two versions are not compared.
-- **SWE-bench Pro is not used.** Scale's public board had no model newer than the
-  previous generation on 2026-11-02; the newest figures circulating are vendor-published.
-- **Corroboration**: every placing figure above comes from the board's own page, read
-  2026-11-04; this pass did not check each AA figure again on the model's own AA page.
-  CursorBench 4.0's Haiku 5.5 and Sonnet 5.5 figures at low and max effort also appear
-  on those models' pages in Cursor's documentation; both are Cursor's.
-- **Not found:** a current LiveCodeBench board.
+- **CursorBench is Cursor's own benchmark**, and Cursor sells every model on it; Grok
+  4.7 and Composer 2.5 are sold as its own models. Its page says small differences may
+  not be statistically meaningful.
+- **Terminal-Bench rows run in each vendor's own agent**, so they are not one harness.
+- **SWE-bench Pro and LiveCodeBench are not used**: no current public board was found
+  for either on 2026-11-02, and they were not searched again.
+- **Every figure here was read from the board's own page on 2026-12-17.**
 
 ## Departures
 
-- **GPT-5.6 Terra and GPT-5.6 Luna** are now marked deprecated on Artificial Analysis,
-  with "no publicly available API", in favour of GPT-6.1 Terra and GPT-6 Luna. GPT-5.6
-  Sol was already marked so, in favour of GPT-6 Sol. All three are still selectable in
-  Cursor, and no successor is.
-- **Anthropic**: Sonnet 4.5 is deprecated and retires on 2026-11-30. No new retirement
-  since the last pass.
-- **Superseded, not picked**: Opus 5, Opus 4.x, Sonnet 5, Fable 5, Grok 4.6, Grok 4.5,
-  Gemini 3.7 Flash and older are still selectable but score lower than their
-  successors on every board that has both. Muse Spark 1.3 scores below Muse Wonder on
-  CursorBench 4.0 at every effort.
+- **Claude Fable 5.1** is superseded by Fable 5.2: Claude Code's `fable` alias now
+  selects Fable 5.2 and moves a saved Fable 5.1 setting to it, and on Terminal-Bench, the
+  one board with both at one effort and harness, Fable 5.2 scores 65.76% at max against
+  Fable 5.1's 57.27%. Fable 5.1 is still active on the Claude API.
+- **Anthropic**: Sonnet 4.5 retired on 2026-11-30. Opus 4.5 was deprecated on
+  2026-11-23 and retires on 2027-01-22.
+- **Dropped from the boards**: CursorBench 4.1 and AA v5.0.2 no longer score several
+  Cursor picks (see above). Whether Cursor still offers them was not read.
 
-## Outside the supported tools
+## Not read this pass
 
-GPT-6 Astra, GPT-6 Sol, GPT-6.1 Sol, GPT-6.1 Terra, GPT-6 Luna, Muse Wonder Full and
-Gemini 4 Carbon appear on the boards above, several near the top, but are selectable in
-neither Claude Code nor Cursor, so they cannot be picks.
-
-## Not placed
-
-- **Kimi K3** (hidden by default in Cursor): no score under that name on any board
-  found; Artificial Analysis lists only Kimi K3.1 Pro, which Cursor does not offer.
-- **GLM 5.3** is on Cursor's models page but not in `cursor-agent --list-models`
-  (version 2026.10.22), which lists only GLM 5.2, so it has no command-line name.
-  CursorBench 4.0 42.6% (Max); AA v5.0.1 32 (max).
+CursorBench 4.1 and AA v5.0.2 score GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1
+Sol, GPT-6.1 Terra, GPT-6 Luna, Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Hydrogen, Muse
+Ember 1.1 and Kimi K3.1 Pro, several above every pick here. On 2026-11-02 the GPT-6 and
+Gemini 4 Carbon models were selectable in neither tool. Whether Cursor offers any of
+them now was not read, so none is a pick.
 
 ### Sources used this pass
 
-Read on 2026-11-04, for the efforts and the placement:
+Read on 2026-12-17:
 
 - https://code.claude.com/docs/en/model-config
-- https://cursor.com/docs/models/claude-opus-5-5
-- https://cursor.com/docs/models/claude-sonnet-5-5
-- https://cursor.com/docs/models/claude-haiku-5-5
-- https://cursor.com/docs/models/claude-fable-5-1
-- https://cursor.com/docs/models/gemini-4-argon
-- https://cursor.com/docs/models/gemini-3-8-flash
-- https://cursor.com/docs/models/muse-wonder
-- https://cursor.com/docs/models/gpt-5-6-sol
-- https://cursor.com/docs/models/gpt-5-6-terra
-- https://cursor.com/docs/models/gpt-5-6-luna
-- https://cursor.com/docs/models/grok-4-7
-- https://cursor.com/docs/models/cursor-composer-2-5
-- https://cursor.com/docs/models-and-pricing
+- https://claude.com/pricing
+- https://platform.claude.com/docs/en/about-claude/model-deprecations
 - https://cursor.com/cursorbench
 - https://artificialanalysis.ai/leaderboards/models
 - https://www.tbench.ai/leaderboard/terminal-bench/4.0
+- https://cursor.com/docs/models (redirects to docs.grok.com, not reachable)
 
-Read on 2026-11-02, for what was not read again (the subscriptions, the command-line
-names, Arena WebDev, SWE-bench Pro and the departures):
+Read on 2026-11-02 and 2026-11-04, for Cursor's side, which stands:
 
-- https://cursor.com/docs/models
+- https://cursor.com/docs/models and the per-model pages under it
+- https://cursor.com/docs/models-and-pricing
 - `cursor-agent --list-models` (version 2026.10.22)
 - https://cursor.com/docs/account/pricing
 - https://cursor.com/docs/account/pricing/legacy-cursor-plans
-- https://claude.com/pricing
-- https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan
-- https://platform.claude.com/docs/en/about-claude/models/overview
-- https://platform.claude.com/docs/en/about-claude/model-deprecations
-- https://artificialanalysis.ai/models/gpt-5-6-sol
-- https://artificialanalysis.ai/models/gpt-5-6-terra
-- https://artificialanalysis.ai/models/gpt-5-6-luna
-- https://arena.ai/leaderboard/webdev
-- https://labs.scale.com/leaderboard/swe_bench_pro_public
