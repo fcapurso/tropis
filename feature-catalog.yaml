@@ -9624,3 +9624,20 @@
   modules:
     - scripts/user-docs.mjs
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-17). Touches FW-108.
+- id: user-docs-list-install-before-getting-started
+  title: The user documentation lists Install before Getting started
+  status: shaped
+  value: A reader following the sidebar installs the product before the page that starts
+    from a fresh install. Today the skeleton's fixed order lists Getting started first,
+    and one adopter's manual reader flagged it.
+  acceptanceCriteria:
+    - The skeleton's page order puts Install before Getting started, in the sidebar and
+      everywhere else the order is read.
+    - The test that holds the order changes with it.
+  type: improvement
+  layer: product
+  modules:
+    - scripts/user-docs.mjs
+  refs: []
