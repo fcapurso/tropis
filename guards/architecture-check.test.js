@@ -160,7 +160,8 @@ describe('diagramFindings', () => {
       `  classDef ui ${style(blue)}`,
       '  a["Save (draft)"]:::ui --> b["List [all]"]:::ui',
       '  web-app["Web"]:::ui-->a',
-      '  class b,web-app ui',
+      '  step-2["Next"] --> a',
+      '  class step-2 ui',
     );
     expect(diagramFindings(text)).toEqual([]);
   });
