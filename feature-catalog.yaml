@@ -9550,13 +9550,15 @@
 # `npm update cross-spawn --package-lock-only`, gave glob 14.0.9, minimatch 11.0.13 and
 # cross-spawn 7.1.2, and Jest 30.5.2 installed and started. The alerts on .tropis/ close
 # only when a release carrying the new lockfile is installed here.
+# Shipped 2026-12-17 for sprint 2026-12-17: the overrides raised to glob 14.0.6 and
+# minimatch 11.0.8, cross-spawn and semver refreshed within range; npm audit prints 0.
 - id: shipped-test-tools-have-no-known-vulnerabilities
   title: The test tools Tropis installs have no known vulnerabilities
-  status: building
+  status: shipped
   value: A project set up or updated with Tropis gets test tools with no known security
     advisories, so its own Dependabot alerts and npm audit start clean and point only at
-    the project's own dependencies. Today every project inherits 14 alerts, one of them
-    critical, from the Jest dependencies Tropis pins, and a developer has to work out each
+    the project's own dependencies. Today every project inherits seven alerts, one of
+    them critical, from the Jest dependencies Tropis pins, and a developer has to work out each
     time that they are not theirs to fix.
   acceptanceCriteria:
     - npm audit on a copy of templates/package.json and templates/package-lock.json
@@ -9569,7 +9571,10 @@
       from its own .tropis/.
   type: chore
   layer: product
-  modules: []
+  modules:
+    - templates/package.json
+    - templates/package-lock.json
+    - guards/dependency-overrides.test.js
   refs:
     - docs/superpowers/plans/2026-12-17-shipped-test-tools-have-no-known-vulnerabilities.md
 

@@ -20,6 +20,7 @@ For the full development history, see the git log.
 ### Smaller corrections
 
 - `/dispatch` refuses a plan whose model tier is not one of the five, or that names none, and prints what each tier can be trusted with; the planning rule points at those definitions.
+- The test tools Tropis installs in your project's `.tropis/` have no known vulnerabilities: taking this release closes the seven Dependabot alerts, one of them critical, that Tropis's Jest dependencies raised on your repository's `.tropis/package-lock.json`.
 
 ## [0.15.2] — 2026-12-16
 
