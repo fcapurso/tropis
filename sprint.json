@@ -7,7 +7,8 @@
     "code-stages-run-before-the-review-record",
     "readied-draft-waits-for-its-run",
     "ready-right-after-a-push-is-not-lost",
-    "verification-log-entries-do-not-collide"
+    "verification-log-entries-do-not-collide",
+    "test-strategy-page-is-drafted"
   ],
   "entries": [
     {
