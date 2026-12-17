@@ -363,3 +363,96 @@ case does not test it: fix the case (not the script), commit, and run that rever
    fresh-agent check, the review record and the move to `shipped` are the specifying
    session's). Commit and `git push -u origin plan/architecture-checks-read-every-mermaid-form`.
    Do not open a pull request.
+
+## Handover report
+
+### Task completion
+
+- Task 0: `npm --prefix .tropis ci` ran; `git status --porcelain` printed nothing.
+- Task 1: every case of *The test cases* added to `guards/architecture-check.test.js`
+  as its own `it` (case 5 and case C each split into two `it`s, one per half, so the
+  half that already passes shows green on its own); helpers `classDefUi`, `ok` and
+  `noClass`. No existing expectation changed. Committed.
+- Task 2: Decisions 1–8 in `scripts/architecture.mjs`: one fence reader, `fences()`,
+  used by `parseRegions`, `proseLines` and `mermaidBlocks`; the unclosed-fence error;
+  front matter reported only after the kind is known to be a flowchart; `style` naming
+  several ids; link text with and without spaces, circle and cross ends, edge ids, shape
+  data on one line and several, subgraph ids, `accTitle`/`accDescr` lines and the
+  `accDescr {` block no longer read as nodes; HTML comments out of prose. Function and
+  module comments updated. Committed.
+- Task 3: both rule edits, word for word. Committed.
+- Task 4: thirteen throwaway reverts, each failing exactly its own case (table below);
+  after each `git reset --hard HEAD~1`, `HEAD` was the Task 3 commit and the tree clean.
+  No case needed fixing.
+- Task 5: the self-check passed; this report.
+
+### Verification results
+
+Tools: git 2.43.0, node v22.23.5, Linux x86_64, in a Claude Code cloud session.
+
+- Task 1, `bash scripts/check-blueprint.sh --guard architecture-check`:
+  `Tests:       12 failed, 28 passed, 40 total`. Red: every new case but case 7, the
+  one-line half of case 5, the no-marker half of C, and case B (see *What the plan got
+  wrong*).
+- Task 2, the same: `Tests:       40 passed, 40 total`.
+- Task 3: `--guard architecture-check` `Tests:       40 passed, 40 total`;
+  `--guard framework-integrity` `Tests:       1 passed, 1 total`.
+- Task 4, each revert's `--guard architecture-check` gave
+  `Tests:       1 failed, 39 passed, 40 total`, the one failing case being:
+
+| # | Behaviour undone | Failing case |
+|---|---|---|
+| 1 | link text without spaces | diagramFindings › reads no node in link text without spaces or in open links with text |
+| 2 | circle and cross ends | diagramFindings › reads no node in a circle or cross end on either side |
+| 3 | edge ids | diagramFindings › reads no node in an edge id |
+| 4 | subgraph ids | diagramFindings › reads a subgraph id used as a link end as no node, and a subgraph title as none |
+| 5 | shape data over several lines | diagramFindings › reads no node in shape data over several lines |
+| 6 | accessibility lines | diagramFindings › reads no node in accessibility title and description lines |
+| 7 | fences closed by length | parseRegions › reads a shorter fence inside a longer one as content, not as its end |
+| 8 | fences closed by the same character | parseRegions › does not close a tilde fence on a backtick fence |
+| 9 | the unclosed-fence error | parseRegions › reports a code block never closed that hides region markers, with its line |
+| 10 | front matter on flowcharts only | diagramFindings › leaves front matter alone on a diagram other than a flowchart |
+| 11 | `style` with several ids | diagramFindings › names a style line that names several nodes |
+| 12 | Mermaid blocks of any fence | diagramFindings › checks a Mermaid block in a tilde fence and in a longer backtick fence |
+| 13 | HTML comments out of prose | proseFindings › reads nothing inside an HTML comment, on one line or across lines, and reads the text beside one |
+
+- Task 5, `bash scripts/check-blueprint.sh`, last line: `Self-check passed: every guard
+  caught its defect, the clean baseline passed, and the framework repository's own
+  guards passed.` (exit 0).
+- `git diff --stat origin/main...HEAD` before this report: `guards/architecture-check.test.js`
+  (+92), `rules/architecture.md` (5), `rules/tests.md` (+7), `scripts/architecture.mjs`
+  (191); 4 files, 253 insertions, 42 deletions. All in *File Structure*.
+
+### Scope
+
+Worktree `/home/user/tropis-mermaid-forms`, branch
+`plan/architecture-checks-read-every-mermaid-form`. Nothing under `.claude/`, `.cursor/`,
+`.tropis/` or `.github/`; no backlog, bands or board edit. Written against this
+repository's own code from the plan's decisions; no outside source.
+
+### Judgment calls
+
+- Link text is removed only where the opening (`--`, `==`, `-.`) is not part of a longer
+  run of its own character and not directly a link's end (`-->`, `--o b`), so
+  `a --- b --- c`, `a -.- b -.- c` and `a --o b --> c` still read `b`. Checked ad hoc,
+  with `box --> a`, `o --> a`, `web-app-->a`, `a -- "a -- b" --> c` and
+  `a -. v1.2 .-> b`; not added as cases, since the plan asks only for its own.
+- An edge id is an id followed by `@` and a character that can start a link
+  (`<`, `-`, `=`, `~`, `.`, `o`, `x`); `@{` stays shape data.
+- A `style` line is "several nodes" when its first argument holds a comma
+  (`/^style\s+(\S*,\S*)\s/`).
+- HTML comment state carries across prose lines only; fenced lines and region lines are
+  skipped before it is read.
+- The fence reader treats a backtick fence whose info string holds a backtick as no
+  fence, as Decision 2 says.
+
+### What the plan got wrong
+
+- Task 1 expected case B red before the fix; it was green. Today's code already
+  tracked the fence character, so a tilde fence was never closed by backticks. Its
+  revert in Task 4 (behaviour 8) still failed exactly B, so the case counts.
+
+### Outstanding
+
+The fresh-agent check of the two rule edits, the review record, the move to `shipped`
+with the bands and board, the pull request and the merge are the specifying session's.
