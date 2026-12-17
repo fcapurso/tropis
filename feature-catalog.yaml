@@ -9517,3 +9517,28 @@
     - templates/github/tropis-pipeline.yml
   refs:
     - docs/superpowers/plans/2026-12-16-code-stages-run-before-the-review-record.md
+
+# Raised by first-adopter's upstream flush of 2026-12-17, from its queue entry of
+# 2026-11-14. Three such guards are built and in use there; this is their portable shape.
+- id: new-work-stays-on-the-test-strategy
+  title: The build says when an endpoint, a screen or a source path has no test watching it
+  status: shaped
+  type: feature
+  layer: product
+  value: A project's test strategy holds as the code grows. Today a new outside
+    endpoint, a new screen or a new source file joins the tests only if someone
+    remembers, and nothing says when nobody did.
+  acceptanceCriteria:
+    - A project keeps one coverage file listing its outside endpoints, its screens
+      with their journeys, and its source paths, each marked automated (naming the
+      test that watches it), manual (with the reason) or planned (naming a backlog
+      item that has not shipped).
+    - A check fails the build on any difference between that file and what the
+      project's readers find, naming the entry to add or remove.
+    - Tropis ships the reader of source paths, which lists the tracked files; the
+      coverage file says which paths can affect the product's output and which cannot.
+    - Each project names its own endpoint and screen readers in its Tropis config; a
+      reader takes the repository and returns a list of ids. A check whose reader is
+      not named is skipped, and says so once.
+    - The workflow's test-strategy guidance says how to add an entry and how to write
+      a reader.
