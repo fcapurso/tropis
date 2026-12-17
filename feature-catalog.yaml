@@ -9712,7 +9712,7 @@
 # Raised by adopter-053214's upstream flush (2026-12-17). Touches FW-106 and FW-107.
 - id: own-workflows-follow-the-chosen-runner
   title: A project learns that its own workflows do not follow TROPIS_RUNS_ON, and which to move
-  status: building
+  status: shipped
   value: A project that sets TROPIS_RUNS_ON to move its jobs to a runner of its own also
     knows that the workflows it wrote itself stay on GitHub's runners, and which of them to
     move. Today the variable moves only the workflows Tropis ships and nothing says so. One
@@ -9733,7 +9733,8 @@
       variable nor carries such a comment, and a test covers both cases.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/workflow-runners.mjs
   refs:
     - docs/superpowers/plans/2026-12-17-own-workflows-follow-the-chosen-runner.md
 

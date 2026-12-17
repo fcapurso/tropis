@@ -125,6 +125,20 @@ If the developer will not or cannot apply it, or the host is not GitHub, ask why
 write their reason into `.tropis/project.json` as `"ungated": "<reason>"`, keeping any key already there. Until
 one of the two is done, the `host` step at the end of the pipeline's plan job fails every run, by design.
 
+**The runner of the project's own workflows.** On GitHub, when the repository is not
+public, read the variable that moves the shipped workflows' jobs:
+`gh api repos/<owner>/<name>/actions/variables/TROPIS_RUNS_ON --jq .value`. A 404
+means it is unset: say nothing about it. When it is set, run
+`node .tropis/scripts/workflow-runners.mjs`, show its lines, and say that the
+variable moves only the workflows Tropis ships. For each job it lists that has no
+reason yet, propose one choice: a job started only by hand (`workflow_dispatch`)
+reads the variable, as the operator guide's pipeline section says; a scheduled or
+otherwise unattended job, or one that deploys to production or does anything else
+that cannot be undone, keeps its runner with the comment
+`# Stays on GitHub's runners: <why>` above its `runs-on`. Apply each choice on yes,
+so it is committed with the setup. While the variable is set, the framework checks
+fail on a job left with neither.
+
 **Any other host.** Show the output of `node .tropis/scripts/pipeline.mjs commands`
 and say that those are the commands to put in that host's CI.
 

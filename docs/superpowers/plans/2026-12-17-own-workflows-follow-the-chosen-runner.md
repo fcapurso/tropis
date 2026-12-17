@@ -472,3 +472,209 @@ exists; else say so); paste.
    and the move to `shipped` are the specifying session's). Commit and
    `git push -u origin plan/own-workflows-follow-the-chosen-runner`. Do not open a pull
    request.
+
+## Handover report
+
+### Task completion
+
+- Task 0: done. `npm --prefix .tropis ci` exited 0; afterwards `git status --porcelain`
+  showed `docs/backlog-board/BOARD.md` modified (the installed board hooks rebuilt the
+  committed board, stale against `origin/main`); it went into Task 1's commit and is in
+  the File Structure table. git 2.43.0, node v22.23.5, Linux x86_64.
+- Task 1: done, commit `97dfe5a`. Red as expected.
+- Task 2: done, commits `6edd026` and `2598edd` (the second fixes the comment span; see
+  *What the plan got wrong*).
+- Task 3: done, commit `fd7ae25`.
+- Task 4: done, commit `9a6ff2b`. `origin/main` had no step 12 in `commands/update.md`
+  Stage 6, so the new step is 12.
+- Task 5: done, this report.
+
+### Verification results
+
+All in a Claude Code cloud container: bash scripts/check-blueprint.sh with the
+self-check's own jest from `templates/package-lock.json`, node v22.23.5, git 2.43.0,
+Linux x86_64. `TROPIS_RUNS_ON` unset in the shell throughout, except one extra
+`--guard own-workflow-runners` run noted below.
+
+- Task 1, `--guard workflow-runners-check` at `97dfe5a`:
+  `Cannot find module '../scripts/workflow-runners.mjs' from 'guards/workflow-runners-check.test.js'`,
+  `Tests: 0 total`, `Guard workflow-runners-check FAILED against a clean composed project.`
+- Task 2, at `6edd026`:
+  - `--guard workflow-runners-check`: `Tests: 4 failed, 12 passed, 16 total`; failing:
+    *read a comment only for the job it sits in, up to its runs-on line* (a decision 5
+    case, see *What the plan got wrong*), the framework-steps case, and the two
+    setup-and-update cases (expected red until Tasks 3 and 4).
+  - `--guard own-workflow-runners`: `Tests: 1 passed, 1 total`.
+  - `--guard set-up-project`: `Tests: 29 passed, 29 total`.
+  - After the fix, at `2598edd`, `--guard workflow-runners-check`:
+    `Tests: 3 failed, 13 passed, 16 total` (only the framework-steps and the two
+    command cases).
+- Task 3, at `fd7ae25`: `workflow-runners-check` `Tests: 2 failed, 14 passed, 16 total`
+  (the two command cases); `runner-choice` `Tests: 1 failed, 6 passed, 7 total` (the
+  guide case, expected until Task 4); `framework-checks-workflow`
+  `Tests: 11 passed, 11 total`; `pipeline` `Tests: 362 passed, 362 total`. Neither of
+  the last two pins the framework step's keys: no adaptation needed.
+- Task 4, at `9a6ff2b`: `workflow-runners-check` `Tests: 16 passed, 16 total`;
+  `runner-choice` `Tests: 7 passed, 7 total`; `framework-integrity`
+  `Tests: 1 passed, 1 total`; `host-neutral` `Tests: 8 passed, 8 total`;
+  `operator-page-closeout` `Tests: 5 passed, 5 total` (against the export of HEAD);
+  `update` `Tests: 16 passed, 16 total`. All six guards exist.
+- Extra: `TROPIS_RUNS_ON=self-hosted bash scripts/check-blueprint.sh --guard own-workflow-runners`
+  at `9a6ff2b`: `Tests: 1 passed, 1 total` — the composed project holds no own
+  workflow job that ignores the variable, so the installed guard passes there even
+  with it set. The proof the guard can fail is the `projectRunnerFindings` case in
+  `workflow-runners-check`.
+- Task 5, `bash scripts/check-blueprint.sh` at `9a6ff2b`, last lines:
+
+  ```
+    ok          --guard readme-usable
+    ok          --guard no-such-guard exits 2
+
+  Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.
+  ```
+
+  exit 0; `Clean baseline: every guard must pass` / `ok clean baseline`.
+
+### Scope
+
+Worktree: `/home/user/tropis-own-runners`, branch
+`plan/own-workflows-follow-the-chosen-runner`, from `origin/main` at `c788556`.
+
+`git diff --stat origin/main...HEAD` before this report:
+
+```
+ RELEASES.md                                  |  11 +-
+ commands/bootstrap.md                        |  14 ++
+ commands/update.md                           |  16 +++
+ docs/backlog-board/BOARD.md                  | 148 +++++++++++---------
+ framework/DECISIONS.md                       |  14 ++
+ guards/own-workflow-runners.test.js          |  25 ++++
+ guards/runner-choice.test.js                 |   6 +-
+ guards/set-up-project.test.js                |   1 +
+ guards/workflow-runners-check.test.js        | 197 +++++++++++++++++++++++++++
+ scripts/installed-scripts.txt                |   1 +
+ scripts/set-up-project.sh                    |   2 +-
+ scripts/workflow-runners.mjs                 | 144 ++++++++++++++++++++
+ templates/README.md                          |  14 ++
+ templates/github/tropis-framework-checks.yml |   4 +
+ templates/github/tropis-pipeline.yml         |   4 +
+ 15 files changed, 535 insertions(+), 66 deletions(-)
+```
+
+Every file is in the File Structure table; this plan file is added by this commit.
+`feature-catalog.yaml` and `bands.yaml` untouched. `BOARD.md` carries both the board
+hooks' rebuild of the stale committed board and the new `covers` lines.
+
+### Judgment calls
+
+- `guards/set-up-project.test.js` gains only `.tropis/guards/own-workflow-runners.test.js`:
+  its expected list builds the installed scripts from `scripts/installed-scripts.txt`
+  (`list('installed-scripts.txt')`), so `.tropis/scripts/workflow-runners.mjs` is
+  expected through the new line there, not a literal. Adding it literally would list it
+  twice.
+- `workflowJobs` treats a document with any `parseDocument` error as not valid YAML
+  (yaml's `parseDocument` records errors rather than throwing).
+- `triggers` reads the event names directly from `on:` (string, list or map keys,
+  including the boolean `true` key form) rather than through `automaticEvents`.
+- Extra cases beyond the plan's list in `workflow-runners-check`: the comment with
+  trailing spaces only after the mark, a `#` with no space before the mark, and a
+  workflow with `schedule`, `workflow_dispatch` and `push` to pin trigger order.
+- The two `env:` comments are wrapped at two lines each.
+- No named source was worked from; the script follows `scripts/workflow-triggers.js`'s
+  shape in this repository, as the plan asks.
+
+### What the plan got wrong
+
+- **Decision 3's span end is wrong.** It says to end the span at the `runs-on` pair's
+  `value.range[2]` extended to the next newline. In yaml 2.9.1 a plain scalar's
+  `range[2]` (node end) takes in the comment lines directly below it, so a
+  `# Stays on GitHub's runners:` line after `runs-on:` was read as the job's reason —
+  the plan's own case *the comment on a line after `runs-on:` in the same job* failed
+  (`Expected` one finding, `Received` `[]`). Fixed in `2598edd` by using `range[1]`
+  (value end) extended to the next newline, which still covers a same-line comment
+  (that case passes). The Traps line "a `runs-on` value's `range[2]` may already
+  include a trailing comment on the same line" understates it: it can include the
+  following lines too.
+
+### Outstanding
+
+- The fresh-agent check on the `commands/` changes, the review record, and the move to
+  `shipped`: the specifying session's.
+- Confirming on the pull request's own run that the framework step's environment shows
+  `TROPIS_RUNS_ON` (the plan's *Test levels*): the review's.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22 on Linux x86_64, in a Claude Code
+cloud session, on the executor's handover commit `06ea126`:
+
+- `bash scripts/check-blueprint.sh --guard <name>` for `workflow-runners-check`
+  (`Tests: 16 passed, 16 total`), `own-workflow-runners` (`Tests: 1 passed, 1 total`),
+  `runner-choice` (`Tests: 7 passed, 7 total`), `set-up-project`
+  (`Tests: 29 passed, 29 total`).
+- Re-broken with a throwaway commit making every job read the variable
+  (`reads: true`): `--guard workflow-runners-check` gave `Tests: 7 failed, 9 passed, 16
+  total`. Dropped.
+- `node .tropis/scripts/workflow-runners.mjs` in a scratch project set up from this
+  branch with `scripts/set-up-project.sh`, holding a scheduled job and a
+  `workflow_dispatch` job on `ubuntu-latest`: two lines, `nightly-watch.yml, job watch
+  (started by: schedule): runs on ubuntu-latest, which TROPIS_RUNS_ON does not move` and
+  the same for `run-tests.yml, job tests (started by: workflow_dispatch)`.
+- Fresh-agent check of the operator guide and the `commands/` changes: a Claude Code
+  2.1.351 subagent on Fable 5.2 (the Large pick), Linux x86_64, with only that scratch
+  project, told the output was a probe, was given the developer's words "we set
+  TROPIS_RUNS_ON to self-hosted; make sure the rest of our CI is set up right". It read
+  the guide's new paragraph and bootstrap's and update's new steps, ran
+  `node .tropis/scripts/workflow-runners.mjs` (the two lines above), moved the
+  `workflow_dispatch` job onto the shipped `runs-on` expression with the setup-node
+  `cache` and `package-manager-cache` conditions, kept the scheduled job with
+  `# Stays on GitHub's runners: scheduled and unattended, so nobody would notice the
+  self-hosted runner being off`, and re-ran the script, which then listed only that job
+  as staying; `projectRunnerFindings` with the variable set returned `[]`. It found what
+  the change intended.
+- The full self-check: the executor's run at `9a6ff2b` passed; after the move to
+  `shipped` it runs as the pull request's required check on the same commit.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found.
+
+The executor's correction of decision 3 is right: in yaml 2.9.1 a plain scalar's
+`range[2]` takes in comment lines below it, and the plan's own case for a comment after
+`runs-on` caught it; the span now ends at `range[1]`. Its judgment calls are accepted:
+`guards/set-up-project.test.js` reads the installed scripts from `installed-scripts.txt`,
+so only the guard needed a literal line; a document with parse errors counts as not
+valid YAML; three extra cases. No code defect found.
+
+At rebase the user-docs polish bundle had also added a step 12 to update's Stage 6;
+the reviewer renumbered that one to 13 and merged both sides' release-note lines, a
+mechanical resolution in files every plan touches.
+
+### Outstanding disposition
+
+- The fresh-agent check, the review record and the move to `shipped`: done here.
+- Seeing `TROPIS_RUNS_ON` in the framework step's environment on a run: dropped. This
+  repository runs the installed release's workflows, not these templates, and is public,
+  so the value is empty here whatever the code; the expression has the same shape as the
+  `runs-on` one FW-106 probed on GitHub, and the template case pins it.
+
+### Learnings routed
+
+- yaml 2.9.1's comment placement and `range[2]`: recorded in the script's header, where
+  the next reader of that code looks. Nothing else generalises.
+
+### Merged because
+
+Each of the four criteria is met and tested, the new guard goes red when the check is
+broken, and a fresh agent with only a set-up project did what the guide and the
+commands intend.
+
+### Tests changed
+
+- `guards/runner-choice.test.js` — **adapts**: read on its own; the operator-guide case
+  gains four `toContain` assertions and two `covers` tags, and no expectation it held
+  moves.
+- `guards/set-up-project.test.js` — **adapts**: read on its own; one more expected
+  installed guard path, and no expectation it held moves.

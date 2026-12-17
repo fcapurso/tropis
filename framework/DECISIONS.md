@@ -3669,6 +3669,20 @@ carry bash, git, curl, tar and `gh`. A fork's pull request in a public repositor
 reaches a project's own machine through these workflows. Built by the backlog item
 `project-chooses-where-its-jobs-run`.
 
+**Amended 2026-12-17 by `own-workflows-follow-the-chosen-runner`:** the variable
+moves only the shipped workflows, and one adopter's own workflows stayed on GitHub's
+runners for a week with nothing saying so. A job of a project's own workflows now
+either reads the variable or carries the comment `# Stays on GitHub's runners: <why>`:
+one started by hand while someone works moves, one that runs unattended or does
+something irreversible stays, since nobody would notice the runner being off and a
+deploy should not wait for it. The framework step passes the variable to the
+framework checks, which fail on a job with neither while it is set; a guard on a
+developer's computer cannot read a repository variable, so it checks nothing there.
+Rejected: a warning in the plan job, which is what nobody read for a week; checking
+every project whether or not it sets the variable, which would make projects that
+never use a runner of their own annotate every job; recording the choice in
+`.tropis/project.json`, which can disagree with the variable.
+
 ## FW-107: A job on a self-hosted runner installs its packages fresh instead of downloading GitHub's cache
 
 **Context:** Every job of the shipped workflows restored setup-node's npm cache and

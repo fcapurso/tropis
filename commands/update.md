@@ -209,8 +209,24 @@ Do these in order. The take's report is the list: `Next:`, then *Needs a decisio
    committed with the update. On no, write nothing. The template is Added only on the
    take that first brings it, so a declined offer is never offered again; the developer
    can draft the page later by copying the template.
+12. **The runner of the project's own workflows, when the take's Added list includes
+   `.tropis/scripts/workflow-runners.mjs`**, `origin` names `github.com`, and
+   `.tropis/project.json` does not hold `"public": true`. Read the variable that moves
+   the shipped workflows' jobs:
+   `gh api repos/<owner>/<name>/actions/variables/TROPIS_RUNS_ON --jq .value`. A 404
+   means it is unset: say nothing about it. When it is set, run
+   `node .tropis/scripts/workflow-runners.mjs`, show its lines, and say that the
+   variable moves only the workflows Tropis ships. For each job it lists that has no
+   reason yet, propose one choice: a job started only by hand (`workflow_dispatch`)
+   reads the variable, as the operator guide's pipeline section says; a scheduled or
+   otherwise unattended job, or one that deploys to production or does anything else
+   that cannot be undone, keeps its runner with the comment
+   `# Stays on GitHub's runners: <why>` above its `runs-on`. Apply each choice on yes.
+   The choices are committed with the update, and a job the developer declines to
+   change is reported at the end as a required step not done, since the framework
+   checks will fail on it.
 
-12. **The user documentation's description and picture, when the project has
+13. **The user documentation's description and picture, when the project has
    `docs/user/`**, `.tropis/project.json` does not turn the user documentation `off` with
    `all`, and its `userDocs` lacks `description` or `image`. The build warns on every
    release while they are missing, so ask for the missing keys, as bootstrap's Stage 3d

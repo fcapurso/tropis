@@ -120,7 +120,7 @@ cp "$BP"/guards/catalog-entries.test.js "$BP"/guards/rule-areas.test.js \
    "$BP"/guards/plan-dispatchable.test.js "$BP"/guards/catalog-drift.test.js \
    "$BP"/guards/rule-claims.test.js "$BP"/guards/flush-drained.test.js \
    "$BP"/guards/board-file.test.js \
-   "$BP"/guards/workflow-triggers.test.js \
+   "$BP"/guards/workflow-triggers.test.js "$BP"/guards/own-workflow-runners.test.js \
    "$BP"/guards/dependency-licences.test.js \
    "$PROJECT/.tropis/guards/"
 cp "$BP"/templates/project-layout.test.js "$PROJECT/.tropis/guards/"
