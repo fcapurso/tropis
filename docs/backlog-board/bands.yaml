@@ -10,6 +10,21 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
+architecture-checks-read-every-mermaid-form:
+  band: A
+  value: 3
+  valueWhy: The architecture page ships new in the next release, and a correct page that
+    fails its check, or an off-palette one that passes, is the first thing an adopter meets.
+  effort: 3
+  effortWhy: About ten parsing edge cases in scripts/architecture.mjs, each with its own
+    test case so one fix cannot hide the revert of another.
+  verdict: "Do now, before the next release: the developer added it to sprint 2026-12-17b
+    so the architecture page's first release reads every Mermaid form."
+  evidence: "2026-12-17: raised by the second review of architecture-page-stays-true;
+    scripts/architecture.mjs is 478 lines."
+  seen:
+    status: idea
+    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3

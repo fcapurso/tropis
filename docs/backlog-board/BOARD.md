@@ -14,7 +14,20 @@ Nothing is being built.
 
 High value, and urgent or blocking other work.
 
-Nothing in this band.
+<details>
+<summary><b>The architecture page checks read every Mermaid form without false alarms or escapes</b> · <code>architecture-checks-read-every-mermaid-form</code> · idea · product · 3/3</summary>
+
+Do now, before the next release: the developer added it to sprint 2026-12-17b so the architecture page's first release reads every Mermaid form.
+
+Value 3: The architecture page ships new in the next release, and a correct page that fails its check, or an off-palette one that passes, is the first thing an adopter meets. Effort 3: About ten parsing edge cases in scripts/architecture.mjs, each with its own test case so one fix cannot hide the revert of another.
+
+A project whose architecture page uses less common Mermaid or Markdown forms is neither failed on a correct page nor let through with an off-palette one. Left by the review of the first version - front matter reported on diagrams that are not checked, fences matched by character rather than length, an unclosed fence hiding every region, a style line naming several nodes not reported, links such as dotted text links, circle and cross ends, open links with text, subgraph ids as link ends and the shape syntax read as unclassed nodes, and decision ids inside HTML comments read as prose. Also a lesson to route - a test case asserting several fixes in one input can hide a revert of each behind another.
+
+Evidence: 2026-12-17: raised by the second review of architecture-page-stays-true; scripts/architecture.mjs is 478 lines.
+
+No acceptance criteria yet.
+
+</details>
 
 ## B — Do next
 
@@ -251,15 +264,6 @@ Decide when a project on GitLab asks: nothing here can test it, and setup alread
 Value 2: Spares a GitLab project writing its own CI from the pipeline's commands. Effort 5: A GitLab CI wiring file, and GitLab routes for the gate, merge status and the paperwork queue.
 
 Someone whose project lives on GitLab gets the same pipeline a GitHub project gets, its stages in the same order and nothing deployed unless all passed, from a wiring file setup offers, instead of putting the pipeline's commands into GitLab CI by hand. The gate, the merge status and the paperwork queue's merge request would follow on GitLab too.
-
-No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>The architecture page checks read every Mermaid form without false alarms or escapes</b> · <code>architecture-checks-read-every-mermaid-form</code> · idea · product</summary>
-
-A project whose architecture page uses less common Mermaid or Markdown forms is neither failed on a correct page nor let through with an off-palette one. Left by the review of the first version - front matter reported on diagrams that are not checked, fences matched by character rather than length, an unclosed fence hiding every region, a style line naming several nodes not reported, links such as dotted text links, circle and cross ends, open links with text, subgraph ids as link ends and the shape syntax read as unclassed nodes, and decision ids inside HTML comments read as prose. Also a lesson to route - a test case asserting several fixes in one input can hide a revert of each behind another.
 
 No acceptance criteria yet.
 
