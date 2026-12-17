@@ -506,3 +506,34 @@ green; findings 3 to 5 do not hold the merge and go to the backlog.
   templates). The list is checked for presence (`expected.filter((p) =>
   !existsSync(...))`), so nothing that held before stops being required; 29 tests
   before and after. It moves no expectation.
+
+### Fixes after review
+
+By the author, on `0039bdf` and after, for review by a second fresh reviewer. Each
+finding's case is now in `guards/architecture-check.test.js` (24 cases, all passing on
+`--guard architecture-check`):
+
+1. Comments: `STATEMENT` matches `%%` without a word boundary, so `%% the storage layer`
+   is skipped.
+2. Quoted labels are blanked before shapes are stripped, so `b["List [all]"]` keeps its
+   class; links are cut out before ids are read, and an id may hold single hyphens
+   (`web-app`).
+3. A path's `#fragment` is dropped before the existence check, and the finding now says
+   that a name that is not a path goes without backticks; the rule says the same. The
+   check stays strict on purpose: a span read as a path that does not exist is either a
+   stale path or a name to write without backticks.
+4. An init line must carry both keys; a flowchart opening with front matter is reported
+   and then checked from the line after it; a `style` line colouring a node off the
+   palette is reported.
+5. Markers inside fenced code blocks are not markers; a CRLF page is read as LF and
+   written back with CRLF.
+6. The plan's decision 6 now shows the two-key init line, and the script's comment and
+   the rule say only what was measured on Mermaid 11.17.2.
+
+The handover's outstanding item on GitHub's own rendering: the diagram was seen rendered
+on github.com (the Mermaid viewer with its zoom controls loaded for this branch's
+template) in a cloud browser that the session then lost before a screenshot; a headless
+Playwright load of the page could not fetch GitHub's assets through this network.
+Readability in both modes rests on the two headless renders in GitHub's two Mermaid
+themes. Decided by the author: no manual check is opened for it, since the palette fills
+and text colour are fixed per node and do not depend on the page's mode.
