@@ -350,3 +350,183 @@ it). Append `## Handover report` to this plan with *Task completion*, *Verificat
 results* (the pasted lines), *Scope* (`git diff --stat origin/main...HEAD`, each file in
 the table above), *Judgment calls*, *What the plan got wrong* and *Outstanding*. Commit
 and push the branch (`git push -u origin plan/user-docs-polish`). Stop.
+
+## Handover report
+
+Executed on 2026-12-17 in `../tropis-udp`, branch `plan/user-docs-polish` from `origin/main`
+(`f8e8bb2`), with git 2.43.0, node v22.23.5, Linux x86_64. Named source: none; the code is
+written against this repository's own `user-docs.mjs` and VitePress's documented `head`,
+`description` and `base` options.
+
+### Task completion
+
+- Task 0: worktree, `npm --prefix .tropis ci`. The install's commit hook regenerated
+  `docs/backlog-board/BOARD.md` in the worktree; I discarded that once before the first
+  commit, and the board hook then rewrote it again on the first commits (see Scope).
+- Task 1: notes and order, test first. Red `Tests: 3 failed, 30 passed, 33 total`; green
+  `Tests: 33 passed, 33 total`.
+- Task 2: stylesheet, test first. `user-docs` red (the import of `stage` and `themeEntry`
+  failed, `Tests: 0 total`); green with 36 passed. The take-version case passed on its first
+  run, since taking never touched `docs/user/` beyond the skeleton: it pins the criterion,
+  it was never red.
+- Task 3: settings, tags, warning, test first. Red (`Tests: 0 total`, import failure);
+  green after one fix, `Tests: 44 passed, 44 total`.
+- Task 4: `bootstrap.md` Step 3c, `commands/bootstrap.md` Stage 3d, `commands/update.md`
+  Stage 6 item 12. No `commands` guard exists; `framework-integrity` and `test-strategy`
+  were green at that commit.
+- Task 5: operator guide, three `docs/user/` pages, FW-124, `RELEASES.md`.
+- Task 6: real build, below.
+- Task 7: guards, below.
+
+### Verification results
+
+Real build (Task 6), VitePress 1.6.4 installed from npm, scratch project with root `/docs/`:
+
+- With `theme.css` and the settings: exit 0, no warning on stderr. `1.0/index.html` has
+  `<meta name="description" content="Tracks orders for small shops.">`, `og:type`,
+  `og:site_name`, `og:title`, `og:description`, `og:image` =
+  `https://example.org/docs/1.0/preview.png`, `twitter:card` = `summary_large_image`,
+  `twitter:title`, `twitter:description`, `twitter:image` (same address).
+  `latest/install.html` has the description and `og:image` =
+  `https://example.org/docs/latest/preview.png`. `1.0/assets/style.*.css` contains
+  `1px solid red`. The sidebar's first links: `/docs/1.0/`, `/docs/1.0/install.html`,
+  `/docs/1.0/getting-started.html`, then `/docs/1.0/guides/`. The release notes page
+  does not contain the introduction text.
+- Without `theme.css` and the three settings: exit 0; stderr carries the warning
+  (`user-docs: warning: userDocs.description is not set, userDocs.image is not set and
+  userDocs.address is not set, so a link to the documentation previews without a
+  description and a picture. Set it in .tropis/project.json: ...`); with
+  `GITHUB_ACTIONS=true` stdout also carries `::warning::user-docs: warning: ...`; no CSS
+  holds the rule; the page has VitePress's default description `A VitePress site` and
+  `og:type`, `og:site_name`, `og:title`, `twitter:card` = `summary`, `twitter:title` only.
+  Scratch folder deleted.
+
+Guards, run from committed `HEAD` after the last commit (before the handover commit; re-run
+after it, see Outstanding):
+
+- user-docs: `Tests:       44 passed, 44 total`
+- take-version: `Tests:       71 passed, 71 total`
+- user-docs-repeats: `Tests:       4 passed, 4 total`
+- framework-integrity: `Tests:       1 passed, 1 total` (it failed once on a backticked
+  `docs/user/theme.css` in FW-124; fixed to plain text in its own commit)
+- private-material: `Tests:       30 passed, 30 total`
+
+### Scope
+
+`git diff --stat origin/main...HEAD` lists: `RELEASES.md`, `bootstrap.md`,
+`commands/bootstrap.md`, `commands/update.md`, `docs/backlog-board/BOARD.md` (regenerated
+by the commit hook, in the table), `docs/user/guides/maintainer.md`, `docs/user/index.md`,
+`docs/user/reference.md`, `framework/DECISIONS.md`, `guards/take-version.test.js`,
+`guards/user-docs.test.js`, `scripts/user-docs.mjs`, `templates/README.md` and this plan.
+Every file is in the plan's table.
+
+### Judgment calls
+
+- `stage` is exported and takes an optional `preview`, defaulting to all null; the preview
+  passes its settings with `address` nulled, as the plan says (no picture tag from a path).
+- `previewWarning` words: clauses `userDocs.<key> is not set` and
+  `docs/user/public/<image> does not exist`, joined with commas and `and`; what it lacks is
+  `a description` and/or `a picture`, de-duplicated. A missing `address` counts only when
+  the image is unset or a path.
+- Address and image forms: `https?://` plus a host with no `?`/`#`/space; the address's
+  path must end in `/` (a bare `https://host` is refused as wrongly formed); the image path
+  uses the `root` character set with no `.`/`..` segments, no leading `/`, no trailing `/`.
+- `description` is stored trimmed.
+- The preview and the build print the warning once, before building, not per stage.
+- `FW-124` is the number taken; the reviewer renumbers on a race.
+- The `RELEASES.md` section for hand work is headed `### What to do by hand`, the heading
+  every earlier release uses, not `### By hand`.
+
+### What the plan got wrong
+
+- `### By hand` is not a heading in `RELEASES.md`; its existing one is `### What to do by
+  hand` (used).
+- The Task 2 take-version case cannot be red first: nothing in a take touches
+  `docs/user/theme.css`, so it passes before and after the script change.
+- The plan lists the commit hook's `BOARD.md` regeneration only as "when `covers` lines
+  land"; it was rewritten on the first commit that added `covers` tags, which the diff shows
+  (140 lines, board ordering and coverage).
+- No file outside the plan's table was needed.
+
+### Outstanding
+
+- The fresh-agent check of the command changes (bootstrap Step 3c, Stage 3d, update item
+  12) is the specifying session's, as the plan says.
+- A real preview (`preview` command with a running dev server) was not exercised, only its
+  `stage` call through the unit case and the code path that passes `address: null`.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude Code
+cloud session, on the executor's head `dab0a26`:
+
+- `bash scripts/check-blueprint.sh --guard <name>`: `user-docs` `Tests: 44 passed, 44
+  total`; `take-version` `Tests: 71 passed, 71 total`; `user-docs-repeats` `Tests: 4
+  passed, 4 total`; `framework-integrity` `Tests: 1 passed, 1 total`;
+  `private-material` `Tests: 30 passed, 30 total`.
+- Re-broken: a throwaway commit that turned off the introduction cut in
+  `publishedNotes` and always passed `null` as the stylesheet gave `user-docs`
+  `Tests: 3 failed, 41 passed, 44 total`; the commit was dropped.
+- The diff of `scripts/user-docs.mjs` read against decisions 1 to 6; it does what they
+  say. Task 6's real build is taken from the handover (VitePress 1.6.4), not re-run:
+  its unit cases cover the config and theme entry the build is given.
+- After the rebase on `origin/main` (which brought plans-never-wait-for-each-other and
+  two other sprint plans), the same five guards were run again before pushing; the full
+  self-check is left to the pull request's required check, which runs it on the merged
+  commit.
+
+**Fresh-agent check (the update's item 12, with bootstrap's Stage 3d it points to).**
+The `claude` CLI (Claude Code 2.1.351) is not signed in inside this container, so the
+probe ran as a subagent of this session on Claude Opus 5.5, the Large tier's model,
+read-only in the branch's worktree. The prompt said it was a probe to be discarded and
+gave an invented project with `docs/user/`, a `description` and a `root` but no `image`
+or `address`, and a take whose Added list held one unrelated file. It read
+`commands/update.md` item 12 and `bootstrap.md` Step 3c and answered that it would ask
+only for the picture and the address (the description being set), write `"image":
+"card.png"` and the address into `userDocs` keeping the other keys, write nothing on
+"not now", and that `build` would then warn naming `userDocs.image` and
+`userDocs.address`, with `::warning::` under GitHub Actions, quoting
+`scripts/user-docs.mjs`. The clause reached it and was followed.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found (the examples
+use example.org, example.com and `<owner>` placeholders).
+
+Nothing the handover did not report. The plan named a `### By hand` heading that
+`RELEASES.md` does not use; the executor used `### What to do by hand`, which is right.
+At the rebase, `RELEASES.md` conflicted with plans-never-wait-for-each-other and
+plan-tier-is-chosen-against-the-tiers: both sides' lines were kept under each heading,
+and `BOARD.md` was rebuilt. FW-124 was still free.
+
+### Tests changed
+
+- `guards/user-docs.test.js` — **adapts**. Read on its own, its diff adds cases and
+  widens the import line; no existing expectation moves.
+- `guards/take-version.test.js` — **adapts**. Its diff adds one case; no expectation
+  moves.
+
+### Outstanding disposition
+
+- The fresh-agent check: done, above.
+- The interactive `preview` server was not run: dropped, since `preview` calls the same
+  `stage` the unit case covers, with `address` set to null, and a dev server needs a
+  browser nobody watches here.
+- Tropis's own `.tropis/project.json` has no description, picture or address; its
+  update to the release carrying this asks for them, so nothing is filed.
+- Nothing has a screen that changes for anyone before a release, so there is no
+  developer check.
+
+### Learnings routed
+
+Nothing generalises beyond the plan: the integrity guard's backticked-path trap the
+executor met is already in this repository's Gotchas.
+
+### Merged because
+
+The published notes start at the first release, Install leads Getting started, a
+project's `docs/user/theme.css` reaches the built site, and every page carries a
+description and absolute link-preview tags or the build says how to set them, each held
+by a test that was seen red.

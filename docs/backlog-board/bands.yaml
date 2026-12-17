@@ -222,7 +222,7 @@ published-notes-drop-the-maintainer-intro:
     Unreleased section and the Checked on lines, and RELEASES.md opens with two
     paragraphs for the maintainer."
   seen:
-    status: building
+    status: shipped
     blockers: []
 release-notes-stay-a-readable-size:
   band: C
@@ -314,7 +314,7 @@ user-docs-have-a-description-and-link-preview:
   evidence: "2026-12-17: stage() in scripts/user-docs.mjs writes a VitePress config with
     a title and no description or head tags."
   seen:
-    status: building
+    status: shipped
     blockers: []
 user-docs-list-install-before-getting-started:
   band: B
@@ -329,7 +329,7 @@ user-docs-list-install-before-getting-started:
   evidence: "2026-12-17: the skeleton in scripts/user-docs.mjs lists getting-started.md
     before install.md."
   seen:
-    status: building
+    status: shipped
     blockers: []
 user-docs-take-a-project-stylesheet:
   band: B
@@ -345,5 +345,5 @@ user-docs-take-a-project-stylesheet:
   evidence: "2026-12-17: templates/docs-site/theme/index.mjs extends the default theme
     with the version picker only, and is replaced on every update."
   seen:
-    status: building
+    status: shipped
     blockers: []

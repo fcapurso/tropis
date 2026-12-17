@@ -17,7 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import {
-  PARTS, SKELETON, adoptionFindings, main, publishedNotes, publishedVersions, rootOf, settingsOf, shownAsWritten, sidebarOf, sitePaths, titleOf,
+  PARTS, SKELETON, adoptionFindings, main, metaOf, previewOf, previewWarning, publishedNotes, publishedVersions, rootOf, settingsOf, shownAsWritten, sidebarOf, sitePaths, stage, themeEntry, titleOf,
 } from '../scripts/user-docs.mjs';
 
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -203,6 +203,32 @@ describe('the release notes as published', () => {
   it('get a heading when the file has none', () => {
     expect(publishedNotes('## 1.0.0\n\n- First.\n')).toBe('# Release notes\n\n## 1.0.0\n\n- First.\n');
   });
+
+  // covers unit: published-notes-drop-the-maintainer-intro#1
+  // covers unit: published-notes-drop-the-maintainer-intro#3
+  it('keep the title and start at the first release, dropping the introduction between them', () => {
+    const text = [
+      '# Release notes', '', 'These notes are for the maintainer.', '', '---', '',
+      '## [Unreleased]', '', '- Not yet.', '',
+      '## [1.1.0] — 2026-12-10', '', '- Export.', '',
+      '## [1.0.0] — 2026-11-01', '', '- First.', '',
+    ].join('\n');
+    expect(publishedNotes(text)).toBe(
+      '# Release notes\n\n## [1.1.0] — 2026-12-10\n\n- Export.\n\n## [1.0.0] — 2026-11-01\n\n- First.\n',
+    );
+  });
+
+  // covers unit: published-notes-drop-the-maintainer-intro#1
+  // covers unit: published-notes-drop-the-maintainer-intro#3
+  it('add the title when the introduction has none, and publish as written when no release is left', () => {
+    expect(publishedNotes('Intro.\n\n---\n\n## 1.0.0\n\n- First.\n')).toBe('# Release notes\n\n## 1.0.0\n\n- First.\n');
+    expect(publishedNotes('# Notes\n\nIntro.\n\n## [Unreleased]\n\n- Not yet.\n')).toBe('# Notes\n\nIntro.\n');
+  });
+
+  // covers unit: published-notes-drop-the-maintainer-intro#2
+  it('publish a file without an introduction as before', () => {
+    expect(publishedNotes('# Notes\n\n## 1.0.0\n\n- First.\n')).toBe('# Notes\n\n## 1.0.0\n\n- First.\n');
+  });
 });
 
 describe('the release notes page as built', () => {
@@ -215,6 +241,20 @@ describe('the release notes page as built', () => {
 });
 
 describe('the sidebar', () => {
+  // covers unit: user-docs-list-install-before-getting-started#2
+  it('lists Install before Getting started, as the skeleton orders them', () => {
+    expect(SKELETON.map((p) => p.name).slice(0, 4)).toEqual(['overview', 'install', 'getting-started', 'guides']);
+    const dir = mkdtempSync(join(tmpdir(), 'user-docs-order-'));
+    mkdirSync(join(dir, 'guides'));
+    for (const { path } of SKELETON) {
+      const file = path === 'guides' ? 'guides/index.md' : path;
+      writeFileSync(join(dir, file), `# ${path}\n`);
+    }
+    expect(sidebarOf(dir).map((e) => e.link)).toEqual([
+      '/', '/install', '/getting-started', '/guides/', '/reference', '/troubleshooting', '/data-and-security', '/release-notes',
+    ]);
+  });
+
   // covers unit: product-docs-are-published-per-release#1
   it('lists the skeleton in its order, then the project\'s own pages, a folder as a group', () => {
     const dir = mkdtempSync(join(tmpdir(), 'user-docs-sidebar-'));
@@ -436,5 +476,162 @@ describe('adoptionFindings', () => {
     const found = adoptionFindings(dir);
     expect(found.paths).toEqual(['.github/workflows/site.yml', 'docs/conf.py', 'mkdocs.yml']);
     expect(found.docs).toEqual([]);
+  });
+});
+
+describe('the project stylesheet', () => {
+  const shared = '/site/theme/index.mjs';
+
+  // covers unit: user-docs-take-a-project-stylesheet#1
+  it('leaves the theme entry exactly as it was without a stylesheet', () => {
+    expect(themeEntry(shared, null)).toBe('export { default } from "/site/theme/index.mjs";\n');
+  });
+
+  // covers unit: user-docs-take-a-project-stylesheet#1
+  it('imports the stylesheet before re-exporting the shipped theme', () => {
+    expect(themeEntry(shared, '/work/src/theme.css')).toBe(
+      'import "/work/src/theme.css";\nexport { default } from "/site/theme/index.mjs";\n',
+    );
+  });
+
+  // covers unit: user-docs-take-a-project-stylesheet#1
+  // covers unit: user-docs-take-a-project-stylesheet#3
+  it('stages the copy under src/ when docs/user/theme.css exists, and the plain entry when it does not', () => {
+    const scratch = mkdtempSync(join(tmpdir(), 'user-docs-theme-'));
+    const root = join(scratch, 'project');
+    const site = join(scratch, 'site');
+    mkdirSync(join(root, 'docs/user'), { recursive: true });
+    mkdirSync(site);
+    writeFileSync(join(root, 'docs/user/index.md'), '# Overview\n');
+    const args = (work) => ({
+      root, site, work, version: 'next', base: '/', siteRoot: '/', title: 'Example', notes: join(root, 'none.md'), off: [],
+    });
+    const entry = (work) => readFileSync(join(work, '.vitepress/theme/index.mjs'), 'utf8');
+
+    const plain = join(scratch, 'plain');
+    stage(args(plain));
+    expect(entry(plain)).toBe(themeEntry(join(site, 'theme/index.mjs'), null));
+
+    writeFileSync(join(root, 'docs/user/theme.css'), '.vp-doc img { border: 1px solid red; }\n');
+    const styled = join(scratch, 'styled');
+    stage(args(styled));
+    expect(entry(styled)).toBe(themeEntry(join(site, 'theme/index.mjs'), join(styled, 'src/theme.css')));
+    expect(readFileSync(join(styled, 'src/theme.css'), 'utf8')).toContain('1px solid red');
+    expect(sidebarOf(join(styled, 'src')).map((e) => e.link)).toEqual(['/']);
+  });
+});
+
+describe('the link preview', () => {
+  const none = { description: null, image: null, address: null };
+  const settings = (docs) => JSON.stringify({ userDocs: docs });
+  const ALL = { description: 'Tracks orders.', image: 'preview.png', address: 'https://example.org/tropis/' };
+
+  // covers unit: user-docs-have-a-description-and-link-preview#1
+  it('reads the description, picture and address, null where unset, and nothing from an older settings file', () => {
+    expect(previewOf(null)).toEqual(none);
+    expect(previewOf('{}')).toEqual(none);
+    expect(previewOf(settings({ off: ['migration'], root: '/docs/' }))).toEqual(none);
+    expect(previewOf('{not json')).toEqual(none);
+    expect(previewOf(settings({ ...ALL, root: '/tropis/' }))).toEqual(ALL);
+    expect(previewOf(settings({ image: 'https://cdn.example.org/a/b.png', description: 'D.', address: 'http://localhost:8080/' })))
+      .toEqual({ description: 'D.', image: 'https://cdn.example.org/a/b.png', address: 'http://localhost:8080/' });
+    expect(previewOf(settings({ image: 'img/a_b-c~d.1.png' })).image).toBe('img/a_b-c~d.1.png');
+  });
+
+  // covers unit: user-docs-have-a-description-and-link-preview#1
+  it('refuses a value of the wrong form with one sentence naming the key', () => {
+    const error = (docs) => previewOf(settings(docs)).error;
+    for (const bad of ['', '  ', 7, ['x']]) {
+      expect(error({ description: bad })).toBe('"userDocs.description" in .tropis/project.json must be a non-empty string: one sentence saying what the product does.');
+    }
+    const image = '"userDocs.image" in .tropis/project.json must be an http:// or https:// address, or a path under docs/user/public/ such as "preview.png".';
+    for (const bad of ['', '/preview.png', '../a.png', 'a/./b.png', 'a b.png', 'a//b.png', 'ftp://x/y.png', 'dir/', 7]) {
+      expect({ bad, error: error({ image: bad }) }).toEqual({ bad, error: image });
+    }
+    const address = '"userDocs.address" in .tropis/project.json must be an http:// or https:// address with a host and a path ending in "/", such as "https://docs.example.com/".';
+    for (const bad of ['', 'docs.example.com/', 'ftp://example.org/', 'https:///x/', 'https://example.org/docs', 'https://example.org/?q=1', 7]) {
+      expect({ bad, error: error({ address: bad }) }).toEqual({ bad, error: address });
+    }
+  });
+
+  // covers unit: user-docs-have-a-description-and-link-preview#1
+  it('refuses an address whose path is not the site root', () => {
+    expect(previewOf(settings({ address: 'https://example.org/docs/' })).error).toBe(
+      '"userDocs.address" in .tropis/project.json ends in /docs/, but the site is served under / ("userDocs.root"): the two must name the same path.',
+    );
+    expect(previewOf(settings({ root: '/tropis/', address: 'https://example.org/' })).error).toContain('the site is served under /tropis/');
+    expect(previewOf(settings({ root: '/tropis/', address: 'https://example.org/tropis/' })).error).toBeUndefined();
+  });
+
+  // covers unit: user-docs-have-a-description-and-link-preview#2
+  // covers unit: user-docs-have-a-description-and-link-preview#3
+  // covers unit: user-docs-have-a-description-and-link-preview#6
+  it('writes the description and the tags on a page, the picture as an absolute address under the version', () => {
+    const meta = metaOf({ title: 'Tropis', preview: ALL, base: '/tropis/0.16/' });
+    expect(meta).toEqual({
+      description: 'Tracks orders.',
+      head: [
+        ['meta', { property: 'og:type', content: 'website' }],
+        ['meta', { property: 'og:site_name', content: 'Tropis' }],
+        ['meta', { property: 'og:title', content: 'Tropis' }],
+        ['meta', { property: 'og:description', content: 'Tracks orders.' }],
+        ['meta', { property: 'og:image', content: 'https://example.org/tropis/0.16/preview.png' }],
+        ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+        ['meta', { name: 'twitter:title', content: 'Tropis' }],
+        ['meta', { name: 'twitter:description', content: 'Tracks orders.' }],
+        ['meta', { name: 'twitter:image', content: 'https://example.org/tropis/0.16/preview.png' }],
+      ],
+    });
+    expect(metaOf({ title: 'Tropis', preview: ALL, base: '/tropis/latest/' }).head[4][1].content)
+      .toBe('https://example.org/tropis/latest/preview.png');
+  });
+
+  // covers unit: user-docs-have-a-description-and-link-preview#3
+  it('uses a picture given as an address as it is, and writes none for a path without an address', () => {
+    const given = metaOf({ title: 'T', preview: { ...ALL, image: 'https://cdn.example.org/p.png', address: null }, base: '/x/' });
+    expect(given.head.find((t) => t[1].property === 'og:image')[1].content).toBe('https://cdn.example.org/p.png');
+    expect(given.head.find((t) => t[1].name === 'twitter:card')[1].content).toBe('summary_large_image');
+    const noAddress = metaOf({ title: 'T', preview: { ...ALL, address: null }, base: '/' });
+    expect(noAddress.head.map((t) => t[1].property ?? t[1].name)).toEqual([
+      'og:type', 'og:site_name', 'og:title', 'og:description', 'twitter:card', 'twitter:title', 'twitter:description',
+    ]);
+    expect(noAddress.head.find((t) => t[1].name === 'twitter:card')[1].content).toBe('summary');
+  });
+
+  // covers unit: user-docs-have-a-description-and-link-preview#6
+  it('writes only the title tags, and no description, when nothing is set', () => {
+    const meta = metaOf({ title: 'T', preview: none, base: '/' });
+    expect(meta).not.toHaveProperty('description');
+    expect(meta.head.map((t) => t[1].property ?? t[1].name)).toEqual(['og:type', 'og:site_name', 'og:title', 'twitter:card', 'twitter:title']);
+    expect(meta.head.find((t) => t[1].name === 'twitter:card')[1].content).toBe('summary');
+  });
+
+  // covers unit: user-docs-have-a-description-and-link-preview#5
+  // covers unit: user-docs-have-a-description-and-link-preview#6
+  it('warns, saying how to set them, while the description, picture or address is missing', () => {
+    const root = mkdtempSync(join(tmpdir(), 'user-docs-warn-'));
+    const how = 'Set it in .tropis/project.json: "userDocs": { "description": "<one sentence on what the product does>", "image": "<a picture in docs/user/public/, such as preview.png>", "address": "<where the site is published, such as https://docs.example.com/>" }.';
+    expect(previewWarning(none, root)).toBe(
+      `user-docs: warning: userDocs.description is not set, userDocs.image is not set and userDocs.address is not set, so a link to the documentation previews without a description and a picture. ${how}`,
+    );
+    expect(previewWarning({ ...ALL, image: null }, root)).toBe(
+      `user-docs: warning: userDocs.image is not set, so a link to the documentation previews without a picture. ${how}`,
+    );
+    expect(previewWarning(ALL, root)).toBe(
+      `user-docs: warning: docs/user/public/preview.png does not exist, so a link to the documentation previews without a picture. ${how}`,
+    );
+    mkdirSync(join(root, 'docs/user/public'), { recursive: true });
+    writeFileSync(join(root, 'docs/user/public/preview.png'), 'png');
+    expect(previewWarning(ALL, root)).toBeNull();
+    // A picture given as an address needs neither a file nor an address of the site.
+    expect(previewWarning({ description: 'D.', image: 'https://cdn.example.org/p.png', address: null }, root)).toBeNull();
+  });
+
+  // covers unit: user-docs-have-a-description-and-link-preview#1
+  it('makes build refuse a wrong value before building', () => {
+    const root = mkdtempSync(join(tmpdir(), 'user-docs-bad-preview-'));
+    mkdirSync(join(root, '.tropis'), { recursive: true });
+    writeFileSync(join(root, '.tropis/project.json'), settings({ description: '' }));
+    expect(() => main(['build', '--out', join(root, 'out'), '--version', '1.0'], root)).toThrow(/"userDocs.description"/);
   });
 });

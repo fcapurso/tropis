@@ -31,7 +31,13 @@
  * documentation off: `"userDocs": { "off": ["all"] }` builds nothing, and naming
  * `release-notes` leaves the notes page as the project wrote it. `"userDocs": { "root": … }`
  * names the path the site is served under, such as `/tropis/` for a GitHub Pages project
- * site; the default is `/`.
+ * site; the default is `/`. `"userDocs": { "description", "image", "address" }` set what a
+ * link to the site previews with: the description (also each page's meta description), a
+ * picture, as an address or a path under `docs/user/public/`, and the full address of the
+ * site's root, ending in `root`, which makes a picture's path absolute. Every page carries
+ * Open Graph and Twitter card tags from them, and `build` and `preview` warn on stderr
+ * while one is missing. A project's own stylesheet, `docs/user/theme.css`, is loaded
+ * after the shipped theme's when it exists.
  *
  * Exit 0 when built, served or published (or when off, or with nothing to publish
  * through, saying so), 1 with one `user-docs:` line on stderr otherwise.
@@ -54,8 +60,8 @@ export const PARTS = ['all', 'publishing', 'migration', 'closeout'];
  */
 export const SKELETON = [
   { name: 'overview', path: 'index.md' },
-  { name: 'getting-started', path: 'getting-started.md' },
   { name: 'install', path: 'install.md' },
+  { name: 'getting-started', path: 'getting-started.md' },
   { name: 'guides', path: 'guides' },
   { name: 'reference', path: 'reference.md' },
   { name: 'troubleshooting', path: 'troubleshooting.md' },
@@ -125,6 +131,115 @@ export function rootOf(text) {
   return { root };
 }
 
+const IMAGE_ADDRESS = /^https?:\/\/[^/?#\s]+\S*$/;
+const IMAGE_PATH = /^(?:[A-Za-z0-9._~-]+\/)*[A-Za-z0-9._~-]+$/;
+const SITE_ADDRESS = /^https?:\/\/[^/?#\s]+\/(?:[^?#\s]*\/)?$/;
+
+/**
+ * The link preview's settings, from `userDocs.description`, `userDocs.image` and
+ * `userDocs.address`; each is null when unset, and a missing file, missing keys or text
+ * that is not JSON (`settingsOf` refuses that) read as all null. The image is an `http://`
+ * or `https://` address, or a path under `docs/user/public/` with no leading `/` and no
+ * `.` or `..` segment. The address is where the site's root is published, ending in the
+ * path `userDocs.root` names.
+ * @param {string|null} text The file's text, or null when it is absent.
+ * @returns {{ description: string|null, image: string|null, address: string|null } | { error: string }}
+ */
+export function previewOf(text) {
+  const unset = { description: null, image: null, address: null };
+  if (text === null) return unset;
+  let docs;
+  try {
+    docs = JSON.parse(text)?.userDocs;
+  } catch {
+    return unset;
+  }
+  if (docs === null || typeof docs !== 'object' || Array.isArray(docs)) return unset;
+  const where = (key) => `"userDocs.${key}" in .tropis/project.json`;
+  const { description, image, address } = docs;
+  if (description !== undefined && !(typeof description === 'string' && description.trim())) {
+    return { error: `${where('description')} must be a non-empty string: one sentence saying what the product does.` };
+  }
+  if (image !== undefined && !(typeof image === 'string' && (IMAGE_ADDRESS.test(image)
+    || (IMAGE_PATH.test(image) && !image.split('/').some((segment) => segment === '.' || segment === '..'))))) {
+    return { error: `${where('image')} must be an http:// or https:// address, or a path under docs/user/public/ such as "preview.png".` };
+  }
+  if (address !== undefined && !(typeof address === 'string' && SITE_ADDRESS.test(address))) {
+    return { error: `${where('address')} must be an http:// or https:// address with a host and a path ending in "/", such as "https://docs.example.com/".` };
+  }
+  if (address !== undefined) {
+    const root = rootOf(text).root ?? '/';
+    const path = new URL(address).pathname;
+    if (path !== root) {
+      return { error: `${where('address')} ends in ${path}, but the site is served under ${root} ("userDocs.root"): the two must name the same path.` };
+    }
+  }
+  return {
+    description: description === undefined ? null : description.trim(),
+    image: image ?? null,
+    address: address ?? null,
+  };
+}
+
+/** Whether the picture is given as an address rather than as a file under `docs/user/public/`. */
+const imageIsAddress = (image) => IMAGE_ADDRESS.test(image);
+
+/**
+ * What the build adds to VitePress's configuration for a link preview: the description,
+ * which VitePress writes as `<meta name="description">` on every page, and the Open Graph
+ * and Twitter card tags, each left out where its value is not set. A picture given as a
+ * path is made absolute from the published address and the build's `base`, the version's
+ * own folder, where VitePress copies `docs/user/public/`; without the address it has no tag.
+ * @param {{ title: string, preview: { description: string|null, image: string|null, address: string|null }, base: string }} site
+ * @returns {{ description?: string, head: [string, Record<string, string>][] }}
+ */
+export function metaOf({ title, preview, base }) {
+  const { description, image, address } = preview;
+  let picture = null;
+  if (image !== null) {
+    if (imageIsAddress(image)) picture = image;
+    else if (address !== null) picture = new URL(base + image, address).href;
+  }
+  const og = (property, content) => (content === null ? [] : [['meta', { property, content }]]);
+  const twitter = (name, content) => (content === null ? [] : [['meta', { name, content }]]);
+  const head = [
+    ...og('og:type', 'website'),
+    ...og('og:site_name', title),
+    ...og('og:title', title),
+    ...og('og:description', description),
+    ...og('og:image', picture),
+    ...twitter('twitter:card', picture === null ? 'summary' : 'summary_large_image'),
+    ...twitter('twitter:title', title),
+    ...twitter('twitter:description', description),
+    ...twitter('twitter:image', picture),
+  ];
+  return description === null ? { head } : { description, head };
+}
+
+/**
+ * The line `build` and `preview` print while a link to the documentation would preview
+ * without its description or picture, or null when nothing is missing. A picture given
+ * as a path must exist under `docs/user/public/`; the address is not needed for one
+ * given as an address.
+ * @param {{ description: string|null, image: string|null, address: string|null }} preview
+ * @param {string} root The project root.
+ * @returns {string|null}
+ */
+export function previewWarning(preview, root) {
+  const { description, image, address } = preview;
+  const gaps = [];
+  if (description === null) gaps.push(['userDocs.description is not set', 'a description']);
+  if (image === null) gaps.push(['userDocs.image is not set', 'a picture']);
+  if (address === null && (image === null || !imageIsAddress(image))) gaps.push(['userDocs.address is not set', 'a picture']);
+  if (image !== null && !imageIsAddress(image) && !existsSync(join(root, SOURCE, 'public', image))) {
+    gaps.push([`${SOURCE}/public/${image} does not exist`, 'a picture']);
+  }
+  if (gaps.length === 0) return null;
+  const joined = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+  const lacks = [...new Set(gaps.map(([, lack]) => lack))];
+  return `user-docs: warning: ${joined(gaps.map(([gap]) => gap))}, so a link to the documentation previews without ${joined(lacks)}. Set it in .tropis/project.json: "userDocs": { "description": "<one sentence on what the product does>", "image": "<a picture in ${SOURCE}/public/, such as preview.png>", "address": "<where the site is published, such as https://docs.example.com/>" }.`;
+}
+
 /**
  * Where a version is built and where `index.html` sends a reader, under the site root:
  * the version's own folder, and `latest/` too when it is the newest.
@@ -162,8 +277,11 @@ export function publishedVersions(tags, hasDocs, version) {
 /**
  * The release notes as published: without the `## [Unreleased]` section, which holds what
  * no release has shipped, and without the `Checked on staging:` lines /release writes for
- * the maintainer (and `Checked on the release candidate:`, from earlier releases). A file
- * with no first-level heading gets `# Release notes`.
+ * the maintainer (and `Checked on the release candidate:`, from earlier releases). The page
+ * starts at the first release: of what sits between the title and the first `## ` heading
+ * only the first-level title is kept. A file with no first-level heading gets
+ * `# Release notes`; one with no `## ` heading left is published whole, there being no
+ * release to start at.
  * @param {string} text
  */
 export function publishedNotes(text) {
@@ -177,7 +295,17 @@ export function publishedNotes(text) {
     if (!fenced && /^Checked on (staging|the release candidate):/.test(line)) continue;
     out.push(line);
   }
-  const body = `${out.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
+  let body = `${out.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
+  const lines = body.split('\n');
+  let inCode = false;
+  let title = null;
+  let first = -1;
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!inCode && /^## /.test(lines[i])) { first = i; break; }
+    if (/^\s*(```|~~~)/.test(lines[i])) inCode = !inCode;
+    else if (!inCode && title === null && /^# /.test(lines[i])) title = lines[i];
+  }
+  if (first >= 0) body = `${title === null ? '' : `${title}\n\n`}${lines.slice(first).join('\n')}`;
   return /^# /m.test(body) ? body : `# Release notes\n\n${body}`;
 }
 
@@ -328,7 +456,7 @@ function install(site) {
  * shipped theme. Each call brings it up to date, writing only what changed, so a running
  * preview reloads a page rather than restarting for every save.
  */
-function stage({ root, site, work, version, base, siteRoot, title, notes, off }) {
+export function stage({ root, site, work, version, base, siteRoot, title, notes, off, preview = { description: null, image: null, address: null } }) {
   const src = join(work, 'src');
   const made = !off.includes('release-notes') && existsSync(notes)
     ? shownAsWritten(publishedNotes(readFileSync(notes, 'utf8'))) : null;
@@ -336,6 +464,7 @@ function stage({ root, site, work, version, base, siteRoot, title, notes, off })
   const modules = join(site, 'node_modules');
   const config = {
     title,
+    ...metaOf({ title, preview, base }),
     base,
     srcDir: src,
     cleanUrls: false,
@@ -359,7 +488,23 @@ function stage({ root, site, work, version, base, siteRoot, title, notes, off })
   };
   mkdirSync(join(work, '.vitepress/theme'), { recursive: true });
   writeIfChanged(join(work, '.vitepress/config.mjs'), `export default ${JSON.stringify(config, null, 2)};\n`);
-  writeIfChanged(join(work, '.vitepress/theme/index.mjs'), `export { default } from ${JSON.stringify(join(site, 'theme/index.mjs'))};\n`);
+  const stylesheet = existsSync(join(src, THEME_CSS)) ? join(src, THEME_CSS) : null;
+  writeIfChanged(join(work, '.vitepress/theme/index.mjs'), themeEntry(join(site, 'theme/index.mjs'), stylesheet));
+}
+
+/** The project's own stylesheet, beside its pages. */
+const THEME_CSS = 'theme.css';
+
+/**
+ * The theme entry the build writes: the shipped theme re-exported, and the project's
+ * stylesheet imported first when there is one. The stylesheet is imported from the copy
+ * of `docs/user/` under the scratch folder, which a preview re-mirrors and Vite reloads.
+ * @param {string} sharedTheme Absolute path of the shipped theme's entry.
+ * @param {string|null} stylesheet Absolute path of the staged `theme.css`, or null.
+ */
+export function themeEntry(sharedTheme, stylesheet) {
+  const reexport = `export { default } from ${JSON.stringify(sharedTheme)};\n`;
+  return stylesheet === null ? reexport : `import ${JSON.stringify(stylesheet)};\n${reexport}`;
 }
 
 function writeIfChanged(path, text) {
@@ -498,6 +643,8 @@ export function main(argv, root) {
   if (settings.error) refuse(settings.error);
   const siteRoot = rootOf(settingsText);
   if (siteRoot.error) refuse(siteRoot.error);
+  const preview = previewOf(settingsText);
+  if (preview.error) refuse(preview.error);
   if (settings.off.includes('all')) {
     if (command === 'publish') report(OFF_LINE);
     else process.stdout.write(`${OFF_LINE}\n`);
@@ -508,12 +655,14 @@ export function main(argv, root) {
   const site = join(root, '.tropis/docs-site');
   const notes = resolve(root, option(args, '--notes') ?? 'RELEASES.md');
   const title = siteTitle(root, settingsText);
+  const warning = previewWarning(preview, root);
+  if (warning) process.stderr.write(`${warning}\n`);
 
   if (command === 'preview') {
     const port = option(args, '--port') ?? '5173';
     install(site);
     const work = mkdtempSync(join(tmpdir(), 'tropis-docs-'));
-    const again = () => stage({ root, site, work, version: 'next', base: '/', siteRoot: '/', title, notes, off: settings.off });
+    const again = () => stage({ root, site, work, version: 'next', base: '/', siteRoot: '/', title, notes, off: settings.off, preview: { ...preview, address: null } });
     again();
     // The copy follows the pages: each change is copied again, and VitePress reloads it.
     // A page that vanishes mid-copy, as an editor's temporary file does, is copied on
@@ -552,6 +701,8 @@ export function main(argv, root) {
   if ((git(root, 'rev-parse', '--is-shallow-repository').stdout ?? '').trim() === 'true') {
     refuse('this is a shallow clone, and the build needs the repository\'s whole history and tags: the version picker lists every published version from the release tags. In GitHub Actions, give actions/checkout fetch-depth: 0.');
   }
+  // Under GitHub Actions the warning is also an annotation, so the release run shows it.
+  if (warning && process.env.GITHUB_ACTIONS === 'true') process.stdout.write(`::warning::${warning}\n`);
   install(site);
   const tags = (git(root, 'tag', '--list', 'v*').stdout ?? '').split('\n').filter(Boolean);
   const hasDocs = (tag) => git(root, 'cat-file', '-e', `${tag}^{tree}:${SOURCE}/index.md`).status === 0;
@@ -561,7 +712,7 @@ export function main(argv, root) {
   const { builds, redirect } = sitePaths(siteRoot.root, version, published.latest === version);
   try {
     for (const [base, dir] of builds) {
-      stage({ root, site, work, version, base, siteRoot: siteRoot.root, title, notes, off: settings.off });
+      stage({ root, site, work, version, base, siteRoot: siteRoot.root, title, notes, off: settings.off, preview });
       rmSync(join(dest, dir), { recursive: true, force: true });
       const r = vitepress(site, work, ['build', '.', '--outDir', join(dest, dir)], ['ignore', 'ignore', 'inherit']);
       if (r.status !== 0) refuse(`VitePress could not build ${dir}: see above.`);

@@ -65,6 +65,7 @@ Run from the project's root.
 | `docs/BLUEPRINT-UPSTREAM.md` | what waits to be sent to Tropis | `/capture-learning`, `/flush-upstream` |
 | `docs/model-picks.md` | which model runs each tier of work | `/refresh-model-tiers` |
 | `docs/user/` | your product's user documentation | you and sessions |
+| `docs/user/theme.css` | your own styles for the user documentation, loaded after the shipped theme's | you |
 | `pipeline/` | your pipeline's stage scripts | you |
 | `.github/workflows/` | the pipeline and its callers | updates, and you for your own |
 
