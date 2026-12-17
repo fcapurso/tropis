@@ -308,10 +308,14 @@
   "marks": {
     "shipped-test-tools-have-no-known-vulnerabilities": {
       "state": "planning"
+    },
+    "plans-never-wait-for-each-other": {
+      "state": "planning"
     }
   },
   "notes": {},
   "moved": {
-    "shipped-test-tools-have-no-known-vulnerabilities": "2026-12-17T16:51:13Z"
+    "shipped-test-tools-have-no-known-vulnerabilities": "2026-12-17T16:51:13Z",
+    "plans-never-wait-for-each-other": "2026-12-17T16:51:17Z"
   }
 }
