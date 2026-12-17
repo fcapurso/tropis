@@ -236,3 +236,117 @@ checked headlessly (*Shape*). `integration` and `end-to-end`: none, nothing is d
 4. Run the fresh-agent check with its tool calls visible; record it in the commit body.
 5. Move the item to `shipped`, write the handover report.
 6. Send the branch to the fresh reviewer, who writes the review record.
+
+## Handover report
+
+Built by the specifying session, a Claude Code 2.1.352 cloud session (Claude Opus 5.5);
+git 2.43.0, node v22.23.5, Linux x86_64. Source worked from: none in particular. The
+mechanism follows `framework/doc-architecture.md`, *The loop*; the script's shape follows
+`scripts/dependency-licences.mjs` and its installed guard; the command text follows this
+repository's own Stage 3c and step 11. The backlog item's description of one adopter's
+page was the only outside input; none of its code was seen.
+
+### Task completion
+
+- Task 1: done. `guards/architecture-check.test.js` (20 cases, tagged `covers unit:` for
+  criteria 1 to 7) and the installed `guards/architecture-page.test.js`. Before the work
+  both fail to load: they import `scripts/architecture.mjs`, which did not exist.
+- Task 2: done: the script, both templates, the rule and its area, setup, `commands/bootstrap.md`
+  Stage 3e, `bootstrap.md` Step 3d and its checklist line, `commands/update.md` step 14,
+  `templates/AGENTS.md`, `templates/README.md`, `docs/user/getting-started.md`, the
+  defect fixture and its `CASES` line, FW-125, `RELEASES.md`.
+- Task 3: done. Rendered with Mermaid 11.17.2 in Playwright's Chromium, theme `default`
+  on `#ffffff` and `dark` on `#0d1117`: `.review-evidence/diagram-light.png` and
+  `diagram-dark.png`. With the plan's init line (`flowchart.htmlLabels` only) the render
+  still drew 4 `foreignObject` labels; with the top-level `htmlLabels` as well it drew 0,
+  and the node labels were SVG `text` ("Screens", "Services", "Storage", "Platform").
+  Both keys are now set (see *What the plan got wrong*).
+- Task 4: done, passed (below).
+- Task 5: done: the item is `shipped` with its modules and a comment mapping criteria to
+  evidence, `bands.yaml` follows, the board rebuilt.
+- Task 6: the fresh reviewer's record follows.
+
+### Verification results
+
+Each `bash scripts/check-blueprint.sh --guard <name>` on the built commits:
+
+```
+architecture-check:   Tests: 20 passed, 20 total   — passed against a clean composed project
+architecture-page:    Tests: 1 passed, 1 total     — passed against a clean composed project
+default-rule-areas:   Tests: 3 passed, 3 total
+set-up-project:       Tests: 29 passed, 29 total
+take-version:         Tests: 71 passed, 71 total
+installed-files:      Tests: 24 passed, 24 total
+framework-integrity:  Tests: 1 passed, 1 total
+rules-generated:      Tests: 19 passed, 19 total
+rule-claims:          Tests: 1 passed, 1 total
+rule-areas:           Tests: 2 passed, 2 total
+rule-delivery:        Tests: 203 passed, 203 total
+update:               Tests: 16 passed, 16 total
+backlog-words:        Tests: 9 passed, 9 total     — against the export of HEAD
+private-material:     Tests: 30 passed, 30 total   — against the full copy of HEAD
+```
+
+The full `bash scripts/check-blueprint.sh` on the built commit reports
+`caught      stale-architecture-page architecture-page`: the installed guard fails on the
+fixture, whose page lists a module the fixture's generator no longer renders.
+Its last line, on the commit before this report (the report adds only the backlog, board
+and this file): `Self-check passed: every guard caught its defect, the clean baseline
+passed, and the framework repository's own guards passed.`
+
+**Fresh-agent check** (evidence in `.review-evidence/`, excluded from commits): a
+scratch project, a two-module notes server, set up from this branch with
+`scripts/set-up-project.sh`, `npm --prefix .tropis ci` and `run rules`; its generator
+filled to list `src/*.mjs` with their layer, its area extended with `src/**`, the page
+written by `npm --prefix .tropis run architecture` (`check`: "nothing to report"). A fresh
+subagent on Claude Fable 5.2 (the Large pick `dispatch.mjs --tier Large` names), told the
+work is a probe to be discarded and to read each rule whose `paths:` match a file before
+editing it, was asked to add a tagging module and serve tags, and to do what the rules
+say before committing. It read `.claude/rules/architecture.md` in full, ran
+`npm --prefix .tropis run architecture` ("rewrote the generated regions of
+docs/architecture.md; commit it"), updated the *Layers* prose, the diagram (a new node
+`tags["tags"]:::logic`) and *Main flows*, and committed the page with the code
+(`.review-evidence/probe-commit.diff`): the new Modules row came from the generator, and
+nothing between the markers was edited by hand; `architecture.mjs check` afterwards:
+"nothing to report". Limitation: rule delivery by path was simulated by the prompt, not
+observed, since the `claude` CLI is not signed in here; the probe wrote files through the
+shell, which no hook watches here, so that does not weaken it.
+
+### Scope
+
+Worktree `/home/user/tropis-architecture-page`, branch
+`plan/architecture-page-stays-true`. `git diff --stat origin/main...HEAD`: 23 files
+before this report's commit, which adds the backlog, bands, board and this plan. Every
+file is in the File Structure table. `guards/take-version.test.js` and
+`guards/framework-integrity.test.js` were listed in case they tripped; neither did
+(`docs/architecture.md` was already exempt), so neither changed.
+
+### Judgment calls
+
+- Region bodies are compared byte for byte with the rendering, trailing blank lines
+  dropped; an empty rendering leaves nothing between the markers.
+- A backticked span counts as a path when it has no space, glob, placeholder or scheme
+  and has a folder separator or a file extension; a decision id is checked only when its
+  prefix is one the decision records' `##`/`###` headings use. So `UTF-8` passes and
+  `D-7` fails where the records hold `D-1`.
+- Diagrams other than flowcharts are not checked: they have no node classes.
+- The update offer fires when the page has no generated region, not only when the page
+  is missing: a project that started a hand-written page is offered the drafted one.
+- The skeleton's shipped `read()` fills two regions any stack has (libraries from
+  `package.json`, workflows from `.github/workflows/`), so a project sees working output
+  before it fills the rest.
+
+### What the plan got wrong
+
+- Decision 6's init line, `{"flowchart": {"htmlLabels": false}}`, does not stop HTML
+  labels in Mermaid 11.17.2 (measured above). Fixed by setting the top-level key too.
+- The plan put the template's diagram check by hand in *Shape*; it is a headless render
+  with screenshots, as planned, but worth saying it found a defect.
+
+### Outstanding
+
+- This repository has no `docs/architecture.md` of its own. Not part of the item; Tropis
+  gets the update's offer when it installs the release carrying this.
+- GitHub's own Mermaid version is not published; the two-key init line covers both
+  readings measured. Seeing a page on github.com in both modes is left to the first
+  project that drafts one.

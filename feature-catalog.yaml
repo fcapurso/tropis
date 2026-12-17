@@ -9579,9 +9579,17 @@
     - docs/superpowers/plans/2026-12-17-shipped-test-tools-have-no-known-vulnerabilities.md
 
 # Raised by adopter-053214's upstream flush (2026-12-17). Complements living-documents-stay-current.
+# Claimed 2026-12-17 for sprint 2026-12-17b: built by its author and reviewed by a fresh
+# reviewer, since most of the deliverable is a template's, a rule's and commands' wording.
+# Shipped 2026-12-17 (FW-125): criteria 1 and 5 by guards/architecture-check.test.js on the
+# template and its diagram, 2 and 3 by the same guard on a project set up in a temporary
+# folder and by the installed guard on the stale-architecture-page fixture, 4 by the rule's
+# text, the default area and the area check, 6 by the user-docs check and the template's
+# words, 7 by the guard on setup, both bootstrap texts and /update step 14; criteria 4 and
+# 5 also by the fresh-agent check and the headless renders in the plan's commit.
 - id: architecture-page-stays-true
   title: A project has one page that shows how it is built, and its checks keep it true
-  status: building
+  status: shipped
   value: Someone joining a project reads one page that says how it is built - its layers,
     its main flows, the path from a commit to a running site - and what exists in it, and
     can trust it, because the parts that list what exists are written from the code and a
@@ -9612,7 +9620,15 @@
       project that lacks it.
   type: feature
   layer: product
-  modules: []
+  modules:
+    - templates/architecture.md
+    - templates/architecture-generator.mjs
+    - scripts/architecture.mjs
+    - guards/architecture-page.test.js
+    - guards/architecture-check.test.js
+    - rules/architecture.md
+    - commands/bootstrap.md
+    - commands/update.md
   refs:
     - docs/superpowers/plans/2026-12-17-architecture-page-stays-true.md
 
