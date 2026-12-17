@@ -5,7 +5,8 @@
   "archive": true,
   "archived": [
     "shipped-test-tools-have-no-known-vulnerabilities",
-    "plans-never-wait-for-each-other"
+    "plans-never-wait-for-each-other",
+    "published-notes-drop-the-maintainer-intro"
   ],
   "entries": [
     {
