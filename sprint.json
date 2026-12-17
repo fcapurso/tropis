@@ -5,7 +5,8 @@
   "archive": true,
   "archived": [
     "code-stages-run-before-the-review-record",
-    "readied-draft-waits-for-its-run"
+    "readied-draft-waits-for-its-run",
+    "ready-right-after-a-push-is-not-lost"
   ],
   "entries": [
     {
