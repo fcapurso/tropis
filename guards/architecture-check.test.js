@@ -32,6 +32,9 @@ const region = (name, ...inner) => [`<!-- generated: ${name} begin -->`, ...inne
 const nothing = { exists: () => false, decisions: new Set() };
 const style = (p) => `fill:${p.fill},stroke:${p.stroke},color:${p.color}`;
 const diagram = (...lines) => ['```mermaid', ...lines, '```'].join('\n');
+const classDefUi = `  classDef ui ${style(PALETTE[0])}`;
+const ok = (...lines) => diagram(DIAGRAM_INIT, 'flowchart LR', classDefUi, ...lines, '  class a,b,c ui');
+const noClass = (id) => `diagram at line 1: node "${id}" has no class, so it is not coloured by its layer`;
 
 describe('parseRegions', () => {
   it('finds each named region and the lines between its markers', () => {
@@ -55,6 +58,30 @@ describe('parseRegions', () => {
       .toEqual(['line 2 ends region "modules", which is not open']);
     expect(parseRegions([region('modules'), region('modules')].join('\n')).errors)
       .toEqual(['region "modules" appears more than once']);
+  });
+
+  it('reads a shorter fence inside a longer one as content, not as its end', () => {
+    const text = ['````md', '```', '<!-- generated: modules begin -->', '```', '````', region('workflows')].join('\n');
+    const { regions, errors } = parseRegions(text);
+    expect(errors).toEqual([]);
+    expect(regions.map((r) => r.name)).toEqual(['workflows']);
+  });
+
+  it('does not close a tilde fence on a backtick fence', () => {
+    const text = ['~~~', '<!-- generated: modules begin -->', '```', '<!-- generated: modules end -->', '~~~', region('workflows')].join('\n');
+    const { regions, errors } = parseRegions(text);
+    expect(errors).toEqual([]);
+    expect(regions.map((r) => r.name)).toEqual(['workflows']);
+  });
+
+  it('reports a code block never closed that hides region markers, with its line', () => {
+    const { regions, errors } = parseRegions(['# Page', '```js', 'code', region('modules')].join('\n'));
+    expect(regions).toEqual([]);
+    expect(errors).toEqual(['the code block opened at line 2 is never closed, so the region markers after it are read as code']);
+  });
+
+  it('says nothing of a code block never closed that hides no marker', () => {
+    expect(parseRegions(['# Page', '```', 'code'].join('\n')).errors).toEqual([]);
   });
 });
 
@@ -120,6 +147,13 @@ describe('proseFindings', () => {
     const text = 'Storage is per tenant (D-1, D-7); UTF-8 and ISO-8601 are not decisions.';
     expect(proseFindings(text, { ...nothing, decisions })).toEqual(['line 1 names decision D-7, which no decision record holds']);
   });
+
+  it('reads nothing inside an HTML comment, on one line or across lines, and reads the text beside one', () => {
+    const world = { exists: () => false, decisions: decisionIds(['## D-1: x\n']) };
+    expect(proseFindings('Kept per tenant <!-- see D-3 and `missing/a.md` --> (D-1).', world)).toEqual([]);
+    expect(proseFindings(['<!--', 'see D-7 in `missing/b.md`', '-->'].join('\n'), world)).toEqual([]);
+    expect(proseFindings('<!-- note --> see D-9', world)).toEqual(['line 1 names decision D-9, which no decision record holds']);
+  });
 });
 
 describe('diagramFindings', () => {
@@ -180,6 +214,64 @@ describe('diagramFindings', () => {
 
   it('leaves diagrams other than flowcharts alone', () => {
     expect(diagramFindings(diagram('sequenceDiagram', '  A->>B: call'))).toEqual([]);
+  });
+
+  it('reads no node in link text without spaces or in open links with text', () => {
+    expect(diagramFindings(ok('  a -.reads.-> b', '  a --text--> b', '  a ==text==> b', '  a -- text --- b', '  a -. text .- b', '  a == text === b'))).toEqual([]);
+    expect(diagramFindings(diagram(DIAGRAM_INIT, 'flowchart LR', classDefUi, '  a:::ui -.reads.-> d'))).toEqual([noClass('d')]);
+  });
+
+  it('reads no node in a circle or cross end on either side', () => {
+    expect(diagramFindings(ok('  a o--o b', '  a x--x b', '  a x-.-x b', '  a o==o b'))).toEqual([]);
+    expect(diagramFindings(diagram(DIAGRAM_INIT, 'flowchart LR', classDefUi, '  ao--ob', '  class ao ui'))).toEqual([noClass('b')]);
+  });
+
+  it('reads no node in an edge id', () => {
+    expect(diagramFindings(ok('  a e1@--> b', '  a e2@-- text --> b'))).toEqual([]);
+  });
+
+  it('reads a subgraph id used as a link end as no node, and a subgraph title as none', () => {
+    expect(diagramFindings(ok('  subgraph s1 [Store]', '    c', '  end', '  s1 --> a', '  b --> s1'))).toEqual([]);
+    expect(diagramFindings(ok('  subgraph "Store"', '    c', '  end', '  Store --> a'))).toEqual([noClass('Store')]);
+  });
+
+  it('reads no node in shape data over several lines', () => {
+    expect(diagramFindings(ok('  a@{', '    shape: rect', '    label: "Store"', '  }', '  a --> b'))).toEqual([]);
+  });
+
+  it('reads no node in shape data on one line', () => {
+    expect(diagramFindings(ok('  a@{ shape: lean-r, label: "x" } --> b'))).toEqual([]);
+  });
+
+  it('reads no node in accessibility title and description lines', () => {
+    expect(diagramFindings(ok('  accTitle: Layers', '  accDescr: How it is built', '  accDescr {', '    two lines', '    of words', '  }', '  a --> b'))).toEqual([]);
+  });
+
+  it('still passes the link forms it already read', () => {
+    expect(diagramFindings(ok(
+      '  a --o b', '  a --x b', '  a ---o b', '  a <--> b', '  a <-.-> b', '  a <==> b', '  a ~~~ b',
+      '  a ----> b', '  a -..-> b', '  a ===> b', '  a --> b & c', '  a -->|x| b;', '  a -- x --> b -- y --> c',
+    ))).toEqual([]);
+  });
+
+  it('leaves front matter alone on a diagram other than a flowchart', () => {
+    expect(diagramFindings(diagram('---', 'title: Calls', '---', 'sequenceDiagram', '  A->>B: call'))).toEqual([]);
+  });
+
+  it('names a style line that names several nodes', () => {
+    expect(diagramFindings(ok('  style a,b fill:#ff0000'))).toEqual([
+      'diagram at line 1: style names "a,b", which Mermaid draws as one new node by that name; give each node a class instead',
+    ]);
+  });
+
+  it('checks a Mermaid block in a tilde fence and in a longer backtick fence', () => {
+    const expected = [
+      `diagram at line 1 does not start with ${DIAGRAM_INIT}, so its labels are HTML, which GitHub can cut off`,
+      noClass('a'),
+      noClass('b'),
+    ];
+    expect(diagramFindings(['~~~mermaid', 'flowchart LR', '  a --> b', '~~~'].join('\n'))).toEqual(expected);
+    expect(diagramFindings(['````mermaid', 'flowchart LR', '  a --> b', '```', '````'].join('\n'))).toEqual(expected);
   });
 });
 
