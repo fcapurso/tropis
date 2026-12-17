@@ -280,10 +280,14 @@
   "marks": {
     "architecture-page-stays-true": {
       "state": "planning"
+    },
+    "new-work-stays-on-the-test-strategy": {
+      "state": "planning"
     }
   },
   "notes": {},
   "moved": {
-    "architecture-page-stays-true": "2026-12-17T19:05:27Z"
+    "architecture-page-stays-true": "2026-12-17T19:05:27Z",
+    "new-work-stays-on-the-test-strategy": "2026-12-17T19:05:31Z"
   }
 }
