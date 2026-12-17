@@ -25,6 +25,9 @@ For the full development history, see the git log.
 - **Give your product's documentation a description and a preview picture.** Set `description`, `image` and `address` under `userDocs` in `.tropis/project.json`, and every page carries them as its meta description and Open Graph and Twitter card tags, so a link to the documentation previews with them. The documentation build warns, and says how to set them, until they are set.
 - **Add your own styles to the documentation.** A `docs/user/theme.css` is loaded after the shipped theme's, and an update never touches it.
 
+- See which of your own workflows a runner of your own does not reach:
+  `node .tropis/scripts/workflow-runners.mjs` lists them.
+
 ### Smaller corrections
 
 - `/dispatch` refuses a plan whose model tier is not one of the five, or that names none, and prints what each tier can be trusted with; the planning rule points at those definitions.
@@ -35,6 +38,9 @@ For the full development history, see the git log.
 ### What to do by hand
 
 - Taking this release, `/update` asks for your documentation's description, a preview picture and the address it is published at. You may leave them for later and set them in `.tropis/project.json`; the documentation build warns until you do.
+- If you set `TROPIS_RUNS_ON`, your own workflows' jobs must now each read it or say
+  why they stay on GitHub's runners, or the framework checks fail. The update lists
+  them and proposes a choice for each.
 
 ## [0.15.2] — 2026-12-16
 

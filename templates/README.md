@@ -653,6 +653,20 @@ the choice is a variable and not a line in `.github/workflows/pipeline.yml`: a p
 request putting the jobs back on GitHub's machines would itself wait for the runner
 that is off.
 
+`TROPIS_RUNS_ON` moves only the workflows Tropis ships. The workflows the project
+wrote itself choose their runner themselves, and stay on GitHub's machines until they
+do. Decide for each of their jobs. One started by hand while someone works, such as a
+test runner, reads the variable as Tropis's own workflows do: copy the `runs-on` line
+of a job in `.github/workflows/tropis-pipeline.yml`, and on each
+`actions/setup-node` step its `cache` and `package-manager-cache` conditions, so that
+on a runner of your own it installs fresh rather than downloading GitHub's cache. One
+that runs unattended or does something irreversible, such as a scheduled check or a
+production deploy, stays on GitHub's runners, with the comment
+`# Stays on GitHub's runners: <why>` on its `runs-on` line or above it: nobody is
+there to notice that your runner is off, and a deploy should not wait for it.
+`node .tropis/scripts/workflow-runners.mjs` lists the jobs that do neither, and while
+the variable is set the framework checks fail on each of them, naming the job.
+
 On a runner of your own, no job downloads or saves GitHub's caches: neither
 `actions/setup-node`'s npm cache, its automatic one included, nor what
 `pipeline/install.sh` installed. That download goes over the runner's own internet

@@ -41,9 +41,13 @@ describe('where the shipped jobs run', () => {
     expect(runner.run).toContain('::warning::TROPIS_RUNS_ON is set');
   });
 
-  // covers unit: project-chooses-where-its-jobs-run#1
+  // covers unit: project-chooses-where-its-jobs-run#1, own-workflows-follow-the-chosen-runner#1, own-workflows-follow-the-chosen-runner#2
   it('is explained in the operator guide', () => {
     const guide = readFileSync(resolve(blueprint, 'templates/README.md'), 'utf8');
     expect(guide).toContain('`TROPIS_RUNS_ON`');
+    expect(guide).toContain('moves only the workflows Tropis ships');
+    expect(guide).toContain("`# Stays on GitHub's runners: <why>`");
+    expect(guide).toContain('package-manager-cache');
+    expect(guide).toContain('node .tropis/scripts/workflow-runners.mjs');
   });
 });

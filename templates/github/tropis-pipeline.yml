@@ -178,6 +178,10 @@ jobs:
       # writes the plan to review-record, the code stages run, and the gate holds the run.
       - id: framework
         if: ${{ steps.plan.outputs.framework == 'run' }}
+        # The framework checks fail on a job of the project's own workflows that
+        # ignores the runner chosen here (FW-106).
+        env:
+          TROPIS_RUNS_ON: ${{ github.event.repository.visibility != 'public' && vars.TROPIS_RUNS_ON || '' }}
         run: |
           npm --prefix .tropis ci
           node .tropis/scripts/pipeline.mjs run framework --output "$GITHUB_OUTPUT"

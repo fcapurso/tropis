@@ -37,6 +37,7 @@ subscriptions.js
 today.js
 ci-minutes.mjs
 workflow-triggers.js
+workflow-runners.mjs
 user-docs.mjs
 closing-issues.mjs
 dependency-licences.mjs

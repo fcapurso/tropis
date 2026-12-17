@@ -141,7 +141,7 @@ own-workflows-follow-the-chosen-runner:
     pipeline, the deploy to staging and the one-test run, and says nothing of a
     project's own workflows."
   seen:
-    status: building
+    status: shipped
     blockers: []
 pipeline-runs-on-gitlab:
   band: D
