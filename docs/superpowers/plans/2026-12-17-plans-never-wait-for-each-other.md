@@ -308,3 +308,106 @@ Change `scripts/plan-overlap.mjs`. Commit. `--guard plan-overlap` green; paste t
    calls; What the plan got wrong; Outstanding (the fresh-agent check, the review record
    and the move to `shipped` are the specifying session's). Commit and
    `git push -u origin plan/plans-never-wait-for-each-other`. Do not open a pull request.
+
+## Handover report
+
+### Task completion
+
+Tasks 0 to 4 done, in order, in three commits (tests, script, words) plus this report.
+
+### Verification results
+
+Tool: git 2.43.0, node v22.23.5, Linux x86_64.
+
+- Task 1, `--guard plan-overlap` on the tests alone: the new `--wait` loop cases hang
+  (the loop is never seen), as the plan's trap says; the run was killed, so no red
+  `Tests:` line was captured.
+- Task 2, `--guard plan-overlap`: `Tests:       39 passed, 39 total`
+- Task 3, `--guard framework-integrity`: `Tests:       1 passed, 1 total`;
+  `--guard operator-page-closeout`: `Tests:       5 passed, 5 total`
+- Task 4, `bash scripts/check-blueprint.sh`: `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`
+- `git diff --stat origin/main...HEAD`: only `scripts/plan-overlap.mjs`,
+  `guards/plan-overlap.test.js`, `framework/workflow.md`, `templates/README.md`,
+  `RELEASES.md` and this plan.
+
+### Scope
+
+Worktree `/home/user/tropis-plans-wait`, branch `plan/plans-never-wait-for-each-other`.
+No source named; written against the repository's own code.
+
+### Judgment calls
+
+`waitLoop` and `overlaps` share a small `planRefsOf` filter (a ref with `/plans/` ending
+in `.md`); `overlaps` keeps its own `ref !== planPath` exclusion.
+
+### What the plan got wrong
+
+- The README sentence's anchor (`waits until those backlog items have shipped.`) wraps
+  across a line in the file; the sentence was inserted after the wrapped text instead.
+- The plan's `--guard` red run cannot print a `Tests:` line: the new wait cases hang.
+- A first full self-check was disturbed by a second one started while it still ran (43
+  spurious problems); a clean rerun passed.
+
+### Outstanding
+
+The fresh-agent check, the review record and the move to `shipped` are the specifying
+session's.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude Code
+cloud session, on the review commit after the executor's handover `53dfd4f`:
+
+- `bash scripts/check-blueprint.sh --guard plan-overlap`: `Tests:       39 passed, 39 total`.
+- Re-broken with a throwaway commit restoring `scripts/plan-overlap.mjs` from `origin/main`:
+  `Tests:       6 failed, 33 passed, 39 total`, the six being the two claim loop cases, the
+  `orderedAfter` third-argument case and the three wait loop cases; the two "no loop"
+  cases pass on the old code, as they should. Nothing hung. Dropped.
+- The diff of `scripts/plan-overlap.mjs` read against *The change*: plan edges only from
+  entries in `building`, today's claim line kept byte for byte for an item ordered through
+  the backlog, the loop check before `--once` and the timeout.
+- Fresh-agent check of the workflow change: an agent given only the repository (Claude
+  Code subagent, Opus 5.5, Linux x86_64), told the output was a probe, was given an
+  invented pair of plans where one already merges after the other and asked whether the
+  claim writes the reverse line, what the wait does if the line was written by hand, and
+  whether it may delete the line. It answered that the claim leaves the plan out, quoting
+  "writing it would close a loop in which neither merges"; that the wait stops at once
+  with exit 3 and the `STOPPED: plans waiting on each other` line, to be reported, quoting
+  "which plan gives way is the developer's call"; and that it may not delete the line,
+  quoting "A session may add to `Merges after`, never remove from it".
+- After the move to `shipped`: the full self-check runs as the pull request's required
+  check on the same commit; the executor's full run passed on `53dfd4f`.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found.
+
+Understood and mechanical, so fixed by the reviewer on the branch (commit `review: share
+the plan-ref filter, give the loop cases a timeout, reflow prose`): the two wait loop
+cases ran with no timeout, so on code without the loop check they hung the whole run
+(`spawnSync` blocks Jest's own timeout); they now pass the short interval and timeout the
+other wait cases use, and fail on the line instead. `overlaps` repeated `planRefsOf`'s
+filter; it now reuses it. Three paragraphs exceeded the wrapping width.
+
+### Outstanding disposition
+
+- The fresh-agent check, the review record and the move to `shipped`: done here.
+
+### Learnings routed
+
+- A guard case that runs a waiting command through `spawnSync` with no bound hangs the
+  suite when the code regresses, since Jest's timeout cannot fire: the plan's trap said
+  "do not add a timeout", which was wrong for that reason. Not routed further: this
+  guard's other wait cases already bound themselves, and the fix keeps to that pattern.
+
+### Merged because
+
+Each criterion holds and is tested, the new cases go red without the change, and the
+probe read the workflow as intended.
+
+### Tests changed
+
+- `guards/plan-overlap.test.js` — **adapts**: I read the test's diff on its own; it widens
+  `waitProject` with defaulted options, adds cases, and moves no expectation.

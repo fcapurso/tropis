@@ -349,9 +349,68 @@ describe('a backlog item ordered after the plan\'s own', () => {
   });
 });
 
+describe('a plan in building that already merges after the plan\'s own', () => {
+  const looped = (entries, plans) => {
+    const root = stage();
+    put(root, 'feature-catalog.yaml', catalog(entries));
+    put(root, P('b'), plan(['src/x.js'], { header: HEADER, delivers: 'b' }));
+    for (const [id, text] of Object.entries(plans)) put(root, P(id), text);
+    return root;
+  };
+  const after = (id, files = ['src/x.js']) => plan(files, { header: `**Merges after:** ${id}` });
+
+  // covers unit: plans-never-wait-for-each-other#1
+  test('is left out, with the reason, and not written', () => {
+    const root = looped([
+      { id: 'a', status: 'building', refs: [P('a')] },
+      { id: 'b', status: 'building', refs: [P('b')] },
+    ], { a: after('b') });
+    const before = readFileSync(join(root, P('b')), 'utf8');
+    const r = run(root, '--claim', P('b'));
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain(`Leaves out a (${P('a')}): its plan merges after b, directly or through other plans in building, so it merges after this plan, not this plan after it.`);
+    expect(r.stdout).toMatch(/No overlap/);
+    expect(readFileSync(join(root, P('b')), 'utf8')).toBe(before);
+  });
+
+  // covers unit: plans-never-wait-for-each-other#1
+  test('is left out when the chain runs through another plan in building', () => {
+    const root = looped([
+      { id: 'a', status: 'building', refs: [P('a')] },
+      { id: 'c', status: 'building', refs: [P('c')] },
+      { id: 'b', status: 'building', refs: [P('b')] },
+    ], { a: after('c'), c: after('b', ['src/y.js']) });
+    const before = readFileSync(join(root, P('b')), 'utf8');
+    const r = run(root, '--claim', P('b'));
+    expect(r.stdout).toContain('Leaves out a (');
+    expect(readFileSync(join(root, P('b')), 'utf8')).toBe(before);
+  });
+
+  // covers unit: plans-never-wait-for-each-other#1
+  test('a chain through an item not in building is no loop', () => {
+    const root = looped([
+      { id: 'a', status: 'building', refs: [P('a')] },
+      { id: 'c', status: 'shaped', refs: [P('c')] },
+      { id: 'b', status: 'building', refs: [P('b')] },
+    ], { a: after('c'), c: after('b', ['src/y.js']) });
+    const r = run(root, '--claim', P('b'));
+    expect(r.stdout).not.toContain('Leaves out');
+    expect(readFileSync(join(root, P('b')), 'utf8')).toContain('**Merges after:** a');
+  });
+
+  // covers unit: plans-never-wait-for-each-other#1
+  test('orderedAfter follows plan edges given as a third argument', () => {
+    const cat = [{ id: 'b' }, { id: 'x' }, { id: 'y', after: ['x'] }];
+    expect([...orderedAfter(cat, ['b'], new Map([['x', ['b']]]))]).toEqual([['x', 'b'], ['y', 'b']]);
+    expect([...orderedAfter(cat, ['b'])]).toEqual([]);
+  });
+});
+
 describe('--wait', () => {
   // origin is a bare repository; `clone` is the session's checkout.
-  function waitProject({ status, header = '**Merges after:** a' }) {
+  function waitProject({
+    status, header = '**Merges after:** a', delivers = 'None.', entries, plans = {},
+  }) {
     const root = mkdtempSync(join(tmpdir(), 'plan-overlap-wait-'));
     roots.push(root);
     const origin = join(root, 'origin.git');
@@ -365,8 +424,9 @@ describe('--wait', () => {
     writeFileSync(join(clone, '.tropis/package.json'), '{"type":"module"}\n');
     symlinkSync(resolve(here, '../node_modules'), join(clone, '.tropis/node_modules'));
     put(clone, '.gitignore', '.tropis/\n');
-    put(clone, 'feature-catalog.yaml', catalog([{ id: 'a', status }]));
-    put(clone, P('mine'), plan(['src/x.js'], { header: `${HEADER}\n\n${header}` }));
+    put(clone, 'feature-catalog.yaml', catalog(entries ?? [{ id: 'a', status }]));
+    put(clone, P('mine'), plan(['src/x.js'], { header: `${HEADER}\n\n${header}`, delivers }));
+    for (const [id, text] of Object.entries(plans)) put(clone, P(id), text);
     git(clone, 'add', '-A');
     git(clone, 'commit', '-q', '-m', 'catalog');
     git(clone, 'push', '-q', 'origin', 'main');
@@ -416,6 +476,57 @@ describe('--wait', () => {
     const r = run(clone, '--wait', P('mine'), '--once', '--timeout', '1');
     expect(r.status).toBe(2);
     expect(r.stderr).toMatch(/usage/);
+  });
+
+  const LOOP = 'STOPPED: plans waiting on each other — mine (docs/superpowers/plans/mine.md) merges after a (docs/superpowers/plans/a.md), which merges after mine.\n';
+  const mineEntry = { id: 'mine', status: 'building', refs: [P('mine')] };
+  const aEntry = { id: 'a', status: 'building', refs: [P('a')] };
+  const afterIn = (id) => plan(['src/x.js'], { header: `**Merges after:** ${id}` });
+
+  // covers unit: plans-never-wait-for-each-other#2
+  test('stops naming both plans when the one it waits on merges after it', () => {
+    const { clone } = waitProject({
+      status: 'building', delivers: 'mine', entries: [aEntry, mineEntry], plans: { a: afterIn('mine') },
+    });
+    const r = run(clone, '--wait', P('mine'), ...FAST);
+    expect(r.status).toBe(3);
+    expect(r.stdout).toBe(LOOP);
+  });
+
+  // covers unit: plans-never-wait-for-each-other#2
+  test('stops when the loop runs through another plan', () => {
+    const { clone } = waitProject({
+      status: 'building',
+      delivers: 'mine',
+      entries: [aEntry, { id: 'c', status: 'building', refs: [P('c')] }, mineEntry],
+      plans: { a: afterIn('c'), c: afterIn('mine') },
+    });
+    const r = run(clone, '--wait', P('mine'), ...FAST);
+    expect(r.status).toBe(3);
+    expect(r.stdout).toBe('STOPPED: plans waiting on each other — mine (docs/superpowers/plans/mine.md) merges after a (docs/superpowers/plans/a.md), which merges after c (docs/superpowers/plans/c.md), which merges after mine.\n');
+  });
+
+  // covers unit: plans-never-wait-for-each-other#2
+  test('--once stops too, rather than saying it is still waiting', () => {
+    const { clone } = waitProject({
+      status: 'building', delivers: 'mine', entries: [aEntry, mineEntry], plans: { a: afterIn('mine') },
+    });
+    const r = run(clone, '--wait', P('mine'), '--once');
+    expect(r.status).toBe(3);
+    expect(r.stdout).toBe(LOOP);
+  });
+
+  // covers unit: plans-never-wait-for-each-other#2
+  test('a chain through a shipped item is no loop', () => {
+    const { clone } = waitProject({
+      status: 'building',
+      delivers: 'mine',
+      entries: [aEntry, { id: 'c', status: 'shipped', refs: [P('c')] }, mineEntry],
+      plans: { a: afterIn('c'), c: afterIn('mine') },
+    });
+    const r = run(clone, '--wait', P('mine'), '--once');
+    expect(r.status).toBe(5);
+    expect(r.stdout).toBe('Still waiting: this plan merges after a, which is still building.\n');
   });
 
   test('goes ahead when the entry was dropped', () => {

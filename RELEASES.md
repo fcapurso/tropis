@@ -17,6 +17,12 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+### What you can now do
+
+- Build two plans that share a file without them waiting on each other forever: the
+  claim no longer tells a plan to merge after one that already merges after it, and the
+  wait before merging stops at once, naming the plans, when they wait on each other.
+
 ### Smaller corrections
 
 - `/dispatch` refuses a plan whose model tier is not one of the five, or that names none, and prints what each tier can be trusted with; the planning rule points at those definitions.
