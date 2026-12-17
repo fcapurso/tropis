@@ -9605,3 +9605,22 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-17). Touches FW-109.
+- id: published-notes-drop-the-maintainer-intro
+  title: The published release notes start at the first release
+  status: shaped
+  value: A product's users read release notes that start with a release, not with the
+    notes file's introduction for whoever edits the file, which says how /release drafts
+    the next section and points to the git log. One adopter's manual reader took that
+    introduction for an unfinished page.
+  acceptanceCriteria:
+    - The published release notes page keeps the notes file's first-level title and
+      starts its body at the first release heading, dropping everything between them.
+    - A notes file without an introduction publishes as before.
+    - A test with an introduction paragraph proves it.
+  type: bug
+  layer: product
+  modules:
+    - scripts/user-docs.mjs
+  refs: []
