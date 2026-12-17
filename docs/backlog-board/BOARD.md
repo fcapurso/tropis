@@ -21,6 +21,8 @@ Do now: Tropis's own published notes page opens with RELEASES.md's maintainer in
 
 Value 3: The release notes page is the first one a returning user opens, and it opens on text written for the maintainer. Effort 1: One function that drops the lines between the title and the first release heading, and a test.
 
+Bundle: user-docs-polish.
+
 A product's users read release notes that start with a release, not with the notes file's introduction for whoever edits the file, which says how /release drafts the next section and points to the git log. One adopter's manual reader took that introduction for an unfinished page.
 
 Evidence: 2026-12-17: publishedNotes in scripts/user-docs.mjs drops only the Unreleased section and the Checked on lines, and RELEASES.md opens with two paragraphs for the maintainer.
@@ -93,6 +95,8 @@ Worth doing whenever the user documentation is next touched: a two-line change.
 
 Value 2: A reader following the sidebar meets the page that assumes a fresh install before the page that installs. Effort 1: Swap two lines of the skeleton's order and its test.
 
+Bundle: user-docs-polish.
+
 A reader following the sidebar installs the product before the page that starts from a fresh install. Today the skeleton's fixed order lists Getting started first, and one adopter's manual reader flagged it.
 
 Evidence: 2026-12-17: the skeleton in scripts/user-docs.mjs lists getting-started.md before install.md.
@@ -110,6 +114,8 @@ Evidence: 2026-12-17: the skeleton in scripts/user-docs.mjs lists getting-starte
 Worth doing, no deadline: three reader reviews of one adopter's manual raised it, and it is small.
 
 Value 3: Light-themed products' screenshots glare in the site's dark mode, and the project has no place to fix it that survives an update. Effort 2: Load an optional project stylesheet from the theme, keep it on update, and test a build with and without it.
+
+Bundle: user-docs-polish.
 
 A project whose product is light-themed can frame its screenshots, dim them in the site's dark mode and let a reader open them full size, so they no longer show as glaring white blocks in dark mode or fade into the page in light mode. Today the shipped theme is replaced on every update and takes no styles from the project; a frame can be baked into each picture, but dimming and zoom need CSS. Three independent reader reviews of one adopter's manual raised it.
 
@@ -177,6 +183,8 @@ No acceptance criteria yet.
 Worth doing, no deadline: cheap polish that every project with user documentation gets at once.
 
 Value 3: Every shared link and search result for a project's manual shows the generator's default text and no picture. Effort 3: Two settings, head tags with an absolute image address, a setup and update question, a build warning, and tests.
+
+Bundle: user-docs-polish.
 
 Someone who shares a link to a product's user documentation, or finds it in a search, sees what the product does and its picture, not the generator's default text "A VitePress site" and no image, which reads as unfinished and hurts search results. Today the docs build writes only the site title, so a project cannot set a description or an image, and nothing tells it that it should. One adopter saw the bare preview in chat.
 
@@ -392,6 +400,8 @@ Leave it until someone with Cursor can run the measurement: the developer droppe
 
 Value 3: Long Cursor chats may lose their area rules once summarized, with nothing saying so. Effort 1: One measurement, with the developer at Cursor.
 
+Bundle: cursor.
+
 We know whether a Cursor agent that touches a file in an area after its chat is summarized, or after a new chat replaces it, gets that area's generated rule again — measured from inside Cursor, with its version. A long Cursor chat would otherwise lose its rules exactly when it has run longest.
 
 No acceptance criteria yet.
@@ -421,6 +431,8 @@ No acceptance criteria yet.
 Leave it until someone with Cursor can run the measurement: the developer dropped their subscription on 2026-12-02.
 
 Value 1: Cursor stays a supported tool, but the developer no longer holds a Cursor subscription (2026-12-02), so no one is waiting on the answer. Effort 2: A measurement in Cursor on the developer's machine, then a projection of the commands if they are missing.
+
+Bundle: cursor.
 
 A developer in Cursor, in the editor or on the command line, can run /dispatch, /next, /sprint and the other commands as one in Claude Code can, or is told by the framework that they cannot and what to run instead.
 

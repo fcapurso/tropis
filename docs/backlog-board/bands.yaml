@@ -46,6 +46,7 @@ commands-reach-cursor:
   effort: 2
   effortWhy: A measurement in Cursor on the developer's machine, then a projection of
     the commands if they are missing.
+  bundle: cursor
   verdict: "Leave it until someone with Cursor can run the measurement: the developer
     dropped their subscription on 2026-12-02."
   seen:
@@ -58,6 +59,7 @@ cursor-rules-return-after-summarize:
     saying so.
   effort: 1
   effortWhy: One measurement, with the developer at Cursor.
+  bundle: cursor
   verdict: "Leave it until someone with Cursor can run the measurement: the developer
     dropped their subscription on 2026-12-02. The Claude Code half is in
     rules-return-after-compaction's finding."
@@ -213,6 +215,7 @@ published-notes-drop-the-maintainer-intro:
   effort: 1
   effortWhy: One function that drops the lines between the title and the first release
     heading, and a test.
+  bundle: user-docs-polish
   verdict: "Do now: Tropis's own published notes page opens with RELEASES.md's
     maintainer introduction today, and the fix is a few lines."
   evidence: "2026-12-17: publishedNotes in scripts/user-docs.mjs drops only the
@@ -305,6 +308,7 @@ user-docs-have-a-description-and-link-preview:
   effort: 3
   effortWhy: Two settings, head tags with an absolute image address, a setup and update
     question, a build warning, and tests.
+  bundle: user-docs-polish
   verdict: "Worth doing, no deadline: cheap polish that every project with user
     documentation gets at once."
   evidence: "2026-12-17: stage() in scripts/user-docs.mjs writes a VitePress config with
@@ -319,6 +323,7 @@ user-docs-list-install-before-getting-started:
     before the page that installs.
   effort: 1
   effortWhy: Swap two lines of the skeleton's order and its test.
+  bundle: user-docs-polish
   verdict: "Worth doing whenever the user documentation is next touched: a two-line
     change."
   evidence: "2026-12-17: the skeleton in scripts/user-docs.mjs lists getting-started.md
@@ -334,6 +339,7 @@ user-docs-take-a-project-stylesheet:
   effort: 2
   effortWhy: Load an optional project stylesheet from the theme, keep it on update, and
     test a build with and without it.
+  bundle: user-docs-polish
   verdict: "Worth doing, no deadline: three reader reviews of one adopter's manual raised
     it, and it is small."
   evidence: "2026-12-17: templates/docs-site/theme/index.mjs extends the default theme
