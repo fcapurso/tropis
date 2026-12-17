@@ -9517,3 +9517,31 @@
     - templates/github/tropis-pipeline.yml
   refs:
     - docs/superpowers/plans/2026-12-16-code-stages-run-before-the-review-record.md
+
+# Raised by adopter-053214's upstream flush (2026-12-17). Touches FW-108.
+- id: user-docs-have-a-description-and-link-preview
+  title: A link to the user documentation previews with the product's description and picture
+  status: shaped
+  value: Someone who shares a link to a product's user documentation, or finds it in a
+    search, sees what the product does and its picture, not the generator's default text
+    "A VitePress site" and no image, which reads as unfinished and hurts search results.
+    Today the docs build writes only the site title, so a project cannot set a description
+    or an image, and nothing tells it that it should. One adopter saw the bare preview in
+    chat.
+  acceptanceCriteria:
+    - A project can set a description and a preview image for its user documentation in
+      its framework settings.
+    - Every built page carries that description as its meta description, and Open Graph
+      and Twitter card tags with the site title, the description and the image.
+    - The image address in those tags is absolute, built from the site's published
+      address, so previews show it.
+    - Setup and the update that brings this ask the developer for the description and the
+      image when user documentation is on.
+    - The docs build warns, and says how to set them, while the description or the image is
+      not set.
+    - Tests cover the tags written with both set, and the warning with neither.
+  type: feature
+  layer: product
+  modules:
+    - scripts/user-docs.mjs
+  refs: []
