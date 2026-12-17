@@ -537,3 +537,155 @@ Playwright load of the page could not fetch GitHub's assets through this network
 Readability in both modes rests on the two headless renders in GitHub's two Mermaid
 themes. Decided by the author: no manual check is opened for it, since the palette fills
 and text colour are fixed per node and do not depend on the page's mode.
+
+### Review of the fix
+
+By a second fresh reviewer with only the repository and the branch: a Claude Fable 5.2
+subagent of a Claude Code 2.1.352 cloud session. node v22.23.5, git 2.43.0, Jest as the
+self-check installs it, Mermaid 11.17.2 in Playwright 1.63.0's Chromium, Linux x86_64.
+Reviewed at `9957a14`, as `git diff d4718a3 HEAD`: `4 files changed, 133 insertions(+),
+22 deletions(-)` (the script, its guard, the rule, this plan). The reviewer changed no
+code; this section is its only commit.
+
+**Checks re-run**
+
+- `bash scripts/check-blueprint.sh --guard <name>` from `9957a14`, each exit 0:
+  architecture-check `Tests: 24 passed, 24 total` and architecture-page `Tests: 1
+  passed, 1 total` (both "passed against a clean composed project"); backlog-words
+  `9 passed, 9 total` (against the export of HEAD); private-material `30 passed, 30
+  total` (against the full copy of HEAD).
+- Each finding, by `node` importing `scripts/architecture.mjs` from the worktree, with
+  the same inputs run against the script as it was at `d4718a3` for comparison (86
+  inputs; every line that differs between the two outputs was read):
+  1. `%% the storage layer` in a correct flowchart: three `has no class` findings
+     before, `[]` now; `%%storage` still `[]`.
+  2. `a["Save (draft)"]:::ui --> b["List [all]"]:::ui`: `node "b" has no class` before,
+     `[]` now. `web-app["Web"]:::ui`: `node "web"` before, `[]` now, and an unclassed
+     `web-app["x"]` is reported under its whole name. Links written without spaces,
+     which the first review did not try, were also false alarms before and pass now:
+     `a[A]:::ui-->b[B]:::ui` gave `class "ui--" is used and not defined`, `---` and
+     `-.->` likewise. An unclassed `b["List [all]"]` is still reported.
+  3. `docs/x.md#part` passes when `docs/x.md` exists and is reported when it does not;
+     `Node.js`, `process.env`, `app.listen`, `application/json`, `origin/main`,
+     `read/write` and `.env` are still reported, as *Fixes after review* says they are,
+     each line now ending `a name that is not a path in the repository goes without
+     backticks`. `<!-- see D-3 -->` is still read as prose.
+  4. An init line with only the top-level key, only the key under `flowchart`, or
+     `true` under `flowchart`: each reported; both keys with other keys beside them:
+     `[]`. Front matter: reported, and the lines after it are checked (an unclassed node
+     behind front matter is named). `style a fill:#ff0000`: reported; a `style` line
+     carrying a whole palette entry, or only `stroke-width` or `stroke-dasharray`: `[]`.
+  5. A marker inside a backtick or tilde fence is no marker, and `replaceRegions` on
+     such a page rewrites the real region; a fenced block inside a region is kept. CRLF
+     is covered by the guard's own case through `writePage` and `pageFindings`.
+  6. `git grep "earlier versions"` finds the phrase only in the first record's
+     quotation; decision 6, the script's comment, the rule, the template and FW-125
+     agree on both keys and claim only 11.17.2.
+  The template itself: `diagramFindings` gives `[]`.
+- The fix's own diagram, rendered and not only parsed: the comment line, the two quoted
+  labels and `web-app["Web"]:::ui-->screens` drew three nodes with the texts "Save
+  (draft)", "List [all]" and "Web", 0 `foreignObject`, in themes `default` and `dark`.
+  So the lines the guard now passes are lines Mermaid accepts.
+- The new cases can fail, with one exception. Six throwaway commits, each reverting one
+  part of the fix, each followed by `--guard architecture-check` and `git reset --hard
+  HEAD~1` (`HEAD` was `9957a14` again each time, the tree clean):
+
+  ```
+  STATEMENT with its old \b                      Tests: 1 failed, 23 passed, 24 total
+  no blanking of quoted text                     Tests: 24 passed, 24 total
+  markers read inside fences                     Tests: 1 failed, 23 passed, 24 total
+  init line accepted with the top-level key only Tests: 1 failed, 23 passed, 24 total
+  writePage without the CRLF read                Tests: 1 failed, 23 passed, 24 total
+  no #fragment drop                              Tests: 1 failed, 23 passed, 24 total
+  ```
+
+**Found**
+
+A. **The case for finding 2 cannot fail on the fix it names.** With the blanking of
+   quoted text removed, the guard stays green (second line above). The case's last
+   line, `class b,web-app ui`, gives `b` and `web-app` their class again whatever the
+   line parser made of the lines before it. Measured on scratch copies of the script,
+   the committed diagram gives `[]` with the quote blanking removed, with the hyphen
+   taken out of the `class` statement's pattern, and with the link cutting removed;
+   only taking the hyphen out of the id pattern is seen. The behaviour is right (checks
+   re-run, 2); what is missing is the case the first record asked for, so the false
+   alarm it held the merge on can come back with every test green. A diagram that pins
+   all four, measured the same way (`[]` on the script as committed; `node "b" has no
+   class`, `node "step-2" has no class`, `node "step"` and `node "web"`, `class "ui--"
+   is used and not defined` on the four copies):
+
+   ```
+   a["Save (draft)"]:::ui --> b["List [all]"]:::ui
+   web-app["Web"]:::ui-->a
+   step-2["Next"] --> a
+   class step-2 ui
+   ```
+
+B. What the fix did not break: every input that passed at `d4718a3` and is not one of
+   the six findings passes now, and every finding that was right before is still made.
+   The fix newly refuses, as its rule text now says, front matter, an off-palette
+   `style` and a one-key init line. Nothing else changed in the 86 inputs.
+
+C. Left by the fix, none holding the merge:
+   - Front matter is reported on every diagram kind, a sequence diagram with a `title`
+     included, with a message that says "so it is checked" of a diagram that is not
+     checked. The rule says "a diagram", so the code and the rule agree; the message
+     does not fit.
+   - Fences are matched by their character, not their length: a four-backtick block
+     showing a three-backtick block with a marker inside gives `region "m" (line 3) has
+     no end`. And a page whose fence is never closed before its markers now has no
+     regions, so `pageFindings` returns nothing for it and the guard is green; before
+     the fix its regions were read. Such a page shows as one code block on any
+     Markdown renderer, which is how it would be noticed.
+   - `style a,b fill:#ff0000` is not reported. Mermaid 11.17.2 does not style `a` and
+     `b` with it: it draws a third node named `a,b`, red, which the check does not see.
+   - False alarms that were there before the fix and still are: a link whose text has
+     no spaces around it (`-.reads.->`, node "reads"), `o--o` and `x--x` (node "o",
+     "x"), `-- text ---`, a subgraph's id used as a link end, and a node written with
+     the `@{ shape: … }` form.
+   - `<!-- see D-3 -->` and the template's own placeholder naming D-3 are read for
+     decisions, as the first record's finding 3 said; *Fixes after review* does not
+     mention it.
+   - The two sentences the fix adds to `rules/architecture.md` were not put to a fresh
+     agent; the handover's probe ran before them. Each repeats what a finding's own
+     line tells the author at the moment the check fails, so an agent that misses the
+     sentence is told by the check.
+
+Public exposure: the fix's diff and its two commit messages were read for names, other
+projects, home paths and hostnames: nothing.
+
+**The author's decision on GitHub's rendering: accepted.** The reason given, that a
+node's fill and text colour do not depend on the page's mode, was measured and holds:
+in Mermaid 11.17.2 the computed styles of each node in themes `default` and `dark` are
+identical — fill `rgb(219, 234, 254)`, stroke `rgb(29, 78, 216)`, text `rgb(15, 23,
+42)` for the blue class, the amber class likewise — and only the links and the
+background follow the theme. What stays unobserved is whether GitHub's Mermaid honours
+either key of the init line. The author's sighting on github.com has no screenshot and
+is not evidence; it is not needed for the decision either: both keys Mermaid reads are
+set, there is no page in any repository to look at until a project drafts one, and
+whoever drafts it sees it. No manual check is owed by this plan.
+
+**Disposition of the first record's open Outstanding items**
+
+- *GitHub's own rendering*: dropped, for the reason above.
+- *"Earlier versions" read the key under `flowchart`*: closed by the fix (checks re-run,
+  6).
+- *Backlog items for findings 3, 4 and 5*: the fix took all three in instead, so the
+  three items are not owed. What is owed, by the specifying session through `/idea`
+  since this review commits the plan file alone, is one item for what section C lists:
+  the diagram check's remaining line kinds and the `style a,b` gap, fences by length
+  and the unclosed fence, the front-matter message, and decision ids in HTML comments.
+- *The learning proposed for a rule* (a guard on a line parser needs a case for each
+  line kind): still owed through `/capture-learning`, and finding A adds its other
+  half: a case that asserts several fixes in one input can hide each behind another,
+  so each fix is shown to fail its case alone before the case counts.
+- *This repository has no page of its own*: dropped by the first record; nothing to
+  add.
+
+**The hold stays, on finding A alone.** The first record held the merge until findings
+1 and 2 were fixed, "each with a case"; finding 2 is fixed and its case does not test
+it. Everything else the first record asked for is done and checked above. Replacing the
+case's three diagram lines with the four under A (or any diagram shown red with the
+quote blanking removed) lifts the hold; nothing else in the fix needs another look, so
+the session that makes that change may record the red run and the green one here and
+merge. `### Merged because` above is left as the first record wrote it until then.
