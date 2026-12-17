@@ -47,10 +47,49 @@ export const DIAGRAM_INIT = '%%{init: {"htmlLabels": false, "flowchart": {"htmlL
 
 const MARKER = /^\s*<!--\s*generated:\s*([a-z0-9-]+)\s+(begin|end)\s*-->\s*$/;
 
+const FENCE = /^\s*(`{3,}|~{3,})(.*)$/;
+
+/**
+ * Where each line stands against the page's fenced code blocks, as CommonMark reads
+ * them, with any indentation: `open`, `close`, `inside` or `outside`. A fence opens on
+ * three or more backticks or tildes (a backtick fence whose info string holds a
+ * backtick is inline code, not a fence) and closes only on a line of the same character
+ * at least as long, with nothing but whitespace after it; every other line in between is
+ * content. A fence never closed runs to the end of the page and is returned as
+ * `unclosed`. `info` is the opening fence's info string, trimmed.
+ * @param {string[]} lines
+ * @returns {{ states: { kind: 'open'|'close'|'inside'|'outside', fence: { info: string, line: number } | null }[], unclosed: { info: string, line: number } | null }}
+ */
+function fences(lines) {
+  const states = [];
+  let open = null;
+  for (const [i, line] of lines.entries()) {
+    const f = FENCE.exec(line);
+    if (open === null) {
+      if (f && !(f[1][0] === '`' && f[2].includes('`'))) {
+        open = { char: f[1][0], length: f[1].length, info: f[2].trim(), line: i };
+        states.push({ kind: 'open', fence: open });
+      } else {
+        states.push({ kind: 'outside', fence: null });
+      }
+      continue;
+    }
+    if (f && f[1][0] === open.char && f[1].length >= open.length && f[2].trim() === '') {
+      states.push({ kind: 'close', fence: open });
+      open = null;
+      continue;
+    }
+    states.push({ kind: 'inside', fence: open });
+  }
+  return { states, unclosed: open };
+}
+
 /**
  * The page's generated regions, in order. `inner` is the lines strictly between the two
- * markers, joined with `\n`. A marker without its pair, an end before its begin, a
- * region inside another and a name used twice are errors, and their regions are left out.
+ * markers, joined with `\n`. A marker inside a fenced code block is no marker. A marker
+ * without its pair, an end before its begin, a region inside another and a name used
+ * twice are errors, and their regions are left out; so is a code block never closed
+ * with a marker after its opening line, since that marker is read as code.
  * @param {string} text
  * @returns {{ regions: { name: string, begin: number, end: number, inner: string }[], errors: string[] }}
  */
@@ -60,15 +99,9 @@ export function parseRegions(text) {
   const errors = [];
   const seen = new Set();
   let open = null;
-  let fence = null;
+  const { states, unclosed } = fences(lines);
   lines.forEach((line, i) => {
-    const f = /^\s*(`{3,}|~{3,})/.exec(line);
-    if (f) {
-      if (fence === null) fence = f[1][0];
-      else if (f[1][0] === fence) fence = null;
-      return;
-    }
-    if (fence !== null) return;
+    if (states[i].kind !== 'outside') return;
     const m = MARKER.exec(line);
     if (!m) return;
     const [, name, kind] = m;
@@ -89,6 +122,9 @@ export function parseRegions(text) {
     open = null;
   });
   if (open) errors.push(`region "${open.name}" (line ${open.begin + 1}) has no end marker`);
+  if (unclosed && lines.slice(unclosed.line + 1).some((line) => MARKER.test(line))) {
+    errors.push(`the code block opened at line ${unclosed.line + 1} is never closed, so the region markers after it are read as code`);
+  }
   return { regions, errors };
 }
 
@@ -160,22 +196,41 @@ export function regionFindings(text, rendered) {
   return findings;
 }
 
-/** The page's lines outside regions and outside fenced code blocks, with their numbers. */
+/**
+ * The page's lines outside regions and outside fenced code blocks, with their numbers,
+ * each with its HTML comments taken out: from `<!--` to the next `-->`, on one line or
+ * across lines. A comment is not shown on the rendered page, so it is not prose.
+ */
 function proseLines(text) {
   const { regions } = parseRegions(text);
   const inRegion = new Set();
   for (const r of regions) for (let i = r.begin; i <= r.end; i += 1) inRegion.add(i);
+  const lines = text.split('\n');
+  const { states } = fences(lines);
   const kept = [];
-  let fence = null;
-  text.split('\n').forEach((line, i) => {
-    const f = /^\s*(`{3,}|~{3,})/.exec(line);
-    if (f) {
-      if (fence === null) fence = f[1][0];
-      else if (f[1][0] === fence) fence = null;
-      return;
+  let inComment = false;
+  lines.forEach((line, i) => {
+    if (states[i].kind !== 'outside' || inRegion.has(i)) return;
+    let rest = line;
+    let out = '';
+    while (rest !== '') {
+      if (inComment) {
+        const close = rest.indexOf('-->');
+        if (close < 0) break;
+        rest = rest.slice(close + 3);
+        inComment = false;
+      } else {
+        const start = rest.indexOf('<!--');
+        if (start < 0) {
+          out += rest;
+          break;
+        }
+        out += rest.slice(0, start);
+        rest = rest.slice(start + 4);
+        inComment = true;
+      }
     }
-    if (fence !== null || inRegion.has(i)) return;
-    kept.push({ line, n: i + 1 });
+    kept.push({ line: out, n: i + 1 });
   });
   return kept;
 }
@@ -231,26 +286,33 @@ export function proseFindings(text, { exists, decisions }) {
   return findings;
 }
 
-/** The page's Mermaid blocks, each with the number of its opening fence line. */
+/**
+ * The page's Mermaid blocks, each with the number of its opening fence line: every
+ * fence whose info string is `mermaid`, of either character and any length, to its
+ * closing fence or, never closed, to the end of the page.
+ */
 function mermaidBlocks(text) {
   const blocks = [];
   let current = null;
-  text.split('\n').forEach((line, i) => {
-    if (current === null) {
-      if (/^\s*```mermaid\s*$/.test(line)) current = { start: i + 1, lines: [] };
-      return;
-    }
-    if (/^\s*```\s*$/.test(line)) {
+  const lines = text.split('\n');
+  const { states } = fences(lines);
+  lines.forEach((line, i) => {
+    const { kind, fence } = states[i];
+    if (kind === 'open' && fence.info === 'mermaid') current = { start: i + 1, lines: [] };
+    else if (current && kind === 'inside') current.lines.push(line);
+    else if (current && kind === 'close') {
       blocks.push(current);
       current = null;
-      return;
     }
-    current.lines.push(line);
   });
+  if (current) blocks.push(current);
   return blocks;
 }
 
-const STATEMENT = /^(?:%%|(?:classDef|class|style|linkStyle|click|subgraph|end|direction|flowchart|graph)\b)/;
+const STATEMENT = /^(?:%%|(?:classDef|class|style|linkStyle|click|subgraph|end|direction|flowchart|graph|accTitle|accDescr)\b)/;
+
+/** A flowchart node id: hyphens only inside, as in web-app or step-2. */
+const ID = '[A-Za-z_]\\w*(?:-\\w+)*';
 
 /** Parses `fill:#abc,stroke:#def,color:#000` into lower-cased properties. */
 function styleOf(spec) {
@@ -266,21 +328,34 @@ function inPalette(style) {
   return PALETTE.some((p) => p.fill === style.fill && p.stroke === style.stroke && p.color === style.color);
 }
 
-/** Node ids a flowchart line uses, and the classes it gives with `:::`. */
+/**
+ * Node ids a flowchart line uses, and the classes it gives with `:::`. Link text, edge
+ * ids (`e1@-->`), shape data (`@{ ... }`) and a link's circle or cross ends are not
+ * nodes, as Mermaid 11.17.2 reads them.
+ */
 function nodesOf(line) {
   const classed = [];
   // Quoted text first, so a bracket inside a label cannot end its shape.
   let s = line.replace(/"[^"]*"/g, '""');
-  // Edge text: -->|text|, -- text -->, == text ==>, -. text .->
+  // Shape data on one line, and edge ids: an id directly followed by @ and a link.
+  s = s.replace(/@\{[^}]*\}/g, ' ');
+  s = s.replace(new RegExp(`${ID}@(?=[<=~.ox-])`, 'g'), ' ');
+  // Edge text: -->|text|, then text between a link's opening and its end, with or
+  // without spaces: --text-->, -- text ---, ==text==>, == text ===, -.text.->, -. text .-
+  // An opening is never part of a longer run of its character, nor a link's end.
   s = s.replace(/\|[^|]*\|/g, ' ');
-  s = s.replace(/--\s[^>]*?-->/g, '-->').replace(/==\s[^>]*?==>/g, '==>').replace(/-\.\s[^>]*?\.->/g, '-.->');
+  s = s
+    .replace(/(?<!-)--(?![->]|[ox](?:\s|$))(.+?)(?:-{2,}[>ox]|-{3,})/g, ' --> ')
+    .replace(/(?<!=)==(?![=>]|[ox](?:\s|$))(.+?)(?:={2,}[>ox]|={3,})/g, ' ==> ')
+    .replace(/(?<![-.])-\.(?![-.]|[ox](?:\s|$))(.+?)\.+-[>ox]?/g, ' -.-> ');
   // Shapes and their labels, outermost first.
   const shapes = /\[\[[^\]]*\]\]|\[\([^)]*\)\]|\(\([^)]*\)\)|\(\[[^\]]*\]\)|\{\{[^}]*\}\}|\[\/[^\]]*\]|\[\\[^\]]*\]|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}/g;
   s = s.replace(shapes, '');
   s = s.replace(/(\w)>[^\]]*\]/g, '$1');
+  // A circle or cross at a link's left end, read only after whitespace, so ao--ob is ao.
+  s = s.replace(/(^|\s)[ox](?=-{2,}|={2,}|-\.)/g, '$1');
   // Links, so that a single hyphen is left only inside an id such as web-app.
   s = s.replace(/<?(?:-{2,}|={2,}|-\.+-)[>ox]?|~~~|&/g, ' ');
-  const ID = '[A-Za-z_]\\w*(?:-\\w+)*';
   for (const m of s.matchAll(new RegExp(`(${ID}):::([A-Za-z_][\\w-]*)`, 'g'))) classed.push([m[1], m[2]]);
   s = s.replace(/:::[A-Za-z_][\w-]*/g, ' ');
   const ids = [...s.matchAll(new RegExp(ID, 'g'))].map((m) => m[0]);
@@ -288,9 +363,11 @@ function nodesOf(line) {
 }
 
 /**
- * What breaks the shared look of the page's diagrams: a flowchart that does not start
- * with `DIAGRAM_INIT`, a `classDef` outside the palette, one class name with two looks,
- * a class used and not defined in its diagram, and a node with no class.
+ * What breaks the shared look of the page's flowcharts: front matter, a first line other
+ * than `DIAGRAM_INIT`, a `classDef` outside the palette, one class name with two looks,
+ * a class used and not defined in its diagram, a `style` off the palette or naming
+ * several nodes, and a node with no class. A subgraph's own id is not a node; other
+ * kinds of diagram are not read.
  * @param {string} text
  * @returns {string[]}
  */
@@ -300,16 +377,20 @@ export function diagramFindings(text) {
   for (const block of mermaidBlocks(text)) {
     const at = `diagram at line ${block.start}`;
     let lines = block.lines.map((l) => l.trim()).filter((l) => l !== '');
+    let front = false;
     if (lines[0] === '---') {
       const close = lines.indexOf('---', 1);
       if (close > 0) {
-        findings.push(`${at} opens with front matter; configure it with ${DIAGRAM_INIT} on its first line instead, so it is checked`);
+        front = true;
         lines = lines.slice(close + 1);
       }
     }
     const init = lines[0] ?? '';
     const kind = lines.find((l) => !l.startsWith('%%')) ?? '';
     if (!/^(flowchart|graph)\b/.test(kind)) continue;
+    if (front) {
+      findings.push(`${at} opens with front matter; configure it with ${DIAGRAM_INIT} on its first line instead, so it is checked`);
+    }
     const topLevel = /^%%\{\s*init\s*:\s*\{\s*"htmlLabels"\s*:\s*false\b/.test(init);
     const underFlowchart = /"flowchart"\s*:\s*\{[^}]*"htmlLabels"\s*:\s*false/.test(init);
     if (!topLevel || !underFlowchart) {
@@ -318,7 +399,25 @@ export function diagramFindings(text) {
     const defined = new Set();
     const classOf = new Map();
     const nodes = new Set();
+    const subgraphs = new Set();
+    // Inside shape data over several lines (`a@{` ... `}`), or an `accDescr {` block.
+    let inShape = false;
+    let inDescription = false;
     for (const line of lines) {
+      if (inShape) {
+        if (line.replace(/"[^"]*"/g, '""').includes('}')) inShape = false;
+        continue;
+      }
+      if (inDescription) {
+        if (line === '}') inDescription = false;
+        continue;
+      }
+      if (/^accDescr\s*\{/.test(line)) {
+        if (!line.includes('}')) inDescription = true;
+        continue;
+      }
+      const sub = new RegExp(`^subgraph\\s+(${ID})\\s*(?:\\[.*)?$`).exec(line);
+      if (sub) subgraphs.add(sub[1]);
       const def = /^classDef\s+([\w-]+(?:\s*,\s*[\w-]+)*)\s+(.+)$/.exec(line);
       if (def) {
         const style = styleOf(def[2]);
@@ -335,6 +434,11 @@ export function diagramFindings(text) {
         }
         continue;
       }
+      const several = /^style\s+(\S*,\S*)\s/.exec(line);
+      if (several) {
+        findings.push(`${at}: style names "${several[1]}", which Mermaid draws as one new node by that name; give each node a class instead`);
+        continue;
+      }
       const own = /^style\s+([\w-]+)\s+(.+)$/.exec(line);
       if (own) {
         const look = styleOf(own[2]);
@@ -349,12 +453,19 @@ export function diagramFindings(text) {
         continue;
       }
       if (STATEMENT.test(line)) continue;
-      const { ids, classed } = nodesOf(line);
+      let statement = line;
+      const blanked = line.replace(/"[^"]*"/g, '""');
+      const shape = blanked.indexOf('@{');
+      if (shape >= 0 && !blanked.slice(shape).includes('}')) {
+        statement = blanked.slice(0, shape);
+        inShape = true;
+      }
+      const { ids, classed } = nodesOf(statement);
       for (const id of ids) nodes.add(id);
       for (const [id, c] of classed) classOf.set(id, c);
     }
     for (const id of [...nodes].sort()) {
-      if (!classOf.has(id)) findings.push(`${at}: node "${id}" has no class, so it is not coloured by its layer`);
+      if (!classOf.has(id) && !subgraphs.has(id)) findings.push(`${at}: node "${id}" has no class, so it is not coloured by its layer`);
     }
     for (const c of new Set(classOf.values())) {
       if (!defined.has(c)) findings.push(`${at}: class "${c}" is used and not defined by a classDef in this diagram`);
