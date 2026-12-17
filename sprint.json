@@ -14,6 +14,10 @@
     {
       "id": "new-work-stays-on-the-test-strategy",
       "points": 4
+    },
+    {
+      "id": "architecture-checks-read-every-mermaid-form",
+      "points": 3
     }
   ],
   "baseline": [
