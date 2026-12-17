@@ -4,7 +4,8 @@
   "way": "session",
   "archive": true,
   "archived": [
-    "code-stages-run-before-the-review-record"
+    "code-stages-run-before-the-review-record",
+    "readied-draft-waits-for-its-run"
   ],
   "entries": [
     {
