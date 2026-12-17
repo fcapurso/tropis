@@ -9579,9 +9579,13 @@
     - docs/superpowers/plans/2026-12-17-shipped-test-tools-have-no-known-vulnerabilities.md
 
 # Raised by the second review of architecture-page-stays-true (2026-12-17); none held its merge.
+# Shipped 2026-12-17: criteria 1 to 5 by guards/architecture-check.test.js, one case per
+# behaviour, each shown red with its fix alone undone (the plan's handover and review
+# record); criterion 6 by those reverts and the lesson in rules/tests.md, which a fresh
+# agent followed.
 - id: architecture-checks-read-every-mermaid-form
   title: The architecture page checks read every Mermaid form without false alarms or escapes
-  status: building
+  status: shipped
   value: A project whose architecture page uses less common Mermaid or Markdown forms is
     neither failed on a correct page nor let through with an off-palette one. Left by the
     review of the first version - front matter reported on diagrams that are not
@@ -9609,7 +9613,8 @@
       and the testing rule says a fix's case counts only once seen to fail without it.
   type: bug
   layer: product
-  modules: []
+  modules:
+    - scripts/architecture.mjs
   refs:
     - docs/superpowers/plans/2026-12-17-architecture-checks-read-every-mermaid-form.md
 
