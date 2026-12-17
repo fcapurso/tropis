@@ -3,7 +3,9 @@
   "budget": 20,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "code-stages-run-before-the-review-record"
+  ],
   "entries": [
     {
       "id": "code-stages-run-before-the-review-record",
