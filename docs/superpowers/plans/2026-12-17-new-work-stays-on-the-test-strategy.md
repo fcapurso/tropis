@@ -695,7 +695,7 @@ Public exposure: the diff was read for private material; nothing found. The firs
 adopter is named only as `first-adopter`.
 
 The executor's four corrections of the plan are right. The plan's test identity
-`t@example.invalid` was refused by `private-material`, and the plan was already on
+(an address under the reserved `.invalid` domain) was refused by `private-material`, and the plan was already on
 `main`, so the reviewer landed the same correction there through the paperwork queue
 (PR 583) before any code pull request could trip on it. FW-126 names the coverage file
 in plain text rather than in backticks: accepted, as FW-124 does for `docs/user/theme.css`,
