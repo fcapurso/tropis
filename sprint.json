@@ -6,7 +6,8 @@
   "archived": [
     "code-stages-run-before-the-review-record",
     "readied-draft-waits-for-its-run",
-    "ready-right-after-a-push-is-not-lost"
+    "ready-right-after-a-push-is-not-lost",
+    "verification-log-entries-do-not-collide"
   ],
   "entries": [
     {
