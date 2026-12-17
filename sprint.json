@@ -305,6 +305,13 @@
     "new-work-stays-on-the-test-strategy",
     "plans-never-wait-for-each-other"
   ],
-  "marks": {},
-  "notes": {}
+  "marks": {
+    "shipped-test-tools-have-no-known-vulnerabilities": {
+      "state": "planning"
+    }
+  },
+  "notes": {},
+  "moved": {
+    "shipped-test-tools-have-no-known-vulnerabilities": "2026-12-17T16:51:13Z"
+  }
 }
