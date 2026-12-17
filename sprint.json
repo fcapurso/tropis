@@ -289,11 +289,15 @@
     },
     "new-work-stays-on-the-test-strategy": {
       "state": "planning"
+    },
+    "architecture-checks-read-every-mermaid-form": {
+      "state": "planning"
     }
   },
   "notes": {},
   "moved": {
     "architecture-page-stays-true": "2026-12-17T19:05:27Z",
-    "new-work-stays-on-the-test-strategy": "2026-12-17T19:05:31Z"
+    "new-work-stays-on-the-test-strategy": "2026-12-17T19:05:31Z",
+    "architecture-checks-read-every-mermaid-form": "2026-12-17T22:44:39Z"
   }
 }
