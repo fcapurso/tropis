@@ -281,7 +281,7 @@ module case by case on invented projects; not installed; reads files beside it, 
 `// covers unit: new-work-stays-on-the-test-strategy#<n>` with the criterion numbers
 given. Temporary projects are made with `mkdtempSync` under `os.tmpdir()` and removed
 after; a git one is `git init -q`, files written, `git add -A`, and a commit with
-`-c user.name=t -c user.email=t@example.invalid`. Cases, each asserting exact arrays:
+`-c user.name=t -c user.email=t@example.test`. Cases, each asserting exact arrays:
 
 - (#3) `pathPattern`: `src/` matches `src/a.js` and `src/x/b.js`, not `srcx/a.js` or
   `src`; `**/*.test.js` matches `a.test.js` and `x/y/a.test.js`, not `a.test.jsx`;
