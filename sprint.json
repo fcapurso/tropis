@@ -4,7 +4,8 @@
   "way": "session",
   "archive": true,
   "archived": [
-    "shipped-test-tools-have-no-known-vulnerabilities"
+    "shipped-test-tools-have-no-known-vulnerabilities",
+    "plans-never-wait-for-each-other"
   ],
   "entries": [
     {
