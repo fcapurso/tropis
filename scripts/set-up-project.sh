@@ -121,7 +121,7 @@ cp "$BP"/guards/catalog-entries.test.js "$BP"/guards/rule-areas.test.js \
    "$BP"/guards/rule-claims.test.js "$BP"/guards/flush-drained.test.js \
    "$BP"/guards/board-file.test.js \
    "$BP"/guards/workflow-triggers.test.js "$BP"/guards/own-workflow-runners.test.js \
-   "$BP"/guards/dependency-licences.test.js \
+   "$BP"/guards/dependency-licences.test.js "$BP"/guards/architecture-page.test.js \
    "$PROJECT/.tropis/guards/"
 cp "$BP"/templates/project-layout.test.js "$PROJECT/.tropis/guards/"
 cp "$BP"/templates/framework-jest.config.js "$PROJECT/.tropis/jest.config.js"
@@ -140,6 +140,7 @@ cp "$BP"/templates/project-brief.md "$BP"/templates/readme-skeleton.md "$BP"/tem
 cp "$BP"/templates/pipeline-caller.yml "$BP"/templates/staging-caller.yml "$BP"/templates/one-test-caller.yml \
    "$BP"/templates/workflow-triggers.yaml "$BP"/templates/branch-list.sh \
    "$BP"/templates/allowed-licences.yaml "$BP"/templates/test-strategy.md \
+   "$BP"/templates/architecture.md "$BP"/templates/architecture-generator.mjs \
    "$BP"/templates/github/main-branch-ruleset.json "$BP"/templates/github/release-tag-ruleset.json \
    "$PROJECT/.tropis/templates/"
 cp "$BP"/templates/backlog-board.html "$BP"/templates/backlog-bands.yaml "$PROJECT/.tropis/templates/"

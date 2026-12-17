@@ -27,6 +27,12 @@ For the full development history, see the git log.
 
 - See which of your own workflows a runner of your own does not reach:
   `node .tropis/scripts/workflow-runners.mjs` lists them.
+- **Keep one page that shows how your project is built, and trust it.** Setup drafts
+  `docs/architecture.md`: prose for its layers, main flows and delivery path, and lists
+  of what exists that your own `pipeline/architecture.mjs` writes from the code when you
+  run `npm --prefix .tropis run architecture`. The framework checks fail when a list
+  falls behind the code, the prose names a file or decision that does not exist, or a
+  diagram leaves the shared palette.
 
 ### Smaller corrections
 
@@ -41,6 +47,8 @@ For the full development history, see the git log.
 - If you set `TROPIS_RUNS_ON`, your own workflows' jobs must now each read it or say
   why they stay on GitHub's runners, or the framework checks fail. The update lists
   them and proposes a choice for each.
+- Taking this release, `/update` offers once to draft your architecture page and its
+  generator. Decline and you can draft them later from `.tropis/templates/`.
 
 ## [0.15.2] — 2026-12-16
 

@@ -4324,3 +4324,46 @@ already says the same every release.
 **Consequences:** the new keys are ignored by an installed release before this one, so a
 project may write them first. A `theme.css` is published only where a page or the theme
 imports it. Projects that never set the keys get one warning line per build.
+
+## FW-125: A project's architecture page is prose for what lasts and generated regions for what exists, checked by an installed guard
+
+**Date:** 2026-12-17 · **Status:** Accepted; built by the backlog item
+`architecture-page-stays-true` (plan `2026-12-17-architecture-page-stays-true`). Gives
+the document the doc-closeout row "changed module boundaries or data flow" names a
+shape, following the loop in the documentation architecture.
+
+**Context:** The workflow sends a change to module boundaries or data flow to "the
+architecture document, diagrams included", but Tropis gave the document no shape and
+nothing kept it true. One adopter built a page with a generator, a guard and an area
+rule, and its developer reviewed it; its Mermaid diagrams' HTML labels were seen cut off
+on GitHub.
+
+**Decision:** (1) The page is docs/architecture.md: hand-written sections for the
+layers, the main flows, who the product calls the platform as, the path from a commit
+to a running site and pointers into the decision record, then one region per kind of
+thing that exists (modules, permissions, storage, interfaces, outside APIs, libraries,
+source units, workflows), each between `<!-- generated: <name> begin -->` and
+`<!-- generated: <name> end -->`. (2) The project's own generator is
+pipeline/architecture.mjs, started from a shipped skeleton: `sources`, `read(root)`, the
+only part that reads files, and a pure `render(facts)`. (3) The shipped
+`.tropis/scripts/architecture.mjs write`, run as `npm --prefix .tropis run architecture`,
+rewrites every region and nothing else. (4) An installed guard fails on a region that
+differs from a fresh render, a backticked path in the prose that does not exist, a
+decision id whose prefix the decision records use but whose number none holds, a diagram
+off the shared palette or with HTML labels, an architecture rule area that leaves out
+what the generator reads, and a page under docs/user/ carrying regions. A page with no
+regions is not checked. (5) One palette of six light fills with darker strokes and
+near-black text, each node carrying its class; every flowchart sets `htmlLabels` false.
+(6) A shipped area rule, `architecture`, defaults to the page and the generator; setup
+adds the generator's sources. (7) Setup drafts the page and the generator; the update
+that brings the template offers once.
+
+**Alternatives considered:** a fixed generator shipped for every stack, which no stack
+fits; the generator under `.tropis/`, which an update replaces; a Mermaid theme, which
+GitHub overrides; checking only that regions exist, which keeps the lists from rotting
+no better than prose; publishing the page with the user documentation, which is public.
+
+**Consequences:** a project's page is checked from the moment it carries a region, and
+a dependency or workflow added without regenerating the page fails the framework stage.
+Decision ids are checked only for prefixes the project's records use, and paths only
+when written in backticks.

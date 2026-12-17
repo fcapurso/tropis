@@ -237,6 +237,16 @@ Do these in order. The take's report is the list: `Next:`, then *Needs a decisio
    committed with the update. On no answer, write nothing: it is asked again on the next
    update while the keys stay unset, since the build's warning says the same each
    release. The developer may also set them later by hand.
+14. **The architecture page, when the take's Added list includes
+   `.tropis/templates/architecture.md`** and the project's `docs/architecture.md` has no
+   generated region. Offer once to draft it: say that the page shows how the project is
+   built, that its lists of what exists are written from the code by
+   `pipeline/architecture.mjs` and checked by the framework checks, and ask whether to
+   draft it now. On yes, draft it as bootstrap's Stage 3e does, the developer confirming
+   the prose, so the page, the generator and the area are committed with the update. On
+   no, write nothing. The template is Added only on the take that first brings it, so a
+   declined offer is never offered again; the developer can draft the page later from
+   the template and the skeleton in `.tropis/templates/`.
 
 ## Stage 7 — Check again
 

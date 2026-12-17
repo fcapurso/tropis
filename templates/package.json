@@ -12,6 +12,7 @@
     "rules": "node ./scripts/generate-rules.mjs",
     "docs": "node ./scripts/user-docs.mjs preview",
     "notices": "node ./scripts/dependency-licences.mjs notices",
+    "architecture": "node ./scripts/architecture.mjs write",
     "prepare": "node ./scripts/install-board-hooks.mjs"
   },
   "devDependencies": {
