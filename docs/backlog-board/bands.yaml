@@ -191,7 +191,7 @@ plans-never-wait-for-each-other:
   evidence: "2026-12-17: orderedAfter in scripts/plan-overlap.mjs follows only after and
     blockedBy, and the wait has no loop check."
   seen:
-    status: shaped
+    status: building
     blockers: []
 project-settings-are-listed-and-held-once:
   band: C

@@ -9738,7 +9738,7 @@
 # already merged after it, saw the loop and left the line out by hand.
 - id: plans-never-wait-for-each-other
   title: Two plans in flight never end up waiting for each other to merge
-  status: shaped
+  status: building
   type: bug
   layer: product
   value: Two plans that share a file always merge one after the other. Today the
@@ -9754,4 +9754,5 @@
     - Tests cover both cases.
   modules:
     - scripts/plan-overlap.mjs
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-17-plans-never-wait-for-each-other.md
