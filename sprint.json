@@ -277,6 +277,13 @@
     "new-work-stays-on-the-test-strategy",
     "plans-never-wait-for-each-other"
   ],
-  "marks": {},
-  "notes": {}
+  "marks": {
+    "architecture-page-stays-true": {
+      "state": "planning"
+    }
+  },
+  "notes": {},
+  "moved": {
+    "architecture-page-stays-true": "2026-12-17T19:05:27Z"
+  }
 }
