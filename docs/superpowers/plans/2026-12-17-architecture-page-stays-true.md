@@ -200,8 +200,6 @@ architecture-page-stays-true
 | `guards/default-rule-areas.test.js` | **adapts**: one new case for the new area |
 | `scripts/set-up-project.sh` | installs the guard and the two templates |
 | `guards/set-up-project.test.js` | **adapts**: the new installed files in its expected list |
-| `guards/take-version.test.js` | **adapts**: expected Added lists, if they enumerate installed files |
-| `guards/framework-integrity.test.js` | **adapts**: exempts `docs/architecture.md`, if it trips |
 | `fixtures/defects/stale-architecture-page/docs/architecture.md` | new |
 | `fixtures/defects/stale-architecture-page/pipeline/architecture.mjs` | new |
 | `scripts/check-conformance.sh` | one `CASES` line |
@@ -341,6 +339,10 @@ file is in the File Structure table. `guards/take-version.test.js` and
 
 - Decision 6's init line, `{"flowchart": {"htmlLabels": false}}`, does not stop HTML
   labels in Mermaid 11.17.2 (measured above). Fixed by setting the top-level key too.
+- The File Structure table listed `guards/take-version.test.js` and
+  `guards/framework-integrity.test.js` in case they tripped; neither did, and the rows
+  were taken out after review, since the review-record check reads a marked row as a
+  test changed.
 - The plan put the template's diagram check by hand in *Shape*; it is a headless render
   with screenshots, as planned, but worth saying it found a defect.
 
