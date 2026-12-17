@@ -35,8 +35,9 @@ things are the way they are.
   touches its area, and what a change taught is written where the next agent will meet
   it.
 - **Records that cannot quietly go stale.** Your project's own checks fail on a backlog,
-  plan, document or rule that has drifted from what is true, and in a public project the
-  agent reads what it commits for private material.
+  plan, rule or architecture page that has drifted from what is true, or on new code no
+  test watches, and in a public project the agent reads what it commits for private
+  material.
 - **A main branch that takes only checked changes, cheaply.** One pipeline for every
   project, which runs only what a change needs and reports what it costs, a host that
   refuses a merge whose checks have not passed, dependencies held to the licences you
