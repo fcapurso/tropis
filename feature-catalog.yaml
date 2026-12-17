@@ -9537,3 +9537,5 @@
     - The wait before merging stops with a STOPPED line naming the plans when those it
       waits for merge after it in turn, directly or through others, instead of waiting.
     - Tests cover both cases.
+  modules: []
+  refs: []
