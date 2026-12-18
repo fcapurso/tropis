@@ -17,12 +17,19 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-### Fixed
+_Nothing yet._
 
-- Taking this release from v0.14 or earlier no longer fails your framework checks on
-  plans you merged before you had the test replay. The take records the day your
-  project got the replay, and only plans from that day need a replay line in their
-  review record.
+## [0.16.1] — 2026-12-18
+
+This release fixes upgrading from v0.14 or earlier: your framework checks no longer fail on plans you merged before your project had the test replay.
+
+### Smaller corrections
+
+- Taking this release from v0.14 or earlier no longer fails your framework checks on plans you merged before you had the test replay. The update records the day your project got the replay, and only plans from that day need a replay result in their review record.
+
+Tried on this repository: v0.16.1-rc.1, passed
+
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.16.0] — 2026-12-17
 
