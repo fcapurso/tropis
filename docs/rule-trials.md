@@ -130,3 +130,9 @@ The format of an entry:
 - Rule file: `rules/architecture.md`
 - Outcome: skipped
 - Why: the rules that grew, the new `rules/architecture.md` and the additions to `rules/tests.md` and `rules/planning.md`, were all added the day of this release with their own fresh-agent checks, so a run without one could only show it kept; the developer chose to skip.
+
+## Since v0.16.0
+
+- Rule file: `rules/planning.md`
+- Outcome: skipped
+- Why: the only change is one sentence of the Tests changed bullet, which now dates the owed replay line from the day the project took the replay; it was added the day of this release with its own fresh-agent check, so a run without it could only show it kept; the developer chose to skip.
