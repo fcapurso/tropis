@@ -17,45 +17,67 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-### What you can now do
+_Nothing yet._
 
-- Build two plans that share a file without them waiting on each other forever: the
-  claim no longer tells a plan to merge after one that already merges after it, and the
-  wait before merging stops at once, naming the plans, when they wait on each other.
-- **Give your product's documentation a description and a preview picture.** Set `description`, `image` and `address` under `userDocs` in `.tropis/project.json`, and every page carries them as its meta description and Open Graph and Twitter card tags, so a link to the documentation previews with them. The documentation build warns, and says how to set them, until they are set.
-- **Add your own styles to the documentation.** A `docs/user/theme.css` is loaded after the shipped theme's, and an update never touches it.
+## [0.16.0] — 2026-12-17
 
-- See which of your own workflows a runner of your own does not reach:
-  `node .tropis/scripts/workflow-runners.mjs` lists them.
-- **Keep one page that shows how your project is built, and trust it.** Setup drafts
-  `docs/architecture.md`: prose for its layers, main flows and delivery path, and lists
-  of what exists that your own `pipeline/architecture.mjs` writes from the code when you
-  run `npm --prefix .tropis run architecture`. The framework checks fail when a list
-  falls behind the code, the prose names a file or decision that does not exist, or a
-  diagram leaves the shared palette.
-- **Have the build say when new code has no test watching it.** Copy
-  `.tropis/templates/test-coverage.yaml` to `docs/playbooks/test-coverage.yaml` and
-  list your endpoints, screens and source paths, each with the test that watches it,
-  why it is checked by hand, or the backlog item that will test it. The framework
-  checks then fail, naming the entry, when the code and the file part; name commands
-  that print your endpoints and screens in `.tropis/project.json` to have those
-  compared too. `node .tropis/scripts/test-coverage.mjs` lists the differences.
-
-### Smaller corrections
-
-- `/dispatch` refuses a plan whose model tier is not one of the five, or that names none, and prints what each tier can be trusted with; the planning rule points at those definitions.
-- The test tools Tropis installs in your project's `.tropis/` have no known vulnerabilities: taking this release closes the seven Dependabot alerts, one of them critical, that Tropis's Jest dependencies raised on your repository's `.tropis/package-lock.json`.
-- The published release notes page now starts at the first release, instead of with the introduction written for the maintainer.
-- The documentation's sidebar and section list now put Install before Getting started.
+This release lets your project keep a page that shows how it is built, checked against
+the code, and have the build say when new code has no test watching it. It also makes
+your published documentation read as a finished product's, and tells you which of your
+own workflows do not follow the runner you chose.
 
 ### What to do by hand
 
-- Taking this release, `/update` asks for your documentation's description, a preview picture and the address it is published at. You may leave them for later and set them in `.tropis/project.json`; the documentation build warns until you do.
-- If you set `TROPIS_RUNS_ON`, your own workflows' jobs must now each read it or say
-  why they stay on GitHub's runners, or the framework checks fail. The update lists
-  them and proposes a choice for each.
-- Taking this release, `/update` offers once to draft your architecture page and its
-  generator. Decline and you can draft them later from `.tropis/templates/`.
+1. **If you set `TROPIS_RUNS_ON`, choose a runner for each job of your own workflows.**
+   The variable moves only the workflows Tropis ships, and the framework checks now
+   fail on each job of your own that neither reads it nor says why it stays on GitHub's
+   runners. `/update` lists those jobs and proposes a choice for each; to do it by hand,
+   run `node .tropis/scripts/workflow-runners.mjs`, then for each job it names either
+   make its `runs-on` read `vars.TROPIS_RUNS_ON` or add the comment
+   `# Stays on GitHub's runners: <why>` above its `runs-on`. If you do not set `TROPIS_RUNS_ON`,
+   there is nothing to do.
+2. **Optional: give your documentation a description, a preview picture and its
+   address.** `/update` asks for them; you may leave them for later and set
+   `description`, `image` and `address` under `userDocs` in `.tropis/project.json`.
+   Until you do, the documentation build warns.
+3. **Optional: draft your architecture page.** `/update` offers once to draft
+   `docs/architecture.md` and the generator that writes its lists. Decline, and you can
+   draft them later from `.tropis/templates/`.
+
+### What you can now do
+
+- **Keep one page that shows how your project is built, and trust it.** Your
+  `docs/architecture.md` describes the layers, main flows and delivery path, and its
+  lists of what exists are written from the code by
+  `npm --prefix .tropis run architecture`; the framework checks fail when a list falls
+  behind the code, the page names a file or decision that does not exist, or a diagram
+  leaves the shared colours.
+- **Have the build say when new code has no test watching it.** Copy
+  `.tropis/templates/test-coverage.yaml` to `docs/playbooks/test-coverage.yaml` and
+  list your endpoints, screens and source paths with the test that watches each, or why
+  not; the framework checks then fail, naming the entry, when the code and the file
+  part.
+- **Give your documentation a description, a preview picture and your own styles.**
+  A link to it now previews with your product's description and picture, and a
+  `docs/user/theme.css` of yours is loaded after the shipped theme and never touched by
+  an update.
+- **See which of your own workflows a runner of your own does not reach**, with
+  `node .tropis/scripts/workflow-runners.mjs`.
+
+### Smaller corrections
+
+- Two plans that touch the same file no longer wait on each other forever: the wait
+  before merging stops at once and names them.
+- `/dispatch` refuses a plan whose model tier is not one of the five, or names none, and
+  says what each tier can be trusted with.
+- The test tools Tropis installs in `.tropis/` have no known vulnerabilities, which
+  closes the seven Dependabot alerts, one of them critical, they raised on your
+  repository.
+- Your published release notes page starts at the first release, and the documentation
+  lists Install before Getting started.
+
+Tried on this repository: v0.16.0-rc.1, passed
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.15.2] — 2026-12-16
 
