@@ -28,21 +28,23 @@ own workflows do not follow the runner you chose.
 
 ### What to do by hand
 
-1. **If you set `TROPIS_RUNS_ON`, choose a runner for each job of your own workflows.**
-   The variable moves only the workflows Tropis ships, and the framework checks now
-   fail on each job of your own that neither reads it nor says why it stays on GitHub's
-   runners. `/update` lists those jobs and proposes a choice for each; to do it by hand,
-   run `node .tropis/scripts/workflow-runners.mjs`, then for each job it names either
-   make its `runs-on` read `vars.TROPIS_RUNS_ON` or add the comment
-   `# Stays on GitHub's runners: <why>` above its `runs-on`. If you do not set `TROPIS_RUNS_ON`,
-   there is nothing to do.
-2. **Optional: give your documentation a description, a preview picture and its
-   address.** `/update` asks for them; you may leave them for later and set
-   `description`, `image` and `address` under `userDocs` in `.tropis/project.json`.
-   Until you do, the documentation build warns.
-3. **Optional: draft your architecture page.** `/update` offers once to draft
-   `docs/architecture.md` and the generator that writes its lists. Decline, and you can
-   draft them later from `.tropis/templates/`.
+**1. If you set `TROPIS_RUNS_ON`, choose a runner for each job of your own workflows.**
+The variable moves only the workflows Tropis ships, and the framework checks now
+fail on each job of your own that neither reads it nor says why it stays on GitHub's
+runners. `/update` lists those jobs and proposes a choice for each; to do it by hand,
+run `node .tropis/scripts/workflow-runners.mjs`, then for each job it names either
+make its `runs-on` read `vars.TROPIS_RUNS_ON` or add the comment
+`# Stays on GitHub's runners: <why>` above its `runs-on`. If you do not set `TROPIS_RUNS_ON`,
+there is nothing to do.
+
+**2. Optional: give your documentation a description, a preview picture and its
+address.** `/update` asks for them; you may leave them for later and set
+`description`, `image` and `address` under `userDocs` in `.tropis/project.json`.
+Until you do, the documentation build warns.
+
+**3. Optional: draft your architecture page.** `/update` offers once to draft
+`docs/architecture.md` and the generator that writes its lists. Decline, and you can
+draft them later from `.tropis/templates/`.
 
 ### What you can now do
 
