@@ -10,8 +10,11 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { missingOwedNow, onPullRequest, reviewRecordFindings } from '../scripts/review-records.js';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  missingOwedNow, onPullRequest, replayFrom, reviewRecordFindings,
+} from '../scripts/review-records.js';
 
 let repo;
 let env;
@@ -140,6 +143,17 @@ describe('review-record findings', () => {
       pointMain();
       return reviewRecordFindings(repo, { pullRequest: true }).tests;
     };
+    /** The day the project took the replay, as the take records it. */
+    const recordReplayFrom = (day) => {
+      mkdirSync(join(repo, '.tropis'), { recursive: true });
+      writeFileSync(
+        join(repo, '.tropis/installed.json'),
+        `${JSON.stringify({ version: 'v0.0.0', replayFrom: day, files: {} })}\n`,
+      );
+    };
+    const noReplay = (name) => [
+      `${name}: Tests changed has no replay result for src/thing.test.js; run replay-tests.mjs and quote its line`,
+    ];
 
     // covers unit: a-changed-test-is-replayed#4
     it('accepts a replay that failed, for a plan dated from 2026-12-14', () => {
@@ -170,6 +184,50 @@ describe('review-record findings', () => {
       expect(findings('2026-12-01-a.md', PASSES)).toEqual([
         '2026-12-01-a.md: the main-branch version of src/thing.test.js passes on the new code; correct the plan or the test and replay it',
       ]);
+    });
+
+    // covers unit: replay-owed-from-the-projects-own-take#1
+    it('owes no replay line from a plan dated before the project took the replay', () => {
+      recordReplayFrom('2026-12-20');
+      expect(findings('2026-12-15-a.md', null)).toEqual([]);
+    });
+
+    // covers unit: replay-owed-from-the-projects-own-take#1
+    it('owes one from a plan dated on the day the project took it', () => {
+      recordReplayFrom('2026-12-20');
+      expect(findings('2026-12-20-a.md', null)).toEqual(noReplay('2026-12-20-a.md'));
+    });
+
+    // covers unit: replay-owed-from-the-projects-own-take#1
+    it('changes nothing when the recorded day is earlier than 2026-12-14: before it', () => {
+      recordReplayFrom('2026-12-01');
+      expect(findings('2026-12-13-a.md', null)).toEqual([]);
+    });
+
+    // covers unit: replay-owed-from-the-projects-own-take#1
+    it('changes nothing when the recorded day is earlier than 2026-12-14: from it', () => {
+      recordReplayFrom('2026-12-01');
+      expect(findings('2026-12-14-b.md', null)).toEqual(noReplay('2026-12-14-b.md'));
+    });
+
+    // covers unit: replay-owed-from-the-projects-own-take#1
+    it('takes an invalid recorded day for no day', () => {
+      recordReplayFrom('soon');
+      expect(findings('2026-12-14-a.md', null)).toEqual(noReplay('2026-12-14-a.md'));
+    });
+
+    // covers unit: replay-owed-from-the-projects-own-take#4
+    it('still refuses a passing replay from a plan dated before the project took it', () => {
+      recordReplayFrom('2026-12-20');
+      expect(findings('2026-12-15-a.md', PASSES)).toEqual([
+        '2026-12-15-a.md: the main-branch version of src/thing.test.js passes on the new code; correct the plan or the test and replay it',
+      ]);
+    });
+
+    // covers unit: replay-owed-from-the-projects-own-take#2
+    it('owes replay lines from 2026-12-14 in this repository', () => {
+      const here = join(dirname(fileURLToPath(import.meta.url)), '..');
+      expect(replayFrom(here)).toBe('2026-12-14');
     });
   });
 
