@@ -9855,7 +9855,7 @@
 # Raised by adopter-053214's upstream flush (2026-12-18). Touches FW-117.
 - id: replay-owed-from-the-projects-own-take
   title: A project owes replay lines only for plans after it took the replay
-  status: shaped
+  status: building
   type: bug
   layer: product
   value: A project that takes the release bringing the test replay after 2026-12-14 can
@@ -9877,5 +9877,9 @@
     - A record quoting a passing replay is still refused whatever the plan's date.
     - Tests cover a project that took the replay before such plans and one that took it
       after them.
-  modules: []
-  refs: []
+  modules:
+    - scripts/review-records.js
+    - scripts/take-version.mjs
+    - scripts/record-installed.mjs
+  refs:
+    - docs/superpowers/plans/2026-12-18-replay-owed-from-the-projects-own-take.md
