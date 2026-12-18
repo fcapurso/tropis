@@ -17,7 +17,12 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+### Fixed
+
+- Taking this release from v0.14 or earlier no longer fails your framework checks on
+  plans you merged before you had the test replay. The take records the day your
+  project got the replay, and only plans from that day need a replay line in their
+  review record.
 
 ## [0.16.0] — 2026-12-17
 

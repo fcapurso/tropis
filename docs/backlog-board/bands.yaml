@@ -263,7 +263,7 @@ replay-owed-from-the-projects-own-take:
   evidence: "2026-12-18: scripts/review-records.js:109 fixes REPLAY_FROM at 2026-12-14;
     replay-tests.mjs is in the v0.15.0 tag and not in v0.14.0."
   seen:
-    status: building
+    status: shipped
     blockers: []
 rule-is-measured-with-and-without:
   band: B

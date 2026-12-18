@@ -56,6 +56,7 @@ import {
   blocks, carryBlocks, carryFillIns, fingerprint, recordOf,
 } from './installed-files.js';
 import { joinAdditions } from './rule-areas.js';
+import { projectToday } from './today.js';
 import { SKELETON, adoptionFindings, settingsOf } from './user-docs.mjs';
 import {
   LEGACY_LOG, VERIFICATION_DIR, entryFileName, splitLog,
@@ -406,9 +407,15 @@ export function takeVersion({ project, from = null, acceptBreaking = false }) {
       : recordOf(buildVersion(from, tmp, 'from', name), 'scratch').files;
     const next = buildVersion(target, tmp, 'to', name);
     const nextFiles = recordOf(next, target).files;
+    // The day the project got the test replay: kept once recorded, set by the take that
+    // brings replay-tests.mjs to a project without it (the review-record check reads it).
+    const replayPath = '.tropis/scripts/replay-tests.mjs';
+    const keptDay = /^\d{4}-\d{2}-\d{2}$/.test(record?.replayFrom ?? '') ? record.replayFrom : null;
+    const replayDayNew = keptDay === null && replayPath in nextFiles && !(replayPath in baseline);
+    const replayDay = keptDay ?? (replayDayNew ? projectToday(project) : null);
     const applied = apply({
       project, target, held, fromRecord, baseline, next, nextFiles, projectSettings,
-      projectAreas, move, userDocsOff: userDocs.off,
+      projectAreas, move, userDocsOff: userDocs.off, replayDay, replayDayNew,
     });
     return {
       status: applied.status,
@@ -706,6 +713,13 @@ function pointLogAtFolder(project) {
   return lines;
 }
 
+/** `record` with `replayFrom` between `source` (or `version`) and `files`; unchanged for no day. */
+function withReplayFrom(record, day) {
+  if (day === null) return record;
+  const { version, source, files } = record;
+  return { version, ...(source === undefined ? {} : { source }), replayFrom: day, files };
+}
+
 function apply(input) {
   const {
     project, target, held, fromRecord, baseline, next, nextFiles, projectSettings,
@@ -943,7 +957,7 @@ function apply(input) {
 
   writeFileSync(
     join(project, '.tropis/installed.json'),
-    `${JSON.stringify(recordOf(next, target, checkoutSource(tropis)), null, 2)}\n`,
+    `${JSON.stringify(withReplayFrom(recordOf(next, target, checkoutSource(tropis)), input.replayDay), null, 2)}\n`,
   );
 
   const lines = [`take-version: ${project} now holds ${target} (was ${held}).`, ''];
@@ -970,6 +984,9 @@ function apply(input) {
     ...(entry.decision ? [entry.decision] : []),
   ]);
   if (entry.reports.length > 0) lines.push(...entry.reports, '');
+  if (input.replayDayNew) {
+    lines.push(`Replay lines are owed for plans dated from ${input.replayDay}, the day this project took the test replay.`, '');
+  }
   lines.push('Next:');
   if (packageIsRelease && (packageChanged || lockfileChanged)) lines.push('  npm --prefix .tropis ci');
   else if (packageChanged) lines.push('  npm --prefix .tropis install');

@@ -9852,10 +9852,11 @@
   refs:
     - docs/superpowers/plans/2026-12-17-plans-never-wait-for-each-other.md
 
-# Raised by adopter-053214's upstream flush (2026-12-18). Touches FW-117.
+# Raised by adopter-053214's upstream flush (2026-12-18). Touches FW-117. Claimed
+# 2026-12-18: the take records the day a project got the replay. Shipped 2026-12-18.
 - id: replay-owed-from-the-projects-own-take
   title: A project owes replay lines only for plans after it took the replay
-  status: building
+  status: shipped
   type: bug
   layer: product
   value: A project that takes the release bringing the test replay after 2026-12-14 can

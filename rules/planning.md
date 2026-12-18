@@ -512,7 +512,9 @@ Five sections, and a sixth where the plan marks a test:
   For each `changes` file, also quote the line your own replay printed for it,
   `` replay `<path>`: fails — … ``, and say whether it failed on the expectation the
   row named. The check refuses a record quoting `` replay `<path>`: passes ``, and,
-  for a plan dated from 2026-12-14, one with no replay line for a `changes` file.
+  for a plan dated from the day the project took the release that brings the replay, one
+  with no replay line for a `changes` file. That day is `replayFrom` in
+  `.tropis/installed.json`; without it, 2026-12-14.
 
 **Why this exists.** Every step of this framework whose output is committed happens
 reliably; every step whose output is not, does not. (Incident:

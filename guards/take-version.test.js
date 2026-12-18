@@ -19,6 +19,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fingerprint, recordOf, recordProblems, shippedFiles } from '../scripts/installed-files.js';
+import { reviewRecordFindings } from '../scripts/review-records.js';
+import { todayIn } from '../scripts/today.js';
 import { appendMissingLines } from '../scripts/take-version.mjs';
 import { SKELETON } from '../scripts/user-docs.mjs';
 import YAML from 'yaml';
@@ -219,6 +221,15 @@ function predateUserDocs(w) {
   const record = recordOfProject(w.project);
   delete record.files['.tropis/scripts/user-docs.mjs'];
   write(w.project, '.tropis/installed.json', `${JSON.stringify(record, null, 2)}\n`);
+}
+
+/** Makes the committed project predate the test replay: no replay-tests.mjs, no record of it. */
+function predateReplay(w) {
+  rmSync(join(w.project, '.tropis/scripts/replay-tests.mjs'));
+  const record = recordOfProject(w.project);
+  delete record.files['.tropis/scripts/replay-tests.mjs'];
+  write(w.project, '.tropis/installed.json', `${JSON.stringify(record, null, 2)}\n`);
+  w.commit('before the replay');
 }
 
 const setUserDocsOff = (w, off) => {
@@ -1572,5 +1583,74 @@ describe('taking the release that brings user documentation', () => {
     expect(r.stdout).toBe('');
     expect(git(w.project, 'status', '--porcelain')).toBe('');
     expect(snapshot(w.project)).toEqual(before);
+  }), SLOW);
+});
+
+describe('the day a project took the test replay', () => {
+  // covers unit: replay-owed-from-the-projects-own-take#1
+  it('records the day when the take brings the replay', () => inWorld({}, (w) => {
+    predateReplay(w);
+    w.release('v0.2.1', bumpNext);
+    const before = todayIn('UTC');
+    const r = w.take('v0.2.1');
+    const after = todayIn('UTC');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    const record = recordOfProject(w.project);
+    expect([before, after]).toContain(record.replayFrom);
+    expect(Object.keys(record)).toEqual(['version', 'source', 'replayFrom', 'files']);
+    expect(r.stdout).toContain(
+      `Replay lines are owed for plans dated from ${record.replayFrom}, the day this project took the test replay.\n\nNext:`,
+    );
+  }), SLOW);
+
+  // covers unit: replay-owed-from-the-projects-own-take#1
+  it('keeps the day on a later take', () => inWorld({}, (w) => {
+    predateReplay(w);
+    w.release('v0.2.1', bumpNext);
+    expect(w.take('v0.2.1').status).toBe(0);
+    w.commit('taken');
+    const record = recordOfProject(w.project);
+    record.replayFrom = '2026-12-20';
+    write(w.project, '.tropis/installed.json', `${JSON.stringify(record, null, 2)}\n`);
+    w.commit('an earlier day, set by hand');
+    w.release('v0.2.2', (root) => edit(root, 'commands/next.md', (t) => `${t}\nAnother line.\n`));
+    const r = w.take('v0.2.2');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(recordOfProject(w.project).replayFrom).toBe('2026-12-20');
+    expect(r.stdout).not.toContain('Replay lines are owed');
+  }), SLOW);
+
+  // covers unit: replay-owed-from-the-projects-own-take#1
+  it('records nothing for a project that already had the replay', () => inWorld({}, (w) => {
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    expect(recordOfProject(w.project)).not.toHaveProperty('replayFrom');
+    expect(r.stdout).not.toContain('Replay lines are owed');
+  }), SLOW);
+
+  // covers unit: replay-owed-from-the-projects-own-take#3
+  it('owes no replay after the take for a plan merged before it', () => inWorld({}, (w) => {
+    predateReplay(w);
+    write(w.project, 'docs/superpowers/plans/2026-12-15-earlier.md', [
+      '# An earlier plan', '',
+      '## File Structure', '',
+      '| File | Change |', '|---|---|',
+      '| `src/thing.test.js` | **changes** — stops holding: x; allowed by: criterion 1 |', '',
+      '## Handover report', '', 'Every task done.', '',
+      '## Review record', '',
+      '### Learnings routed', '', 'Nothing generalises.', '',
+      '### Tests changed', '', '- `src/thing.test.js` **changes**: x; criterion 1.', '',
+    ].join('\n'));
+    w.commit('an earlier plan, reviewed without the replay');
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    const found = reviewRecordFindings(w.project, { pullRequest: true });
+    expect({ missing: found.missing, unrouted: found.unrouted, tests: found.tests })
+      .toEqual({ missing: [], unrouted: [], tests: [] });
   }), SLOW);
 });
