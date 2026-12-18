@@ -356,8 +356,12 @@ Verification results; the reviewer runs it again.
 
 ## Decide two things per plan, independently
 
-- **Model tier** — how much judgment does *executing* it need? Content specified
-  verbatim can run on a small model however much thought went into writing it.
+- **Model tier** — how much judgment does *executing* it need? Choose one of the five
+  tiers against what `.claude/framework/model-tiers.md`, *What the tiers mean*, says
+  each can be trusted with, and write its name in the plan's **Model tier** field:
+  Small, Small–medium, Medium, Medium–large or Large. `/dispatch` refuses any other
+  name, and a plan that names none. Content specified verbatim can run on a small
+  model however much thought went into writing it.
 - **Merge authority** — self-merge when the criteria are mechanically checkable; parent
   review when correctness depends on context this session holds, or when the change is
   hard to reverse.

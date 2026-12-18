@@ -24,6 +24,7 @@ on:
 
 jobs:
   release:
+    # Stays on GitHub's runners: it tags a release and publishes its documentation, which cannot be undone.
     runs-on: ubuntu-latest
     permissions:
       contents: write

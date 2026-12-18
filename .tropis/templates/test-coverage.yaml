@@ -1,0 +1,49 @@
+# Which test watches each outside endpoint, each journey through a screen and each
+# source path of this product. To have it checked, copy this file to
+# docs/playbooks/test-coverage.yaml and fill it in. The copy is the product's own: an
+# update never writes to it.
+#
+# The framework checks compare the copy with what the readers find and fail on any
+# difference, naming the entry to add or remove: an endpoint, a screen or a tracked
+# file the copy does not list, an entry nothing found, or a mark that does not hold.
+# node .tropis/scripts/test-coverage.mjs lists the differences.
+#
+# Each endpoint, each journey of a screen and each source path carries exactly one mark:
+#   automated  the test that watches it: a file or folder, relative to the repository
+#              root, that exists
+#   manual     why it is checked by hand rather than automated
+#   planned    the backlog item in feature-catalog.yaml that will test it, which has
+#              neither shipped nor been dropped
+#   none       source paths only: why the path cannot affect the product's output
+#
+# Source paths are patterns over the files git tracks: ** is any number of folders,
+# * any characters but /, ? one character, and a trailing / takes everything under the
+# folder. Each tracked file belongs to the first entry that matches it.
+#
+# Endpoints and screens are listed by the ids their readers print. A reader is a
+# command named under "testCoverage" in .tropis/project.json, as
+#   "testCoverage": { "endpoints": "<command>", "screens": "<command>" }
+# run from the repository root and printing one id per line. Until a reader is named,
+# that list is not compared with the code, and the checks say so once.
+#
+# endpoints:
+#   - id: GET /api/items
+#     automated: test/integration/items.test.js
+# screens:
+#   - id: settings
+#     journeys:
+#       - journey: change the display name
+#         automated: e2e/settings.spec.ts
+#       - journey: read the help panel
+#         manual: how it reads is judged by hand, through /manual-check
+#       - journey: export the settings
+#         planned: settings-can-be-exported
+endpoints: []
+screens: []
+paths:
+  - path: src/
+    automated: test/
+  - path: scripts/release.sh
+    manual: it publishes, so it is run by hand on a release, through /manual-check
+  - path: docs/
+    none: prose; nothing the product runs reads it

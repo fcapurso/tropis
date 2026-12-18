@@ -12,6 +12,7 @@
     "rules": "node ./scripts/generate-rules.mjs",
     "docs": "node ./scripts/user-docs.mjs preview",
     "notices": "node ./scripts/dependency-licences.mjs notices",
+    "architecture": "node ./scripts/architecture.mjs write",
     "prepare": "node ./scripts/install-board-hooks.mjs"
   },
   "devDependencies": {
@@ -19,8 +20,8 @@
     "yaml": "^2.9.0"
   },
   "overrides": {
-    "glob": "^14.0.3",
-    "minimatch": "^11.0.4",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
     "test-exclude": "^8.0.0"
   }
 }

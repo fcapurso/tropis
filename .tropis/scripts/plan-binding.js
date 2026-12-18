@@ -510,6 +510,36 @@ export function isTier(name) {
   return TIER_ORDER.some((t) => normalizeTier(t) === normalizeTier(name || ''));
 }
 
+/** The five tier names, in order, as a plan's Model tier field must give one. */
+export const TIER_NAMES = TIER_ORDER.join(', ');
+
+/**
+ * The `| Tier | Can be trusted with |` table of `model-tiers.md`, as written, or '' when
+ * the text has none.
+ * @param {string} text
+ * @returns {string}
+ */
+export function tierDefinitions(text) {
+  const lines = text.split('\n');
+  const start = lines.findIndex((l) => /^\| *Tier *\| *Can be trusted with *\|/.test(l));
+  if (start === -1) return '';
+  let end = start;
+  while (end + 1 < lines.length && lines[end + 1].startsWith('|')) end++;
+  return lines.slice(start, end + 1).join('\n');
+}
+
+/**
+ * Why a plan's Model tier cannot be dispatched, or null when it names one of the five.
+ * @param {string} tier the field's value, '' when the plan has none
+ * @returns {string|null}
+ */
+export function tierProblem(tier) {
+  if (isTier(tier)) return null;
+  return tier
+    ? `Model tier "${tier}" is not a tier: write one of ${TIER_NAMES}`
+    : `The plan names no model tier: write **Model tier:** followed by one of ${TIER_NAMES}`;
+}
+
 /** What `/dispatch` and `dispatch.mjs --tier` print when a project has no picks file. */
 export const NO_PICKS_USE = '**Use:** not chosen — this project has no model picks. Run /refresh-model-tiers.';
 const INCLUSION_HEADER = '| Model | Usage per task | Included on |';

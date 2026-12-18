@@ -349,7 +349,9 @@ items.
   they share a file, names the backlog item and the files and writes `**Merges after:**
   <id>` into the plan's header. It leaves out, and says so, a backlog item ordered after
   the plan's own through `after` or `blockedBy`, directly or through others: that one
-  merges after this plan, never this plan after it. Land the claim with that line.
+  merges after this plan, never this plan after it. It leaves out the same way one whose
+  plan already merges after the plan's own, directly or through other plans in building:
+  writing it would close a loop in which neither merges. Land the claim with that line.
   Build either way: whoever claimed second waits at merge. Claims land one at a time, so
   every earlier claim is already on `main` when the check runs.
 - **It compares files, not lines.** Two plans touching one file in unrelated places
@@ -367,8 +369,11 @@ items.
   background command that wakes you when it ends (where a session may not last, with
   `--once`: *Waiting where a session may not last*). It asks `origin` every 30 seconds
   until no backlog item the plan merges after is `building` there — shipped, dropped, or
-  parked back to `shaped` — and goes ahead at once when the plan has no `Merges after`. It
-  has no time limit: a backlog item still building after hours is still being worked on,
+  parked back to `shaped` — and goes ahead at once when the plan has no `Merges after`.
+  When a plan it waits for merges after this one in turn, directly or through others, it
+  stops at once, exits 3 and prints `STOPPED: plans waiting on each other — …`, naming
+  the plans: report that line and stop, since which plan gives way is the developer's
+  call. Otherwise it has no time limit: a backlog item still building after hours is still being worked on,
   and its session ends the wait by landing or parking it. `--timeout <minutes>` sets a
   limit, after which it exits 3 and prints `STOPPED: waiting on <id>`: report that line
   and stop.

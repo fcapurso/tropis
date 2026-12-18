@@ -24,6 +24,7 @@ on:
 
 jobs:
   try:
+    # Stays on GitHub's runners: it pushes a release candidate tag, which cannot be undone.
     runs-on: ubuntu-latest
     permissions:
       contents: write

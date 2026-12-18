@@ -7,9 +7,10 @@
  * catalog entry in `building`. Where they share a file it names the entry and the files
  * and writes `**Merges after:** <ids>` into the plan's header (adding to the field, never
  * removing). A backlog item ordered after the plan's own, through `after` or `blockedBy`
- * directly or through others, is named as left out and never written. Exit 0 whether or
- * not there was an overlap; 2 when the catalog or the plan cannot be read, or the plan
- * lists no file.
+ * directly or through others, is named as left out and never written; so is one whose
+ * plans in `building` already merge after the plan's own, directly or through other plans
+ * in `building`. Exit 0 whether or not there was an overlap; 2 when the catalog or the
+ * plan cannot be read, or the plan lists no file.
  *
  * --wait <plan> [--interval <seconds>] [--timeout <minutes>] | [--once]: before a merge, waits until
  * no entry in the plan's `Merges after` is `building` in the catalog on origin's main
@@ -19,7 +20,9 @@
  * lacks; 3 at the --timeout, only when one was given, printing `STOPPED: waiting on
  * <ids>`. With --once (refused together with --timeout) it asks origin one
  * time and, where it would go on waiting, exits 5 printing `Still waiting: ...`, for a
- * session that wakes itself on a schedule.
+ * session that wakes itself on a schedule. When an item it waits on merges after this plan
+ * in turn, through the `Merges after` of plans in `building` on origin, it prints
+ * `STOPPED: plans waiting on each other — ...` and exits 3 at once, --once included.
  *
  * Pure functions are exported for the guard; the command line runs only when this file is
  * run directly.
@@ -56,11 +59,13 @@ export function sharedFiles(planA, planB) {
 
 /**
  * The catalog ids that reach one of `ownIds` by following `after` and `blockedBy` any
- * number of steps, each mapped to the own id it reaches. The own ids are not counted;
- * ids the catalog lacks are skipped; a cycle does not loop.
+ * number of steps, each mapped to the own id it reaches. `planEdges` (id to the ids its
+ * plans merge after) adds edges. The own ids are not counted; ids the catalog lacks are
+ * skipped; a cycle does not loop.
+ * @param {Map<string, string[]>} [planEdges]
  * @returns {Map<string, string>}
  */
-export function orderedAfter(catalog, ownIds) {
+export function orderedAfter(catalog, ownIds, planEdges = new Map()) {
   const byId = new Map(catalog.map((e) => [e.id, e]));
   const own = [...ownIds];
   const ids = (e, k) => (Array.isArray(e?.[k]) ? e[k] : []);
@@ -72,7 +77,7 @@ export function orderedAfter(catalog, ownIds) {
     let reached;
     while (queue.length && !reached) {
       const e = byId.get(queue.shift());
-      for (const next of [...ids(e, 'after'), ...ids(e, 'blockedBy')]) {
+      for (const next of [...ids(e, 'after'), ...ids(e, 'blockedBy'), ...(planEdges.get(e?.id) ?? [])]) {
         if (own.includes(next)) { reached = next; break; }
         if (seen.has(next) || !byId.has(next)) continue;
         seen.add(next);
@@ -84,36 +89,48 @@ export function orderedAfter(catalog, ownIds) {
   return result;
 }
 
+const planRefsOf = (entry) => (entry.refs ?? []).filter((ref) => typeof ref === 'string'
+  && ref.includes('/plans/') && ref.endsWith('.md'));
+
 /**
  * The plans of entries in `building` that share a file with this plan, in catalog order.
  * An entry this plan delivers is itself, not a rival. Throws, naming the plan, when its
  * Delivers holds something that is not an id. `readPlan(path)` gives a plan's text or
  * null; those that cannot be read are returned apart, not compared. An entry ordered
  * after this plan's own (`orderedAfter`) that shares files goes to `later`, not `found`:
- * it merges after this plan, never this plan after it.
- * @returns {{found: Array<{id: string, plan: string, files: string[]}>, later: Array<{id: string, plan: string, files: string[], after: string}>, unreadable: Array<{id: string, plan: string}>}}
+ * it merges after this plan, never this plan after it; so does one in `building` whose
+ * plans' `Merges after` reach this plan's own ids, directly or through other plans in
+ * `building` (`via: 'plan'`, else `'order'`).
+ * @returns {{found: Array<{id: string, plan: string, files: string[]}>, later: Array<{id: string, plan: string, files: string[], after: string, via: 'order'|'plan'}>, unreadable: Array<{id: string, plan: string}>}}
  */
 export function overlaps(catalog, planPath, planText, readPlan) {
   const ownIds = deliversIds(planText, planPath);
   const own = new Set(ownIds);
-  const after = orderedAfter(catalog, ownIds);
   const found = [];
   const later = [];
   const unreadable = [];
+  const planRefs = (entry) => planRefsOf(entry).filter((ref) => ref !== planPath);
+  const read = [];
+  const planEdges = new Map();
   for (const entry of catalog) {
     if (entry.status !== 'building' || own.has(entry.id)) continue;
-    for (const ref of entry.refs ?? []) {
-      if (typeof ref !== 'string' || !ref.includes('/plans/') || !ref.endsWith('.md') || ref === planPath) continue;
+    for (const ref of planRefs(entry)) {
       const text = readPlan(ref);
       if (text == null) {
         unreadable.push({ id: entry.id, plan: ref });
         continue;
       }
-      const files = sharedFiles(planText, text);
-      if (!files.length) continue;
-      if (after.has(entry.id)) later.push({ id: entry.id, plan: ref, files, after: after.get(entry.id) });
-      else found.push({ id: entry.id, plan: ref, files });
+      read.push({ id: entry.id, plan: ref, text });
+      planEdges.set(entry.id, [...new Set([...(planEdges.get(entry.id) ?? []), ...mergesAfterIds(text)])]);
     }
+  }
+  const after = orderedAfter(catalog, ownIds, planEdges);
+  const byOrder = orderedAfter(catalog, ownIds);
+  for (const { id, plan, text } of read) {
+    const files = sharedFiles(planText, text);
+    if (!files.length) continue;
+    if (after.has(id)) later.push({ id, plan, files, after: after.get(id), via: byOrder.has(id) ? 'order' : 'plan' });
+    else found.push({ id, plan, files });
   }
   return { found, later, unreadable };
 }
@@ -176,7 +193,11 @@ function claim(root, planPath) {
     return 2;
   }
   for (const u of unreadable) say(`Cannot read ${u.plan}, named by ${u.id}; not compared.`);
-  for (const l of later) say(`Leaves out ${l.id} (${l.plan}): it is ordered after ${l.after}, so it merges after this plan, not this plan after it.`);
+  for (const l of later) {
+    say(l.via === 'plan'
+      ? `Leaves out ${l.id} (${l.plan}): its plan merges after ${l.after}, directly or through other plans in building, so it merges after this plan, not this plan after it.`
+      : `Leaves out ${l.id} (${l.plan}): it is ordered after ${l.after}, so it merges after this plan, not this plan after it.`);
+  }
   if (!found.length) {
     say(`No overlap: ${planPath} shares no file with a plan in building.`);
     return 0;
@@ -187,6 +208,47 @@ function claim(root, planPath) {
   const all = mergesAfterIds(next).join(', ');
   say(`Merges after: ${all} — ${next !== text ? 'written to' : 'already in'} ${planPath}.`);
   return 0;
+}
+
+/**
+ * The shortest chain of ids `[p0, ..., pn, own]` along which the first of `startIds` that
+ * reaches an own id merges after it, or null. Edges are the `Merges after` of the plans
+ * (`readPlan(ref)`, null skipped) of entries in `building` that are not own; the chain
+ * follows only into such entries or own ids. A cycle that excludes the own ids ends.
+ * @returns {string[]|null}
+ */
+export function waitLoop(catalog, ownIds, startIds, readPlan) {
+  const own = new Set(ownIds);
+  const byId = new Map(catalog.map((e) => [e.id, e]));
+  const edges = (id) => {
+    const e = byId.get(id);
+    if (!e || e.status !== 'building' || own.has(id)) return [];
+    const out = [];
+    for (const ref of planRefsOf(e)) {
+      const text = readPlan(ref);
+      if (text != null) out.push(...mergesAfterIds(text));
+    }
+    return out;
+  };
+  for (const start of startIds) {
+    if (!byId.has(start) || byId.get(start).status !== 'building' || own.has(start)) continue;
+    const prev = new Map([[start, null]]);
+    const queue = [start];
+    while (queue.length) {
+      const id = queue.shift();
+      for (const next of edges(id)) {
+        if (own.has(next)) {
+          const chain = [next];
+          for (let at = id; at !== null; at = prev.get(at)) chain.unshift(at);
+          return chain;
+        }
+        if (prev.has(next) || !byId.has(next)) continue;
+        prev.set(next, id);
+        queue.push(next);
+      }
+    }
+  }
+  return null;
 }
 
 export async function waitForPlans(root, opts, { now = Date.now, sleep: pause = sleep } = {}) {
@@ -226,6 +288,23 @@ export async function waitForPlans(root, opts, { now = Date.now, sleep: pause = 
       const seen = ids.map((id) => `${id} ${byId.get(id).status}`).join(', ');
       say(`Merges after: ${ids.join(', ')} — none building on ${branch} (${seen}); go ahead.`);
       return 0;
+    }
+    let ownIds;
+    try {
+      ownIds = deliversIds(text, opts.plan);
+    } catch (e) {
+      return fail(e.message);
+    }
+    const readPlan = (ref) => {
+      const r = git(root, 'show', `${branch}:${ref}`);
+      return r.status === 0 ? r.stdout : null;
+    };
+    const chain = waitLoop(Array.isArray(catalog) ? catalog : [], ownIds, pending, readPlan);
+    if (chain) {
+      const planOf = (id) => planRefsOf(byId.get(id))[0];
+      const links = chain.slice(0, -1).map((id) => `${id} (${planOf(id)})`);
+      say(`STOPPED: plans waiting on each other — ${chain.at(-1)} (${opts.plan}) merges after ${links.join(', which merges after ')}, which merges after ${chain.at(-1)}.`);
+      return 3;
     }
     if (opts.once) {
       say(`Still waiting: this plan merges after ${pending.join(', ')}, which ${pending.length === 1 ? 'is' : 'are'} still building.`);
