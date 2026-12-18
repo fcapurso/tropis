@@ -4065,6 +4065,14 @@ them in each throwaway worktree through `pipeline/install.sh`. Uncommitted work 
 replayed. This repository's own `pipeline/unit.sh` runs one guard with
 `check-blueprint.sh --guard` when `TROPIS_TEST_FILE` names one.
 
+**Amended 2026-12-18:** a project owes replay lines from the day it took the release that
+brings the replay, which the take records as `replayFrom` in `.tropis/installed.json` and
+later takes keep; without that day, from 2026-12-14. A project that took it later had
+merged plans reviewed before the script existed there, which it cannot replay once the
+main branch holds the new test. Raised by an adopter taking v0.16.0 from v0.14.0. Reading
+the day from git history was rejected: a shallow clone gives the wrong day, and the
+self-check's export has none.
+
 ## FW-118: A project keeps its repository on any git host; what needs GitHub is listed
 
 **Date:** 2026-12-13 · **Status:** Accepted; built by the backlog item
