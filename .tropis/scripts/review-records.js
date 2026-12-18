@@ -103,15 +103,33 @@ function executedOnMain(root, name) {
 }
 
 /**
- * Plans dated from this day owe a replay line for each changes test (FW-117); earlier
- * plans were reviewed before replay-tests.mjs existed.
+ * The day the framework itself got replay-tests.mjs, and the earliest any project owes
+ * replay lines from (FW-117); earlier plans were reviewed before the script existed.
  */
 export const REPLAY_FROM = '2026-12-14';
 
-/** Whether a plan file owes replay lines: dated on or after REPLAY_FROM, or undated. */
-function replayOwed(name) {
+/**
+ * The day plans start owing a replay line for each changes test in the project at `root`:
+ * the later of REPLAY_FROM and the valid `replayFrom` (YYYY-MM-DD) that the take recorded
+ * in `.tropis/installed.json` on the day the project got replay-tests.mjs. A project that
+ * took the replay later has merged plans reviewed before the script existed there, and
+ * once the main branch holds the new test they cannot be replayed. A missing, unreadable
+ * or invalid record is no day.
+ */
+export function replayFrom(root) {
+  try {
+    const day = JSON.parse(readFileSync(resolve(root, '.tropis/installed.json'), 'utf8'))?.replayFrom;
+    if (typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && day > REPLAY_FROM) return day;
+  } catch {
+    // no record, or not JSON: the framework's own day stands
+  }
+  return REPLAY_FROM;
+}
+
+/** Whether a plan file owes replay lines: dated on or after `from`, or undated. */
+function replayOwed(name, from) {
   const date = /^(\d{4}-\d{2}-\d{2})-/.exec(name);
-  return !date || date[1] >= REPLAY_FROM;
+  return !date || date[1] >= from;
 }
 
 /** A project with no plans directory yet has no plans. */
@@ -151,13 +169,14 @@ export function missingOwedNow(findings, env = process.env) {
  *                section quotes a replay that passed, whatever the plan's date, and
  *                `<plan>: Tests changed has no replay result for <path>; run
  *                replay-tests.mjs and quote its line` when it quotes no failed replay
- *                and the plan is dated from REPLAY_FROM, or undated.
+ *                and the plan is dated from replayFrom(root), or undated.
  */
 export function reviewRecordFindings(root, { pullRequest = false } = {}) {
   const missing = [];
   const placeholders = [];
   const unrouted = [];
   const tests = [];
+  const owedFrom = replayFrom(root);
   let extra = [];
   try {
     extra = testPatternsFrom(JSON.parse(readFileSync(join(root, '.tropis/project.json'), 'utf8')));
@@ -209,7 +228,7 @@ export function reviewRecordFindings(root, { pullRequest = false } = {}) {
         for (const { path } of marked.filter((t) => t.mark === 'changes')) {
           if (section.includes(`replay \`${path}\`: passes`)) {
             tests.push(`${name}: the main-branch version of ${path} passes on the new code; correct the plan or the test and replay it`);
-          } else if (replayOwed(name) && !section.includes(`replay \`${path}\`: fails`)) {
+          } else if (replayOwed(name, owedFrom) && !section.includes(`replay \`${path}\`: fails`)) {
             tests.push(`${name}: Tests changed has no replay result for ${path}; run replay-tests.mjs and quote its line`);
           }
         }
