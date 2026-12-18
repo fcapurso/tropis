@@ -61,6 +61,13 @@ someone is writing a test, or the pipeline stage or workflow that runs one.
   the old check caught by accident, and nothing reports the silence until someone probes
   beyond the table. (Incident:
   `.tropis/rules/incidents/tests.md#a-tokenizer-that-went-quiet-on-real-commits`)
+- **A case counts for a fix only once it has failed without that fix.** A case that
+  feeds several fixes one input can pass with any one of them undone, because another
+  fix, or a later line of the same input, covers for it: in one review a diagram's last
+  line gave every node its class again, whatever the parser had made of the lines
+  before it, so the case for a parsing fix stayed green with the fix removed. Give each
+  fix, and each kind of line a parser reads, a case of its own, and before it counts,
+  undo that fix alone and see the case fail.
 - **A deadline in a test stops a hang; it is not something the code must beat.** Where a
   test runs something that polls a fake until the fake's last answer ends it, give that
   run a deadline it cannot reach on any machine, and pass a short one only in a test of

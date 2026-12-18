@@ -2429,7 +2429,13 @@ have to be repeated on every project's own repository.
 **Consequences:** Two more overrides, each with an entry in
 `guards/dependency-overrides.test.js` that fails once Jest's own dependency catches up,
 which is when to remove it. A project on Node.js 18 sees the setup check refuse it and
-must upgrade Node.js before running its checks; the release notes say so.
+must upgrade Node.js before running its checks; the release notes say so. An advisory
+published later is fixed the same way, by raising a floor or refreshing the lockfile within
+range, as on 2026-12-17 (glob 14.0.6, minimatch 11.0.8, cross-spawn and semver refreshed).
+No check runs `npm audit`: it would turn unrelated changes red the day an advisory is
+published. Dependabot on this repository's `templates/package-lock.json` raises most of
+them, not all (on 2026-12-17 it had raised seven of the nine `npm audit` reported), so
+a refresh runs `npm audit` by hand.
 
 ## FW-074: A pull request's end-to-end stage tests the commit deployed to its environment
 
@@ -3663,6 +3669,20 @@ carry bash, git, curl, tar and `gh`. A fork's pull request in a public repositor
 reaches a project's own machine through these workflows. Built by the backlog item
 `project-chooses-where-its-jobs-run`.
 
+**Amended 2026-12-17 by `own-workflows-follow-the-chosen-runner`:** the variable
+moves only the shipped workflows, and one adopter's own workflows stayed on GitHub's
+runners for a week with nothing saying so. A job of a project's own workflows now
+either reads the variable or carries the comment `# Stays on GitHub's runners: <why>`:
+one started by hand while someone works moves, one that runs unattended or does
+something irreversible stays, since nobody would notice the runner being off and a
+deploy should not wait for it. The framework step passes the variable to the
+framework checks, which fail on a job with neither while it is set; a guard on a
+developer's computer cannot read a repository variable, so it checks nothing there.
+Rejected: a warning in the plan job, which is what nobody read for a week; checking
+every project whether or not it sets the variable, which would make projects that
+never use a runner of their own annotate every job; recording the choice in
+`.tropis/project.json`, which can disagree with the variable.
+
 ## FW-107: A job on a self-hosted runner installs its packages fresh instead of downloading GitHub's cache
 
 **Context:** Every job of the shipped workflows restored setup-node's npm cache and
@@ -4262,3 +4282,122 @@ installs the release, so the wait stays. Both runs may then create the environme
 which `create.sh` must already survive. The walk asks at most ten runs, so a draft with
 more than ten pushes since the environment was created creates it again. The stall check
 costs one `gh run list` call per poll, only in the stuck shape.
+
+## FW-124: The user documentation takes a project stylesheet, a description and a link preview, and the notes start at the first release
+
+**Date:** 2026-12-17 · **Status:** Accepted; built by the backlog items
+`published-notes-drop-the-maintainer-intro`, `user-docs-list-install-before-getting-started`,
+`user-docs-take-a-project-stylesheet` and `user-docs-have-a-description-and-link-preview`
+(plan `2026-12-17-user-docs-polish`). Amends FW-108 (the shipped theme takes no project
+styles) and FW-119 (the settings under `userDocs`).
+
+**Context:** One adopter's first published documentation showed four things that read as
+unfinished: the release notes page opened with the maintainer's introduction, the sidebar
+listed Getting started before Install, a project could not style its own screenshots
+without editing the shipped theme, which an update replaces, and a link to the site
+previewed with VitePress's default description and no picture.
+
+**Decision:** (1) The notes page keeps the notes file's first-level title and starts at
+the first `## ` heading outside a code fence; a file with no such heading left is
+published whole. (2) The skeleton, and so the sidebar, lists Install before Getting
+started. (3) The project's stylesheet is docs/user/theme.css, the project's own file
+beside its pages: when present, the generated theme entry imports its staged copy before
+re-exporting the shipped theme, and without it the entry is unchanged. (4) Three
+settings join `userDocs`: `description` (one sentence), `image` (an address, or a path
+under docs/user/public/) and `address` (where the site's root is published, whose path
+equals `root`); the build refuses a wrong value as it refuses a bad `root`. (5) Every
+page carries the description as its meta description and Open Graph and Twitter card
+tags; a path picture is made absolute from `address` and the build's base, the version's
+own folder, where VitePress copies docs/user/public/, and writes no tag without
+`address`; the preview, served at `/`, writes none. (6) `build` and `preview` warn on
+stderr, and under GitHub Actions as an annotation, while a setting or the picture's file
+is missing, and do not fail. (7) Setup and the update ask for the description, picture
+and address, write the answers into `userDocs`, and leave out what cannot be given yet;
+the update asks again on a later update while the keys stay unset.
+
+**Alternatives considered:** a stylesheet under `.tropis/docs-site/`, which an update
+replaces; deriving the address from the git remote, which names no host-independent
+site; failing the build while the settings are unset, which would break every project on
+taking the release; recording a refusal to answer in a fourth key, for a warning that
+already says the same every release.
+
+**Consequences:** the new keys are ignored by an installed release before this one, so a
+project may write them first. A `theme.css` is published only where a page or the theme
+imports it. Projects that never set the keys get one warning line per build.
+
+## FW-125: A project's architecture page is prose for what lasts and generated regions for what exists, checked by an installed guard
+
+**Date:** 2026-12-17 · **Status:** Accepted; built by the backlog item
+`architecture-page-stays-true` (plan `2026-12-17-architecture-page-stays-true`). Gives
+the document the doc-closeout row "changed module boundaries or data flow" names a
+shape, following the loop in the documentation architecture.
+
+**Context:** The workflow sends a change to module boundaries or data flow to "the
+architecture document, diagrams included", but Tropis gave the document no shape and
+nothing kept it true. One adopter built a page with a generator, a guard and an area
+rule, and its developer reviewed it; its Mermaid diagrams' HTML labels were seen cut off
+on GitHub.
+
+**Decision:** (1) The page is docs/architecture.md: hand-written sections for the
+layers, the main flows, who the product calls the platform as, the path from a commit
+to a running site and pointers into the decision record, then one region per kind of
+thing that exists (modules, permissions, storage, interfaces, outside APIs, libraries,
+source units, workflows), each between `<!-- generated: <name> begin -->` and
+`<!-- generated: <name> end -->`. (2) The project's own generator is
+pipeline/architecture.mjs, started from a shipped skeleton: `sources`, `read(root)`, the
+only part that reads files, and a pure `render(facts)`. (3) The shipped
+`.tropis/scripts/architecture.mjs write`, run as `npm --prefix .tropis run architecture`,
+rewrites every region and nothing else. (4) An installed guard fails on a region that
+differs from a fresh render, a backticked path in the prose that does not exist, a
+decision id whose prefix the decision records use but whose number none holds, a diagram
+off the shared palette or with HTML labels, an architecture rule area that leaves out
+what the generator reads, and a page under docs/user/ carrying regions. A page with no
+regions is not checked. (5) One palette of six light fills with darker strokes and
+near-black text, each node carrying its class; every flowchart sets `htmlLabels` false at the top level
+and under `flowchart`: Mermaid 11.17.2 read only the top-level key in a headless render,
+where the `flowchart` key alone still drew HTML labels.
+(6) A shipped area rule, `architecture`, defaults to the page and the generator; setup
+adds the generator's sources. (7) Setup drafts the page and the generator; the update
+that brings the template offers once.
+
+**Alternatives considered:** a fixed generator shipped for every stack, which no stack
+fits; the generator under `.tropis/`, which an update replaces; a Mermaid theme, which
+GitHub overrides; checking only that regions exist, which keeps the lists from rotting
+no better than prose; publishing the page with the user documentation, which is public.
+
+**Consequences:** a project's page is checked from the moment it carries a region, and
+a dependency or workflow added without regenerating the page fails the framework stage.
+Decision ids are checked only for prefixes the project's records use, and paths only
+when written in backticks.
+
+## FW-126: A project's tests are listed against what its code exposes, and the build says when they part
+
+**Date:** 2026-12-17 · **Status:** Accepted; built by the backlog item
+`new-work-stays-on-the-test-strategy` (plan `2026-12-17-new-work-stays-on-the-test-strategy`).
+Extends FW-120 (a project's test strategy is one page).
+
+**Context:** FW-120 gave each project one test strategy page, and every plan names its
+test levels from it. Nothing said when a new endpoint, screen or source file joined no
+test: it did only if someone remembered. first-adopter built three guards of its own
+for this and uses them.
+
+**Decision:** A project that keeps docs/playbooks/test-coverage.yaml lists its
+outside endpoints, its screens with their journeys and its source paths there, each
+marked automated (naming the test), manual (why), planned (an unshipped backlog item)
+or, for a source path, none (why it cannot affect the product's output). An installed
+guard compares the file with what readers find and fails on any difference, naming
+the entry to add or remove. Tropis reads the source paths itself, from the files git
+tracks, matched by pattern with the first matching entry winning; the endpoint and
+screen readers are commands the project names in `.tropis/project.json`, printing
+one id per line, and an unnamed one is skipped and said once.
+
+**Alternatives considered:** Tropis shipping endpoint and screen readers for given
+frameworks, which would tie the framework to stacks; listing every tracked file one
+by one, which no project would keep up; a warning instead of a failure, which is
+what nobody reads.
+
+**Consequences:** The check is opt-in by the file: setup does not create it, since an
+empty file would fail on every tracked file of a new project. A reader is a shell
+command rather than a module so a project in any language can write one. A path
+marked `none` is the project's own claim; nothing checks that it really cannot affect
+the output.

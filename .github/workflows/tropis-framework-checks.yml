@@ -50,3 +50,7 @@ jobs:
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
       - run: npm --prefix .tropis ci
       - run: node .tropis/scripts/pipeline.mjs run framework
+        # The framework checks fail on a job of the project's own workflows that
+        # ignores the runner chosen here (FW-106).
+        env:
+          TROPIS_RUNS_ON: ${{ github.event.repository.visibility != 'public' && vars.TROPIS_RUNS_ON || '' }}

@@ -125,6 +125,20 @@ If the developer will not or cannot apply it, or the host is not GitHub, ask why
 write their reason into `.tropis/project.json` as `"ungated": "<reason>"`, keeping any key already there. Until
 one of the two is done, the `host` step at the end of the pipeline's plan job fails every run, by design.
 
+**The runner of the project's own workflows.** On GitHub, when the repository is not
+public, read the variable that moves the shipped workflows' jobs:
+`gh api repos/<owner>/<name>/actions/variables/TROPIS_RUNS_ON --jq .value`. A 404
+means it is unset: say nothing about it. When it is set, run
+`node .tropis/scripts/workflow-runners.mjs`, show its lines, and say that the
+variable moves only the workflows Tropis ships. For each job it lists that has no
+reason yet, propose one choice: a job started only by hand (`workflow_dispatch`)
+reads the variable, as the operator guide's pipeline section says; a scheduled or
+otherwise unattended job, or one that deploys to production or does anything else
+that cannot be undone, keeps its runner with the comment
+`# Stays on GitHub's runners: <why>` above its `runs-on`. Apply each choice on yes,
+so it is committed with the setup. While the variable is set, the framework checks
+fail on a job left with neither.
+
 **Any other host.** Show the output of `node .tropis/scripts/pipeline.mjs commands`
 and say that those are the commands to put in that host's CI.
 
@@ -145,6 +159,54 @@ table and *What is deliberately not covered*, which only they can answer: do not
 invent what is left out. Apply their answers, delete the template's comment and any
 placeholder still standing, and commit the page with the setup. Plans name their test
 levels from this page, so a row nobody confirmed misleads every plan after it.
+
+## Stage 3d — Describe the user documentation
+
+When `.tropis/project.json` turns the user documentation `off` with `all`
+(`"userDocs": { "off": ["all"] }`), ask nothing and skip this. Otherwise ask three
+things, each answered in a sentence or not at all:
+
+- **The product's description,** in one sentence: what the product does. It becomes the
+  meta description of every page of the user documentation and the text a link to it
+  previews with.
+- **A picture to show in link previews.** Save the file in docs/user/public/ and note
+  its name, such as `preview.png`; an `http://` or `https://` address to a picture also
+  works.
+- **The address the documentation will be published at,** in full, such as
+  `https://docs.example.com/` (for a GitHub Pages project site,
+  `https://<owner>.github.io/<repository>/`). Its path must be the same as
+  `userDocs.root` in the same file, `/` by default. It makes the picture's address
+  absolute, which link previews need.
+
+Write each answer given into `userDocs` in `.tropis/project.json` as `description`,
+`image` and `address`, keeping every key already there, and commit the file with the
+setup. Leave out what the developer cannot give yet, and say that the documentation
+build warns, release after release, until it is set: they can add it to
+`.tropis/project.json` later.
+
+## Stage 3e — The architecture page
+
+When `docs/architecture.md` already carries generated regions, ask nothing and leave
+it. Otherwise copy `.tropis/templates/architecture.md` there (keeping any prose the
+existing page has, moved into the template's sections) and
+`.tropis/templates/architecture-generator.mjs` to `pipeline/architecture.mjs`. Fill the
+generator for the project's stack: make `read()` return each region's rows from the
+code (modules from its source folders, permissions and storage from its manifest or
+schema, interfaces from its routes, screens or commands, outside APIs from the hosts it
+calls), delete from the page and from `COLUMNS` together a region the project has no
+use for, and list in `sources` every glob `read()` reads. Add those globs to the
+`architecture` area in `.claude/rule-areas.json`, run `npm --prefix .tropis run rules`,
+then `npm --prefix .tropis run architecture`, which writes every region.
+
+Draft the prose from the repository, the brief and the pipeline: the layers and what
+each may call, the main flows, who the product calls the platform as, the path from a
+commit to a running site, and pointers to decisions already recorded. Draw the layers
+diagram with the template's palette, one class per layer. Then show the page and ask the
+developer to confirm or correct the prose, which only they can vouch for; apply their
+answers, delete the template's comment and every placeholder still standing, and commit
+the page, the generator and the area with the setup. `npm --prefix .tropis test` fails
+on a stale region, a path or decision the prose names that does not exist, or a diagram
+off the palette (`.claude/rules/architecture.md`).
 
 ## Stage 4 — Fill the operator guide
 
