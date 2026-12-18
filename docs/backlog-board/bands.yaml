@@ -250,6 +250,21 @@ release-notes-stay-a-readable-size:
   seen:
     status: idea
     blockers: []
+replay-owed-from-the-projects-own-take:
+  band: A
+  value: 4
+  valueWhy: An adopter upgrading from 0.14 or earlier fails its framework checks with no
+    honest fix, and two adopters have not taken 0.15 yet.
+  effort: 2
+  effortWhy: Record the take day in the update, read it in review-records.js in place of
+    the constant, and tests for a take before and after such plans.
+  verdict: "Do now: every upgrade across 0.15.0 with plans merged in between turns the
+    project's checks red, and one adopter has already met it on five plans."
+  evidence: "2026-12-18: scripts/review-records.js:109 fixes REPLAY_FROM at 2026-12-14;
+    replay-tests.mjs is in the v0.15.0 tag and not in v0.14.0."
+  seen:
+    status: shaped
+    blockers: []
 rule-is-measured-with-and-without:
   band: B
   value: 3
