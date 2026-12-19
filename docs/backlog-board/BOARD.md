@@ -40,6 +40,8 @@ Do now: decided by the developer on 2026-12-19, and sprint-launcher-is-removed i
 
 Value 4: Stops building, testing and documenting a Cursor projection nobody here runs, and lets sprint-launcher-is-removed follow. Effort 4: Removes the .cursor/rules projection, the Cursor branches in hooks and in the rule generator and the Cursor sprint way, changes the README and user docs, and removes Cursor files from a project on update.
 
+Bundle: claude-code-only.
+
 Every part of Tropis is built and checked for the one agent tool its developer uses, instead of carrying a second projection that nobody here runs. Today Cursor has its own rule projection, an always-applied workflow rule, branches in hooks and in the rule generator, a sprint way and backlog items of its own, all maintained and tested for a tool whose documentation the picks refresh can no longer even read.
 
 Evidence: 2026-12-19: .cursor/rules/ holds 8 generated files; scripts/sprint.mjs offers a cursor way.
@@ -63,7 +65,7 @@ Decided by the developer on 2026-12-19. Do next, after or with framework-support
 
 Value 3: About 900 lines of launcher code and tests, and a hand-kept allowlist, go. Effort 2: Removes the claude and cursor ways from scripts/sprint.mjs and scripts/team-member-cli.mjs with its test, keeping old sprint records readable.
 
-Blocked by `framework-supports-claude-code-only`.
+Bundle: claude-code-only. Blocked by `framework-supports-claude-code-only`.
 
 About 900 lines of code and tests that start team members through a tool's command line, with a hand-kept allowlist, are gone. Sprints start team members as sessions or threads, and the launcher only made sense for supporting two tools.
 

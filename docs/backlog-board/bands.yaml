@@ -142,6 +142,7 @@ framework-supports-claude-code-only:
   effortWhy: Removes the .cursor/rules projection, the Cursor branches in hooks and in the
     rule generator and the Cursor sprint way, changes the README and user docs, and
     removes Cursor files from a project on update.
+  bundle: claude-code-only
   verdict: "Do now: decided by the developer on 2026-12-19, and sprint-launcher-is-removed
     is blocked by it."
   evidence: "2026-12-19: .cursor/rules/ holds 8 generated files; scripts/sprint.mjs
@@ -252,6 +253,7 @@ sprint-launcher-is-removed:
   effort: 2
   effortWhy: Removes the claude and cursor ways from scripts/sprint.mjs and
     scripts/team-member-cli.mjs with its test, keeping old sprint records readable.
+  bundle: claude-code-only
   verdict: "Decided by the developer on 2026-12-19. Do next, after or with
     framework-supports-claude-code-only, which removes the cursor way too."
   evidence: "2026-12-19: scripts/team-member-cli.mjs is 128 lines and its guard 769."
