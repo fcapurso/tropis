@@ -722,7 +722,10 @@
     - docs/superpowers/plans/2026-11-05-author-built-evidence-reaches-the-reviewer.md
 # 2026-11-04, split from rules-return-after-compaction while shaping it, because the cloud
 # session that measured the Claude Code half has no Cursor.
+# 2026-12-19, superseded by the developer's choice to support Claude Code only.
 - id: cursor-rules-return-after-summarize
+  supersededBy:
+    - framework-supports-claude-code-only
   title: Find out whether a Cursor area rule comes back after the chat is summarized
   status: idea
   value: We know whether a Cursor agent that touches a file in an area after its chat is
@@ -6545,7 +6548,10 @@
 # 2026-11-04, from the framework-doc-delivery finding, its open question: no measurement
 # says whether Cursor offers the commands in .claude/commands/, and Cursor's documentation
 # was out of reach from the session that wrote the finding.
+# 2026-12-19, superseded by the developer's choice to support Claude Code only.
 - id: commands-reach-cursor
+  supersededBy:
+    - framework-supports-claude-code-only
   title: The framework's commands can be run in Cursor
   status: idea
   value: A developer in Cursor, in the editor or on the command line, can run /dispatch,
@@ -9884,3 +9890,193 @@
     - scripts/record-installed.mjs
   refs:
     - docs/superpowers/plans/2026-12-18-replay-owed-from-the-projects-own-take.md
+# 2026-12-19, decided by the developer item by item, from the slimming audit of
+# 2026-12-12 (its notes are kept outside this repository). On 2026-12-12 the developer
+# chose to support one agent tool; nothing was filed then, and the effort was closed.
+# The tool-neutral seams stay so a second tool can be added later as a new adapter. The
+# two open Cursor ideas are superseded by this item.
+- id: framework-supports-claude-code-only
+  title: Tropis supports Claude Code only, and keeps the seams to add another tool later
+  status: idea
+  value: Every part of Tropis is built and checked for the one agent tool its developer
+    uses, instead of carrying a second projection that nobody here runs. Today Cursor has
+    its own rule projection, an always-applied workflow rule, branches in hooks and in
+    the rule generator, a sprint way and backlog items of its own, all maintained and
+    tested for a tool whose documentation the picks refresh can no longer even read.
+  acceptanceCriteria:
+    - The Cursor-specific parts go - the .cursor/rules projection and its always-applied
+      workflow rule, the Cursor branches in hooks and in the generator, and the Cursor
+      sprint way.
+    - The tool-neutral seams stay - AGENTS.md as the entry file, the shipped rule texts
+      with the generator writing one projection, and the single hook-reply helper - so a
+      second tool can be added later as a new adapter.
+    - The README, the user documentation and the operator guide stop naming Cursor as a
+      supported tool, and an update removes the Cursor files from a project that has them.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+# 2026-12-19, the form the developer approved on 2026-12-12 at 14:22 UTC. FW-053 must
+# stay a check, not a judgement - an agent is never started on a model that costs extra
+# on the developer's plan - so the short list of included models and dispatch's refusal
+# stay. The project's own instructions tell the coordinator to start team-member threads
+# on the model sprint.mjs names, so that line stays too. Supersedes the per-plan tier
+# choice that plan-tier-is-chosen-against-the-tiers shipped on 2026-12-17.
+- id: agents-choose-their-model-without-tiers
+  title: Agents run on a model the developer's plan includes, without tiers or a benchmark roster
+  status: idea
+  value: Nobody has to rerun a multi-source benchmark research job every six weeks to
+    keep model picks fresh, and no plan has to carry a tier. Agents still never run on a
+    model that costs extra on the developer's plan, and still get told to use a smaller
+    model for mechanical work and the most capable one for judgement.
+  acceptanceCriteria:
+    - The tier definitions, docs/model-picks.md, /refresh-model-tiers, the pick logic and
+      a plan's Tier field are removed.
+    - A short list of the models each subscription includes stays, and dispatch keeps
+      refusing a model outside it (FW-053).
+    - The workflow carries one sentence that names no model - choose the model and effort
+      that fit the work, a smaller faster one for mechanical work that follows an explicit
+      plan and the most capable one for open-ended judgement, review and planning, from
+      the models your plan includes - so subagents receive it too.
+    - sprint.mjs still names the model to start each team member on, from the included
+      list.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+# 2026-12-19, decided by the developer. BOARD.md was kept so a readable backlog was
+# always on the host (board-is-a-markdown-file-on-main, backlog-board-online-without-a-checkout);
+# the developer is dropping that, and the on-demand HTML board is the better view anyway.
+# bands.yaml holds the developer's rankings and stays committed.
+- id: board-has-no-markdown-file
+  title: The HTML board is the only view of the backlog, and no Markdown board is generated
+  status: idea
+  value: A backlog change no longer rewrites a 250 KB generated file on every commit,
+    which conflicts on every rebase of parallel branches. The board built on demand as a
+    page is the one view, and it already reads better than the Markdown file.
+  acceptanceCriteria:
+    - docs/backlog-board/BOARD.md is neither generated nor committed, in this repository
+      or in any project, and an update removes it from a project that has it.
+    - The generator, its guard (board-file) and every instruction to rebuild or commit the
+      Markdown board go; the HTML board and bands.yaml stay.
+    - The README line saying a board is kept in the repository by every commit changes
+      with it.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+# 2026-12-19, approved by the developer on 2026-12-12 and never run. A trial only -
+# making it the default would be a separate decision. Start from the author-built run of
+# 2026-11-04, whose reviewer could not reach the evidence (rules/incidents/planning.md).
+- id: author-builds-fresh-reviewer-checks-pilot
+  title: Find out whether one session building and a fresh reviewer checking works as well as dispatch
+  status: idea
+  value: We know, from one sprint's own numbers, whether a session that shapes, plans and
+    builds an item itself, checked by a fresh reviewer that sees only the plan and the
+    diff, ships as well as dispatching a separate executor, and at what cost. Anthropic
+    now says handing the same task to another agent does not improve it while a fresh
+    reviewer does, and nothing here has measured it.
+  acceptanceCriteria:
+    - Half of one sprint's items follow the pilot and half the current dispatch flow.
+    - Dispatch's plan checks and the handover heading the review-record guard keys on are
+      kept whoever builds.
+    - Per item the pilot compares review findings, rework commits after the first review,
+      time from claim to merge and failed merges, and the result is recorded with a
+      recommendation for the developer.
+    - No framework code changes until the result is in.
+  type: spike
+  layer: product
+  modules: []
+  refs: []
+# 2026-12-19, decided by the developer, narrowed from the workflow-as-skills split of
+# 2026-12-12 - only stories and explanations move. Move, never delete.
+- id: workflow-keeps-only-instructions
+  title: The always-loaded workflow carries what to do, and its stories live with the decisions they justify
+  status: idea
+  value: Every session and subagent loads a shorter workflow, so the steps it must act
+    on are a larger share of what it reads. Today workflow.md is about 73,000 characters,
+    and much of it is dated stories and explanations of why a rule exists.
+  acceptanceCriteria:
+    - Each story or explanation moves into the DECISIONS.md entry it justifies, leaving a
+      one-line pointer behind; one that fits no decision goes on a single background page.
+    - Nothing is deleted, and every instruction an agent must act on - each "at this
+      moment, run this command" step - stays in the workflow (FW-056, FW-068).
+    - It ships only after a fresh-thread comparison of the workflow before and after
+      passes both in a cloud session (new project threads on a test branch) and on the
+      developer's own computer.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+- id: stale-temporary-text-is-removed
+  title: Temporary notes that no longer apply are gone from the entry file and the guards
+  status: idea
+  value: A reader of AGENTS.md and the guards is not told about conditions that ended
+    releases ago. The 0.7.1 plan-header gotcha, the lines saying a gotcha was missed by two
+    plans in a row, and the comment in guards/pipeline.test.js about a release that labels
+    stages no longer describe anything that can happen.
+  acceptanceCriteria:
+    - The 0.7.1 gotcha and the "missed by two plans" lines leave AGENTS.md.
+    - The comment in guards/pipeline.test.js is reworded and the normalisation code under
+      it stays, since this repository still needs it.
+  type: chore
+  layer: framework
+  modules: []
+  refs: []
+# 2026-12-19, decided by the developer, on the condition that a guard makes each new
+# decision's title say what it decided. A guard cannot judge "telling", so the executor
+# mitigates as well as it can - a required topics line, a minimum length, refusing generic
+# titles - and says in the plan what the guard can and cannot catch.
+- id: decisions-are-found-by-title
+  title: Agents find a decision by scanning titles and topics, not by reading the whole record
+  status: idea
+  value: An agent about to change how the framework works finds the decisions that bear
+    on it without reading a 233 KB record, about 58,000 tokens. A topic grep alone misses
+    entries (FW-053 never says "tier"), so every decision carries a descriptive title and
+    a line naming its topics.
+  acceptanceCriteria:
+    - The load table in AGENTS.md says to scan the "## FW-" titles and their Covers lines
+      first, then read the entries that match, instead of reading DECISIONS.md before
+      proposing a change.
+    - Every decision carries a "Covers -" line of topics, backfilled on the existing ones.
+    - A guard fails a new decision with no Covers line or a title too short or generic to
+      say what was decided.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+# 2026-12-19, decided by the developer with these risk notes for the executor. About 28
+# scripts and guards read the backlog file, and one that missed the archive would treat a
+# shipped blocker as missing. It is also a format change for every adopter.
+- id: backlog-file-holds-open-work
+  title: The backlog file holds open work, and closed items live in an archive every reader loads
+  status: idea
+  value: The backlog file stays small enough to read whole. Today it is about 583 KB
+    with most items shipped, larger than an agent's read tool takes at once, so /idea and
+    /feature page or grep through it.
+  acceptanceCriteria:
+    - Shipped, dropped and superseded items move to an archive file.
+    - Every reader goes through one shared loader that also reads the archive, and a guard
+      fails any script that reads the backlog file directly.
+    - The adopter migration has its own test on an adopter-shaped project before the
+      release that carries it.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+- id: sprint-launcher-is-removed
+  title: Sprints no longer carry a command-line launcher for team members
+  status: idea
+  value: About 900 lines of code and tests that start team members through a tool's
+    command line, with a hand-kept allowlist, are gone. Sprints start team members as
+    sessions or threads, and the launcher only made sense for supporting two tools.
+  acceptanceCriteria:
+    - The claude and cursor ways (sprint.mjs launch, run and watch) and team-member-cli.mjs
+      with its test are removed; the session and here ways stay.
+    - A sprint record that names a removed way still reads.
+  type: chore
+  layer: product
+  modules: []
+  refs: []
+  blockedBy:
+    - framework-supports-claude-code-only
