@@ -1611,14 +1611,14 @@ describe('the day a project took the test replay', () => {
     expect(w.take('v0.2.1').status).toBe(0);
     w.commit('taken');
     const record = recordOfProject(w.project);
-    record.replayFrom = '2026-12-20';
+    record.replayFrom = '2020-01-02';
     write(w.project, '.tropis/installed.json', `${JSON.stringify(record, null, 2)}\n`);
     w.commit('an earlier day, set by hand');
     w.release('v0.2.2', (root) => edit(root, 'commands/next.md', (t) => `${t}\nAnother line.\n`));
     const r = w.take('v0.2.2');
     expect(r.stderr).toBe('');
     expect(r.status).toBe(0);
-    expect(recordOfProject(w.project).replayFrom).toBe('2026-12-20');
+    expect(recordOfProject(w.project).replayFrom).toBe('2020-01-02');
     expect(r.stdout).not.toContain('Replay lines are owed');
   }), SLOW);
 
