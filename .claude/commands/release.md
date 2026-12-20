@@ -154,7 +154,7 @@ merge.
 
 <!-- project-owned: begin before-preflight — what this project does before the pre-flight. -->
 - Rule budgets: before Stage 1, run `/rule-prune`. Go on to Stage 1 only once
-  `node .github/scripts/rule-budget.mjs check` passes on the main branch and, where a
+  `node .github/scripts/rule-budget.mjs check` passes in the main checkout and, where a
   pass ran, its pull request has merged and the main branch is green. Where it
   shortened a rule file or removed an instruction, Stage 3's notes name them under the
   closing small-corrections heading.

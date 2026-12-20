@@ -26,7 +26,8 @@ gets a pass, one file at a time, and all of them land in one pull request.
 
 ## Set up the scratch copy
 
-A clone, never a worktree of this checkout and never the branch you are on:
+A clone of the main branch, never a worktree of this checkout. Run it from the main
+checkout, on `main` and equal to `origin/main`:
 
 ```bash
 T="$(mktemp -d)"; git clone -q "$PWD" "$T/tropis"; git -C "$T/tropis" remote remove origin
@@ -47,10 +48,12 @@ Start one fresh agent in `$T/tropis` and tell it to shorten `rules/<name>.md`
 - reword a wordy passage shorter, keeping everything it tells an agent to do and why.
 
 Tell it also: to keep every heading as it is, since other files link to them; to go
-through the whole file, not to stop at the budget; to write a list of every change it
-made, numbered, each with its kind, the text before and the text after; and to list
-separately, without making them, the instructions it would remove, each with the file
-and heading where the same thing is said, or the words "nowhere else".
+through the whole file, not to stop at the budget; to give in its reply a list of every
+change it made, numbered, each with its kind, the text before and the text after; and
+to list separately, without making them, the instructions it would remove, each with
+the file and heading where the same thing is said, or the words "nowhere else". Said
+elsewhere means in text the same session receives: the same rule, a rule delivered
+beside it, or the workflow. A comment in a template or a script does not count.
 
 ## Check the pass
 
@@ -69,10 +72,9 @@ arguable, two were missing from the list, and the list's own account was wrong i
 places. So the check is a step, not an option.
 
 Take back every change the check did not find sound, and add to the list every change
-it found that the list left out. Commit, then run
-`bash scripts/check-blueprint.sh --guard rule-incidents` and
-`bash scripts/check-blueprint.sh --guard rule-claims` in the scratch copy, since a
-guard may quote a sentence the pass reworded; take back what turns one red. Then run
+it found that the list left out. Commit what that changed, then run
+`bash scripts/check-blueprint.sh` in the scratch copy, about eight minutes, since
+several guards quote sentences of the rules; take back what turns one red. Then run
 `node .github/scripts/rule-budget.mjs report` there.
 
 ## Still over the budget
@@ -86,8 +88,8 @@ its word count rounded up to the next hundred. Then wait.
 - **An instruction said nowhere else is not removed** by this command. Three runs
   cannot rule out an effect that shows once in ten.
 - **An instruction that repeats what is said elsewhere is tested before it goes**:
-  three runs with it and three without, about 0.7 million tokens, so say the cost
-  before starting. The rules, each learnt from a run that broke it:
+  three runs with it and three without, about 0.7 million tokens for each
+  instruction, so say the cost before starting. The rules, each learnt from a run that broke it:
   - six copies made from one commit that differ in nothing but the instruction;
   - the instruction gone from every copy an agent can search — the source rule, the
     installed rule, the generated files, this record — and from every commit it can
@@ -108,8 +110,9 @@ its word count rounded up to the next hundred. Then wait.
 
 ## Record and land
 
-On a branch in a worktree of its own (`.claude/framework/workflow.md`, *Branching*),
-copy each tidied `rules/<name>.md` and `rules/incidents/<name>.md` from the scratch
+A file still over its budget has no entry to write, so settle *Still over the budget*
+first. On a branch in a worktree of its own (`.claude/framework/workflow.md`,
+*Branching*), copy each tidied `rules/<name>.md` and `rules/incidents/<name>.md` from the scratch
 copy. For each file add an entry to `docs/rule-trials.md`, in the format that file
 shows, with `Outcome: pruned`. Run `node .github/scripts/rule-budget.mjs record` and
 `node .github/scripts/rule-budget.mjs check`; both must pass. Commit. The body states
@@ -132,8 +135,8 @@ down beforehand, the scorer's questions and the scores, so a reviewer can check 
   Raise it in a pull request of its own, with a `refused` entry for the pass and their
   reason as *Why*.
 
-Go back to `/release` only once `node .github/scripts/rule-budget.mjs check` passes on
-the main branch and the main branch is green. Remove the worktree and `$T`.
+Go back to `/release` only once `node .github/scripts/rule-budget.mjs check` passes in
+the main checkout, pulled after the merge, and the main branch is green. Remove the worktree and `$T`.
 
 ## For the notes
 
