@@ -11,9 +11,14 @@
 # and MIT AND ISC when both are.
 #
 #   licences    the identifiers allowed
-#   exceptions  optional: packages let through whatever their licence, each with
+#   exceptions  optional: packages let through, each with
 #               package  its name
 #               version  optional: only this version
+#               licence  optional: only while the package declares exactly this
+#                        SPDX expression, written as the check prints it. Once
+#                        it declares another, the check fails until the
+#                        developer decides again. Without it, the package is
+#                        let through whatever its licence
 #               reason   why the developer allowed it
 licences: []
 exceptions: []

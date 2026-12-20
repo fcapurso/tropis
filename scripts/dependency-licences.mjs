@@ -186,12 +186,21 @@ function readList(root) {
     const item = isMap(e) ? e : {};
     if (!filled(item.package)) findings.push(`${ALLOWED}, exception ${i + 1}: names no package`);
     if (!filled(item.reason)) findings.push(`${ALLOWED}, exception ${i + 1}: states no reason`);
+    if (item.license !== undefined) findings.push(`${ALLOWED}, exception ${i + 1}: names license, which is not read. Write it licence.`);
+    if (named(item) && !filled(item.licence)) findings.push(`${ALLOWED}, exception ${i + 1}: names a licence that is not text`);
   });
   return { stop: false, findings, licences, exceptions: exceptions.filter((e) => isMap(e) && filled(e.package)) };
 }
 
 const covers = (exception, p) => exception.package === p.name
   && (exception.version === undefined || exception.version === null || String(exception.version) === p.version);
+
+const named = (exception) => exception.licence !== undefined && exception.licence !== null;
+
+// An exception that names a licence lets its package through only while the package
+// declares that expression, compared as text: case and spacing ignored, nothing parsed.
+const letsThrough = (exception, p) => !named(exception)
+  || (filled(exception.licence) && p.licence !== null && normal(exception.licence) === normal(p.licence));
 
 function everyLock(root) {
   return lockFiles(root).map((lockPath) => ({
@@ -202,7 +211,8 @@ function everyLock(root) {
 
 /**
  * The list's own findings, then each lock file's findings and its production packages
- * the list does not allow. `[]` without allowed-licences.yaml.
+ * the list does not allow. An exception lets its package through, and one that names a
+ * licence only while the package declares it. `[]` without allowed-licences.yaml.
  * @param {string} root
  * @returns {string[]}
  */
@@ -215,7 +225,14 @@ export function licenceFindings(root) {
     findings.push(...own);
     for (const p of packages) {
       if (licenceAllowed(p.licence, list.licences)) continue;
-      if (list.exceptions.some((e) => covers(e, p))) continue;
+      const granted = list.exceptions.filter((e) => covers(e, p));
+      if (granted.some((e) => letsThrough(e, p))) continue;
+      if (granted.length > 0) {
+        const declares = p.licence === null ? 'declares no licence' : `is licensed ${p.licence}`;
+        const grantedFor = granted.map((e) => String(e.licence)).join(' or ');
+        findings.push(`${lockPath}: ${p.name} ${p.version} ${declares}, but its exception in allowed-licences.yaml was granted for ${grantedFor}. Only the developer changes that exception.`);
+        continue;
+      }
       findings.push(p.licence === null
         ? `${lockPath}: ${p.name} ${p.version} declares no licence, so allowed-licences.yaml cannot allow it. Only the developer adds an exception for it to that list.`
         : `${lockPath}: ${p.name} ${p.version} is licensed ${p.licence}, which allowed-licences.yaml does not allow. Only the developer adds a licence or an exception to that list.`);
