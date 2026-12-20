@@ -106,6 +106,21 @@ document-rule-reaches-a-new-document:
   seen:
     status: idea
     blockers: []
+every-released-version-s-data-still-reads:
+  band: B
+  value: 4
+  valueWhy: An installation that skipped versions keeps working on the data it already
+    has; today nothing proves an upgrade beyond the staging check, one version back.
+  effort: 4
+  effortWhy: Touches the test strategy template, its drafting, /release (a fixture per
+    version) and a new check for a released version with no fixture.
+  verdict: "Do next: a real gap for every product with stored data, raised by one
+    adopter, with nothing breaking today."
+  evidence: "2026-12-20: templates/test-strategy.md names a migration only as an
+    example row."
+  seen:
+    status: shaped
+    blockers: []
 framework-calls-itself-one-thing:
   band: C
   value: 2
@@ -147,6 +162,20 @@ framework-supports-claude-code-only:
     offers a cursor way."
   seen:
     status: idea
+    blockers: []
+licence-exception-names-its-licence:
+  band: B
+  value: 2
+  valueWhy: A package excepted by name is checked again if it relicenses, instead of
+    passing unnoticed.
+  effort: 1
+  effortWhy: One optional field in the exception, compared in the licence check, and a
+    template comment.
+  verdict: "Do next: small and narrow; useful whenever a sprint has a point to spare."
+  evidence: "2026-12-20: scripts/dependency-licences.mjs matches an exception by package
+    and version only."
+  seen:
+    status: shaped
     blockers: []
 living-documents-stay-current:
   band: C
@@ -263,6 +292,21 @@ sprint-launcher-is-removed:
   seen:
     status: idea
     blockers: [framework-supports-claude-code-only]
+staging-checks-a-tagged-release-candidate:
+  band: B
+  value: 4
+  valueWhy: What staging checks is exactly what ships, version and notes included, and
+    staging can show the release it is about to become.
+  effort: 4
+  effortWhy: Reworks /release, the staging workflow (which tags the candidate), promote
+    check, /next and the decision record, reversing parts of FW-030 and FW-044.
+  verdict: "Do next: decided by the developer on 2026-12-20, the staging workflow
+    tagging the candidate so a cloud session never pushes a tag."
+  evidence: "2026-12-20: FW-030 rejected tagging the candidate because the version and
+    notes were set only after the check; a cloud session cannot push a tag."
+  seen:
+    status: shaped
+    blockers: []
 stale-temporary-text-is-removed:
   band: B
   value: 1

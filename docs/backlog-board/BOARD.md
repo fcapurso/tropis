@@ -82,6 +82,26 @@ Evidence: 2026-12-19: .cursor/rules/ holds 8 generated files; scripts/sprint.mjs
 Worth doing, no deadline.
 
 <details>
+<summary><b>A licence exception can name the licence it was granted for</b> · <code>licence-exception-names-its-licence</code> · shaped · product · 2/1</summary>
+
+Do next: small and narrow; useful whenever a sprint has a point to spare.
+
+Value 2: A package excepted by name is checked again if it relicenses, instead of passing unnoticed. Effort 1: One optional field in the exception, compared in the licence check, and a template comment.
+
+A package let through as an exception is checked again when its licence changes. Today an exception lets a package through whatever its licence, so a package that relicenses under terms the developer never accepted passes unnoticed.
+
+Evidence: 2026-12-20: scripts/dependency-licences.mjs matches an exception by package and version only.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | An exception may name a licence, as the SPDX expression the package declares. | — |
+| 2 | An exception that names a licence lets the package through only while it declares exactly that expression; otherwise the check fails, naming the package, the licence the exception named and the one it now declares. | — |
+| 3 | An exception without a licence behaves as today. | — |
+| 4 | The allowed-licences template's comment says what the new field does. | — |
+
+</details>
+
+<details>
 <summary><b>Sprints no longer carry a command-line launcher for team members</b> · <code>sprint-launcher-is-removed</code> · idea · product · 3/2</summary>
 
 Decided by the developer on 2026-12-19. Do next, after or with framework-supports-claude-code-only, which removes the cursor way too.
@@ -136,6 +156,51 @@ We know, from one sprint's own numbers, whether a session that shapes, plans and
 | 2 | Dispatch's plan checks and the handover heading the review-record guard keys on are kept whoever builds. | — |
 | 3 | Per item the pilot compares review findings, rework commits after the first review, time from claim to merge and failed merges, and the result is recorded with a recommendation for the developer. | — |
 | 4 | No framework code changes until the result is in. | — |
+
+</details>
+
+<details>
+<summary><b>A project proves its new version reads what every released version stored</b> · <code>every-released-version-s-data-still-reads</code> · shaped · product · 4/4</summary>
+
+Do next: a real gap for every product with stored data, raised by one adopter, with nothing breaking today.
+
+Value 4: An installation that skipped versions keeps working on the data it already has; today nothing proves an upgrade beyond the staging check, one version back. Effort 4: Touches the test strategy template, its drafting, /release (a fixture per version) and a new check for a released version with no fixture.
+
+An installation that upgrades from any earlier release, one that skipped several included, keeps working on the data it already has. Today the only proof of an upgrade is the staging check, one version back, by hand, on what a person looks at, and an installation that skipped versions is covered by nothing, on any platform.
+
+Evidence: 2026-12-20: templates/test-strategy.md names a migration only as an example row.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | The test strategy template's Principles carry the principle quoted in the comment above this item, and its Which levels a change needs table has a row for a change to what the product stores, needing unit tests that read every past release's fixture. | — |
+| 2 | Drafting the test strategy page asks whether the product keeps data between versions, and writes the answer on the page. | — |
+| 3 | Where it does, /release saves a sample of what the version stores as a fixture, in the folder the page names, before the version is tagged. | — |
+| 4 | A check fails when a released version has no fixture and the page does not say the product stores nothing between versions. | — |
+
+</details>
+
+<details>
+<summary><b>Staging checks a tagged release candidate, and the release is that same commit</b> · <code>staging-checks-a-tagged-release-candidate</code> · shaped · product · 4/4</summary>
+
+Do next: decided by the developer on 2026-12-20, the staging workflow tagging the candidate so a cloud session never pushes a tag.
+
+Value 4: What staging checks is exactly what ships, version and notes included, and staging can show the release it is about to become. Effort 4: Reworks /release, the staging workflow (which tags the candidate), promote check, /next and the decision record, reversing parts of FW-030 and FW-044.
+
+What is checked on staging is exactly what ships, version and notes included, so an app can show on staging the release it is about to become. Today the version and the promoted notes are set by a promotion pull request after the check, so staging runs a commit that still names the previous release, and production gets a later commit whose code merely matches it.
+
+Evidence: 2026-12-20: FW-030 rejected tagging the candidate because the version and notes were set only after the check; a cloud session cannot push a tag.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | /release sets the version and the notes on the main branch before staging, and the workflow that deploys to staging tags that commit vX.Y.Z-rc.N and pushes the tag itself, never the /release session, and deploys the tag. | — |
+| 2 | A failed check is fixed through the main branch, and the next candidate is tagged rc.N+1 with the same version. | — |
+| 3 | A passing check tags vX.Y.Z on the same commit as the last candidate, and promote to production deploys that tag; no promotion pull request is opened. | — |
+| 4 | The check's outcome is recorded in the release tag's annotation and in the verification record, and the published notes still say the release was checked on staging. | — |
+| 5 | A release dropped after a candidate keeps its version, and the next attempt continues as rc.N+1 of that same version with notes drafted again, so no version number is skipped. An rc tag is never a release. | — |
+| 6 | Staging is still reset to the highest vX.Y.Z tag, never to an rc tag. | — |
+| 7 | Staging shows the candidate tag it was deployed from, such as 1.5.0-rc.2, and production shows the release, such as 1.5.0. | — |
+| 8 | /next says "&lt;version&gt; is on staging, not released yet" whenever the notes on the main branch name a version newer than the last vX.Y.Z tag. | — |
+| 9 | The decision record says which parts of FW-030 and FW-044 this reverses, and why. | — |
 
 </details>
 
@@ -374,20 +439,6 @@ Whoever reads criteria coverage sees whether new work is fully covered, instead 
 </details>
 
 <details>
-<summary><b>A project proves its new version reads what every released version stored</b> · <code>every-released-version-s-data-still-reads</code> · shaped · product</summary>
-
-An installation that upgrades from any earlier release, one that skipped several included, keeps working on the data it already has. Today the only proof of an upgrade is the staging check, one version back, by hand, on what a person looks at, and an installation that skipped versions is covered by nothing, on any platform.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | The test strategy template's Principles carry the principle quoted in the comment above this item, and its Which levels a change needs table has a row for a change to what the product stores, needing unit tests that read every past release's fixture. | — |
-| 2 | Drafting the test strategy page asks whether the product keeps data between versions, and writes the answer on the page. | — |
-| 3 | Where it does, /release saves a sample of what the version stores as a fixture, in the folder the page names, before the version is tagged. | — |
-| 4 | A check fails when a released version has no fixture and the page does not say the product stores nothing between versions. | — |
-
-</details>
-
-<details>
 <summary><b>The framework runs without Node</b> · <code>harness-does-not-need-node</code> · shaped · product</summary>
 
 Shelved.
@@ -422,20 +473,6 @@ Gaps stop growing. A pull request that moves an item to shipped is refused while
 </details>
 
 <details>
-<summary><b>A licence exception can name the licence it was granted for</b> · <code>licence-exception-names-its-licence</code> · shaped · product</summary>
-
-A package let through as an exception is checked again when its licence changes. Today an exception lets a package through whatever its licence, so a package that relicenses under terms the developer never accepted passes unnoticed.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | An exception may name a licence, as the SPDX expression the package declares. | — |
-| 2 | An exception that names a licence lets the package through only while it declares exactly that expression; otherwise the check fails, naming the package, the licence the exception named and the one it now declares. | — |
-| 3 | An exception without a licence behaves as today. | — |
-| 4 | The allowed-licences template's comment says what the new field does. | — |
-
-</details>
-
-<details>
 <summary><b>Find out why the self-check's clean baseline failed once and then passed</b> · <code>self-check-clean-baseline-flake</code> · idea · product</summary>
 
 Shelved.
@@ -461,25 +498,6 @@ The developer knows that a fresh cloud thread acts on the shorter workflow as it
 | 4 | The test branch probe/workflow-keeps-only-instructions is deleted from origin. | — |
 
 Refs: `docs/verification/2026-12-20-workflow-before-and-after-in-fresh-sessions.md`
-
-</details>
-
-<details>
-<summary><b>Staging checks a tagged release candidate, and the release is that same commit</b> · <code>staging-checks-a-tagged-release-candidate</code> · shaped · product</summary>
-
-What is checked on staging is exactly what ships, version and notes included, so an app can show on staging the release it is about to become. Today the version and the promoted notes are set by a promotion pull request after the check, so staging runs a commit that still names the previous release, and production gets a later commit whose code merely matches it.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | /release sets the version and the notes on the main branch before staging, and the workflow that deploys to staging tags that commit vX.Y.Z-rc.N and pushes the tag itself, never the /release session, and deploys the tag. | — |
-| 2 | A failed check is fixed through the main branch, and the next candidate is tagged rc.N+1 with the same version. | — |
-| 3 | A passing check tags vX.Y.Z on the same commit as the last candidate, and promote to production deploys that tag; no promotion pull request is opened. | — |
-| 4 | The check's outcome is recorded in the release tag's annotation and in the verification record, and the published notes still say the release was checked on staging. | — |
-| 5 | A release dropped after a candidate keeps its version, and the next attempt continues as rc.N+1 of that same version with notes drafted again, so no version number is skipped. An rc tag is never a release. | — |
-| 6 | Staging is still reset to the highest vX.Y.Z tag, never to an rc tag. | — |
-| 7 | Staging shows the candidate tag it was deployed from, such as 1.5.0-rc.2, and production shows the release, such as 1.5.0. | — |
-| 8 | /next says "&lt;version&gt; is on staging, not released yet" whenever the notes on the main branch name a version newer than the last vX.Y.Z tag. | — |
-| 9 | The decision record says which parts of FW-030 and FW-044 this reverses, and why. | — |
 
 </details>
 
