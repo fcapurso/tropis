@@ -97,6 +97,29 @@ in one context. That asymmetry produced three defects in a day in one of the sou
 projects. The mitigation is the fresh-agent check in `framework/workflow.md` plus the
 mechanical guard in `guards/`.
 
+**From the workflow, *Branching*:** **This carve-out used to cover "documentation,
+backlog, and workflow changes", and that is the path most framework changes took.** In
+the installation where this was measured, more than half the commits touching the
+instruction layer landed on `main` with no branch and no recorded check — among them the
+handover requirement itself, every fix for rules delivered where nothing loads them, and
+a rule that was false about the code for two days while being delivered into every
+session in that area. These are the highest-leverage files in the repository: an error
+in one is executed silently by every later session until something external catches it.
+They were receiving the least process, and FW-004 names why that is structural rather
+than careless — the framework is the only part of the system authored and reviewed in
+the same context.
+
+**The fresh-agent check is the reviewer this arrangement otherwise has no way to get**,
+which is why its outcome goes in the commit body rather than staying in the session that
+ran it. Where it ran, it worked; there was previously no way to tell from the repository
+whether it had run at all.
+
+**From the workflow, *Doc closeout*:** Framework edits have no such separation, and in
+one project that cost three defects in a day that no guard could catch.
+
+**From the workflow, *Doc closeout*:** This is not ceremony. Run once against the
+instruction layer, it found a defect the authoring session had missed.
+
 ---
 
 ## FW-005: Independent of the project's technology, opinionated about its own
@@ -1227,6 +1250,9 @@ unauthenticated, which returns the field.
 
 **Amended 2026-11-15** — the plan job's last step asks the host, in place of the host job; FW-078.
 
+**From the workflow, *Merge and clean up*:** In one project a pull request merged with
+both checks pending; they passed afterwards, by luck.
+
 ---
 
 ## FW-038: An entry that will not be done is dropped; a shelved one is only parked
@@ -1284,6 +1310,10 @@ agent sessions.
 **Consequences:** A check that is not required and fails stops the command, even though
 auto-merge would still merge; the agent then reports a failure the host would have let
 through. The command makes no local git change, so the session pulls `main` afterwards.
+
+**From the workflow, *Merge and clean up*:** In one project a break lasted ten days
+while six further commits landed on top of it, and was found only because someone went
+to look.
 
 ---
 
@@ -4409,3 +4439,48 @@ empty file would fail on every tracked file of a new project. A reader is a shel
 command rather than a module so a project in any language can write one. A path
 marked `none` is the project's own claim; nothing checks that it really cannot affect
 the output.
+
+## FW-127: The workflow carries instructions and mechanisms, and its stories live with the decisions they justify
+
+**Date:** 2026-12-20 · **Status:** Accepted; built by the backlog item
+`workflow-keeps-only-instructions`.
+
+**Decision:** `framework/workflow.md`, which every session loads whole, keeps every
+instruction and the mechanism behind it: what goes wrong, and how, when the step is
+skipped. What happened once (a date, a project, a count from one incident, who found
+it), how a clause came to be written, and why the text is worded as it is, live
+elsewhere, word for word. A story that is the evidence for a decision of this record
+sits under that decision, in a paragraph that starts *From the workflow* and names the
+workflow section it left. A story that fits no decision is a section of
+`framework/workflow-background.md`, installed beside the workflow and loaded by no
+agent tool. The paragraph the story left ends `(Background: …)`, naming the decision or
+the section; where a whole paragraph moved, a paragraph beside it carries the pointer,
+and keeps in a sentence of its own whatever its neighbours leaned on. The
+test is FW-054's, sentence by sentence: a sentence stays when removing it would change
+what an agent does, in a case the workflow covers or in one it does not literally
+cover. The workflow-background guard holds pointers and stories together.
+
+**Evidence:** The move took 21 passages out of the workflow, about 3,500 of its 73,000
+characters. The rest is instruction and mechanism by the test above, so the stories were
+a smaller share than the backlog item expected. Source: none in particular; the shape
+follows FW-054.
+
+**Rejected:** Moving any instruction behind a pointer (FW-056 keeps every rule of a
+session delivering a backlog item in the workflow, and the first requirement of the
+rule-delivery document rules out delivery that depends on an agent choosing to read; an
+attempt of 2026-12-12 that moved the fresh-agent method was refuted on both). Deleting
+the stories (each is the only copy of its evidence). An incident record per workflow
+section, as FW-054 keeps for rules (FW-054 kept rule incidents out of this record
+because dozens of occasions that each produced a constraint would stop it being
+scannable; five of the workflow's passages are evidence for three decisions already
+here, and the developer chose this record for them on 2026-12-19). A ceiling on the workflow's
+size (it would refuse the next instruction as readily as the next story).
+
+**Consequences:** A session loads about a twentieth less workflow, and no story reaches
+it unless it follows a pointer, which nothing asks it to do. Whether a new sentence in
+the workflow is a story is judged at writing and at review; no guard can tell. A
+decision entry may now end with paragraphs that are evidence, not part of the decision,
+marked by how they start. A paragraph that moves whole can strand the one after it,
+which still says "the two" or "this row"; neither the guard nor a check that every
+sentence survived sees that, so whoever moves a story reads the paragraphs around it
+as a reader who never saw it.

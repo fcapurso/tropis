@@ -6,6 +6,11 @@ design document; a new subsystem does. **State which steps you are skipping and 
 silent skips are what let quality drift, and they are the only thing this document
 genuinely forbids.
 
+A paragraph that ends `(Background: …)` once told how its rule was learned. That story
+now lives elsewhere, and nothing in it is needed to act: `FW-NNN` names an entry of
+`.claude/framework/DECISIONS.md`, and a name in italics a section of
+`.claude/framework/workflow-background.md`.
+
 ## Who does what
 
 Specification and execution are done by **different sessions.**
@@ -38,9 +43,8 @@ Prompts state capability, never vendor.
 
 ### The handovers, and who owes what at each
 
-A change passes through more hands than "specify, execute, review". Naming them matters,
-because for a long time three of these had no stated obligations and things fell through
-them.
+A change passes through more hands than "specify, execute, review". Each has stated
+obligations. (Background: *Handovers that had no owner*.)
 
 | # | Handover | The one handing over owes |
 |---|---|---|
@@ -50,11 +54,10 @@ them.
 | 4 | **Developer → reviewing session** | What they found by using it — recorded on that same entry as `pass`, or `fail` naming the step and what was seen instead |
 | 5 | **Reviewing session → `main`** | A review record, then the squash-merge |
 
-**3 and 4 are required for anything with a screen.** A reviewer can re-run every check and
-still miss what one minute of clicking finds — a deploy that shipped an interface with no
-script, a read path that had never worked, a control that opened the wrong thing. None of
-those was visible to a green suite. For changes with no user-visible surface, say so in the
-review record and skip them.
+**3 and 4 are required for anything with a screen.** A reviewer can re-run every check
+and still miss what one minute of clicking finds. For changes with no user-visible
+surface, say so in the review record and skip them. (Background: *What a green suite
+missed*.)
 
 **A manual check asks only what a person alone can judge: how a screen looks and
 reads.** The developer does it signed in as themselves and at most one other plain
@@ -62,10 +65,8 @@ account, with a screenshot for each step. Every other step — signing in as oth
 accounts, reading platform logs or accessible names, waiting for emails or timers,
 checking that nothing else changed — is an end-to-end test on the deployed build,
 written by the plan's executor, and a plan may not hand it to the developer. A unit or
-render test does not stand in for it: in one project a pull request's accessible names
-were empty on the rendered page while its render tests passed. Found where one sprint's
-morning came to about 25 such steps over four pull requests, which the developer could
-not sustain.
+render test does not stand in for it: a rendered page can differ from what its render
+tests pass on. (Background: *Manual checks the developer could not sustain*.)
 
 **The developer is not a second reviewer.** They use the thing. Findings come back as
 symptoms — "this looks wrong", "my triggers are gone" — and diagnosing them is the
@@ -99,25 +100,20 @@ choice, a wrong UI technology, a feature that means something other than intende
 stopped being a review, however willing the reviewer is and however clear the fix looks.
 Stop and dispatch a plan.
 
-**Design feedback on a backlog item that has passed its criteria is a new backlog item.**
-The plan dispatched above is the plan of a new backlog item, never a revision of the
-running item's plan. Once every acceptance criterion of the item under review is met —
-its checks green and each manual check recorded as `pass` — the item ships on those
+**Design feedback on a backlog item that has passed its criteria is a new backlog
+item.** The plan dispatched above is the plan of a new backlog item, never a revision of
+the running item's plan. Once every acceptance criterion of the item under review is met
+— its checks green and each manual check recorded as `pass` — the item ships on those
 criteria. A change of design raised after that, by the review or by the developer using
 it (another title, another layout, a field that should behave otherwise), is captured
 with `/idea`, shaped and planned on its own, and the running item merges unchanged. An
-item that grows after its criteria passed has no criteria for what it grew, and its plan,
-its review record and its squash commit then describe something other than what landed.
-**A developer's answer to a design question is not permission to extend the running
-item.** It decides what the new backlog item will do. Only feedback showing that a
-criterion was not in fact met belongs to the running item: that is a defect, handled as
-above, and the item does not ship until it is fixed.
-
-> This is written from a review that did the opposite: it converted a panel from one UI
-> technology to another, removed a storage layer, and changed what the feature meant —
-> each put to the developer and approved, each then implemented and reviewed by the same
-> session. It shipped and worked, because the developer exercised it by hand across
-> several deploys. That is the mitigation, not the process.
+item that grows after its criteria passed has no criteria for what it grew, and its
+plan, its review record and its squash commit then describe something other than what
+landed. **A developer's answer to a design question is not permission to extend the
+running item.** It decides what the new backlog item will do. Only feedback showing that
+a criterion was not in fact met belongs to the running item: that is a defect, handled
+as above, and the item does not ship until it is fixed. (Background: *A review that
+redesigned what it reviewed*.)
 
 ### How many plans
 
@@ -244,13 +240,12 @@ when the framework half exists to serve the application half. Full rule:
   skip a pull request should be exactly what CI may skip. Encode it once, in the CI
   configuration, and have each place point at the other rather than restate it — two
   copies of one claim drift. A generated or guarded file inside an excluded directory
-  must be re-included, or its guard fails later on an unrelated branch: a document a test
-  checks is not prose. **Prove an exclusion on a pull request whose entire diff is the
-  excluded file**, based on the branch carrying the filter. A pull request path filter
-  is evaluated against the whole pull request diff, not the latest push, so once a
-  checked file is in the diff every later commit matches: in one project a prose-only
-  commit on a pull request already carrying the workflow started a run in seven seconds,
-  and the same change as its own pull request started none in 201.
+  must be re-included, or its guard fails later on an unrelated branch: a document a
+  test checks is not prose. **Prove an exclusion on a pull request whose entire diff is
+  the excluded file**, based on the branch carrying the filter. A pull request path
+  filter is evaluated against the whole pull request diff, not the latest push, so once
+  a checked file is in the diff every later commit matches. (Background: *A path filter
+  judged on the whole diff*.)
 - **Say whether anything enforces this.** Tropis's pipeline asks the host on every run,
   and the `host` step that ends its plan job fails the run until the main branch requires a pull request and a passing
   check and auto-merge is not turned off, or `.tropis/project.json` records `"ungated"` with the
@@ -283,22 +278,9 @@ when the framework half exists to serve the application half. Full rule:
   goes in the commit body here, as it goes in the review record's *Learnings routed* on
   a plan.
 
-  **This carve-out used to cover "documentation, backlog, and workflow changes", and that
-  is the path most framework changes took.** In the installation where this was measured,
-  more than half the commits touching the instruction layer landed on `main` with no
-  branch and no recorded check — among them the handover requirement itself, every fix for
-  rules delivered where nothing loads them, and a rule that was false about the code for
-  two days while being delivered into every session in that area.
-  These are the highest-leverage files in the repository: an error
-  in one is executed silently by every later session until something external catches it.
-  They were receiving the least process, and FW-004 names why that is structural rather
-  than careless — the framework is the only part of the system authored and reviewed in
-  the same context.
-
-  **The fresh-agent check is the reviewer this arrangement otherwise has no way to get**,
-  which is why its outcome goes in the commit body rather than staying in the session that
-  ran it. Where it ran, it worked; there was previously no way to tell from the repository
-  whether it had run at all.
+  Rules and framework documents are the highest-leverage files in the repository: an
+  error in one is executed silently by every later session until something external
+  catches it. (Background: FW-004.)
 - **A dispatched agent always works in its own worktree**, never in the directory the
   specifying session is using:
   `git worktree add ../<repo>-<id> -b plan/<id>-<slug> origin/main`
@@ -584,8 +566,7 @@ the merge token with `--holder <the plan's branch>`, since you are on `main` by 
 
 **Where the host marks no check as required, its auto-merge merges at once.** It does
 not wait for checks that are still running, so a merge waits until the pull request's
-checks have finished green. In one project a pull request merged with both checks
-pending; they passed afterwards, by luck.
+checks have finished green. (Background: FW-037.)
 
 A squash takes its message from the pull request's title and description where the
 repository is set so (setup asks for it: the default squash message is the pull request
@@ -625,9 +606,8 @@ pipeline run.
 
 A gate on the host stops a red pull request merging. It does not stop the main branch
 going red after the merge — from a deploy, an environment, or two changes that pass
-alone — and a project without the gate has nothing else that tells anyone. In one
-project a break lasted ten days while six further commits landed on top of it, and was
-found only because someone went to look.
+alone — and a project without the gate has nothing else that tells anyone. (Background:
+FW-039.)
 
 ## Merging
 
@@ -664,11 +644,10 @@ backlog with both runs, as any defect. Nothing retries a failed check automatica
 not the pipeline, not an agent — because a retry that passes hides the failure a person
 needed to see. A failed check is re-run by hand only to confirm a flake already
 suspected, once, with both runs recorded as above. Otherwise read the failure and push a
-fix. A re-run of an unchanged commit rarely turns green and costs a whole run: in one
-project, six of seven such re-runs of the end-to-end stage failed again, and the one
-that passed was a flake already being tracked. A pipeline that finished without its
-required check is re-run as *Merge and clean up* says: that re-run starts a check that
-never ran.
+fix. A re-run of an unchanged commit rarely turns green and costs a whole run. A
+pipeline that finished without its required check is re-run as *Merge and clean up*
+says: that re-run starts a check that never ran. (Background: *Re-runs that failed
+again*.)
 
 **A deploy is not a check.** A deploy step may try once more, and only once, when its
 output names a network error from a fixed list in the project (a dropped TLS
@@ -801,34 +780,22 @@ Before the work is considered done, update the durable artifact the change affec
 
 **This step is the one most worth keeping.** Its absence is the single most common cause
 of documentation rot: plan execution that ends at "tests green, merge" leaves reference
-documents drifting from the code indefinitely, and nothing ever reports it. One of the
-projects this came from found a guideline ten months stale, describing a subsystem that
-had been deleted.
+documents drifting from the code indefinitely, and nothing ever reports it. (Background:
+*Documents left to drift*.)
 
-**Why that last row is worded around the *kind* of change rather than the filename.** A
-project holds customised copies of scripts the blueprint ships, and they are *supposed* to
-diverge: marker directories are namespaced on purpose. A rule that fired on every shared filename would
-fire mostly on those, and be ignored within a week. The one that must travel is the other
-kind — a defect in the shared mechanism, which is wrong in every project that was set up
-with it.
-
-**Telling the two apart is a command, not a judgment.** Every shipped script marks the
-regions a project owns. `check-drift.sh`, run from the blueprint against a project,
-reports each script that differs outside them — the kind this row sends upstream — and
-says what to do with each.
-
-This row exists because that did not happen. A hook here was fixed on 2026-07-28 for
-emitting nothing when run from a subdirectory; the fix was never queued; the same defect
-was found again six weeks later in the blueprint and fixed a second time, differently, in
-a test fixture — and the script that actually seeds new projects carried the bug through
-both. The obligation was already in this table at the time. It was a row someone had to
-remember to consult, and nothing put it in front of them at the moment they merged.
+A project's copies of the scripts the blueprint ships are meant to differ in what the
+project owns, so the row above for a defect in a file the blueprint also ships sends
+upstream only a defect in the shared mechanism. **Telling the two apart is a command,
+not a judgment.** Every shipped script marks the regions a project owns.
+`check-drift.sh`, run from the blueprint against a project, reports each script that
+differs outside them — the kind this row sends upstream — and says what to do with each.
+(Background: *Why the upstream row names a kind of change*.)
 
 **Fresh-agent check — for framework changes only.** The framework is authored and
 reviewed in the same context, which is the arrangement this workflow rejects everywhere
 else: a plan's executor is a different session precisely because an author cannot see
-the gaps in their own work. Framework edits have no such separation, and in one project
-that cost three defects in a day that no guard could catch.
+the gaps in their own work. Framework edits have no such separation. (Background:
+FW-004.)
 
 So before closing out a change to `.claude/framework/` or `.claude/rules/`: dispatch an
 agent that has only the repository, give it a real task in the area the change affects,
@@ -844,18 +811,15 @@ nothing because it was pointed somewhere comfortable is worse than no probe, bec
 is reported as a pass.
 
 **Choose the task to exercise the clause you just wrote, not the area it sits in.** A
-check tests only what its task happens to touch. A rule was once widened to cover schema
-changes and declared checked on the strength of a run whose task deleted a file; the new
-clause was never exercised, and the wording made that sound like coverage when it was a
-spot-check of the paragraph next door.
+check tests only what its task happens to touch. (Background: *Probes that proved
+nothing*.)
 
 **Give the check an invented subject, not a real backlog item.** The task has to be real
 enough that the agent touches files — rules delivered by path never reach an agent that
 only discusses an approach, and the check then proves nothing. But the *subject* should
-be hypothetical. A check once exercised its clause by building the next blocked backlog
-item in the backlog, and produced working code for a feature awaiting a spike: no plan, no
-review, and output that looks exactly like real work. **Say in the prompt that the output
-is a probe and will be discarded.**
+be hypothetical. A check that builds a real backlog item produces, with no plan and no
+review, output that looks exactly like real work. **Say in the prompt that the output is
+a probe and will be discarded.** (Background: *Probes that proved nothing*.)
 
 **Any current install may run the check; record which one.** The framework does not
 depend on a particular version or installation of Claude Code or Cursor, so neither
@@ -875,13 +839,12 @@ costs least per task of those a subscription the developer holds includes, as
 say why in the record. Record the model with the tool and its version.
 
 **Judge the check by what the agent did, not by what it says it did.** A run that prints
-only the agent's final reply hides the commands it ran and what answered them, so a check
-whose pass depends on a hook cannot tell a hook that refused a command from an agent that
-never ran it. Run the probe so its tool calls show — in Claude Code,
-`claude -p --output-format stream-json --verbose` prints each call and each reply, a
-hook's included — and quote the call and its answer in the record. Found reviewing the
-hook FW-040 added: the executor's probe passed but could not say whether the hook had
-fired, and a second run with the calls visible showed the refusal reaching the agent.
+only the agent's final reply hides the commands it ran and what answered them, so a
+check whose pass depends on a hook cannot tell a hook that refused a command from an
+agent that never ran it. Run the probe so its tool calls show — in Claude Code, `claude
+-p --output-format stream-json --verbose` prints each call and each reply, a hook's
+included — and quote the call and its answer in the record. (Background: *Probes that
+proved nothing*.)
 
 **Where the tool's command line is not signed in**, as in a Claude Code cloud
 container, run the probe as a subagent of the session, with only the repository and a
@@ -898,28 +861,22 @@ watch. A list of allowed tools does not do it: it spares the probe a permission 
 and takes nothing away. In Claude Code, deny the others with `--disallowedTools` (the
 shell among them), or name the whole set with `--tools`. Put the prompt before these
 options, or pass it on stdin: each takes a list, so a prompt after one is read as one
-more tool name and the run stops for want of a prompt. Measured with Claude Code 2.1.322
-on Linux x86_64. Then check the calls: a run that did the work through a route the
-clause does not watch is inconclusive, never a pass, and is run again with that route
-removed. Found in a probe of a hook on file writes, whose agent was given the file tools
-as allowed and wrote both files through the shell.
+more tool name and the run stops for want of a prompt. Then check the calls: a run that
+did the work through a route the clause does not watch is inconclusive, never a pass,
+and is run again with that route removed. (Background: *Probes that proved nothing*.)
 
 **A probe on someone's own machine is not given only the repository.** The agent tool
 also loads that person's own instructions, the ones that apply to every project. When
-the change repeats something already in them, the probe follows those and passes
-whether or not the change works. Before running it, check whether they say what the
-change says; if they do, run the probe where they do not load, such as a cloud session,
-and say so in the record. Found absorbing a flush, where a probe of a provenance rule
-started locally reported seeing its owner's own copy of that rule.
+the change repeats something already in them, the probe follows those and passes whether
+or not the change works. Before running it, check whether they say what the change says;
+if they do, run the probe where they do not load, such as a cloud session, and say so in
+the record. (Background: *Probes that proved nothing*.)
 
-**End the check with a proposal.** Whatever it finds becomes a backlog item, a rule, or a
-shaped plan — put to the developer as a recommendation, not left in the conversation that
-ran it — or is dropped with a one-line reason, when the backlog rule's *What does not
-become a backlog item* says it should be. Declining is then a decision someone made,
-rather than a thing that quietly did not happen.
-
-This is not ceremony. Run once against the instruction layer, it found a defect the
-authoring session had missed.
+**End the check with a proposal.** Whatever it finds becomes a backlog item, a rule, or
+a shaped plan — put to the developer as a recommendation, not left in the conversation
+that ran it — or is dropped with a one-line reason, when the backlog rule's *What does
+not become a backlog item* says it should be. Declining is then a decision someone made,
+rather than a thing that quietly did not happen. (Background: FW-004.)
 
 Use `/capture-learning` when the routing is not obvious.
 
@@ -928,9 +885,8 @@ Use `/capture-learning` when the routing is not obvious.
 # Optional sections
 
 Say in the project's own `AGENTS.md` which of these apply; this file is replaced on
-every update, so do not delete from it. Both were load-bearing in one of the source
-projects and absent from the other, which is why they are here and why they are
-optional.
+every update, so do not delete from it. (Background: *Where the optional sections came
+from*.)
 
 ## Optional — deploy and verify on a running instance
 
@@ -954,9 +910,8 @@ from local. Insert as steps between *Implement* and *Close out*:
   one: a permissions or manifest change requiring an install or upgrade rather than a
   deploy. Get it wrong and the deploy succeeds while the change does not take effect.
 - **Compare the toolchain version CI installs with the local one at the moment a local
-  deploy uses it**, and say so only on a mismatch. A periodic reminder lets them drift:
-  in one project a check tied to closing an epic let the pinned command-line tool and
-  the installed one drift a major version apart for months, because no epic closed.
+  deploy uses it**, and say so only on a mismatch. A periodic reminder lets them drift.
+  (Background: *Where the optional sections came from*.)
 - **Run the end-to-end suite** against the deployed instance.
 - **Run the manual checks** for anything the suite cannot reach — native dialogs, file
   pickers, third-party redirects, output only a person can judge — through

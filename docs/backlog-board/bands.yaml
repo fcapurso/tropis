@@ -304,5 +304,5 @@ workflow-keeps-only-instructions:
     computer is available to, since its last criterion runs there."
   evidence: "2026-12-19: framework/workflow.md is 73,014 bytes."
   seen:
-    status: building
+    status: shipped
     blockers: []
