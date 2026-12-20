@@ -18,25 +18,10 @@ adopt-into-a-project-with-its-own-framework:
   effortWhy: Designed from one adoption; likely several entries.
   verdict: "Large, designed from one adoption, and two of its draft criteria
     cannot be tested yet. Decide its shape, likely as several entries, before
-    anyone builds."
+    anyone builds. update-offers-how-to-adopt-each-new-feature, which offers each new
+    feature against what a project already does, may carry much of its triage."
   seen:
     status: idea
-    blockers: []
-agents-choose-their-model-without-tiers:
-  band: B
-  value: 4
-  valueWhy: Ends a multi-source research job every six weeks and a Tier field in every
-    plan, while dispatch still refuses a model the developer's plan does not include.
-  effort: 3
-  effortWhy: Removes the tier document, docs/model-picks.md, /refresh-model-tiers and the
-    pick logic in scripts/dispatch.mjs and scripts/plan-binding.js, keeping a short
-    included-models list that dispatch and sprint.mjs read.
-  verdict: "Decided by the developer on 2026-12-19 with criteria written. Do next: the
-    picks were refreshed on 2026-12-17, so nothing is due before the next refresh."
-  evidence: "2026-12-19: scripts/dispatch.mjs and scripts/plan-binding.js read a plan's
-    Tier."
-  seen:
-    status: shipped
     blockers: []
 author-builds-fresh-reviewer-checks-pilot:
   band: B
@@ -48,7 +33,7 @@ author-builds-fresh-reviewer-checks-pilot:
     no framework code changes.
   verdict: "Decided by the developer on 2026-12-19. Do next, in a sprint with enough
     items to split in half; run it in a sprint that does not also change the workflow
-    it measures, such as workflow-keeps-only-instructions."
+    it measures; the shorter workflow shipped in 0.17.0, so any sprint after it does."
   seen:
     status: idea
     blockers: []
@@ -62,24 +47,23 @@ backlog-file-holds-open-work:
     direct reads, an archive file and a migration tested on an adopter-shaped project.
   verdict: "Decided by the developer on 2026-12-19. Do next; its migration reaches every
     adopter, so it wants a release of its own rather than riding with other changes."
-  evidence: "2026-12-19: feature-catalog.yaml is 642,840 bytes; 11 files in scripts/
-    name it."
+  evidence: "2026-12-20: feature-catalog.yaml is 679,336 bytes, up from 642,840 on
+    2026-12-19; its value still says about 583 KB."
   seen:
     status: idea
     blockers: []
-decisions-are-found-by-title:
+criteria-gaps-split-new-from-legacy:
   band: B
   value: 3
-  valueWhy: An agent about to change the framework no longer reads the whole decision
-    record, now about 285 KB, to find the few entries that bear on it.
-  effort: 3
-  effortWhy: A Covers line backfilled on 126 decisions, a changed load-table line and a
-    guard on new decisions' titles and Covers lines.
-  verdict: "Decided by the developer on 2026-12-19. Do next; the backfill is long but
-    mechanical."
-  evidence: "2026-12-19: framework/DECISIONS.md is 284,634 bytes with 126 FW entries."
+  valueWhy: Shows whether new work is fully covered, which today's total, dominated by
+    items shipped before covers tags, hides.
+  effort: 2
+  effortWhy: One written rule for legacy items and a split figure on the board and the
+    testing page.
+  verdict: "Do next, after or with testing-page-shows-all-of-testing, whose page shows
+    the split; it is also what item-ships-only-with-every-criterion-covered stands on."
   seen:
-    status: shipped
+    status: idea
     blockers: []
 document-rule-reaches-a-new-document:
   band: C
@@ -128,41 +112,50 @@ framework-installs-as-a-package:
   effort: 5
   effortWhy: A change to how the framework is distributed.
   verdict: "A large change to how the framework is distributed. Decide whether a
-    machine-wide package is wanted at all before building toward it; with Tropis
-    moving to Claude Code only, the front door would be one Claude Code plugin."
+    machine-wide package is wanted at all before building toward it; now that
+    Tropis supports Claude Code only (0.17.0), the front door would be one Claude Code
+    plugin."
   seen:
     status: idea
     blockers: []
-framework-supports-claude-code-only:
-  band: A
-  value: 4
-  valueWhy: Stops building, testing and documenting a Cursor projection nobody here runs,
-    and lets sprint-launcher-is-removed follow.
-  effort: 4
-  effortWhy: Removes the .cursor/rules projection, the Cursor branches in hooks and in the
-    rule generator and the Cursor sprint way, changes the README and user docs, and
-    removes Cursor files from a project on update.
-  bundle: claude-code-only
-  verdict: "Do now: decided by the developer on 2026-12-19, and sprint-launcher-is-removed
-    is blocked by it."
-  evidence: "2026-12-19: .cursor/rules/ holds 8 generated files; scripts/sprint.mjs
-    offers a cursor way."
+included-models-are-read-at-each-release:
+  band: B
+  value: 3
+  valueWhy: A project would never refuse a newly included model or start an agent on one
+    that began to cost extra because the list it took was months old.
+  effort: 2
+  effortWhy: One step in /release reading Claude Code's model page and the pricing page,
+    both reachable from a cloud session, and a dated line in the list.
+  verdict: "Do next: one page read per release, much lighter than the tier research it
+    replaces."
   seen:
-    status: shipped
+    status: idea
     blockers: []
-licence-exception-names-its-licence:
+included-models-show-their-limits:
   band: B
   value: 2
-  valueWhy: A package excepted by name is checked again if it relicenses, instead of
-    passing unnoticed.
+  valueWhy: A session would see that Fable 5.2 is included only up to half the weekly
+    limit before choosing it, not when the allowance runs out.
   effort: 1
-  effortWhy: One optional field in the exception, compared in the licence check, and a
-    template comment.
-  verdict: "Do next: small and narrow; useful whenever a sprint has a point to spare."
-  evidence: "2026-12-20: scripts/dependency-licences.mjs matches an exception by package
-    and version only."
+  effortWhy: The note is already in the table; dispatch --models only has to print it.
+  verdict: "Do next: small; fills a gap in any sprint."
+  evidence: "2026-12-20: .claude/framework/included-models.md notes 'up to 50% of the
+    weekly limit' for Fable 5.2, and dispatch.mjs --models prints the model without it."
   seen:
-    status: shipped
+    status: idea
+    blockers: []
+item-ships-only-with-every-criterion-covered:
+  band: B
+  value: 4
+  valueWhy: Stops criteria gaps growing in every project, by refusing to ship an item
+    with an untested criterion that does not say why.
+  effort: 3
+  effortWhy: A pipeline check on the move to shipped, a per-criterion reason in the
+    backlog, display of it, and a line the update brings into each strategy page.
+  verdict: "Do next, once criteria-gaps-split-new-from-legacy has defined legacy items;
+    it tightens shipping for every adopter, so it wants clear release notes."
+  seen:
+    status: idea
     blockers: []
 living-documents-stay-current:
   band: C
@@ -196,22 +189,6 @@ plan-folder-names-no-plugin:
   seen:
     status: idea
     blockers: []
-project-settings-are-listed-and-held-once:
-  band: B
-  value: 3
-  valueWhy: The two prose lists already disagree here.
-  effort: 4
-  effortWhy: One list read by the hook and the pipeline, a migration and a guard.
-  verdict: "Re-banded from C on 2026-12-19: its criteria are written, and how the list
-    tells the README and release notes apart from prose is a design choice its plan can
-    make, not a question for the developer. Its plan shares
-    scripts/framework-commit-check.sh with framework-supports-claude-code-only."
-  evidence: "2026-12-19 (rechecked; first seen 2026-10-29) —
-    scripts/framework-commit-check.sh:32 allows README.md, RELEASES.md and docs/
-    straight to main; pipeline/prose.txt lists nothing."
-  seen:
-    status: shipped
-    blockers: []
 release-notes-stay-a-readable-size:
   band: C
   value: 2
@@ -221,24 +198,10 @@ release-notes-stay-a-readable-size:
   verdict: "Decide first: archive old releases into a second file, or split the notes
     per release? Archiving older releases was recommended on 2026-12-17 and awaits the
     developer's choice."
-  evidence: "2026-12-19: RELEASES.md is 1,570 lines, about 99 KB, up from 1,496 lines on
-    2026-12-17."
+  evidence: "2026-12-20: RELEASES.md is 1,659 lines, about 105 KB, up from 1,570 lines
+    on 2026-12-19."
   seen:
     status: idea
-    blockers: []
-rule-pruning-keeps-pace:
-  band: B
-  value: 4
-  valueWhy: Every session in an area reads its whole rule file, the files only grow, and
-    the trial before a release removes at most one sentence.
-  effort: 4
-  effortWhy: A word budget per rule file, a fresh-agent pass proposing deletions across
-    a file, and three runs per deletion that changes what an agent is told.
-  verdict: "Ready to shape: the spike it waited on is answered (2026-12-20). Its finding
-    says the tidy-up pass holds with a second agent checking it, that tidying alone gave
-    about a tenth on one file, and how the three-run test must be set up."
-  seen:
-    status: shipped
     blockers: []
 setup-offers-to-create-the-repository:
   band: C
@@ -250,20 +213,21 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
-sprint-launcher-is-removed:
-  band: B
-  value: 3
-  valueWhy: About 900 lines of launcher code and tests, and a hand-kept allowlist, go.
+shorter-workflow-is-compared-in-cloud-threads:
+  band: A
+  value: 4
+  valueWhy: Every cloud thread here now runs on the shorter workflow, and nothing yet
+    shows a fresh cloud thread acts on it as it did on the longer one.
   effort: 2
-  effortWhy: Removes the claude and cursor ways from scripts/sprint.mjs and
-    scripts/team-member-cli.mjs with its test, keeping old sprint records readable.
-  bundle: claude-code-only
-  verdict: "Decided by the developer on 2026-12-19. Do next, after or with
-    framework-supports-claude-code-only, which removes the cursor way too."
-  evidence: "2026-12-19: scripts/team-member-cli.mjs is 128 lines and its guard 769."
+  effortWhy: Three fresh threads on the first comparison's prompt, graded against its
+    41-step key, a second round in the verification record, and one probe branch deleted.
+  verdict: "Do now: what it waited for happened, 0.17.0 installed the shorter workflow
+    here, and a miss found now is cheaper than one found by a later sprint."
+  evidence: "2026-12-20: .claude/framework/workflow.md matches framework/workflow.md
+    (69,996 bytes); probe/workflow-keeps-only-instructions is still on origin."
   seen:
-    status: shipped
-    blockers: [framework-supports-claude-code-only]
+    status: idea
+    blockers: []
 staging-checks-a-tagged-release-candidate:
   band: B
   value: 4
@@ -279,19 +243,60 @@ staging-checks-a-tagged-release-candidate:
   seen:
     status: shaped
     blockers: []
-stale-temporary-text-is-removed:
+subagent-probe-calls-can-be-read:
   band: B
-  value: 1
-  valueWhy: Spares a reader of AGENTS.md two notes about conditions that ended releases
-    ago; nothing goes wrong while they stay.
-  effort: 1
-  effortWhy: Three sentences out of AGENTS.md and one reworded comment in a guard.
-  verdict: "Decided by the developer on 2026-12-19. Small enough to fill a gap in any
-    sprint."
-  evidence: "2026-12-19: AGENTS.md:47 still carries the 0.7.1 plan-header gotcha and
-    AGENTS.md:66 a 'missed by two plans' line; Tropis 0.16.1 is installed."
+  value: 3
+  valueWhy: Every fresh-agent check in this project runs as a subagent of a cloud
+    session, and today it is judged from the agent's own account of what it did.
+  effort: 2
+  effortWhy: A search for a readable record of a subagent's calls, then a workflow
+    paragraph either way.
+  verdict: "Do next: the workflow already admits the gap, and either outcome is a short
+    workflow change its plan can choose."
   seen:
-    status: shipped
+    status: idea
+    blockers: []
+testing-page-shows-all-of-testing:
+  band: B
+  value: 4
+  valueWhy: Puts criteria, line and branch coverage, the coverage file, the strategy's
+    levels and the checks by hand on one local page instead of four places.
+  effort: 4
+  effortWhy: A new page and command beside the board, reading coverage reports, the
+    coverage file, verification records and git history for a trend.
+  verdict: "Do next: decided by the developer on 2026-12-20, local only with the mockup
+    approved; nothing breaks without it."
+  seen:
+    status: idea
+    blockers: []
+tropis-coverage-counts-child-processes:
+  band: B
+  value: 2
+  valueWhy: Makes this repository's own line coverage honest, since most guards run the
+    scripts they test as child processes; adopters are unaffected.
+  effort: 2
+  effortWhy: Node's coverage collection turned on for the unit stage's child processes,
+    merged into the existing LCOV report.
+  verdict: "Do next, when a sprint has a point or two to spare; it makes the testing page
+    worth reading for Tropis itself."
+  evidence: "2026-12-20: pipeline/unit.sh writes Jest's report of the clean baseline to
+    coverage/unit/."
+  seen:
+    status: idea
+    blockers: []
+tropis-keeps-its-own-coverage-file:
+  band: B
+  value: 2
+  valueWhy: Tropis would catch an untested new script in itself the way an adopter does.
+  effort: 3
+  effortWhy: Every tracked source path marked by hand, about 151 scripts outside the
+    installed release, docs and fixtures, and kept passing the installed check.
+  verdict: "Do next, after tropis-coverage-counts-child-processes, so the marks rest on
+    honest coverage figures."
+  evidence: "2026-12-20: docs/playbooks/test-coverage.yaml does not exist;
+    templates/test-coverage.yaml does."
+  seen:
+    status: idea
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
@@ -302,9 +307,25 @@ update-names-a-changed-closed-skeleton:
   effortWhy: A comparison of the project's copy's origin with the release's skeleton, and
     a line in /update's report.
   evidence: "2026-12-19: templates/readme-skeleton-closed.md is unchanged between v0.16.1
-    and main."
+    and v0.17.0 (rechecked 2026-12-20)."
   verdict: "Leave it until the closed-source skeleton changes in a release; until then
     there is nothing for an update to say."
+  seen:
+    status: idea
+    blockers: []
+update-offers-how-to-adopt-each-new-feature:
+  band: B
+  value: 4
+  valueWhy: Every adopter's update would show what each release offers against what the
+    project already does, and better local practice would reach the framework.
+  effort: 5
+  effortWhy: A record of optional features per release, a search for local equivalents,
+    five ways to take each, a recorded choice per project, and today's one-off offers
+    moved onto it.
+  verdict: "Do next: criteria are written and no question stands, but it is large and
+    touches every adopter's update, so it wants a release of its own."
+  evidence: "2026-12-20: commands/update.md makes two one-off offers, for the test
+    strategy page and the architecture page, each asked once."
   seen:
     status: idea
     blockers: []
@@ -322,18 +343,4 @@ user-docs-in-several-languages:
     with one title and one sidebar."
   seen:
     status: shaped
-    blockers: []
-workflow-keeps-only-instructions:
-  band: B
-  value: 4
-  valueWhy: Every session and subagent loads the whole workflow, so a shorter one gives
-    the steps it must act on more of its attention.
-  effort: 4
-  effortWhy: Moves the stories of a 73 KB document into the decisions they justify, then
-    a fresh-thread comparison in a cloud session and on the developer's own computer.
-  verdict: "Decided by the developer on 2026-12-19. Do next, in a sprint the developer's
-    computer is available to, since its last criterion runs there."
-  evidence: "2026-12-19: framework/workflow.md is 73,014 bytes."
-  seen:
-    status: shipped
     blockers: []
