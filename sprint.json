@@ -3,7 +3,9 @@
   "budget": 17,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "rule-is-measured-with-and-without"
+  ],
   "entries": [
     {
       "id": "workflow-keeps-only-instructions",
