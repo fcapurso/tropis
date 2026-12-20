@@ -313,12 +313,16 @@
     },
     "rule-is-measured-with-and-without": {
       "state": "planning"
+    },
+    "rule-pruning-keeps-pace": {
+      "state": "planning"
     }
   },
   "notes": {},
   "moved": {
     "workflow-keeps-only-instructions": "2026-12-20T10:52:47Z",
     "decisions-are-found-by-title": "2026-12-20T10:52:50Z",
-    "rule-is-measured-with-and-without": "2026-12-20T10:52:54Z"
+    "rule-is-measured-with-and-without": "2026-12-20T10:52:54Z",
+    "rule-pruning-keeps-pace": "2026-12-20T10:52:57Z"
   }
 }
