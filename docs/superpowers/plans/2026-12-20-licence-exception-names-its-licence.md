@@ -535,3 +535,67 @@ Five files, as Check 4 lists, plus this plan. Nothing under `.claude/`, `.tropis
 - The specifying session: move the backlog item to `shipped`, rebuild `BOARD.md`, write
   the review record, and merge, as the plan's header says.
 - Nothing else. No pull request was opened.
+
+## Review record
+
+Reviewed by the specifying session at `9705b27`, in a Claude Code cloud session: git
+2.43.0, node v22.23.5, Linux x86_64. The executor was a Claude Code subagent on Claude
+Haiku 5.5, the pick `dispatch.mjs` names for the Small tier.
+
+### Checks re-run
+
+- `git diff --stat origin/main...HEAD`: `6 files changed, 180 insertions(+), 6
+  deletions(-)` — the five files of Tasks 1 to 3 and this plan, each in the File
+  Structure table. The full diff was read against the plan's eleven edits: each is
+  there word for word.
+- Checks 2, 3 and 5, run again in the worktree: `5`, `0`, `1`, as the handover reports.
+- `bash scripts/check-blueprint.sh --guard dependency-licences-check`: `Guard
+  dependency-licences-check passed against a clean composed project.`, 31 tests.
+- **Re-broken.** On a throwaway commit the line
+  `if (granted.some((e) => letsThrough(e, p))) continue;` was put back to letting every
+  covered package through. The same guard then printed `Tests:       2 failed, 29
+  passed, 31 total`: the case for a package whose licence changed and the case for a
+  badly written exception. The commit was dropped and the branch is at `9705b27` again.
+- The executor's red run in Task 1 named three failing cases before the change; the
+  third, the template's comment, is not touched by that re-break, which is why two fail
+  here.
+- The full self-check was not re-run: it is left to the pull request's required check,
+  `pipeline / gate`, on the same commit.
+
+### Found
+
+Public exposure: the diff was read line by line for names, home paths, hostnames and
+addresses: nothing. The handover names the worktree under the generic cloud home, which
+the private-material guard allows on purpose.
+
+The handover's account of the board file is right, and the cause is the dispatch
+prompt, not the plan: the installed pre-commit hook stages the rebuilt board into the
+commit, so the prompt's advice to restore the file afterwards could not keep it out.
+The executor rebuilt its three unpushed commits without the hook. Their content was
+compared with the plan and is unchanged by that.
+
+Nothing else.
+
+### Outstanding disposition
+
+- *The pull request, the review record, the backlog move, the board and the merge* —
+  done by this session, here and in the shipping commit.
+
+### Learnings routed
+
+None. The board hook that staged a file into an executor's commit is removed by
+board-has-no-markdown-file, already shipped and waiting for the next release to be
+installed here, so no rule is owed for it.
+
+### Merged because
+
+All four acceptance criteria hold on the branch and each has a test that fails without
+the change: an exception may name a licence, it lets its package through only while the
+package declares that expression, an exception without one behaves as before, and the
+template's comment says so.
+
+### Tests changed
+
+- `guards/dependency-licences-check.test.js` — **adapts**. Its diff was read on its own:
+  one constant, four new cases, and one `covers` tag extended on an existing case. The
+  only removed line is that tag's old form; no existing assertion or expectation moves.

@@ -162,7 +162,7 @@ licence-exception-names-its-licence:
   evidence: "2026-12-20: scripts/dependency-licences.mjs matches an exception by package
     and version only."
   seen:
-    status: shaped
+    status: shipped
     blockers: []
 living-documents-stay-current:
   band: C
