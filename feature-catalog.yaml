@@ -1582,13 +1582,18 @@
 # says what this design takes from it. The tidy-up pass needs a second agent checking it
 # against the diff, tidying alone gave about a tenth on rules/planning.md, and the
 # three-run test has setup rules of its own.
+# 2026-12-20, shaped and planned in the sprint the developer agreed. Decided while
+# shaping: the budget is checked where a release is tagged, not on every pull request;
+# each budget starts at the file's size rounded up to the next hundred words; the
+# one-clause trial (FW-046) gives way to it; it stays this repository's own, as the trial
+# was.
 # Raised by the developer on 2026-11-03, after the trial before the release after v0.8.0
 # came out inconclusive. Would replace the one-clause trial of rules-are-retired-on-evidence
 # (FW-046) and reverse that decision's rejection of a sweep. Blocked on the spike, whose
 # two experiments decide whether the design holds.
 - id: rule-pruning-keeps-pace
   title: Rule files are trimmed as fast as they grow
-  status: idea
+  status: building
   # Learnt from the rule trial before v0.11.0 (docs/rule-trials.md, Since v0.10.0): a
   # run that deletes a clause in a scratch copy of this repository must delete it from
   # the source rules/ as well as from the installed rule files. The first run deleted it
@@ -1604,13 +1609,34 @@
     records and wordy passages, which the developer accepts or refuses as one pull
     request. A deletion that changes what an agent is told, rather than removing a
     repeat, is tested first with a fresh agent where no plugins load, three times.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - Every file directly under rules/ has a word budget recorded in the repository, and
+      the self-check fails, naming the file, when a rule file has no budget or a budget
+      names a file that is not there.
+    - The release job refuses to tag a commit in which a rule file holds more words than
+      its budget, and says which file, how many words it holds and what its budget is.
+    - Someone preparing a release is shown each rule file's words against its budget.
+      For a file over it, the command has one fresh agent shorten the whole file without
+      removing an instruction, a second fresh agent check every change against the diff,
+      and every change the check did not find sound taken back before the developer sees
+      the pull request.
+    - An instruction is removed only when it repeats what is said elsewhere and three
+      runs without it, beside three with it and scored blind, show no run tripping. The
+      only place an instruction is given is not removed on that evidence.
+    - Each pass is written to docs/rule-trials.md with the words before and after, the
+      budget, the changes, what the check found and what was removed, and the self-check
+      fails on an entry that leaves one out. The developer accepts or refuses the pass as
+      one pull request, and a budget is raised only on their word.
+    - The one-clause trial before a release and its command are gone, and /release runs
+      the new command before its pre-flight.
   type: improvement
   layer: product
   blockedBy:
     - rule-is-measured-with-and-without
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/specs/2026-12-20-rule-with-and-without-finding.md
+    - docs/superpowers/plans/2026-12-20-rule-pruning-keeps-pace.md
 # Raised by the developer on 2026-10-09. Trellis shows copying works from a package.
 # A Claude Code plugin cannot ship CLAUDE.md or rules, so a plugin is a front door to the
 # package, not a replacement for it.
