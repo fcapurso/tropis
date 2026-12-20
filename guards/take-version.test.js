@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { fingerprint, recordOf, recordProblems, shippedFiles } from '../scripts/installed-files.js';
 import { reviewRecordFindings } from '../scripts/review-records.js';
 import { todayIn } from '../scripts/today.js';
-import { appendMissingLines } from '../scripts/take-version.mjs';
+import { appendMissingLines, compareHookList, translateHookList } from '../scripts/take-version.mjs';
 import { SKELETON } from '../scripts/user-docs.mjs';
 import YAML from 'yaml';
 
@@ -1554,6 +1554,168 @@ describe('take-version.mjs', () => {
     expect(r.status).toBe(0);
     expect(lockOf(w.project)).toBe(w.at('v0.2.1', 'templates/package-lock.json').replace(/PROJECT_SLUG/g, 'example-project'));
     expect(r.stdout).toMatch(/Added:\n(?: {2}.*\n)* {2}\.tropis\/package-lock\.json\n/);
+  }), SLOW);
+});
+
+/**
+ * The commit hook as a release before this one shipped it: today's hook with the
+ * project-owned block those releases held, naming the paths that may go straight to main.
+ * Held as a fixture, since the self-check's export has no git history to read it from.
+ */
+const SHIPPED_HOOK_LIST = "^(feature-catalog\\.yaml$|RELEASES\\.md$|README\\.md$|docs/)";
+const HOOK = '.tropis/hooks/framework-commit-check.sh';
+const PROSE = 'pipeline/prose.txt';
+const oldHook = (value = SHIPPED_HOOK_LIST) => {
+  const now = readFileSync(join(blueprint, 'scripts/framework-commit-check.sh'), 'utf8');
+  const block = [
+    '# project-owned: begin — the paths that may go straight to main (workflow.md, Branching).',
+    `may_go_to_main='${value}'`,
+    '# project-owned: end',
+    '',
+  ].join('\n');
+  expect(now).toContain('set -u\n\n');
+  return now
+    .replace('# Shared machinery: no part of this file is project-owned.\n',
+      '# One part of this file is project-owned: the block naming the paths that may go straight to main.\n# Shared machinery: everything outside that block.\n')
+    .replace('set -u\n\n', `set -u\n\n${block}\n`);
+};
+/** The report's `Paths that may go straight to main:` section, or null when it has none. */
+const toMainSection = (stdout) => /^Paths that may go straight to main:\n((?: {2}.*\n)*)/m.exec(stdout)?.[1] ?? null;
+const OPENING = 'The commit hook\'s own list is gone: the hook now reads pipeline/prose.txt and the pipeline\'s framework paths, and counts only on a main branch that is not gated.';
+/** A world whose v0.2.0 shipped the old hook, and whose v0.2.1 ships today's. */
+const hookWorld = (value) => ({ v020: { 'scripts/framework-commit-check.sh': oldHook(value) } });
+const releaseTodaysHook = (w) => w.release('v0.2.1', (root) => write(root, 'scripts/framework-commit-check.sh',
+  readFileSync(join(blueprint, 'scripts/framework-commit-check.sh'), 'utf8')));
+
+describe('the commit hook\'s own list', () => {
+  // covers unit: project-settings-are-listed-and-held-once#3
+  it('translates each alternative that names a file or a directory, and keeps the rest as written', () => {
+    expect(translateHookList(SHIPPED_HOOK_LIST)).toEqual({
+      patterns: ['feature-catalog.yaml', 'RELEASES.md', 'README.md', 'docs/'],
+      kept: [],
+    });
+    expect(translateHookList('^(notes/|CHANGELOG\\.md$|src/.*\\.gen\\.js$|guides|a\\.b$)')).toEqual({
+      patterns: ['notes/', 'CHANGELOG.md', 'a.b'],
+      kept: ['src/.*\\.gen\\.js$', 'guides'],
+    });
+    expect(translateHookList('docs/|README\\.md$')).toEqual({ patterns: [], kept: ['docs/|README\\.md$'] });
+  });
+
+  // covers unit: project-settings-are-listed-and-held-once#3
+  it('carries what the list does not let through and names prose the hook did not', () => {
+    const patterns = ['feature-catalog.yaml', 'RELEASES.md', 'README.md', 'docs/'];
+    expect(compareHookList(patterns, null)).toEqual({
+      carry: ['RELEASES.md', 'README.md', 'docs/'],
+      newlyLetThrough: [],
+    });
+    expect(compareHookList(patterns, '# c\nREADME.md\ndocs/\ndocs/sub/\n!docs/x.md\nguides/\nto-main: CHANGELOG.md\n')).toEqual({
+      carry: ['RELEASES.md'],
+      newlyLetThrough: ['guides/'],
+    });
+  });
+
+  // covers integration: project-settings-are-listed-and-held-once#3
+  it('carries the shipped list into a new pipeline/prose.txt and replaces the hook with no .new', () => inWorld(hookWorld(), (w) => {
+    releaseTodaysHook(w);
+    expect(read(w.project, HOOK)).toContain('may_go_to_main=');
+    const r = w.take('v0.2.1');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(read(w.project, HOOK)).toBe(w.at('v0.2.1', 'scripts/framework-commit-check.sh'));
+    expect(existsSync(join(w.project, `${HOOK}.new`))).toBe(false);
+    const prose = read(w.project, PROSE);
+    expect(prose.split('\n').filter((l) => l.startsWith('to-main:'))).toEqual([
+      'to-main: RELEASES.md', 'to-main: README.md', 'to-main: docs/',
+    ]);
+    expect(prose).not.toContain('feature-catalog.yaml');
+    expect(prose).toContain('# Carried from the commit hook\'s own list by the update to v0.2.1.');
+    expect(prose.startsWith('# The files this project counts as prose, one pattern per line.\n# The operator guide, .tropis/README.md, says how each kind of line is read.\n')).toBe(true);
+    expect(toMainSection(r.stdout)).toBe([
+      OPENING,
+      'carried into pipeline/prose.txt as to-main: RELEASES.md',
+      'carried into pipeline/prose.txt as to-main: README.md',
+      'carried into pipeline/prose.txt as to-main: docs/',
+      '',
+    ].map((l) => (l === '' ? '' : `  ${l}`)).join('\n'));
+    expect(r.stdout.indexOf('Paths that may go straight to main:')).toBeGreaterThan(-1);
+    expect(r.stdout).not.toContain('project-owned blocks differ in number');
+  }), SLOW);
+
+  // covers integration: project-settings-are-listed-and-held-once#3
+  it('appends only what the project list lacks, leaving its lines as they were', () => inWorld(hookWorld(), (w) => {
+    write(w.project, PROSE, 'README.md\ndocs/\n');
+    w.commit('a prose list');
+    releaseTodaysHook(w);
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    const prose = read(w.project, PROSE);
+    expect(prose.startsWith('README.md\ndocs/\n')).toBe(true);
+    expect(prose.split('\n').filter((l) => l.startsWith('to-main:'))).toEqual(['to-main: RELEASES.md']);
+    expect(toMainSection(r.stdout)).toBe(`  ${OPENING}\n  carried into pipeline/prose.txt as to-main: RELEASES.md\n`);
+  }), SLOW);
+
+  // covers integration: project-settings-are-listed-and-held-once#3
+  it('carries what the project added to its block', () => inWorld(
+    hookWorld("^(feature-catalog\\.yaml$|RELEASES\\.md$|README\\.md$|docs/|notes/|CHANGELOG\\.md$)"),
+    (w) => {
+      releaseTodaysHook(w);
+      const r = w.take('v0.2.1');
+      expect(r.status).toBe(0);
+      const carried = read(w.project, PROSE).split('\n').filter((l) => l.startsWith('to-main:'));
+      expect(carried).toContain('to-main: notes/');
+      expect(carried).toContain('to-main: CHANGELOG.md');
+      expect(r.stdout).toContain('  carried into pipeline/prose.txt as to-main: notes/\n');
+      expect(r.stdout).toContain('  carried into pipeline/prose.txt as to-main: CHANGELOG.md\n');
+    },
+  ), SLOW);
+
+  // covers integration: project-settings-are-listed-and-held-once#3
+  it('names an alternative it cannot read, under the section and Needs a decision, and carries nothing for it', () => inWorld(
+    hookWorld("^(feature-catalog\\.yaml$|RELEASES\\.md$|README\\.md$|docs/|src/.*\\.gen\\.js$)"),
+    (w) => {
+      releaseTodaysHook(w);
+      const r = w.take('v0.2.1');
+      expect(r.status).toBe(0);
+      expect(read(w.project, PROSE)).not.toContain('gen');
+      const section = toMainSection(r.stdout);
+      expect(section).toContain('  could not be read as a pattern, and is not carried: src/.*\\.gen\\.js$\n  write it in pipeline/prose.txt as a pattern\n');
+      const decision = r.stdout.slice(r.stdout.indexOf('Needs a decision:\n'));
+      expect(decision.split('\n\n')[0]).toContain('  pipeline/prose.txt');
+    },
+  ), SLOW);
+
+  // covers integration: project-settings-are-listed-and-held-once#3
+  it('names prose the list holds that the hook did not let through', () => inWorld(hookWorld(), (w) => {
+    write(w.project, PROSE, 'README.md\ndocs/\nguides/\nto-main: RELEASES.md\n');
+    w.commit('a prose list');
+    releaseTodaysHook(w);
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    expect(read(w.project, PROSE)).toBe('README.md\ndocs/\nguides/\nto-main: RELEASES.md\n');
+    expect(toMainSection(r.stdout)).toBe(`  ${OPENING}\n  pipeline/prose.txt counts as prose, and the hook's list did not let through: guides/\n`);
+  }), SLOW);
+
+  // covers integration: project-settings-are-listed-and-held-once#3
+  it('says the hook let through nothing more when the list already holds it all', () => inWorld(hookWorld(), (w) => {
+    write(w.project, PROSE, 'docs/\nto-main: RELEASES.md\nto-main: README.md\n');
+    w.commit('a prose list');
+    releaseTodaysHook(w);
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    expect(toMainSection(r.stdout)).toBe(`  ${OPENING}\n  It let through nothing that pipeline/prose.txt and the framework paths do not.\n`);
+  }), SLOW);
+
+  // covers integration: project-settings-are-listed-and-held-once#3
+  it('changes nothing and says nothing on a second take', () => inWorld(hookWorld(), (w) => {
+    releaseTodaysHook(w);
+    expect(w.take('v0.2.1').status).toBe(0);
+    w.commit('taken');
+    const prose = read(w.project, PROSE);
+    w.release('v0.2.2', bumpNext);
+    const again = w.take('v0.2.2');
+    expect(again.status).toBe(0);
+    expect(toMainSection(again.stdout)).toBe(null);
+    expect(read(w.project, PROSE)).toBe(prose);
   }), SLOW);
 });
 

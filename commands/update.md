@@ -178,7 +178,7 @@ Do these in order. The take's report is the list: `Next:`, then *Needs a decisio
    `project-pipeline.yml`, offer it in the same words as bootstrap's Stage 3b. On yes, write
    `.github/workflows/pipeline.yml` from `.tropis/templates/pipeline-caller.yml`
    and `.github/workflow-triggers.yaml` from `.tropis/templates/workflow-triggers.yaml`
-   and `pipeline/prose.txt` listing `README.md` and `docs/`, so they are committed
+   and `pipeline/prose.txt` from `.tropis/templates/prose.txt`, so they are committed
    with the update. Then list the steps to adopt it, which are printed at the end
    (Stage 8):
    1. Move each check the project's CI runs today into `pipeline/<stage>.sh`.

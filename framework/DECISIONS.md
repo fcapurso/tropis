@@ -4961,3 +4961,43 @@ command, and names no model until a subscription is recorded on the machine; the
 scripts say how. A routine backlog item can get a cheaper team member when the developer
 agrees one with the sprint. A model a vendor adds or moves between subscriptions reaches
 projects only with a release of Tropis.
+
+## FW-133: One list, pipeline/prose.txt, decides what is prose and what may go straight to main
+
+**Covers:** commit hook, to-main lines, ungated main branch, project settings, operator guide, update carries a list, framework paths
+
+**Date:** 2026-12-20 · **Status:** Accepted
+
+**Context:** Two lists answered one question and disagreed. The commit hook held its
+own project-owned regular expression of the paths that may go straight to a main branch
+that is not gated, and the pipeline read `pipeline/prose.txt` to decide what is prose.
+In this repository the hook let `README.md`, `RELEASES.md` and `docs/` through while
+`pipeline/prose.txt` listed nothing.
+
+**Decision:** `pipeline/prose.txt` gains a third kind of line, `to-main: <pattern>`,
+naming a file a check reads, so not prose and run through every stage, that a commit
+may still take straight to a main branch that is not gated. `!` lines never take a path
+out of them, and they never make a path prose. `pipeline.mjs` answers through
+`mayGoStraightToMain`: never under `.claude/`; otherwise a framework path, prose, or a
+`to-main:` path; and `pipeline.mjs to-main` gives that answer for paths on standard
+input. The commit hook loses its block and asks that command on an ungated main,
+naming every path it asked about when the command cannot answer. A starter list ships
+as a template. Taking the release carries a project's old block into
+`pipeline/prose.txt` as `to-main:` lines, once, replaces the hook with no `.new`, and
+says what it carried, what it could not read and what the list newly lets through. The
+operator guide lists every file a project owns to tailor Tropis, what reads it and its
+format.
+
+**Rejected:** A second parser of the list in the hook, in shell or Python: two readers
+of one format drift, which is the defect being fixed. Keeping the block and checking it
+against the list with a guard: two lists still, and a regular expression cannot be
+compared with patterns in general. Counting the README and the release notes as prose:
+the stage that checks them would be skipped. A default built into the code for those
+two files: the list would not show it. An update that only reports the old list: every
+project on an ungated main would lose its reminders' exceptions until someone acted.
+
+**Consequences:** The hook starts `node` on an ungated main. On an ungated main,
+`AGENTS.md`, `CLAUDE.md` and files under `.tropis/` no longer draw the reminder, since
+the pipeline counts them as framework; the instruction layer and commands under
+`.claude/` still do, on every branch, and `.claude/settings.json` still does on main.
+Not breaking: an update carries the old list.

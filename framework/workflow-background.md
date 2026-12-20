@@ -44,7 +44,7 @@ several deploys. That is the mitigation, not the process.
 
 ## A path filter judged on the whole diff
 
-From Branching, *Where CI skips some paths*.
+From Branching, *What may skip a pull request and what CI may skip are one list*.
 
 A pull request path filter is evaluated against the whole pull request diff, not the
 latest push, so once a checked file is in the diff every later commit matches: in one

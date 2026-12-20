@@ -141,7 +141,7 @@ cp "$BP"/templates/pipeline-caller.yml "$BP"/templates/staging-caller.yml "$BP"/
    "$BP"/templates/workflow-triggers.yaml "$BP"/templates/branch-list.sh \
    "$BP"/templates/allowed-licences.yaml "$BP"/templates/test-strategy.md \
    "$BP"/templates/architecture.md "$BP"/templates/architecture-generator.mjs \
-   "$BP"/templates/test-coverage.yaml \
+   "$BP"/templates/test-coverage.yaml "$BP"/templates/prose.txt \
    "$BP"/templates/github/main-branch-ruleset.json "$BP"/templates/github/release-tag-ruleset.json \
    "$PROJECT/.tropis/templates/"
 cp "$BP"/templates/backlog-board.html "$BP"/templates/backlog-bands.yaml "$PROJECT/.tropis/templates/"

@@ -357,6 +357,39 @@ breaking release asks for `--accept-breaking` after you read its notes. A
 project set up before versions were recorded passes `--from` and the version it holds.
 The framework's README has the details.
 
+## The files you own
+
+These are the files this project owns to tailor Tropis. No update replaces any of them;
+where an update merges one or moves it, its report says so.
+
+| File | What reads it | Format |
+|---|---|---|
+| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs` | JSON object, each key optional: *Setting up a working copy*, *The product's user documentation*, *Your test strategy* |
+| `.tropis/worktree-setup.txt` | the prompt `/dispatch` prints, for each worktree a plan creates | one command per line, `#` for comments: *Setting up a working copy* |
+| `AGENTS.md` | every agent session, through `CLAUDE.md`; the entry-file check; `generate-rules.mjs` for the files it imports | Markdown, starting with the workflow's `@` import |
+| `.claude/settings.json` | Claude Code; an update merges it, keeping your keys and hook entries | Claude Code's settings JSON |
+| `.claude/rule-areas.json` | `generate-rules.mjs` (`npm --prefix .tropis run rules`) | JSON: each rule's name and the path globs it loads for |
+| `.claude/rule-additions/` | `generate-rules.mjs`, which appends each to the shipped rule of its name | plain Markdown, one file per shipped rule, no header |
+| your own rules in `.claude/rules/` | Claude Code, by each file's `paths:` header | Markdown with a `paths:` header |
+| the fill-ins of `.claude/commands/` | the command they sit in; an update carries them by name | the text between a command's project-owned markers |
+| `pipeline/prose.txt` | the pipeline's plan, its branch environments and the paperwork queue; the commit hook, through `pipeline.mjs to-main` | one pattern per line: *The pipeline* |
+| `pipeline/<stage>.sh` | `pipeline.mjs run <stage>` | a bash script run from the project root: *The pipeline* |
+| `pipeline/install.sh`, `pipeline/keep.txt` | `pipeline.mjs`, before the first script a job runs, and `pipeline.mjs keep` | a bash script; a path and a version file per line: *The pipeline* |
+| `pipeline/framework.sh` | the framework stage, after the framework's own checks | a bash script |
+| `pipeline/branch/` | `pipeline.mjs branch`, `plan` and `branch sweep` | `create.sh`, `deploy.sh`, `remove.sh`, and `list.sh` and `permanent.txt` where used: *The pipeline* |
+| `pipeline/staging/` | `.github/workflows/tropis-staging.yml`, through `pipeline.mjs staging` | `reset.sh` and `deploy.sh`: `/release` |
+| `pipeline/docs/publish.sh` | `.github/workflows/tropis-docs.yml` | a bash script given the built folder: *The product's user documentation* |
+| `pipeline/architecture.mjs` | `npm --prefix .tropis run architecture`, and the architecture page check | a Node module: *Your architecture page* |
+| the workflow that calls the pipeline, `.github/workflows/pipeline.yml` | GitHub; `pipeline.mjs permissions` and `branch check` | GitHub Actions YAML, from `.tropis/templates/pipeline-caller.yml` |
+| `.github/workflow-triggers.yaml` | the workflow triggers check | YAML, an entry per workflow event, from `.tropis/templates/workflow-triggers.yaml` |
+| `allowed-licences.yaml` | `dependency-licences.mjs` and the licences check | YAML list of SPDX identifiers and exceptions: *Your dependencies' licences* |
+| `docs/playbooks/test-strategy.md` | every plan, which names its test levels from it | Markdown: *Your test strategy* |
+| `docs/playbooks/test-coverage.yaml` | `test-coverage.mjs` and the coverage check | YAML: *Your test strategy* |
+| `docs/architecture.md` | the architecture page check | Markdown with generated lists: *Your architecture page* |
+| `docs/backlog-board/bands.yaml` | the backlog board, `/next`, `/refresh-board` and the sprint | YAML: each backlog item's band |
+| `docs/readme/readme.yaml` | `/refresh-readme` and the README freshness line of `/next` | YAML: the README's level |
+| `docs/user/` | `user-docs.mjs` and `.github/workflows/tropis-docs.yml`; `theme.css` there by the site | Markdown pages: *The product's user documentation* |
+
 ## The pipeline
 
 Checks and deploys run through one pipeline. The stages, in order, are framework
@@ -369,6 +402,20 @@ You own `pipeline/` at the project root. `pipeline/<stage>.sh` fills a stage, an
 stage with no script is empty and passes. Run one locally with
 `node .tropis/scripts/pipeline.mjs run <stage>`. The run summary says what each
 stage did, including why a deploy was held or skipped.
+
+`pipeline/prose.txt` takes three kinds of line, and blank and `#` lines are ignored. A
+pattern is prose: a line ending in `/` is a directory and everything under it, `*` stays
+inside one folder and `**` crosses folders. A line starting with `!` takes a path back
+out, and the last matching prose line wins. A line `to-main: <pattern>` names a file
+that is not prose yet may go straight to a main branch that is not gated. It exists
+because a file a check reads cannot be prose, or a change to it would skip the stage
+that checks it; yet `/release` commits the release notes and `/refresh-readme` the
+README on the main branch where it is not gated. So the list names such a file apart:
+the pipeline runs for it as for code, and the commit hook lets it through. `!` lines
+never take a path out of the `to-main:` lines. It is the list the commit hook reads, with
+the pipeline's framework paths outside `.claude/`, so the hook and the pipeline read one
+list and cannot disagree. `node .tropis/scripts/pipeline.mjs to-main` answers for each
+path given on standard input. `.tropis/templates/prose.txt` is a list to start from.
 
 If the integration stage fails on GitHub, whatever `pipeline/integration.sh` wrote to
 `integration-evidence/` at the project root is kept as an artifact named

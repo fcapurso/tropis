@@ -97,7 +97,7 @@ setup.
 **GitHub.** Offer to write `.github/workflows/pipeline.yml` from
 `.tropis/templates/pipeline-caller.yml` and `.github/workflow-triggers.yaml` from
 `.tropis/templates/workflow-triggers.yaml`, and to create `pipeline/` holding a
-`prose.txt` that lists `README.md` and `docs/`. Every other stage starts empty.
+`prose.txt` from `.tropis/templates/prose.txt`. Every other stage starts empty.
 A stage is filled by `pipeline/<stage>.sh`, run with `bash` from the project
 root. `pipeline/framework.sh` is the project's own checks of framework files,
 and it runs after Tropis's checks in the framework stage. Tropis never writes

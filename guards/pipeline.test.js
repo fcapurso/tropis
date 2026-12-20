@@ -26,6 +26,8 @@ import {
   gateIsGreen,
   isProseAndFramework,
   matchesProse,
+  matchesToMain,
+  mayGoStraightToMain,
   permissionGaps,
   pullRequestProse,
   refMatches,
@@ -1361,6 +1363,125 @@ describe('stageOfTest', () => {
     const root = lists({ 'unit-tests.txt': 'src/\n', 'end-to-end-tests.txt': 'src/\n' });
     expect(stageOfTest(root, 'src/a.test.js')).toBe('end-to-end');
     rmSync(root, { recursive: true, force: true });
+  });
+});
+
+describe('what may go straight to main', () => {
+  const list = [
+    '# comment',
+    'docs/',
+    '!docs/kept.md',
+    'to-main: RELEASES.md',
+    'to-main:   notes/',
+    'to-main:',
+    '!RELEASES.md',
+  ].join('\n');
+
+  // covers unit: project-settings-are-listed-and-held-once#5
+  it('matches a to-main: line by its pattern, trimmed, and nothing when the list is absent', () => {
+    expect(matchesToMain('RELEASES.md', list)).toBe(true);
+    expect(matchesToMain('notes/a.md', list)).toBe(true);
+    expect(matchesToMain('docs/a.md', list)).toBe(false);
+    expect(matchesToMain('src/a.js', list)).toBe(false);
+    expect(matchesToMain('RELEASES.md', null)).toBe(false);
+  });
+
+  // covers unit: project-settings-are-listed-and-held-once#4, project-settings-are-listed-and-held-once#5
+  it('does not count a path named only by a to-main: line as prose', () => {
+    expect(matchesProse('RELEASES.md', list)).toBe(false);
+    expect(matchesProse('notes/a.md', list)).toBe(false);
+    expect(matchesProse('to-main: RELEASES.md', list)).toBe(false);
+    expect(matchesProse('docs/a.md', list)).toBe(true);
+    expect(isProseAndFramework(['RELEASES.md'], list)).toBe(false);
+    expect(isProseAndFramework(['docs/a.md', 'RELEASES.md'], list)).toBe(false);
+  });
+
+  // covers unit: project-settings-are-listed-and-held-once#2, project-settings-are-listed-and-held-once#4, project-settings-are-listed-and-held-once#5
+  it('lets a framework path, prose and a to-main: path through, and neither code nor .claude/', () => {
+    expect(mayGoStraightToMain('feature-catalog.yaml', list)).toBe(true);
+    expect(mayGoStraightToMain('AGENTS.md', list)).toBe(true);
+    expect(mayGoStraightToMain('.tropis/project.json', list)).toBe(true);
+    expect(mayGoStraightToMain('docs/a.md', list)).toBe(true);
+    expect(mayGoStraightToMain('RELEASES.md', list)).toBe(true);
+    expect(mayGoStraightToMain('src/a.js', list)).toBe(false);
+    expect(mayGoStraightToMain('docs/kept.md', list)).toBe(false);
+    expect(mayGoStraightToMain('.claude/settings.json', list)).toBe(false);
+    expect(mayGoStraightToMain('.claude', list)).toBe(false);
+    expect(mayGoStraightToMain('docs/a.md', null)).toBe(false);
+    expect(mayGoStraightToMain('feature-catalog.yaml', null)).toBe(true);
+  });
+
+  // covers unit: project-settings-are-listed-and-held-once#5
+  it('keeps a to-main: path through though a later ! line names it', () => {
+    expect(matchesToMain('RELEASES.md', list)).toBe(true);
+    expect(mayGoStraightToMain('RELEASES.md', list)).toBe(true);
+  });
+
+  // covers unit: project-settings-are-listed-and-held-once#4
+  it('answers yes or no for each path on standard input, in order, from the project list', () => {
+    const root = repository();
+    write(root, 'pipeline/prose.txt', 'docs/\nto-main: RELEASES.md\n');
+    commit(root, 'base');
+    const result = runPipeline(root, ['to-main'], {
+      input: 'src/a.js\ndocs/a.md\n\nRELEASES.md\n.claude/settings.json\nAGENTS.md\n',
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe([
+      'no src/a.js',
+      'yes docs/a.md',
+      'yes RELEASES.md',
+      'no .claude/settings.json',
+      'yes AGENTS.md',
+      '',
+    ].join('\n'));
+  });
+
+  it('refuses an argument to to-main, and outside a git repository says so', () => {
+    const root = repository();
+    const refused = runPipeline(root, ['to-main', 'docs/a.md'], { input: '' });
+    expect(refused.status).toBe(2);
+    expect(refused.stderr).toContain('usage');
+    expect(refused.stdout).toBe('');
+    const outside = mkdtempSync(join(tmpdir(), 'tropis-outside-'));
+    temps.push(outside);
+    const lost = runPipeline(outside, ['to-main'], { input: 'docs/a.md\n', env: { GIT_CEILING_DIRECTORIES: tmpdir() } });
+    expect(lost.status).toBe(1);
+    expect(lost.stderr).toBe('pipeline: not a git repository\n');
+  });
+
+  // covers unit: project-settings-are-listed-and-held-once#5
+  it('ships a starter list with README.md and docs/ as prose and the release notes as to-main:', () => {
+    const starter = readFileSync(join(blueprint, 'templates/prose.txt'), 'utf8');
+    expect(matchesProse('README.md', starter)).toBe(true);
+    expect(matchesProse('docs/a.md', starter)).toBe(true);
+    expect(matchesProse('RELEASES.md', starter)).toBe(false);
+    expect(matchesToMain('RELEASES.md', starter)).toBe(true);
+    expect(starter.split('\n')).toContain('to-main: RELEASES.md');
+  });
+
+  // covers unit: project-settings-are-listed-and-held-once#1, project-settings-are-listed-and-held-once#5
+  it('the operator guide lists the files a project owns, before the pipeline, and explains to-main:', () => {
+    const guide = readFileSync(join(blueprint, 'templates/README.md'), 'utf8');
+    const own = guide.indexOf('\n## The files you own\n');
+    const pipelineAt = guide.indexOf('\n## The pipeline\n');
+    expect(own).toBeGreaterThan(-1);
+    expect(pipelineAt).toBeGreaterThan(own);
+    const section = guide.slice(own, pipelineAt);
+    expect(section).toContain('| File | What reads it | Format |');
+    for (const path of [
+      '.tropis/project.json', '.tropis/worktree-setup.txt', 'AGENTS.md', '.claude/settings.json',
+      '.claude/rule-areas.json', '.claude/rule-additions/', '.claude/rules/', '.claude/commands/',
+      'pipeline/prose.txt', 'pipeline/<stage>.sh', 'pipeline/install.sh', 'pipeline/keep.txt',
+      'pipeline/framework.sh', 'pipeline/branch/', 'pipeline/staging/', 'pipeline/docs/publish.sh',
+      'pipeline/architecture.mjs', '.github/workflows/pipeline.yml', '.github/workflow-triggers.yaml',
+      'allowed-licences.yaml', 'docs/playbooks/test-strategy.md', 'docs/playbooks/test-coverage.yaml',
+      'docs/backlog-board/bands.yaml', 'docs/user/',
+    ]) expect(section).toContain(`\`${path}\``);
+    const pipelineSection = guide.slice(pipelineAt).replace(/\s+/g, ' ');
+    expect(pipelineSection).toContain('`to-main: <pattern>`');
+    expect(pipelineSection).toContain('a file a check reads cannot be prose');
+    expect(pipelineSection).toContain('It is the list the commit hook reads');
+    expect(pipelineSection).toContain('`node .tropis/scripts/pipeline.mjs to-main`');
   });
 });
 

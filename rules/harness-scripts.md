@@ -72,8 +72,7 @@ session and almost never read, so a defect here is silent by construction.
   each other's output. A name `mktemp` makes unique needs no prefix.
 - **Change a shared script only inside its project-owned regions.** Each script says on
   its second line which parts a project owns — like the blocks commands such as
-  `release.md` mark; framework-commit-check.sh has one, for the paths that may go
-  straight to main — and marks them `project-owned: begin` / `project-owned: end`.
+  `release.md` mark — and marks them `project-owned: begin` / `project-owned: end`.
   Anything else is shared machinery: a fix there is a fix every project needs, and
   `check-drift.sh`, run from the blueprint against the project, reports it as drift
   until it reaches the blueprint.

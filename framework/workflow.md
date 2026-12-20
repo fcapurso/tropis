@@ -234,16 +234,20 @@ when the framework half exists to serve the application half. Full rule:
     other pull requests landed meanwhile appear there too and are not a fault. Once
     every step of a paperwork worktree has landed, remove the worktree and delete its
     branch, as *Merge and clean up* does.
-- **Where it is not gated, what may go directly to `main` is what cannot change how an
-  agent behaves**: the
-  backlog, generated documentation, plan and spec files, the release notes and version
-  `/release` commits, the README `/refresh-readme` commits, and prose under `docs/`.
+- **Where it is not gated, what may go directly to `main` is what one list says**:
+  the files the pipeline counts as framework, outside `.claude/`, which include the
+  backlog, plan and spec files and the generated board; the prose
+  `pipeline/prose.txt` lists; and the files it names with `to-main:`, which a check
+  reads, so the pipeline runs for them, such as the release notes `/release` commits
+  and a README a check reads. `node .tropis/scripts/pipeline.mjs to-main` answers for
+  any path given on standard input.
   **Anything under `.claude/rules/`, `.claude/rule-additions/` or `.claude/framework/`
   needs a branch, and so does anything under `.claude/commands/`**: a command changes
   how every later session behaves. A command edit needs a commit body but no fresh-agent
   check, unless it changes what an agent is told to do.
-- **Where CI skips some paths, that filter and the list above are one list.** What may
-  skip a pull request should be exactly what CI may skip. Encode it once, in the CI
+- **What may skip a pull request and what CI may skip are one list.** On Tropis's
+  pipeline that holds by construction: `framework-commit-check.sh` and the pipeline's
+  plan both read `pipeline/prose.txt`. In a project's own CI, keep it so. Encode it once, in the CI
   configuration, and have each place point at the other rather than restate it — two
   copies of one claim drift. A generated or guarded file inside an excluded directory
   must be re-included, or its guard fails later on an unrelated branch: a document a

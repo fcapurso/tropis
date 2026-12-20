@@ -64,6 +64,7 @@ Run from the project's root.
 | `docs/user/` | your product's user documentation | you and sessions |
 | `docs/user/theme.css` | your own styles for the user documentation, loaded after the shipped theme's | you |
 | `pipeline/` | your pipeline's stage scripts | you |
+| `pipeline/prose.txt` | what counts as prose, and what may go straight to a main branch that is not gated | you |
 | `.github/workflows/` | the pipeline and its callers | updates, and you for your own |
 
 ## Settings
@@ -71,4 +72,5 @@ Run from the project's root.
 The project's settings, in `.tropis/project.json`, are each described in the operator
 guide under *Setting up a working copy*: its display name, whether it is public, why it
 is ungated, its time zone, extra test file patterns, and which parts of the user
-documentation are turned off.
+documentation are turned off. Every other file you own to tailor Tropis, with what reads it and its
+format, is listed in the operator guide's *The files you own*.

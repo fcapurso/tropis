@@ -210,7 +210,7 @@ project-settings-are-listed-and-held-once:
     scripts/framework-commit-check.sh:32 allows README.md, RELEASES.md and docs/
     straight to main; pipeline/prose.txt lists nothing."
   seen:
-    status: shaped
+    status: shipped
     blockers: []
 release-notes-stay-a-readable-size:
   band: C

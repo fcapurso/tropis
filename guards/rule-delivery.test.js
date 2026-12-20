@@ -394,15 +394,23 @@ describe('rule delivery', () => {
      * @param {string} [branch] Branch name to check out.
      * @param {object} [projectJson] Written as .tropis/project.json and committed first,
      *   so the hook does not list it as a change.
+     * @param {string[]} [prose] Lines of pipeline/prose.txt, committed with the project
+     *   file; absent when undefined.
      */
-    function repoWith(paths, branch = 'plan/x', projectJson) {
+    function repoWith(paths, branch = 'plan/x', projectJson, prose) {
       const dir = mkdtempSync(join(tmpdir(), 'commit-hook-'));
       tmps.push(dir);
       spawnSync('git', ['init', '-q', '-b', branch], { cwd: dir });
-      if (projectJson !== undefined) {
-        mkdirSync(resolve(dir, '.tropis'), { recursive: true });
-        writeFileSync(resolve(dir, '.tropis/project.json'), `${JSON.stringify(projectJson)}\n`);
-        spawnSync('git', ['add', '.tropis/project.json'], { cwd: dir });
+      if (projectJson !== undefined || prose !== undefined) {
+        if (projectJson !== undefined) {
+          mkdirSync(resolve(dir, '.tropis'), { recursive: true });
+          writeFileSync(resolve(dir, '.tropis/project.json'), `${JSON.stringify(projectJson)}\n`);
+        }
+        if (prose !== undefined) {
+          mkdirSync(resolve(dir, 'pipeline'), { recursive: true });
+          writeFileSync(resolve(dir, 'pipeline/prose.txt'), `${prose.join('\n')}\n`);
+        }
+        spawnSync('git', ['add', '-A'], { cwd: dir });
         const c = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'project'], { cwd: dir });
         if (c.status !== 0) throw new Error('could not commit .tropis/project.json');
       }
@@ -418,12 +426,13 @@ describe('rule delivery', () => {
      * @param {string} command The Bash tool_input.command string.
      * @param {string} cwd Directory to run it in.
      */
-    function runCommitHook(command, cwd) {
+    function runCommitHook(command, cwd, env) {
       const payload = JSON.stringify({ tool_name: 'Bash', tool_input: { command } });
       const r = spawnSync('bash', [commitHook], {
         input: payload,
         cwd,
         encoding: 'utf8',
+        ...(env ? { env } : {}),
       });
       if (r.error) throw r.error;
       return { stdout: r.stdout, status: r.status };
@@ -516,22 +525,25 @@ describe('rule delivery', () => {
       expect(said).toContain('belong on a branch');
     });
 
-    it('stays silent on main for a docs file alone when a reason is recorded', () => {
-      const dir = repoWith(['docs/notes.md'], 'main', { ungated: "the probe's reason" });
+    // covers unit: project-settings-are-listed-and-held-once#2, project-settings-are-listed-and-held-once#5
+    it('stays silent on main for a docs file alone when a reason is recorded and pipeline/prose.txt lets it through', () => {
+      const dir = repoWith(['docs/notes.md'], 'main', { ungated: "the probe's reason" }, ['docs/']);
       const { stdout, status } = runCommitHook('git commit -m "x"', dir);
       expect(status).toBe(0);
       expect(stdout).toBe('');
     });
 
-    it('stays silent on main for the release notes alone, which /release commits there when a reason is recorded', () => {
-      const dir = repoWith(['RELEASES.md'], 'main', { ungated: "the probe's reason" });
+    // covers unit: project-settings-are-listed-and-held-once#2, project-settings-are-listed-and-held-once#5
+    it('stays silent on main for the release notes alone, which /release commits there when a reason is recorded and pipeline/prose.txt lets it through', () => {
+      const dir = repoWith(['RELEASES.md'], 'main', { ungated: "the probe's reason" }, ['to-main: RELEASES.md']);
       const { stdout, status } = runCommitHook('git commit -m "x"', dir);
       expect(status).toBe(0);
       expect(stdout).toBe('');
     });
 
-    it('stays silent on main for the README alone, which /refresh-readme commits there when a reason is recorded', () => {
-      const dir = repoWith(['README.md'], 'main', { ungated: "the probe's reason" });
+    // covers unit: project-settings-are-listed-and-held-once#2, project-settings-are-listed-and-held-once#5
+    it('stays silent on main for the README alone, which /refresh-readme commits there when a reason is recorded and pipeline/prose.txt lets it through', () => {
+      const dir = repoWith(['README.md'], 'main', { ungated: "the probe's reason" }, ['to-main: README.md']);
       const { stdout, status } = runCommitHook('git commit -m "x"', dir);
       expect(status).toBe(0);
       expect(stdout).toBe('');
@@ -542,6 +554,125 @@ describe('rule delivery', () => {
       const { stdout, status } = runCommitHook('git commit -m "x"', dir);
       expect(status).toBe(0);
       expect(stdout).toBe('');
+    });
+
+    // covers unit: project-settings-are-listed-and-held-once#2
+    it('names a docs file on an ungated main when pipeline/prose.txt does not list it', () => {
+      const dir = repoWith(['docs/notes.md'], 'main', { ungated: "the probe's reason" });
+      const said = contextOf(runCommitHook('git commit -m "x"', dir).stdout);
+      expect(said).toContain('docs/notes.md');
+      expect(said).toContain('belong on a branch');
+      expect(said).toContain('what pipeline/prose.txt lists');
+    });
+
+    // covers unit: project-settings-are-listed-and-held-once#2
+    it('lets AGENTS.md through on an ungated main and names .claude/settings.json', () => {
+      const quiet = repoWith(['AGENTS.md'], 'main', { ungated: "the probe's reason" });
+      const r = runCommitHook('git commit -m "x"', quiet);
+      expect(r.status).toBe(0);
+      expect(r.stdout).toBe('');
+      const named = repoWith(['.claude/settings.json'], 'main', { ungated: "the probe's reason" });
+      const said = contextOf(runCommitHook('git commit -m "x"', named).stdout);
+      expect(said).toContain('.claude/settings.json');
+      expect(said).toContain('belong on a branch');
+    });
+
+    const pipelineScript = resolve(root, '.tropis/scripts/pipeline.mjs');
+    const LIST = ['docs/', 'to-main: RELEASES.md'];
+    const STAGE_SCRIPTS = ['sanity', 'unit', 'integration', 'end-to-end'].map((s) => `pipeline/${s}.sh`);
+    const CODE_STAGES = ['sanity', 'unit', 'integration', 'end-to-end'];
+
+    /** The paths the hook named as belonging on a branch, or none when it was silent. */
+    function namedByHook(stdout) {
+      if (stdout === '') return [];
+      const lines = contextOf(stdout).split('\n');
+      const start = lines.findIndex((l) => l.includes('carries files the workflow says belong on a branch:'));
+      if (start === -1) return [];
+      const named = [];
+      for (const line of lines.slice(start + 1)) {
+        if (!line.startsWith('  ')) break;
+        named.push(line.trim());
+      }
+      return named;
+    }
+
+    function pipelineIn(dir, args, input) {
+      const r = spawnSync(process.execPath, [pipelineScript, ...args], {
+        cwd: dir, encoding: 'utf8', input, env: { ...process.env, GITHUB_ACTIONS: '' },
+      });
+      if (r.error) throw r.error;
+      return r;
+    }
+
+    function commitAll(dir, message) {
+      spawnSync('git', ['add', '-A'], { cwd: dir });
+      const c = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', message], { cwd: dir });
+      if (c.status !== 0) throw new Error(`could not commit ${message}`);
+      return spawnSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).stdout.trim();
+    }
+
+    function planOf(dir, base) {
+      const r = pipelineIn(dir, ['plan', '--base', base, '--head', 'HEAD']);
+      expect(r.status).toBe(0);
+      return Object.fromEntries(r.stdout.split('\n').filter(Boolean).map((l) => l.split('=')));
+    }
+
+    // covers unit: project-settings-are-listed-and-held-once#4, project-settings-are-listed-and-held-once#6
+    it('names on an ungated main exactly the paths pipeline.mjs to-main answers no for', () => {
+      const paths = ['docs/a.md', 'RELEASES.md', 'feature-catalog.yaml', 'src/a.js', '.claude/settings.json'];
+      const dir = repoWith(paths, 'main', { ungated: "the probe's reason" }, LIST);
+      const named = namedByHook(runCommitHook('git commit -m "x"', dir).stdout);
+      const answered = pipelineIn(dir, ['to-main'], `${paths.join('\n')}\n`);
+      expect(answered.status).toBe(0);
+      const no = answered.stdout.split('\n').filter((l) => l.startsWith('no ')).map((l) => l.slice(3));
+      expect(no.sort()).toEqual(['.claude/settings.json', 'src/a.js']);
+      expect(named.sort()).toEqual(no.sort());
+    });
+
+    // covers unit: project-settings-are-listed-and-held-once#4, project-settings-are-listed-and-held-once#6
+    it('lets a prose-only change through on main and the pipeline plans it with the code stages skipped', () => {
+      const dir = repoWith(STAGE_SCRIPTS, 'main', { ungated: "the probe's reason" }, LIST);
+      const base = commitAll(dir, 'stages');
+      mkdirSync(resolve(dir, 'docs'), { recursive: true });
+      writeFileSync(resolve(dir, 'docs/a.md'), 'x\n');
+      const r = runCommitHook('git commit -m "x"', dir);
+      expect(r.status).toBe(0);
+      expect(r.stdout).toBe('');
+      commitAll(dir, 'prose');
+      const plan = planOf(dir, base);
+      for (const stage of CODE_STAGES) expect(plan[stage]).toBe('skipped');
+    });
+
+    // covers unit: project-settings-are-listed-and-held-once#4, project-settings-are-listed-and-held-once#6
+    it('names the code file of a code-carrying change on main and the pipeline plans its code stages', () => {
+      const dir = repoWith(STAGE_SCRIPTS, 'main', { ungated: "the probe's reason" }, LIST);
+      const base = commitAll(dir, 'stages');
+      mkdirSync(resolve(dir, 'docs'), { recursive: true });
+      mkdirSync(resolve(dir, 'src'), { recursive: true });
+      writeFileSync(resolve(dir, 'docs/a.md'), 'x\n');
+      writeFileSync(resolve(dir, 'src/a.js'), 'x\n');
+      const named = namedByHook(runCommitHook('git commit -m "x"', dir).stdout);
+      expect(named).toEqual(['src/a.js']);
+      commitAll(dir, 'code');
+      const plan = planOf(dir, base);
+      for (const stage of CODE_STAGES) expect(plan[stage]).toBe('run');
+    });
+
+    // covers unit: project-settings-are-listed-and-held-once#2
+    it('names every path asked about when the pipeline cannot answer', () => {
+      const fake = mkdtempSync(join(tmpdir(), 'commit-hook-node-'));
+      tmps.push(fake);
+      writeFileSync(resolve(fake, 'node'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+      const dir = repoWith(['docs/notes.md', 'src/app.js'], 'main', { ungated: "the probe's reason" }, ['docs/']);
+      const env = { ...process.env, PATH: `${fake}:${process.env.PATH}` };
+      const named = namedByHook(runCommitHook('git commit -m "x"', dir, env).stdout);
+      expect(named.sort()).toEqual(['docs/notes.md', 'src/app.js']);
+    });
+
+    // covers unit: project-settings-are-listed-and-held-once#2
+    it('holds no project-owned block', () => {
+      const text = readFileSync(commitHook, 'utf8');
+      expect(text).not.toMatch(new RegExp(`project-owned:\\s*(${['be', 'gin'].join('')}|end)`));
     });
 
     it('on a gated main names the backlog and says to use a pull request that merges itself', () => {
