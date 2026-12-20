@@ -590,6 +590,19 @@ committed code, each in a throwaway worktree with its packages installed by
 `pipeline/install.sh`, and reports whether each old test still passes; a plan's handover
 and its review record quote its result lines.
 
+The replay runs a test through the unit stage only when the unit stage runs it. List the
+tests of your other stages in `pipeline/sanity-tests.txt`,
+`pipeline/integration-tests.txt` and `pipeline/end-to-end-tests.txt`, one pattern per
+line as in `pipeline/prose.txt`: for a project whose browser tests live in `e2e/`,
+`pipeline/end-to-end-tests.txt` holds the one line `e2e/`. A test no list matches is the
+unit stage's. For a changed test of another stage the replay runs nothing and prints
+`` replay `<path>`: not replayable here — … ``. Run its main-branch version in its own
+stage on the branch's code, for the end-to-end stage with the one-test workflow above on
+a branch that carries the old test, and name that run in the review record's Tests
+changed, as `` run `<path>`: fails — <address or id> ``. Without the list, a unit runner
+that never loads a browser test exits 0 for it, and the replay reports that the old test
+passes when nothing ran.
+
 A branch whose environment would be a permanent one is refused: `branch create`,
 `branch deploy` and `branch remove` stop before running any script in
 `pipeline/branch/`, so a pull request from a branch called `production` can neither

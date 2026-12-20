@@ -32,6 +32,7 @@ import {
   releaseTag,
   runsFromRepository,
   STAGES,
+  stageOfTest,
   PULL_FIELDS,
   REMOVE_ATTEMPTS,
   REMOVE_RETRY_SECONDS,
@@ -1300,6 +1301,66 @@ describe('prose patterns', () => {
     expect(isProseAndFramework(['docs/a.md', '.claude/x.md'], 'docs/\n')).toBe(true);
     expect(isProseAndFramework(['docs/a.md', 'src/a.js'], 'docs/\n')).toBe(false);
     expect(isProseAndFramework([], 'docs/\n')).toBe(false);
+  });
+});
+
+describe('stageOfTest', () => {
+  const lists = (files) => {
+    const root = mkdtempSync(join(tmpdir(), 'tropis-stage-of-test-'));
+    for (const [name, text] of Object.entries(files)) {
+      mkdirSync(join(root, 'pipeline'), { recursive: true });
+      writeFileSync(join(root, 'pipeline', name), text);
+    }
+    return root;
+  };
+  // covers unit: replay-names-tests-its-stage-cannot-run#2
+  it('gives a test no list matches to the unit stage', () => {
+    const none = lists({});
+    expect(stageOfTest(none, 'src/a.test.js')).toBe('unit');
+    const root = lists({ 'end-to-end-tests.txt': 'e2e/\n' });
+    expect(stageOfTest(root, 'src/a.test.js')).toBe('unit');
+    rmSync(none, { recursive: true, force: true });
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  // covers unit: replay-names-tests-its-stage-cannot-run#2
+  it('names the stage whose list matches', () => {
+    const root = lists({
+      'end-to-end-tests.txt': 'e2e/\n',
+      'integration-tests.txt': '**/*.integration.test.js\n',
+    });
+    expect(stageOfTest(root, 'e2e/login.spec.ts')).toBe('end-to-end');
+    expect(stageOfTest(root, 'src/db/store.integration.test.js')).toBe('integration');
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  // covers unit: replay-names-tests-its-stage-cannot-run#2
+  it('decides by the list\'s own patterns, not by a folder\'s name', () => {
+    const root = lists({ 'end-to-end-tests.txt': 'browser/**/*.flow.js\n' });
+    expect(stageOfTest(root, 'e2e/login.spec.ts')).toBe('unit');
+    expect(stageOfTest(root, 'browser/a/b.flow.js')).toBe('end-to-end');
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  // covers unit: replay-names-tests-its-stage-cannot-run#2
+  it('lets a ! line re-include a test for the unit stage', () => {
+    const root = lists({ 'end-to-end-tests.txt': 'e2e/\n!e2e/helpers.test.js\n' });
+    expect(stageOfTest(root, 'e2e/helpers.test.js')).toBe('unit');
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  // covers unit: replay-names-tests-its-stage-cannot-run#2
+  it('gives a test two lists match to the first stage in stage order', () => {
+    const root = lists({ 'sanity-tests.txt': 'smoke/\n', 'end-to-end-tests.txt': 'smoke/\n' });
+    expect(stageOfTest(root, 'smoke/a.test.js')).toBe('sanity');
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  // covers unit: replay-names-tests-its-stage-cannot-run#2
+  it('reads no list for the unit stage', () => {
+    const root = lists({ 'unit-tests.txt': 'src/\n', 'end-to-end-tests.txt': 'src/\n' });
+    expect(stageOfTest(root, 'src/a.test.js')).toBe('end-to-end');
+    rmSync(root, { recursive: true, force: true });
   });
 });
 

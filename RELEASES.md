@@ -48,6 +48,18 @@ For the full development history, see the git log.
   without `licence` still lets its package through whatever its licence. Nothing to do
   unless you want the stricter check: then add the field to the exceptions you have.
 
+### Fixed
+
+- The test replay no longer reports that a changed browser test passes when the unit
+  stage never ran it. List the tests of your sanity, integration and end-to-end stages
+  in `pipeline/sanity-tests.txt`, `pipeline/integration-tests.txt` and
+  `pipeline/end-to-end-tests.txt`, one pattern per line as in `pipeline/prose.txt`. For
+  a changed test one of them matches, the replay runs nothing and prints
+  `` replay `<path>`: not replayable here ``; the review record quotes that line and
+  names a run of the test's own stage in which the old test failed, as
+  `` run `<path>`: fails — <address or id> ``. **By hand:** a project with tests its
+  unit stage does not run adds the lists; without them nothing changes (FW-117).
+
 ## [0.16.1] — 2026-12-18
 
 This release fixes upgrading from v0.14 or earlier: your framework checks no longer fail on plans you merged before your project had the test replay.

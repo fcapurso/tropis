@@ -187,6 +187,29 @@ function matchesFramework(path) {
 }
 
 /**
+ * Whether `path` matches the pattern list `text`. Blank lines and `#` lines are
+ * ignored. A line ending in `/` is that directory and everything under it.
+ * A line starting with `!` re-includes the path. The last matching line wins.
+ * A missing list (`null`) matches nothing.
+ * @param {string} path
+ * @param {string | null} text
+ * @returns {boolean}
+ */
+function matchesPatterns(path, text) {
+  if (text == null) return false;
+  let matched = false;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('#')) continue;
+    const negated = line.startsWith('!');
+    const pattern = (negated ? line.slice(1) : line).trim();
+    if (pattern === '' || !patternMatches(pattern, path)) continue;
+    matched = !negated;
+  }
+  return matched;
+}
+
+/**
  * Whether `path` is prose under `proseText`. Blank lines and `#` lines are
  * ignored. A line ending in `/` is that directory and everything under it.
  * A line starting with `!` re-includes the path. The last matching line wins.
@@ -196,17 +219,35 @@ function matchesFramework(path) {
  * @returns {boolean}
  */
 export function matchesProse(path, proseText) {
-  if (proseText == null) return false;
-  let prose = false;
-  for (const raw of proseText.split('\n')) {
-    const line = raw.trim();
-    if (line === '' || line.startsWith('#')) continue;
-    const negated = line.startsWith('!');
-    const pattern = (negated ? line.slice(1) : line).trim();
-    if (pattern === '' || !patternMatches(pattern, path)) continue;
-    prose = !negated;
+  return matchesPatterns(path, proseText);
+}
+
+/** The stages whose tests a project lists, in stage order; a test no list matches is the unit stage's. */
+export const TEST_LIST_STAGES = Object.freeze(['sanity', 'integration', 'end-to-end']);
+
+/**
+ * The stage that runs the test at `path`, from the project's lists in the working tree
+ * at `root`: `pipeline/<stage>-tests.txt` for each stage of TEST_LIST_STAGES, one
+ * pattern per line in the syntax of matchesProse. The first list in stage order that
+ * matches names the stage; a test no list matches, or a project with no list, is the
+ * unit stage's. A missing or unreadable list is no list, and `pipeline/unit-tests.txt`
+ * is never read. replay-tests.mjs and review-records.js both ask it, so the replay and
+ * the review-record check cannot disagree (FW-117).
+ * @param {string} root
+ * @param {string} path
+ * @returns {'sanity' | 'integration' | 'end-to-end' | 'unit'}
+ */
+export function stageOfTest(root, path) {
+  for (const stage of TEST_LIST_STAGES) {
+    let text;
+    try {
+      text = readFileSync(join(root, 'pipeline', `${stage}-tests.txt`), 'utf8');
+    } catch {
+      continue;
+    }
+    if (matchesPatterns(path, text)) return stage;
   }
-  return prose;
+  return 'unit';
 }
 
 /**
@@ -2730,7 +2771,10 @@ const ranDirectly = (() => {
   }
 })();
 
-if (ranDirectly) {
+// An async function, not top-level await: review-records.js imports this file, and
+// `run framework` imports review-records.js while this module would still be evaluating,
+// so with top-level await the two would wait on each other and Node exits 13.
+if (ranDirectly) (async () => {
   const [command, ...args] = process.argv.slice(2);
   // In GitHub Actions, what this script writes to stderr itself is kept, and a failing
   // command ends with one annotation carrying it: a session that may not read a job's
@@ -2895,4 +2939,4 @@ if (ranDirectly) {
   }
   const status = Number(process.exitCode ?? 0);
   if (annotate && status !== 0) process.stderr.write(failureAnnotation(command, args, status, said.join('')));
-}
+})();
