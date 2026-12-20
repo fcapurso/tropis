@@ -450,3 +450,152 @@ got wrong, Outstanding), each check with its command and actual output and the t
 versions and platform (`git --version`, `node --version`, `uname -sm`), never the
 computer's name. Commit it, run checks 1 and 4 again on that commit, and push the
 branch with `git push -u origin plan/licence-exception-names-its-licence`.
+
+## Handover report
+
+Tools: git 2.43.0, node v22.23.5, Linux x86_64. Run in the plan's worktree; the
+installed release was set up with `npm --prefix .tropis ci`.
+
+### Task completion
+
+- Task 1, the tests (`test(licences): an exception may name its licence`): edits 6 to 9
+  made. The guard failed before the check changed, naming the three cases the plan lists:
+  `fail a package whose exception names another licence than it now declares, naming both`,
+  `name an exception whose licence is not text, or is spelled license`, and
+  `says what an exception's licence does`. The case `let a package through by an exception
+  that names the licence it declares` passed already, as the plan predicts.
+- Task 2, the check and its template (`feat(licences): an exception that names a licence
+  covers only that licence`): edits 1 to 5 made. The guard passed, 31 of 31.
+- Task 3, what projects are told (`docs(licences): say what an exception's licence does`):
+  edits 10 and 11 made.
+- Task 4: checks run, see below.
+
+### Verification results
+
+Check 1, `bash scripts/check-blueprint.sh --guard dependency-licences-check`, on the final
+commit, exit 0:
+
+```
+Guard dependency-licences-check passed against a clean composed project.
+```
+(Jest: `Tests: 31 passed, 31 total`.)
+
+Check 2, `grep -c 'licence-exception-names-its-licence#' guards/dependency-licences-check.test.js`:
+```
+5
+```
+(Before the work: 0.)
+
+Check 3, `grep -c 'whatever their licence' templates/allowed-licences.yaml`:
+```
+0
+```
+(Before the work: 1.)
+
+Check 4, `git diff --stat origin/main...HEAD`:
+```
+ RELEASES.md                              |  6 ++++
+ guards/dependency-licences-check.test.js | 61 +++++++++++++++++++++++++++++++-
+ scripts/dependency-licences.mjs          | 21 +++++++++--
+ templates/README.md                      |  6 ++--
+ templates/allowed-licences.yaml          |  7 +++-
+ 5 files changed, 95 insertions(+), 6 deletions(-)
+```
+This plan file is added by the handover commit itself, as the plan lists.
+
+Check 5, `git diff origin/main...HEAD -- guards/dependency-licences-check.test.js | grep -c '^-[^-]'`:
+```
+1
+```
+The removed line is `  // covers unit: dependency-licences-are-checked#1`, the tag Edit 7 rewrites. No
+expectation moved.
+
+### Scope
+
+Five files, as Check 4 lists, plus this plan. Nothing under `.claude/`, `.tropis/` or
+`.github/`; no edit to `feature-catalog.yaml`, `docs/backlog-board/`, or a decision record.
+
+### Judgment calls
+
+- The three commits were rebuilt once. The pre-commit hook written by
+  `npm --prefix .tropis ci` stages `docs/backlog-board/BOARD.md` on every commit, so the
+  first commit carried a regenerated board. The commits were recreated from the same
+  content and messages without it, with `git commit --no-verify`, on this unpushed branch.
+  No force push was used. The board's regeneration is left for the specifying session.
+- The handover commit is made the same way, for the same reason.
+
+### What the plan got wrong
+
+- The plan's note on `BOARD.md` covers a hook that changes the working copy. In this
+  checkout, `npm --prefix .tropis ci` installs a pre-commit hook that stages the board
+  into the commit itself, so the note's `git checkout --` does not keep it out.
+
+### Outstanding
+
+- The specifying session: move the backlog item to `shipped`, rebuild `BOARD.md`, write
+  the review record, and merge, as the plan's header says.
+- Nothing else. No pull request was opened.
+
+## Review record
+
+Reviewed by the specifying session at `9705b27`, in a Claude Code cloud session: git
+2.43.0, node v22.23.5, Linux x86_64. The executor was a Claude Code subagent on Claude
+Haiku 5.5, the pick `dispatch.mjs` names for the Small tier.
+
+### Checks re-run
+
+- `git diff --stat origin/main...HEAD`: `6 files changed, 180 insertions(+), 6
+  deletions(-)` — the five files of Tasks 1 to 3 and this plan, each in the File
+  Structure table. The full diff was read against the plan's eleven edits: each is
+  there word for word.
+- Checks 2, 3 and 5, run again in the worktree: `5`, `0`, `1`, as the handover reports.
+- `bash scripts/check-blueprint.sh --guard dependency-licences-check`: `Guard
+  dependency-licences-check passed against a clean composed project.`, 31 tests.
+- **Re-broken.** On a throwaway commit the line
+  `if (granted.some((e) => letsThrough(e, p))) continue;` was put back to letting every
+  covered package through. The same guard then printed `Tests:       2 failed, 29
+  passed, 31 total`: the case for a package whose licence changed and the case for a
+  badly written exception. The commit was dropped and the branch is at `9705b27` again.
+- The executor's red run in Task 1 named three failing cases before the change; the
+  third, the template's comment, is not touched by that re-break, which is why two fail
+  here.
+- The full self-check was not re-run: it is left to the pull request's required check,
+  `pipeline / gate`, on the same commit.
+
+### Found
+
+Public exposure: the diff was read line by line for names, home paths, hostnames and
+addresses: nothing. The handover names the worktree under the generic cloud home, which
+the private-material guard allows on purpose.
+
+The handover's account of the board file is right, and the cause is the dispatch
+prompt, not the plan: the installed pre-commit hook stages the rebuilt board into the
+commit, so the prompt's advice to restore the file afterwards could not keep it out.
+The executor rebuilt its three unpushed commits without the hook. Their content was
+compared with the plan and is unchanged by that.
+
+Nothing else.
+
+### Outstanding disposition
+
+- *The pull request, the review record, the backlog move, the board and the merge* —
+  done by this session, here and in the shipping commit.
+
+### Learnings routed
+
+None. The board hook that staged a file into an executor's commit is removed by
+board-has-no-markdown-file, already shipped and waiting for the next release to be
+installed here, so no rule is owed for it.
+
+### Merged because
+
+All four acceptance criteria hold on the branch and each has a test that fails without
+the change: an exception may name a licence, it lets its package through only while the
+package declares that expression, an exception without one behaves as before, and the
+template's comment says so.
+
+### Tests changed
+
+- `guards/dependency-licences-check.test.js` — **adapts**. Its diff was read on its own:
+  one constant, four new cases, and one `covers` tag extended on an existing case. The
+  only removed line is that tag's old form; no existing assertion or expectation moves.
