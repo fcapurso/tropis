@@ -320,6 +320,13 @@
     "licence-exception-names-its-licence",
     "staging-checks-a-tagged-release-candidate"
   ],
-  "marks": {},
-  "notes": {}
+  "marks": {
+    "replay-names-tests-its-stage-cannot-run": {
+      "state": "planning"
+    }
+  },
+  "notes": {},
+  "moved": {
+    "replay-names-tests-its-stage-cannot-run": "2026-12-20T15:01:21Z"
+  }
 }
