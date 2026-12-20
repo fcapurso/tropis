@@ -326,11 +326,15 @@
     },
     "framework-supports-claude-code-only": {
       "state": "planning"
+    },
+    "agents-choose-their-model-without-tiers": {
+      "state": "planning"
     }
   },
   "notes": {},
   "moved": {
     "replay-names-tests-its-stage-cannot-run": "2026-12-20T15:01:21Z",
-    "framework-supports-claude-code-only": "2026-12-20T15:01:25Z"
+    "framework-supports-claude-code-only": "2026-12-20T15:01:25Z",
+    "agents-choose-their-model-without-tiers": "2026-12-20T15:01:28Z"
   }
 }
