@@ -41,6 +41,12 @@ For the full development history, see the git log.
   your own, the install says that line can now be deleted.
 - The backlog board can be built from what the main branch or the paperwork queue holds,
   from any checkout: `npm --prefix .tropis run board -- --from main`, or `--from queue`.
+- **An exception in `allowed-licences.yaml` can name the licence it was granted for.**
+  Add `licence` to an exception, with the SPDX expression the package declares, and the
+  exception stops covering the package once it declares another: the check fails,
+  naming the package, the licence you accepted and the one it has now. An exception
+  without `licence` still lets its package through whatever its licence. Nothing to do
+  unless you want the stricter check: then add the field to the exceptions you have.
 
 ## [0.16.1] — 2026-12-18
 

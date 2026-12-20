@@ -324,8 +324,10 @@ allow, copy `.tropis/templates/allowed-licences.yaml` to the root of the reposit
 and list the SPDX identifiers your product may ship. The checks then read every npm
 lock file in the repository and fail on a production dependency whose licence the list
 does not allow, or that declares none, naming the package and its licence. An
-exception lets one package through, with the reason. Which licences to allow is your
-decision; an agent never adds one. Development-only dependencies are not checked.
+exception lets one package through, with the reason. Give it the licence the package
+declares, as `licence`, and it stops covering the package when that licence changes.
+Which licences to allow is your decision; an agent never adds one. Development-only
+dependencies are not checked.
 
 With the dependencies installed, `npm --prefix .tropis run notices` writes
 `THIRD-PARTY-NOTICES.md`, crediting each production dependency with its licence and
