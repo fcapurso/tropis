@@ -10331,3 +10331,5 @@
       licence the exception named and the one it now declares.
     - An exception without a licence behaves as today.
     - The allowed-licences template's comment says what the new field does.
+  modules: []
+  refs: []
