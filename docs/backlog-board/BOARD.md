@@ -493,11 +493,12 @@ An operator taking a release learns which new features it brings, sees what thei
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | For each feature a release brings that a project adopts by choice, the update looks for what the project already has that does the same job and says what it found. | — |
-| 2 | It offers, per feature, to adopt it fresh, to move the project's existing practice into Tropis's structure, to keep a hybrid, to decline it, or to file an improvement upstream when the project's own practice does not fit Tropis's structure. | — |
-| 3 | The choice is recorded in the project, so a later update does not ask again and the developer can revisit a declined feature. | — |
-| 4 | Features already brought by an earlier release, the test strategy page among them, are offered on the next update to a project that never chose. | — |
-| 5 | The existing one-off offers in the update command go through the same choice. | — |
+| 1 | The update offers every optional feature the project has no recorded choice for, each one added by any release after the one the project runs, also when the update skips several releases, and any older one still undecided. | — |
+| 2 | For each feature offered, the update looks for what the project already has that does the same job and says what it found. | — |
+| 3 | It offers, per feature, to adopt it fresh, to move the project's existing practice into Tropis's structure, to keep a hybrid, to decline it, or to file an improvement upstream when the project's own practice does not fit Tropis's structure. | — |
+| 4 | The choice is recorded in the project, so a later update does not ask again and the developer can revisit a declined feature. | — |
+| 5 | A project that took an earlier release without choosing, as with the test strategy page, is offered that feature on its next update. | — |
+| 6 | The existing one-off offers in the update command go through the same choice. | — |
 
 </details>
 
