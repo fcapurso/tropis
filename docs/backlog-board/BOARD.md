@@ -4,12 +4,13 @@
 
 24 open, 233 shipped. Next: A project's settings are listed in one place, and one list decides what counts as prose everywhere (`project-settings-are-listed-and-held-once`).
 
-219 of 1058 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 839 are gaps.
+219 of 1061 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 842 are gaps.
 
 ## In flight
 
 - The always-loaded workflow carries what to do, and its stories live with the decisions they justify (`workflow-keeps-only-instructions`)
 - Temporary notes that no longer apply are gone from the entry file and the guards (`stale-temporary-text-is-removed`)
+- Agents find a decision by scanning titles and topics, not by reading the whole record (`decisions-are-found-by-title`)
 
 ## A — Do now
 
@@ -118,6 +119,27 @@ We know, from one sprint's own numbers, whether a session that shapes, plans and
 </details>
 
 <details>
+<summary><b>Agents find a decision by scanning titles and topics, not by reading the whole record</b> · <code>decisions-are-found-by-title</code> · building · product · 3/3</summary>
+
+Decided by the developer on 2026-12-19. Do next; the backfill is long but mechanical.
+
+Value 3: An agent about to change the framework no longer reads the whole decision record, now about 285 KB, to find the few entries that bear on it. Effort 3: A Covers line backfilled on 126 decisions, a changed load-table line and a guard on new decisions' titles and Covers lines.
+
+An agent about to change how the framework works finds the decisions that bear on it without reading a 285 KB record, about 70,000 tokens. A topic grep alone misses entries (FW-053 never says "tier"), so every decision carries a descriptive title and a line naming its topics.
+
+Evidence: 2026-12-19: framework/DECISIONS.md is 284,634 bytes with 126 FW entries.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | The load tables in this repository's AGENTS.md and in the entry-file template give one command that lists the "## FW-" titles and their Covers lines, and say to read only the entries that match instead of reading DECISIONS.md whole. | gap |
+| 2 | Every decision in the framework's record carries a "Covers -" line of topics directly under its title, backfilled on the existing ones. | gap |
+| 3 | A guard fails a decision with no Covers line, a Covers line that only repeats the title, or a title too short or generic to say what was decided. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-20-decisions-are-found-by-title.md`
+
+</details>
+
+<details>
 <summary><b>Temporary notes that no longer apply are gone from the entry file and the guards</b> · <code>stale-temporary-text-is-removed</code> · building · framework · 1/1</summary>
 
 Decided by the developer on 2026-12-19. Small enough to fill a gap in any sprint.
@@ -155,25 +177,6 @@ Evidence: 2026-12-19: framework/workflow.md is 73,014 bytes.
 | 3 | It ships only after a fresh-thread comparison of the workflow before and after passes both in a cloud session (new project threads on a test branch) and on the developer's own computer. | gap |
 
 Refs: `docs/superpowers/plans/2026-12-20-workflow-keeps-only-instructions.md`
-
-</details>
-
-<details>
-<summary><b>Agents find a decision by scanning titles and topics, not by reading the whole record</b> · <code>decisions-are-found-by-title</code> · idea · product · 3/3</summary>
-
-Decided by the developer on 2026-12-19. Do next; the backfill is long but mechanical.
-
-Value 3: An agent about to change the framework no longer reads the whole decision record, now about 285 KB, to find the few entries that bear on it. Effort 3: A Covers line backfilled on 126 decisions, a changed load-table line and a guard on new decisions' titles and Covers lines.
-
-An agent about to change how the framework works finds the decisions that bear on it without reading a 233 KB record, about 58,000 tokens. A topic grep alone misses entries (FW-053 never says "tier"), so every decision carries a descriptive title and a line naming its topics.
-
-Evidence: 2026-12-19: framework/DECISIONS.md is 284,634 bytes with 126 FW entries.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | The load table in AGENTS.md says to scan the "## FW-" titles and their Covers lines first, then read the entries that match, instead of reading DECISIONS.md before proposing a change. | — |
-| 2 | Every decision carries a "Covers -" line of topics, backfilled on the existing ones. | — |
-| 3 | A guard fails a new decision with no Covers line or a title too short or generic to say what was decided. | — |
 
 </details>
 
