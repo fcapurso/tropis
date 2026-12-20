@@ -10472,3 +10472,37 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-20). Adds to the test strategy
+# template (test-strategy-page-is-drafted) and to /release. The principle, as the
+# adopter approved it, verbatim:
+#   A new version reads what every released version stored. Data the product keeps
+#   between versions (its stored records, settings, saved files, a database's rows) is
+#   upgraded when it is read, or by a migration, never assumed to be in the newest shape.
+#   Each release saves a sample of what it stores as a fixture in the repository, and a
+#   test reads every past fixture with the current code, so an installation that skipped
+#   versions is covered, not only the last one. The staging check stays, as the one
+#   upgrade a person sees, but it is never the only proof. A project with nothing stored
+#   between versions says so on its test strategy page.
+- id: every-released-version-s-data-still-reads
+  title: A project proves its new version reads what every released version stored
+  status: shaped
+  value: An installation that upgrades from any earlier release, one that skipped several
+    included, keeps working on the data it already has. Today the only proof of an
+    upgrade is the staging check, one version back, by hand, on what a person looks at,
+    and an installation that skipped versions is covered by nothing, on any platform.
+  acceptanceCriteria:
+    - The test strategy template's Principles carry the principle quoted in the comment
+      above this item, and its Which levels a change needs table has a row for a change
+      to what the product stores, needing unit tests that read every past release's
+      fixture.
+    - Drafting the test strategy page asks whether the product keeps data between
+      versions, and writes the answer on the page.
+    - Where it does, /release saves a sample of what the version stores as a fixture, in
+      the folder the page names, before the version is tagged.
+    - A check fails when a released version has no fixture and the page does not say the
+      product stores nothing between versions.
+  type: feature
+  layer: product
+  modules: []
+  refs: []
