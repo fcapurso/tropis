@@ -329,12 +329,16 @@
     },
     "agents-choose-their-model-without-tiers": {
       "state": "planning"
+    },
+    "project-settings-are-listed-and-held-once": {
+      "state": "planning"
     }
   },
   "notes": {},
   "moved": {
     "replay-names-tests-its-stage-cannot-run": "2026-12-20T15:01:21Z",
     "framework-supports-claude-code-only": "2026-12-20T15:01:25Z",
-    "agents-choose-their-model-without-tiers": "2026-12-20T15:01:28Z"
+    "agents-choose-their-model-without-tiers": "2026-12-20T15:01:28Z",
+    "project-settings-are-listed-and-held-once": "2026-12-20T15:01:32Z"
   }
 }
