@@ -316,6 +316,9 @@
     },
     "rule-pruning-keeps-pace": {
       "state": "planning"
+    },
+    "board-has-no-markdown-file": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -323,6 +326,7 @@
     "workflow-keeps-only-instructions": "2026-12-20T10:52:47Z",
     "decisions-are-found-by-title": "2026-12-20T10:52:50Z",
     "rule-is-measured-with-and-without": "2026-12-20T10:52:54Z",
-    "rule-pruning-keeps-pace": "2026-12-20T10:52:57Z"
+    "rule-pruning-keeps-pace": "2026-12-20T10:52:57Z",
+    "board-has-no-markdown-file": "2026-12-20T10:53:00Z"
   }
 }
