@@ -10175,3 +10175,40 @@
   modules: []
   refs:
     - docs/superpowers/specs/2026-12-20-rule-with-and-without-finding.md
+
+# Raised by adopter-053214's upstream flush (2026-12-20). Builds on FW-108.
+- id: user-docs-in-several-languages
+  title: A project publishes its user documentation in several languages
+  status: shaped
+  value: A product whose screens speak several languages publishes its manual in them, on
+    one site, so each reader finds help in the language they use the product in. Today
+    the build writes the site generator's configuration itself, with one title, one
+    sidebar and one search, and a project cannot add languages without editing a shipped
+    file, which the installed-files guard refuses. One adopter whose product speaks three
+    languages has its translated manual blocked on this.
+  acceptanceCriteria:
+    - Each folder directly under the user documentation folder that is named for a
+      language code, such as nl-NL, is a language of the site, holding that language's
+      pages at the same relative paths as the default language's; the folders are the
+      only list of languages, so a project keeps no second list beside the one its
+      product already has.
+    - The pages outside those folders are the default language, whose code is one setting
+      in the project's configuration; with no language folder the site builds exactly as
+      today.
+    - Every page has a language switcher that opens the same page in another language, and
+      each language has its own navigation labels, search index and page language
+      attribute, on one site.
+    - The build refuses, naming each page, when a page exists in one language and not in
+      another.
+    - Pictures and videos are shared across languages; a file at the same path in a
+      language's folder replaces the shared one for that language.
+    - The release notes page appears in every language, from the one notes file in the
+      default language.
+    - The link preview's description may be given per language, and each page's preview
+      uses its language's description.
+    - Versions, the version picker and the published folders work per language as they do
+      today.
+  type: feature
+  layer: product
+  modules: []
+  refs: []
