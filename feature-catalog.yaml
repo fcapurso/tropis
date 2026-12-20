@@ -9948,9 +9948,13 @@
 # always on the host (board-is-a-markdown-file-on-main, backlog-board-online-without-a-checkout);
 # the developer is dropping that, and the on-demand HTML board is the better view anyway.
 # bands.yaml holds the developer's rankings and stays committed.
+# Claimed 2026-12-20 for sprint 2026-12-20. Shaping added criterion 4 - the Markdown board
+# was the only place a criterion's test levels showed, so the page takes them over rather
+# than the gap view being withdrawn with the file. In this repository the file goes when
+# a release carrying the change is installed, by the update.
 - id: board-has-no-markdown-file
   title: The HTML board is the only view of the backlog, and no Markdown board is generated
-  status: idea
+  status: building
   value: A backlog change no longer rewrites a 250 KB generated file on every commit,
     which conflicts on every rebase of parallel branches. The board built on demand as a
     page is the one view, and it already reads better than the Markdown file.
@@ -9961,10 +9965,13 @@
       Markdown board go; the HTML board and bands.yaml stay.
     - The README line saying a board is kept in the repository by every commit changes
       with it.
+    - The page shows, for each acceptance criterion, the test levels that cover it, and
+      marks a criterion of a building or shipped item that nothing covers as a gap.
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-20-board-has-no-markdown-file.md
 # 2026-12-19, approved by the developer on 2026-12-12 and never run. A trial only -
 # making it the default would be a separate decision. Start from the author-built run of
 # 2026-11-04, whose reviewer could not reach the evidence (rules/incidents/planning.md).
