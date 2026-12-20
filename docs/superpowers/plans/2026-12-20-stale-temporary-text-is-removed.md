@@ -270,3 +270,59 @@ Files changed on the branch: `AGENTS.md`, `guards/pipeline.test.js`, and this pl
 - Nothing from Tasks 1 to 3 is outstanding on the branch beyond the push.
 - Left for the specifying session: the pull request, the review record, the backlog move to `shipped` in `feature-catalog.yaml`, `bands.yaml`, the rebuilt `BOARD.md`, and the merge.
 - Local `/home/user/tropis` `main` is behind `origin/main` by the claim commit; not a concern for this plan but worth knowing before the next dispatch from that checkout.
+
+## Review record
+
+Reviewed by the specifying session at `0f6e685`, in a Claude Code cloud session: git
+2.43.0, node v22.23.5, Linux x86_64. The executor was a Claude Code subagent on Claude
+Haiku 5.5, the pick `dispatch.mjs` names for the Small tier.
+
+### Checks re-run
+
+- `git diff --stat origin/main...HEAD`: `3 files changed, 56 insertions(+), 9
+  deletions(-)` — `AGENTS.md`, `guards/pipeline.test.js` and this plan, each in the File
+  Structure table. The full diff was read.
+- Checks 1 to 6, run again in the worktree: `0`, `0`, `0`, `0`, `2`, `0`, as the handover
+  reports.
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Tests:       362 passed, 362
+  total`, then `Guard pipeline passed against a clean composed project.`
+- The handover's diagnosis of check 8 is right: `--guard` prints "against the export of
+  HEAD" only for the framework repository's own guards and "against a clean composed
+  project" for every other, `pipeline` among them. The plan named the wrong one of the
+  two passing lines; the failing output still differs from both.
+- The full self-check was not re-run: it is left to the pull request's required check,
+  `pipeline / gate`, on the same commit.
+
+### Found
+
+Public exposure: the diff was read line by line for names, home paths, hostnames and
+addresses: nothing. The handover names the worktree under the generic cloud home, which
+the private-material guard allows on purpose.
+
+Nothing else. The five edits are the plan's, verbatim; no line of code in the guard
+changed, and the two bullets around the removed gotcha sit next to each other.
+
+### Outstanding disposition
+
+- *The pull request, the review record, the backlog move and the merge* — done by this
+  session, here and in the shipping commit.
+- *The main checkout's local `main` is behind `origin/main`* — dropped, no backlog item:
+  a cloud session's only checkout sits on its assigned branch, and every worktree starts
+  from `origin/main`.
+
+### Learnings routed
+
+None. The plan's wrong passing line for `--guard` is this plan author's slip on a
+command whose two outputs the script itself prints plainly; one occurrence, no rule.
+
+### Merged because
+
+Both acceptance criteria hold on the branch: the 0.7.1 gotcha and the two "missed by two
+plans" sentences are gone from `AGENTS.md`, and the guard's comments say why this
+repository's caller differs while the normalisation code is unchanged and passes.
+
+### Tests changed
+
+- `guards/pipeline.test.js` — **adapts**. Its diff was read on its own: three comment
+  lines replaced by three comment lines in one test. No code, no assertion and no
+  expectation moves, and the suite still runs 362 tests, all passing.
