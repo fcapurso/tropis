@@ -5,7 +5,8 @@
   "archive": true,
   "archived": [
     "licence-exception-names-its-licence",
-    "replay-names-tests-its-stage-cannot-run"
+    "replay-names-tests-its-stage-cannot-run",
+    "framework-supports-claude-code-only"
   ],
   "entries": [
     {
