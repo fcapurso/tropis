@@ -225,6 +225,21 @@ release-notes-stay-a-readable-size:
   seen:
     status: idea
     blockers: []
+replay-names-tests-its-stage-cannot-run:
+  band: A
+  value: 4
+  valueWhy: Any plan that changes a browser test gets a review record that is refused or
+    quotes a failing replay nobody saw; one adopter hit it on its first plan.
+  effort: 3
+  effortWhy: The replay learns each path's stage from the pipeline selection, and the
+    review-record check accepts a not-replayable line backed by a named run; FW-117 amended.
+  verdict: "Do now: every project with an end-to-end stage meets this on its next plan
+    that touches a browser test, and today the record cannot tell the truth."
+  evidence: "2026-12-20: scripts/replay-tests.mjs runs every changed test through
+    pipeline.mjs run unit --file, whatever stage the test belongs to."
+  seen:
+    status: shaped
+    blockers: []
 rule-pruning-keeps-pace:
   band: B
   value: 4
@@ -291,6 +306,21 @@ update-names-a-changed-closed-skeleton:
     there is nothing for an update to say."
   seen:
     status: idea
+    blockers: []
+user-docs-in-several-languages:
+  band: B
+  value: 3
+  valueWhy: A product whose screens speak several languages can publish its manual in
+    them; one adopter's translated manual waits on it.
+  effort: 5
+  effortWhy: Language folders, a switcher, per-language navigation, search, previews and
+    versions, and a build that refuses a page missing in one language.
+  verdict: "Do next: a real need from one adopter, with no deadline, and a large change
+    to the documentation build."
+  evidence: "2026-12-20: scripts/user-docs.mjs stage() writes one VitePress configuration
+    with one title and one sidebar."
+  seen:
+    status: shaped
     blockers: []
 workflow-keeps-only-instructions:
   band: B
