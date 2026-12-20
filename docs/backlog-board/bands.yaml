@@ -67,19 +67,6 @@ backlog-file-holds-open-work:
   seen:
     status: idea
     blockers: []
-board-shows-what-main-holds:
-  band: A
-  value: 3
-  valueWhy: The developer sees the backlog as merged, or as it will be once the queue
-    lands, from any checkout and without pulling first.
-  effort: 2
-  effortWhy: One option in the board builder that reads two files from a fetched ref,
-    a line on the page naming the source, and a step in /refresh-board.
-  verdict: "Do now: asked for by the developer on 2026-12-20 for this sprint, built
-    right after board-has-no-markdown-file by the same team member."
-  seen:
-    status: shaped
-    blockers: [board-has-no-markdown-file]
 decisions-are-found-by-title:
   band: B
   value: 3

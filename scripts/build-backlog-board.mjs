@@ -20,9 +20,19 @@
  * and a Markdown board, are accepted and ignored, so a line a project added to a hook of
  * its own keeps working.
  *
+ * `--from main` reads feature-catalog.yaml and bands.yaml as origin's main branch holds
+ * them, after fetching it; `--from queue` as the paperwork queue, origin's
+ * tropis/paperwork, holds them when it has steps waiting (paperworkStatus), and as the
+ * main branch otherwise. The page and the printout then name the source and its commit.
+ * The covers tags, docs/verification/ and the README line still come from the checkout,
+ * and the page is still written into it. Exit 1 for a --from value other than main or
+ * queue, or --from with --stamp; exit 2 when origin cannot be fetched or the commit has
+ * no backlog. None of those writes anything.
+ *
  * Exits 0 even when bands are missing, stale or moved — it prints them, in every mode.
  * A new idea should not turn anything red until somebody has formed an opinion about it.
  */
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,12 +48,77 @@ const root = resolve(here, '../..');
 const dir = resolve(root, 'docs/backlog-board');
 const templatePath = resolve(here, '../templates/backlog-board.html');
 const bandsPath = resolve(dir, 'bands.yaml');
-const catalog = YAML.parse(readFileSync(resolve(root, 'feature-catalog.yaml'), 'utf8'));
 
 // --reevaluate lists every open band; --stamp rewrites each row's `seen` to the
 // catalog as it stands, before the page is read, so the same run shows a clear report.
-const flags = new Set(process.argv.slice(2));
+const args = process.argv.slice(2);
+const flags = new Set(args);
 const reevaluate = flags.has('--reevaluate');
+
+// --from is refused before anything is read or written.
+const fromAt = args.indexOf('--from');
+const from = fromAt === -1 ? null : (args[fromAt + 1] ?? '');
+if (from !== null && !['main', 'queue'].includes(from)) {
+  console.error('--from takes main or queue');
+  process.exit(1);
+}
+if (from !== null && flags.has('--stamp')) {
+  console.error("--stamp edits this checkout's bands file; run it without --from");
+  process.exit(1);
+}
+
+// spawnSync keeps 1 MiB of output by default and a backlog grows past it.
+const git = (gitArgs) => spawnSync('git', gitArgs, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+const firstLine = (text) => (text ?? '').split('\n').map((l) => l.trim()).find(Boolean);
+const cannotFetch = (why) => {
+  console.error(`Could not fetch origin: ${why.replace(/\.$/, '')}. Built nothing.`);
+  process.exit(2);
+};
+
+/**
+ * The commit to read the backlog from, its short hash and the line naming it; null
+ * without --from. Fetches origin's main branch; for `queue`, paperworkStatus also
+ * fetches the queue and counts the steps the main branch does not yet hold.
+ */
+async function sourceCommit() {
+  if (from === null) return null;
+  const fetched = git(['fetch', '--quiet', '--no-write-fetch-head', 'origin', '+refs/heads/main:refs/remotes/origin/main']);
+  if (fetched.status !== 0) cannotFetch(firstLine(fetched.stderr) ?? `git fetch exited ${fetched.status}`);
+  const at = (ref) => git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).stdout.trim();
+  const short = (sha) => git(['rev-parse', '--short', sha]).stdout.trim();
+  const main = at('refs/remotes/origin/main');
+  if (!main) cannotFetch('origin has no main branch');
+  const onMain = (rest) => ({ sha: main, short: short(main), line: `Built from origin's main branch at ${short(main)}${rest}` });
+  if (from === 'main') return onMain('.');
+  const { paperworkStatus, QUEUE_REF } = await import('./paperwork.mjs');
+  const status = paperworkStatus(root);
+  if (status.state === 'unknown') cannotFetch(status.line);
+  const waiting = status.steps.length;
+  const queue = waiting ? at(`refs/remotes/origin/${QUEUE_REF.slice('refs/heads/'.length)}`) : '';
+  if (!queue) return onMain(': the paperwork queue is empty.');
+  return {
+    sha: queue,
+    short: short(queue),
+    line: `Built from the paperwork queue at ${short(queue)}: the main branch and ${waiting} waiting step${waiting === 1 ? '' : 's'}.`,
+  };
+}
+const source = await sourceCommit();
+
+/** A file as the source commit holds it, or as the checkout does without one; null when absent. */
+function readBacklogFile(path) {
+  if (!source) return existsSync(resolve(root, path)) ? readFileSync(resolve(root, path), 'utf8') : null;
+  if (git(['cat-file', '-e', `${source.sha}:${path}`]).status !== 0) return null;
+  const shown = git(['show', `${source.sha}:${path}`]);
+  if (shown.status !== 0) cannotFetch(firstLine(shown.stderr) ?? `git show exited ${shown.status}`);
+  return shown.stdout;
+}
+
+const catalogText = source ? readBacklogFile('feature-catalog.yaml') : readFileSync(resolve(root, 'feature-catalog.yaml'), 'utf8');
+if (catalogText === null) {
+  console.error(`Origin holds no feature-catalog.yaml at ${source.short}. Built nothing.`);
+  process.exit(2);
+}
+const catalog = YAML.parse(catalogText);
 if (flags.has('--stamp') && !existsSync(bandsPath)) {
   console.log('No bands file yet: copy .tropis/templates/backlog-bands.yaml to docs/backlog-board/bands.yaml first.');
   process.exit(0);
@@ -53,7 +128,8 @@ if (flags.has('--stamp')) {
   console.log('Stamped every band in bands.yaml with its backlog item as the backlog stands.');
 }
 
-const bands = existsSync(bandsPath) ? (YAML.parse(readFileSync(bandsPath, 'utf8')) ?? {}) : {};
+const bandsText = readBacklogFile('docs/backlog-board/bands.yaml');
+const bands = bandsText === null ? {} : (YAML.parse(bandsText) ?? {});
 
 const label = (ref) => ref.split('/').pop()
   .replace(/\.md$/, '').replace(/^\d{4}-\d{2}-\d{2}-/, '').replace(/-design$/i, '').replace(/-/g, ' ');
@@ -196,12 +272,14 @@ mkdirSync(dir, { recursive: true });
     .replace('__PRODUCT__', String(count((e) => e.layer === 'product')))
     .replace('__FRAMEWORK__', String(count((e) => e.layer === 'framework')))
     .replace('__ASOF__', new Date().toISOString().slice(0, 10))
+    .replace('__SOURCE__', () => (source ? escapeHtml(source.line) : ''))
     // A function, so a `$` in the line is not read as a replacement pattern.
     .replace('__README__', () => (freshness ? escapeHtml(freshness) : ''));
   const out = resolve(dir, 'index.html');
   writeFileSync(out, html);
   console.log(out);
   if (freshness) console.log(freshness);
+  if (source) console.log(source.line);
   console.log('Open it in a browser.');
 }
 if (unbanded.length) {

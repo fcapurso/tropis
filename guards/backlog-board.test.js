@@ -73,7 +73,10 @@ function stage(catalog, bands) {
   const fw = join(dir, '.tropis');
   mkdirSync(join(fw, 'scripts'), { recursive: true });
   mkdirSync(join(fw, 'templates'), { recursive: true });
-  for (const file of ['build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'coverage.js', 'pipeline.mjs', 'verification.js']) {
+  for (const file of [
+    'build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'coverage.js',
+    'pipeline.mjs', 'verification.js', 'paperwork.mjs', 'auto-merge.mjs', 'main-status.mjs',
+  ]) {
     copyFileSync(join(shipped, file), join(fw, 'scripts', file));
   }
   copyFileSync(join(shipped, '../templates/backlog-board.html'), join(fw, 'templates', 'backlog-board.html'));
@@ -716,5 +719,173 @@ describe('nothing the framework ships names the Markdown board', () => {
   it('and the README no longer says a board is kept in the repository by every commit', () => {
     const readme = readFileSync(join(src, 'README.md'), 'utf8').replace(/\s+/g, ' ');
     expect(readme).not.toContain('kept in the repository by every commit');
+  });
+});
+
+describe('the board built from what origin holds', () => {
+  const entryFor = (id) => `- id: ${id}
+  title: ${id}
+  status: idea
+  type: feature
+  layer: product
+  value: Only one place has it.
+  acceptanceCriteria: []
+  modules: []
+  refs: []
+`;
+  const pagePath = (dir) => join(dir, 'docs/backlog-board/index.html');
+  const run = (cwd, args) => {
+    const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+    if (result.status !== 0) throw new Error(result.stderr || result.stdout);
+    return result.stdout.trim();
+  };
+  const commitAs = ['-c', 'user.email=t@example.com', '-c', 'user.name=t', '-c', 'commit.gpgsign=false'];
+  const ids = (dir) => grab(page(dir), 'ENTRIES').map((e) => e.id);
+
+  // A checkout whose origin's main branch has an entry only it holds, and whose working
+  // tree has an uncommitted entry only it holds. `queueSteps` puts that many commits, each
+  // adding an entry, on origin's tropis/paperwork.
+  function withOrigin(queueSteps, fn) {
+    const dir = stage(CATALOG, BANDS);
+    const bare = mkdtempSync(join(tmpdir(), 'backlog-board-origin-'));
+    try {
+      run(bare, ['init', '-q', '--bare', '-b', 'main']);
+      run(dir, ['init', '-q', '-b', 'main']);
+      run(dir, ['remote', 'add', 'origin', bare]);
+      writeFileSync(join(dir, 'feature-catalog.yaml'), CATALOG + entryFor('only-on-main'));
+      run(dir, ['add', 'feature-catalog.yaml', 'docs/backlog-board/bands.yaml']);
+      run(dir, [...commitAs, 'commit', '-qm', 'main']);
+      run(dir, ['push', '-q', 'origin', 'main']);
+      let catalog = CATALOG + entryFor('only-on-main');
+      for (let i = 1; i <= queueSteps; i += 1) {
+        catalog += entryFor(`queued-${i}`);
+        writeFileSync(join(dir, 'feature-catalog.yaml'), catalog);
+        run(dir, ['add', 'feature-catalog.yaml']);
+        run(dir, [...commitAs, 'commit', '-qm', `queued step ${i}`]);
+      }
+      if (queueSteps) run(dir, ['push', '-q', 'origin', 'HEAD:refs/heads/tropis/paperwork']);
+      run(dir, ['reset', '-q', '--hard', 'origin/main']);
+      writeFileSync(join(dir, 'feature-catalog.yaml'), CATALOG + entryFor('only-in-checkout'));
+      return fn(dir, bare);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(bare, { recursive: true, force: true });
+    }
+  }
+  const shortMain = (bare) => run(bare, ['rev-parse', '--short', 'refs/heads/main']);
+  const shortQueue = (bare) => run(bare, ['rev-parse', '--short', 'refs/heads/tropis/paperwork']);
+
+  // covers unit: board-shows-what-main-holds#1
+  it('--from main builds from origin\'s main branch, not the checkout, and says so with the commit', () => withOrigin(0, (dir, bare) => {
+    const built = build(dir, ['--from', 'main']);
+    expect(built.stderr).toBe('');
+    expect(built.status).toBe(0);
+    expect(ids(dir)).toContain('only-on-main');
+    expect(ids(dir)).not.toContain('only-in-checkout');
+    expect(page(dir)).toContain(`Built from origin's main branch at ${shortMain(bare)}.`);
+    expect(built.stdout).toContain(`Built from origin's main branch at ${shortMain(bare)}.`);
+  }));
+
+  // spawnSync keeps 1 MiB of a child's output unless told otherwise, and a real backlog
+  // grows past that.
+  // covers unit: board-shows-what-main-holds#1
+  it('--from main reads a backlog larger than one mebibyte', () => withOrigin(0, (dir) => {
+    const padding = `# ${'x'.repeat(98)}\n`.repeat(12000);
+    writeFileSync(join(dir, 'feature-catalog.yaml'), CATALOG + entryFor('only-on-main') + padding);
+    run(dir, ['add', 'feature-catalog.yaml']);
+    run(dir, [...commitAs, 'commit', '-qm', 'a large backlog']);
+    run(dir, ['push', '-q', 'origin', 'main']);
+    const built = build(dir, ['--from', 'main']);
+    expect(built.stderr).toBe('');
+    expect(built.status).toBe(0);
+    expect(ids(dir)).toContain('only-on-main');
+  }));
+
+  // covers unit: board-shows-what-main-holds#2
+  it('--from queue builds from the paperwork queue and counts its waiting steps', () => withOrigin(2, (dir, bare) => {
+    const built = build(dir, ['--from', 'queue']);
+    expect(built.stderr).toBe('');
+    expect(built.status).toBe(0);
+    expect(ids(dir)).toEqual(expect.arrayContaining(['only-on-main', 'queued-1', 'queued-2']));
+    expect(ids(dir)).not.toContain('only-in-checkout');
+    expect(page(dir)).toContain(
+      `Built from the paperwork queue at ${shortQueue(bare)}: the main branch and 2 waiting steps.`,
+    );
+  }));
+
+  // covers unit: board-shows-what-main-holds#2
+  it('--from queue says one waiting step in the singular', () => withOrigin(1, (dir) => {
+    expect(build(dir, ['--from', 'queue']).status).toBe(0);
+    expect(page(dir)).toContain(': the main branch and 1 waiting step.');
+  }));
+
+  // covers unit: board-shows-what-main-holds#2
+  it('--from queue with no queue on origin builds from the main branch and says the queue is empty', () => withOrigin(0, (dir, bare) => {
+    const built = build(dir, ['--from', 'queue']);
+    expect(built.stderr).toBe('');
+    expect(built.status).toBe(0);
+    expect(ids(dir)).toContain('only-on-main');
+    expect(ids(dir)).not.toContain('only-in-checkout');
+    expect(page(dir)).toContain(`Built from origin's main branch at ${shortMain(bare)}: the paperwork queue is empty.`);
+  }));
+
+  // covers unit: board-shows-what-main-holds#3
+  it('without --from builds from the checkout and names no source', () => withOrigin(0, (dir) => {
+    const built = build(dir);
+    expect(built.stderr).toBe('');
+    expect(built.status).toBe(0);
+    expect(ids(dir)).toContain('only-in-checkout');
+    expect(ids(dir)).not.toContain('only-on-main');
+    expect(page(dir)).not.toContain('Built from');
+    expect(page(dir)).toContain('<div id="source"></div>');
+    expect(built.stdout).not.toContain('Built from');
+  }));
+
+  // covers unit: board-shows-what-main-holds#3
+  it('the hooks still build without --from', () => {
+    const hooks = readFileSync(resolve(shipped, 'install-board-hooks.mjs'), 'utf8');
+    expect(hooks).toContain('build-backlog-board.mjs');
+    expect(hooks).not.toContain('--from');
+  });
+
+  // covers unit: board-shows-what-main-holds#4
+  it('--from with --stamp is refused and leaves the bands file byte for byte', () => withOrigin(0, (dir) => {
+    const bandsFile = join(dir, 'docs/backlog-board/bands.yaml');
+    const before = readFileSync(bandsFile);
+    const built = build(dir, ['--from', 'main', '--stamp']);
+    expect(built.status).toBe(1);
+    expect(built.stderr).toContain("--stamp edits this checkout's bands file; run it without --from");
+    expect(built.stdout).toBe('');
+    expect(readFileSync(bandsFile).equals(before)).toBe(true);
+    expect(existsSync(pagePath(dir))).toBe(false);
+  }));
+
+  // covers unit: board-shows-what-main-holds#4
+  it.each([['an unknown value', ['--from', 'nightly']], ['no value', ['--from']]])(
+    '--from with %s is refused and writes nothing',
+    (_label, args) => withOrigin(0, (dir) => {
+      const built = build(dir, args);
+      expect(built.status).toBe(1);
+      expect(built.stderr).toContain('--from takes main or queue');
+      expect(existsSync(pagePath(dir))).toBe(false);
+    }),
+  );
+
+  // covers unit: board-shows-what-main-holds#4
+  it.each([['main'], ['queue']])('--from %s exits 2 and writes no page when origin cannot be fetched', (from) => withOrigin(0, (dir, bare) => {
+    run(dir, ['remote', 'set-url', 'origin', join(bare, 'not-there')]);
+    const built = build(dir, ['--from', from]);
+    expect(built.status).toBe(2);
+    expect(built.stderr).toMatch(/^Could not fetch origin: .+\. Built nothing\.\n$/);
+    expect(existsSync(pagePath(dir))).toBe(false);
+  }));
+
+  // covers unit: board-shows-what-main-holds#5
+  it('/refresh-board builds with --from queue to look, and bands in a worktree started from the queue', () => {
+    const cmd = readFileSync(resolve(here, '../commands/refresh-board.md'), 'utf8').replace(/\s+/g, ' ');
+    expect(cmd).toContain('npm --prefix .tropis run board -- --from queue');
+    expect(cmd).toMatch(/asks only to see the board/);
+    expect(cmd).toContain('origin/tropis/paperwork');
+    expect(cmd).toMatch(/paperwork worktree/);
   });
 });

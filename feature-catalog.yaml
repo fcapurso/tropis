@@ -10049,9 +10049,15 @@
 # in sprint 2026-12-20, and given to the same team member. Built after it, on the builder
 # that item leaves.
 # Claimed 2026-12-20, once board-has-no-markdown-file had shipped (PR 615).
+# Shipped by docs/superpowers/plans/2026-12-20-board-shows-what-main-holds.md.
+# Criterion 1 by guards/backlog-board.test.js, --from main builds from origin's main branch, not the checkout, and says so with the commit.
+# Criterion 2 by guards/backlog-board.test.js, --from queue builds from the paperwork queue and counts its waiting steps, and with no queue says it is empty; and by hand, the entry of 2026-12-20 in docs/verification/.
+# Criterion 3 by guards/backlog-board.test.js, without --from the build reads the checkout and names no source, and the hooks still build without it.
+# Criterion 4 by guards/backlog-board.test.js, --from with --stamp and an unknown value are refused, and a failed fetch exits 2 with no page.
+# Criterion 5 by guards/backlog-board.test.js, /refresh-board builds with --from queue to look, and bands in a worktree started from the queue.
 - id: board-shows-what-main-holds
   title: The board can be built from what the main branch and the paperwork queue hold, from any checkout
-  status: building
+  status: shipped
   value: The developer sees the backlog as merged, or as it will be once the paperwork
     queue lands, without pulling or switching to the main branch first. Today the page
     shows whatever the checkout holds, which on a plan branch or a stale checkout is
@@ -10076,9 +10082,10 @@
       judges every step still waiting as well as what has merged."
   type: improvement
   layer: product
-  blockedBy:
-    - board-has-no-markdown-file
-  modules: []
+  modules:
+    - scripts/build-backlog-board.mjs
+    - templates/backlog-board.html
+    - commands/refresh-board.md
   refs:
     - docs/superpowers/plans/2026-12-20-board-shows-what-main-holds.md
 # 2026-12-19, approved by the developer on 2026-12-12 and never run. A trial only -

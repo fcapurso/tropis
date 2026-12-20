@@ -39,6 +39,8 @@ For the full development history, see the git log.
   `npm --prefix .tropis ci` removes the pre-commit hook that rebuilt it; commit the
   deletion with the update. If you had added the board's line to a pre-commit hook of
   your own, the install says that line can now be deleted.
+- The backlog board can be built from what the main branch or the paperwork queue holds,
+  from any checkout: `npm --prefix .tropis run board -- --from main`, or `--from queue`.
 
 ## [0.16.1] — 2026-12-18
 

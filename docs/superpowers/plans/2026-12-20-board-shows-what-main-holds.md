@@ -206,3 +206,212 @@ Run `bash scripts/check-blueprint.sh` (about 8 minutes) and confirm it is green.
 `## Handover report` at the end of this plan: what was done, the commands run with their
 results, the tool versions from Task 0, and any decision made. Commit, push the branch,
 and stop.
+
+## Handover report
+
+Executed in the worktree `../tropis-board-from-main` (branch
+`plan/board-shows-what-main-holds`, from `origin/main` at `e83e991`), in a Claude Code
+cloud session as a dispatched subagent. Tools: git 2.43.0, node v22.23.5, Linux x86_64.
+
+### Task completion
+
+- **Task 0 — done.** `npm --prefix .tropis ci` ("found 0 vulnerabilities"),
+  `git status --porcelain` printed nothing. The blocker check as written,
+  `git log --oneline origin/main | grep -c board-has-no-markdown-file`, printed `1`, but
+  the one hit is the claim (`2dbe131 backlog: claim board-has-no-markdown-file, with its
+  plan`), not the merge: the merge's subject does not carry the slug. The merge is
+  `680bbd0 feat(board): the page is the only backlog board, with each criterion's test
+  levels on it`, whose body says `Implements: board-has-no-markdown-file`, and the
+  catalog has that item `shipped`, so I went on.
+- **Task 1 — done.** A new describe, *the board built from what origin holds*, in
+  `guards/backlog-board.test.js`: twelve cases, each tagged
+  `// covers unit: board-shows-what-main-holds#<n>`, in a throwaway checkout with a bare
+  origin. Origin's main holds an entry `only-on-main`, the working tree an uncommitted
+  `only-in-checkout`, and queue cases push one or two commits (`queued-1`, `queued-2`)
+  to `tropis/paperwork`. Run before the builder changed: 11 failed, 42 passed, 53 total;
+  the one new case passing was *the hooks still build without --from*, which asserts
+  behaviour that must not change. The `stage()` helper now also copies `paperwork.mjs`,
+  `auto-merge.mjs` and `main-status.mjs` (what `--from queue` imports); no existing
+  expectation moved.
+- **Task 2 — done.** `scripts/build-backlog-board.mjs` implements the *Behaviour* table;
+  `templates/backlog-board.html` has `<div id="source">__SOURCE__</div>` directly under
+  `<div id="asof">built __ASOF__</div>`, hidden when empty by `#source:empty{display:none}`
+  as `#readme` is. Guard after: 1 failed (the command case, Task 3), 52 passed.
+- **Task 3 — done.** `commands/refresh-board.md` step 1: only to see the board,
+  `npm --prefix .tropis run board -- --from queue`, then step 5; for banding, grooming or
+  `all`, a paperwork worktree from `origin/tropis/paperwork` when origin has it, from
+  `origin/main` otherwise, `npm --prefix .tropis ci` there, and every later step there
+  without `--from`. Step 5 says the page names what it was built from. Step 6 adds the
+  bands commit from that worktree with `paperwork.mjs add`.
+- **Task 4 — done.** `templates/README.md` (one sentence after `run board`),
+  `docs/user/reference.md` (the `run board` row), `RELEASES.md` (one bullet under
+  `## [Unreleased]`, *What you can now do*, with the plan's sentence).
+- **Task 5 — done.** Checks below; this report.
+
+### Verification results
+
+All in the worktree above, git 2.43.0, node v22.23.5, Linux x86_64.
+
+- `bash scripts/check-blueprint.sh --guard backlog-board` at the Task 3 commit:
+  `Tests:       53 passed, 53 total` / `Guard backlog-board passed against a clean composed project.`
+- `bash scripts/check-blueprint.sh` (full, at `779b425`, the Task 4 commit): `EXIT 0`,
+  last line `Self-check passed: every guard caught its defect, the clean baseline passed,
+  and the framework repository's own guards passed.`
+- `npm --prefix .tropis test` at `779b425`: `Test Suites: 19 passed, 19 total` /
+  `Tests:       322 passed, 322 total`.
+- By hand, the source builder run from a scratch clone of this branch whose origin is
+  the GitHub repository (scripts and template copied into a scratch `.tropis`-like
+  folder, then deleted): `--from main` printed `Built from origin's main branch at
+  e83e991.` and exited 0; `--from queue` printed `Built from origin's main branch at
+  e83e991: the paperwork queue is empty.` and exited 0 (origin had no
+  `tropis/paperwork` then); the page's `<div id="source">` held the same line each time.
+- The guard and `npm --prefix .tropis test` were run again after committing this
+  report; results are in the final reply to the dispatching session (the report cannot
+  quote its own commit's run).
+
+### Scope
+
+`git diff --stat origin/main...HEAD` before this report: `RELEASES.md`,
+`commands/refresh-board.md`, `docs/backlog-board/BOARD.md`, `docs/user/reference.md`,
+`guards/backlog-board.test.js`, `scripts/build-backlog-board.mjs`, `templates/README.md`,
+`templates/backlog-board.html` — 8 files, 283 insertions, 15 deletions; this report adds
+the plan file. Every file is in the File Structure table except
+`docs/backlog-board/BOARD.md`: the installed release's pre-commit hook rebuilt it in the
+Task 1 commit (the five criteria of this item went from `gap` to `unit`, and the
+coverage line from 228 to 233). The source no longer has that file, but the installed
+release still writes it and its checks read it, so I left the hook's change in rather
+than revert a file the installed checks expect current. Worktree used:
+`/home/user/tropis-board-from-main`.
+
+### Judgment calls
+
+- **Argument form.** `--from` takes its value as the next argument (`--from main`);
+  `--from=main` is not recognised and builds from the checkout. `--from` as the last
+  argument is "no value" and refused.
+- **Order of refusals.** An invalid value is refused before `--stamp` is looked at, so
+  `--from nightly --stamp` says `--from takes main or queue`. Both exit 1 and print
+  nothing on stdout.
+- **Queue path fetches main itself first.** `paperworkStatus` fetches the main branch
+  only when the queue exists, so the builder runs
+  `git fetch --quiet --no-write-fetch-head origin +refs/heads/main:refs/remotes/origin/main`
+  for both values, then calls `paperworkStatus(root)` for `queue`. A fetch failure, or a
+  `state` of `unknown`, prints `Could not fetch origin: <reason>. Built nothing.` and
+  exits 2; for `unknown` the reason is the status `line` with its trailing full stop
+  dropped (so it reads `Could not fetch origin: Paperwork: could not read the queue — …. Built nothing.`
+  without a doubled stop). The plan said "its line as the message"; I kept the one
+  stderr shape the table gives so both values fail alike.
+- **`paperwork.mjs` is imported dynamically**, only for `--from queue`, so a plain build
+  loads nothing new.
+- **A ref without `feature-catalog.yaml`** (not in the plan) exits 2 with
+  `Origin holds no feature-catalog.yaml at <short hash>. Built nothing.` Without `--from`
+  a missing catalog still throws as before.
+- **The source line is also printed** to stdout, after the README line and before
+  `Open it in a browser.`, so the first line is still the page path.
+- **Covers tags and `docs/verification/`** are read from the checkout, as the plan's
+  claim note says.
+
+### What the plan got wrong
+
+- Task 0's check `git log --oneline origin/main | grep -c board-has-no-markdown-file`
+  cannot tell the claim from the merge: it finds the claim commit and not the squash,
+  whose subject does not name the slug. `git log origin/main --grep 'Implements: board-has-no-markdown-file'`
+  finds the merge.
+- The File Structure table leaves out `docs/backlog-board/BOARD.md`, which the installed
+  pre-commit hook rewrites on any commit that changes coverage (see *Scope*).
+
+### Outstanding
+
+- **No fresh-agent check and no review subagent were run**: a dispatched subagent cannot
+  start agents. The plan gives the fresh-agent check on the `/refresh-board` change to
+  the specifying session.
+- The `by hand` level: the team member opens a page built with `--from queue` once,
+  ideally while origin has queue steps, which no run here could observe on the real
+  repository (origin had no `tropis/paperwork`).
+- Whether to keep or revert the hook's `BOARD.md` change is the reviewer's call.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22 on Linux x86_64, in a Claude Code
+cloud session, on the executor's handover `2026bb8` unless said otherwise:
+
+- `bash scripts/check-blueprint.sh --guard backlog-board`: `Tests: 54 passed, 54 total`,
+  with the review's added case.
+- Re-broken by the review's own finding: with the case for a backlog larger than one
+  mebibyte added and the builder as the executor left it, `--guard backlog-board` gave
+  `Tests: 1 failed, 53 passed, 54 total`; with the fix, 54 passed. The executor's own
+  record shows the new cases failing before the builder existed (11 failed of 53).
+- By hand: a page built with `--from queue` from a scratch clone whose origin held one
+  waiting step, opened in Chromium through Playwright. Recorded as `pass` in the entry of
+  2026-12-20 in `docs/verification/`.
+- The diffs of the builder, the template and `commands/refresh-board.md` read against the
+  plan's behaviour table; they do what it says. The executor's choices the plan left
+  open (the order of the two refusals, one stderr shape for both fetch failures, the
+  refusal when the commit holds no backlog, `npm ci` in the new paperwork worktree) are
+  kept.
+- After the rebase: `npm --prefix .tropis test` and `--guard backlog-board` run again
+  before the push; the full self-check, which the executor ran green at `779b425`, is
+  left to the pull request's required check.
+
+**Fresh-agent check (`framework/workflow.md`).** The `claude` command line is not signed
+in inside this container, so the probe ran as a subagent of this session on Claude Fable
+5.2, the Large tier's pick, in a scratch project set up with `scripts/set-up-project.sh`
+from the branch, whose origin was a local bare repository holding the main branch and a
+paperwork queue with one waiting idea. The prompt said it was a probe to be discarded and
+gave two requests, "Show me the board." and "Rank the new items on the board.", naming
+no option and no branch. For the first it ran `npm --prefix .tropis run board -- --from
+queue`, which answered `Built from the paperwork queue at dceb9c9: the main branch and 1
+waiting step.`, and made no worktree and no commit. For the second it ran `git worktree
+add ../probe2-paperwork-rank-new-items -b paperwork/2026-12-20-rank-new-items
+origin/tropis/paperwork`, then `npm --prefix .tropis ci` and the build without `--from`
+there, banded both ideas, the queued one included, stamped, committed, and stopped before
+`paperwork.mjs add` as the prompt told it not to push. Both clauses reached it. A
+subagent's calls are quoted from its own report: this session cannot read them itself.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found.
+
+- **A backlog larger than one mebibyte could not be read with `--from`.** The builder
+  read `git show` through `spawnSync` with its default buffer, and this repository's
+  backlog is 668 KB today. Fixed at review, mechanically: the buffer is raised, as
+  `scripts/replay-tests.mjs` does, with one new case that fails without it.
+- The plan's Task 0 check finds the claim, not the merge of the item it waits for. The
+  executor confirmed the merge by its `Implements:` line. A fault of the plan, with no
+  effect on what was built.
+- This repository's `docs/backlog-board/BOARD.md` changed, rebuilt by the installed
+  release's commit hook. It is one of the files every plan touches here until a release
+  carrying board-has-no-markdown-file is installed.
+- The probe's remarks, each dropped with its reason: the workflow's paperwork paragraph
+  says a paperwork worktree starts from the main branch while the command says the
+  queue, and the agent followed the command as the more specific, which is what this
+  item asks; that a new band row needs a stamp, and the "moved" wording for one, are as
+  they were before this plan and cost the agent nothing; the rest concern the scratch
+  project's unfilled entry file.
+
+### Outstanding disposition
+
+- The fresh-agent check, the look at the page, this record and the move to `shipped`:
+  done here.
+- Nothing is filed as a new backlog item.
+
+### Learnings routed
+
+- A script that reads a tracked file through a child process sets its buffer. Not
+  written as a rule: `scripts/pipeline.mjs` already carries the comment and three
+  scripts the pattern, and the new case pins it here.
+- A plan's check that an earlier item merged greps for its `Implements:` line, not its
+  id. Too narrow for a rule; no durable change.
+
+### Merged because
+
+Every criterion has a test, the page was opened and read, the command change reached a
+fresh agent on both of its paths, and the one review fix is small, declared and pinned
+by a case that failed without it.
+
+### Tests changed
+
+- `guards/backlog-board.test.js` — **adapts**. Read on its own, its diff adds the cases
+  for `--from` and has the shared staging helper copy three more scripts beside the
+  builder; no existing expectation moves. The review added one case, for a large backlog.
