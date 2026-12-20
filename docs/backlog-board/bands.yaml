@@ -23,6 +23,20 @@ adopt-into-a-project-with-its-own-framework:
   seen:
     status: idea
     blockers: []
+agents-start-on-a-claude-code-model-alias:
+  band: B
+  value: 4
+  valueWhy: Ends the model list, its per-release reading and the subscriptions record,
+    and routine items stop running on the most expensive model.
+  effort: 3
+  effortWhy: Alias choice in sprint.mjs and dispatch.mjs, removal of included-models.md,
+    included-models.js and the subscriptions record with their guards, a workflow
+    sentence and a decision.
+  verdict: "Do next: decided by the developer on 2026-12-20, replacing the two
+    included-models items; cheaper sprints from the next one on."
+  seen:
+    status: idea
+    blockers: []
 author-builds-fresh-reviewer-checks-pilot:
   band: B
   value: 4
@@ -119,34 +133,6 @@ framework-installs-as-a-package:
     machine-wide package is wanted at all before building toward it; now that
     Tropis supports Claude Code only (0.17.0), the front door would be one Claude Code
     plugin."
-  seen:
-    status: idea
-    blockers: []
-included-models-are-read-at-each-release:
-  band: B
-  value: 3
-  valueWhy: A project would never refuse a newly included model or start an agent on one
-    that began to cost extra because the list it took was months old.
-  effort: 2
-  effortWhy: One step in /release reading Claude Code's model page and the pricing page,
-    both reachable from a cloud session, and a dated line in the list.
-  bundle: included-models
-  verdict: "Do next: one page read per release, much lighter than the tier research it
-    replaces."
-  seen:
-    status: idea
-    blockers: []
-included-models-show-their-limits:
-  band: B
-  value: 2
-  valueWhy: A session would see that Fable 5.2 is included only up to half the weekly
-    limit before choosing it, not when the allowance runs out.
-  effort: 1
-  effortWhy: The note is already in the table; dispatch --models only has to print it.
-  bundle: included-models
-  verdict: "Do next: small; fills a gap in any sprint."
-  evidence: "2026-12-20: .claude/framework/included-models.md notes 'up to 50% of the
-    weekly limit' for Fable 5.2, and dispatch.mjs --models prints the model without it."
   seen:
     status: idea
     blockers: []
