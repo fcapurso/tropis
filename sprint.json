@@ -323,10 +323,14 @@
   "marks": {
     "replay-names-tests-its-stage-cannot-run": {
       "state": "planning"
+    },
+    "framework-supports-claude-code-only": {
+      "state": "planning"
     }
   },
   "notes": {},
   "moved": {
-    "replay-names-tests-its-stage-cannot-run": "2026-12-20T15:01:21Z"
+    "replay-names-tests-its-stage-cannot-run": "2026-12-20T15:01:21Z",
+    "framework-supports-claude-code-only": "2026-12-20T15:01:25Z"
   }
 }
