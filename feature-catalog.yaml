@@ -9997,7 +9997,9 @@
       bands file; an unknown --from value is refused; when origin cannot be fetched the
       build says so, writes no page and exits 2."
     - "/refresh-board builds with --from queue when the developer asks only to see the
-      board, and bands, prunes and stamps in a paperwork worktree as before."
+      board, and bands, prunes and stamps in a paperwork worktree started from the
+      paperwork queue when origin has one, from the main branch otherwise, so a refresh
+      judges every step still waiting as well as what has merged."
   type: improvement
   layer: product
   blockedBy:
