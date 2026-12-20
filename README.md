@@ -25,8 +25,8 @@ things are the way they are.
 
 - **Sprints that deliver themselves.** You agree a sprint, and a team of agent sessions
   takes each backlog item from idea to merged change: planned by one session, built by
-  another on the cheapest included model, reviewed and merged, stopping only when it
-  needs you.
+  another on an included model chosen for the work, reviewed and merged, stopping only
+  when it needs you.
 - **You always know what to do next.** Ask in your own words, such as "what's next" or
   "show me the board", and the agent starts the right command: `/next`, and a backlog
   board, a page built on demand to open in a browser, show what is in flight, ready and
