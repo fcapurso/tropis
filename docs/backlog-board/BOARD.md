@@ -4,10 +4,11 @@
 
 25 open, 234 shipped. Next: A project's settings are listed in one place, and one list decides what counts as prose everywhere (`project-settings-are-listed-and-held-once`).
 
-219 of 1068 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 849 are gaps.
+219 of 1074 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 855 are gaps.
 
 ## In flight
 
+- Rule files are trimmed as fast as they grow (`rule-pruning-keeps-pace`)
 - The HTML board is the only view of the backlog, and no Markdown board is generated (`board-has-no-markdown-file`)
 - The always-loaded workflow carries what to do, and its stories live with the decisions they justify (`workflow-keeps-only-instructions`)
 - Temporary notes that no longer apply are gone from the entry file and the guards (`stale-temporary-text-is-removed`)
@@ -167,6 +168,28 @@ Refs: `docs/superpowers/plans/2026-12-20-decisions-are-found-by-title.md`
 </details>
 
 <details>
+<summary><b>Rule files are trimmed as fast as they grow</b> · <code>rule-pruning-keeps-pace</code> · building · product · 4/4</summary>
+
+Ready to shape: the spike it waited on is answered (2026-12-20). Its finding says the tidy-up pass holds with a second agent checking it, that tidying alone gave about a tenth on one file, and how the three-run test must be set up.
+
+Value 4: Every session in an area reads its whole rule file, the files only grow, and the trial before a release removes at most one sentence. Effort 4: A word budget per rule file, a fresh-agent pass proposing deletions across a file, and three runs per deletion that changes what an agent is told.
+
+Every sentence in a rule file is read by every session working in its area, and the files only grow, while the trial before each release removes at most one sentence on one run's evidence. Here each rule file gets a word budget a release cannot exceed. When a file is over it, a fresh agent proposes deletions and merges across the whole file, such as repeated sentences, stories that belong in the incident records and wordy passages, which the developer accepts or refuses as one pull request. A deletion that changes what an agent is told, rather than removing a repeat, is tested first with a fresh agent where no plugins load, three times.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | Every file directly under rules/ has a word budget recorded in the repository, and the self-check fails, naming the file, when a rule file has no budget or a budget names a file that is not there. | gap |
+| 2 | The release job refuses to tag a commit in which a rule file holds more words than its budget, and says which file, how many words it holds and what its budget is. | gap |
+| 3 | Someone preparing a release is shown each rule file's words against its budget. For a file over it, the command has one fresh agent shorten the whole file without removing an instruction, a second fresh agent check every change against the diff, and every change the check did not find sound taken back before the developer sees the pull request. | gap |
+| 4 | An instruction is removed only when it repeats what is said elsewhere and three runs without it, beside three with it and scored blind, show no run tripping. The only place an instruction is given is not removed on that evidence. | gap |
+| 5 | Each pass is written to docs/rule-trials.md with the words before and after, the budget, the changes, what the check found and what was removed, and the self-check fails on an entry that leaves one out. The developer accepts or refuses the pass as one pull request, and a budget is raised only on their word. | gap |
+| 6 | The one-clause trial before a release and its command are gone, and /release runs the new command before its pre-flight. | gap |
+
+Refs: `docs/superpowers/specs/2026-12-20-rule-with-and-without-finding.md`, `docs/superpowers/plans/2026-12-20-rule-pruning-keeps-pace.md`
+
+</details>
+
+<details>
 <summary><b>Temporary notes that no longer apply are gone from the entry file and the guards</b> · <code>stale-temporary-text-is-removed</code> · building · framework · 1/1</summary>
 
 Decided by the developer on 2026-12-19. Small enough to fill a gap in any sprint.
@@ -204,19 +227,6 @@ Evidence: 2026-12-19: framework/workflow.md is 73,014 bytes.
 | 3 | It ships only after a fresh-thread comparison of the workflow before and after passes both in a cloud session (new project threads on a test branch) and on the developer's own computer. | gap |
 
 Refs: `docs/superpowers/plans/2026-12-20-workflow-keeps-only-instructions.md`
-
-</details>
-
-<details>
-<summary><b>Rule files are trimmed as fast as they grow</b> · <code>rule-pruning-keeps-pace</code> · idea · product · 4/4</summary>
-
-Ready to shape: the spike it waited on is answered (2026-12-20). Its finding says the tidy-up pass holds with a second agent checking it, that tidying alone gave about a tenth on one file, and how the three-run test must be set up.
-
-Value 4: Every session in an area reads its whole rule file, the files only grow, and the trial before a release removes at most one sentence. Effort 4: A word budget per rule file, a fresh-agent pass proposing deletions across a file, and three runs per deletion that changes what an agent is told.
-
-Every sentence in a rule file is read by every session working in its area, and the files only grow, while the trial before each release removes at most one sentence on one run's evidence. Here each rule file gets a word budget a release cannot exceed. When a file is over it, a fresh agent proposes deletions and merges across the whole file, such as repeated sentences, stories that belong in the incident records and wordy passages, which the developer accepts or refuses as one pull request. A deletion that changes what an agent is told, rather than removing a repeat, is tested first with a fresh agent where no plugins load, three times.
-
-No acceptance criteria yet.
 
 </details>
 
