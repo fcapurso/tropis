@@ -6,7 +6,7 @@ This command lives in this repository only and never ships. `/release` runs it b
 its Stage 1 (this repository's project-owned block says so). Every sentence of a rule
 file is read by every session working in its area, so each file directly under `rules/`
 has a word budget in `.github/rule-budgets.json`, and the release job refuses to tag a
-commit in which one is over it (FW-NNN). This command removes no instruction, raises no
+commit in which one is over it (FW-130). This command removes no instruction, raises no
 budget and merges nothing without the developer's yes.
 
 Every agent it starts runs signed in to a plan the developer already pays for, never on

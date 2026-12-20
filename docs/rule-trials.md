@@ -1,11 +1,33 @@
-# Rule trials
+# Rule trials and tidy-up passes
 
-One entry per release of this repository: the rule clause tried, the task a fresh agent
-was given without it, what the agent did and the outcome. `/rule-trial` writes it before
-a release; `node .github/scripts/rule-trial.mjs check` checks it, and a guard runs that
-check on every self-check. A clause is removed only when the outcome is `removed`.
+What was tried on the shipped rule files, and what came of it. Two kinds of entry:
 
-The format of an entry:
+- **A tidy-up pass** (`## Pass …`), since FW-130: before a release of this repository,
+  `/rule-prune` has a fresh agent shorten a rule file that is over its word budget and a
+  second check every change. One entry per file and pass.
+- **A trial** (`## Since …`), until v0.16.1: one clause tried with a fresh agent that did
+  not receive it, one entry per release (FW-046, superseded by FW-130). No new trial is
+  added.
+
+`node .github/scripts/rule-budget.mjs record` checks this file, and a guard runs that
+check on every self-check.
+
+The format of a pass:
+
+```
+## Pass 2026-12-21, rules/planning.md
+
+- Rule file: `rules/planning.md`
+- Words: 5700 → 5150, budget 5600
+- Changes: how many, by kind: reworded, merged, repeats removed, stories moved
+- Check: what the second agent found, and which changes were taken back
+- Instructions removed: none, or each one quoted with its scores with and without it
+- Outcome: pruned | refused
+- Ran on: tool and version, model, operating system and architecture
+- Why: only for refused
+```
+
+The format of a trial:
 
 ```
 ## Since v0.7.3

@@ -1602,7 +1602,7 @@ updated.
 
 **Covers:** rule trials, rules, fresh-agent check, rule growth, invented subject
 
-**Date:** 2026-11-01 · **Status:** Accepted
+**Date:** 2026-11-01 · **Status:** Superseded by FW-130
 
 **Decision:** Before each release of this repository, one rule clause is tried. It comes
 from the rule file that grew most, in words, since the last release, preferably a clause
@@ -4815,3 +4815,43 @@ withdraws a shipped promise.
 **Consequences:** The board is read where it is built, in a clone; nothing shows it on
 the host. Plans no longer list the board among the files every plan touches. A project
 that has not taken the release keeps its file and its check until it does.
+## FW-130: A rule file keeps to a word budget, checked where this repository's release is tagged
+
+**Covers:** rule files, word budget, context size, release job, tidy-up pass, rule trials, removing an instruction
+
+**Date:** 2026-12-20 · **Status:** Accepted
+
+**Decision:** Every file directly under rules/ has a word budget in
+.github/rule-budgets.json, set at first to its size rounded up to the next hundred
+words. The release job refuses to tag a commit in which a file is over its budget.
+Before a release, this repository's `/rule-prune` brings a file back within it: one
+fresh agent shortens the whole file without deleting or weakening an instruction, by
+removing repeats, moving stories to the incident record and rewording; a second fresh
+agent checks every change against the diff; changes it does not find sound are taken
+back; and the developer accepts or refuses the result as one pull request. An
+instruction is removed only when it repeats what is said elsewhere and three runs
+without it, beside three with it and scored blind, show no run tripping. A budget is
+raised only on the developer's word. Each pass is an entry in docs/rule-trials.md. This
+supersedes FW-046: the one-clause trial and `/rule-trial` are gone.
+
+**Evidence:** The rule files held 12,792 words on 2026-12-20 and had only grown, while
+the trial removed at most one clause per release and had removed none since it began.
+The spike rule-is-measured-with-and-without found that a comparison of three runs with
+a clause and four without could not tell the two apart, that single runs varied more on
+things the clause does not govern, and that one tidy-up pass over rules/planning.md
+took out 9% of its words in 33 changes, of which an independent check found 29 sound,
+one that lost something and three arguable, with two changes the pass had not listed.
+
+**Rejected:** Checking the budget on every pull request, which would make every plan
+that adds a sentence to a rule tidy the file itself, with no second agent checking.
+Keeping the one-clause trial beside the budget, since one run cannot be read against
+the variation the spike measured. Letting the pass remove instructions, since its own
+account of what it changed was neither complete nor wholly true. Removing the only
+place an instruction is given on three runs, which cannot rule out an effect that shows
+once in ten. Shipping the budget to projects, since the shipped rules are trimmed here
+and a project's own rules are its own.
+
+**Consequences:** A plan that adds a rule file adds its budget, or the self-check fails.
+A rule file may pass its budget between releases; the release then starts with a pass.
+The check of a pass by the second agent stands as that change's fresh-agent check.
+Whether the shortened rule instructs as well as the original is not measured.
