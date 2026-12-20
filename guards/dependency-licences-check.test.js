@@ -53,6 +53,7 @@ const installed = (version) => ({ name: 'x', version });
 const REDO = 'Install the dependencies of every lock file, run npm --prefix .tropis run notices, and commit it.';
 const DISALLOWED = (lockPath, name, version, licence) => `${lockPath}: ${name} ${version} is licensed ${licence}, which allowed-licences.yaml does not allow. Only the developer adds a licence or an exception to that list.`;
 const NO_LICENCE = (lockPath, name, version) => `${lockPath}: ${name} ${version} declares no licence, so allowed-licences.yaml cannot allow it. Only the developer adds an exception for it to that list.`;
+const GRANTED_FOR = (lockPath, name, version, declares, grantedFor) => `${lockPath}: ${name} ${version} ${declares}, but its exception in allowed-licences.yaml was granted for ${grantedFor}. Only the developer changes that exception.`;
 const MISSING = `THIRD-PARTY-NOTICES.md is missing. ${REDO}`;
 const NOT_CREDITED = (name, version, licence) => `THIRD-PARTY-NOTICES.md does not credit ${name} ${version}, licensed ${licence}. ${REDO}`;
 const EXTRA = (name, version, licence) => `THIRD-PARTY-NOTICES.md credits ${name} ${version}, licensed ${licence}, which no lock file holds as a production dependency. ${REDO}`;
@@ -97,7 +98,7 @@ describe('the licences', () => {
     expect(licenceFindings(copyleft('mit'))).toEqual([]);
   });
 
-  // covers unit: dependency-licences-are-checked#1
+  // covers unit: dependency-licences-are-checked#1, licence-exception-names-its-licence#3
   it('let a package through by an exception, and only at its version when it names one', () => {
     const lockText = lock({ 'node_modules/copyleft-thing': pkg('1.0.0', 'GPL-3.0-only') });
     const any = project({
@@ -111,6 +112,54 @@ describe('the licences', () => {
     });
     expect(licenceFindings(other)).toEqual([
       DISALLOWED('package-lock.json', 'copyleft-thing', '1.0.0', 'GPL-3.0-only'),
+    ]);
+  });
+
+  const excepted = (declared, exceptions) => project({
+    [ALLOWED]: list(['MIT'], exceptions),
+    'package-lock.json': lock({ 'node_modules/copyleft-thing': pkg('1.0.0', declared) }),
+  });
+  const grant = (licence, extra = {}) => ({
+    package: 'copyleft-thing', licence, reason: 'the developer allowed it', ...extra,
+  });
+
+  // covers unit: licence-exception-names-its-licence#1
+  it('let a package through by an exception that names the licence it declares', () => {
+    expect(licenceFindings(excepted('GPL-3.0-only', [grant('GPL-3.0-only')]))).toEqual([]);
+    expect(licenceFindings(excepted('GPL-3.0-only', [grant(' gpl-3.0-ONLY ')]))).toEqual([]);
+    expect(licenceFindings(excepted('GPL-3.0-only', [grant('GPL-3.0-only', { version: '1.0.0' })]))).toEqual([]);
+    expect(licenceFindings(excepted('GPL-3.0-only', [grant('LGPL-3.0-only'), grant('GPL-3.0-only')]))).toEqual([]);
+    expect(licenceFindings(excepted('GPL-3.0-only', [grant(null)]))).toEqual([]);
+  });
+
+  // covers unit: licence-exception-names-its-licence#2
+  it('fail a package whose exception names another licence than it now declares, naming both', () => {
+    expect(licenceFindings(excepted('AGPL-3.0-only', [grant('GPL-3.0-only')]))).toEqual([
+      GRANTED_FOR('package-lock.json', 'copyleft-thing', '1.0.0', 'is licensed AGPL-3.0-only', 'GPL-3.0-only'),
+    ]);
+    expect(licenceFindings(excepted('(GPL-3.0-only OR AGPL-3.0-only)', [grant('GPL-3.0-only')]))).toEqual([
+      GRANTED_FOR('package-lock.json', 'copyleft-thing', '1.0.0', 'is licensed (GPL-3.0-only OR AGPL-3.0-only)', 'GPL-3.0-only'),
+    ]);
+    expect(licenceFindings(excepted(undefined, [grant('GPL-3.0-only')]))).toEqual([
+      GRANTED_FOR('package-lock.json', 'copyleft-thing', '1.0.0', 'declares no licence', 'GPL-3.0-only'),
+    ]);
+    expect(licenceFindings(excepted('AGPL-3.0-only', [grant('GPL-3.0-only'), grant('LGPL-3.0-only')]))).toEqual([
+      GRANTED_FOR('package-lock.json', 'copyleft-thing', '1.0.0', 'is licensed AGPL-3.0-only', 'GPL-3.0-only or LGPL-3.0-only'),
+    ]);
+    expect(licenceFindings(excepted('AGPL-3.0-only', [grant('AGPL-3.0-only', { version: '2.0.0' })]))).toEqual([
+      DISALLOWED('package-lock.json', 'copyleft-thing', '1.0.0', 'AGPL-3.0-only'),
+    ]);
+  });
+
+  // covers unit: licence-exception-names-its-licence#1
+  it('name an exception whose licence is not text, or is spelled license', () => {
+    expect(licenceFindings(excepted('GPL-3.0-only', [grant(3)]))).toEqual([
+      'allowed-licences.yaml, exception 1: names a licence that is not text',
+      GRANTED_FOR('package-lock.json', 'copyleft-thing', '1.0.0', 'is licensed GPL-3.0-only', '3'),
+    ]);
+    const american = { package: 'copyleft-thing', license: 'AGPL-3.0-only', reason: 'the developer allowed it' };
+    expect(licenceFindings(excepted('GPL-3.0-only', [american]))).toEqual([
+      'allowed-licences.yaml, exception 1: names license, which is not read. Write it licence.',
     ]);
   });
 });
@@ -516,6 +565,16 @@ describe('the template', () => {
     expect(YAML.parse(text)).toEqual({ licences: [], exceptions: [] });
     const root = project({ [ALLOWED]: text, [NOTICES]: `${HEADER.join('\n')}\n` });
     expect(projectFindings(root)).toEqual([]);
+  });
+
+  // covers unit: licence-exception-names-its-licence#4
+  it("says what an exception's licence does", () => {
+    const text = read('templates/allowed-licences.yaml').replace(/[#\s]+/g, ' ');
+    for (const phrase of [
+      'licence optional: only while the package declares exactly this SPDX expression',
+      'Once it declares another, the check fails until the developer decides again.',
+      'Without it, the package is let through whatever its licence',
+    ]) expect(text).toContain(phrase);
   });
 });
 
