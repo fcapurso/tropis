@@ -10102,9 +10102,11 @@
   modules: []
   refs:
     - docs/superpowers/plans/2026-12-20-workflow-keeps-only-instructions.md
+# Claimed and shipped 2026-12-20: three sentences left AGENTS.md and two comments in
+# guards/pipeline.test.js were reworded.
 - id: stale-temporary-text-is-removed
   title: Temporary notes that no longer apply are gone from the entry file and the guards
-  status: building
+  status: shipped
   value: A reader of AGENTS.md and the guards is not told about conditions that ended
     releases ago. The 0.7.1 plan-header gotcha, the lines saying a gotcha was missed by two
     plans in a row, and the comment in guards/pipeline.test.js about a release that labels

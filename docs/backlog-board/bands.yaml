@@ -275,7 +275,7 @@ stale-temporary-text-is-removed:
   evidence: "2026-12-19: AGENTS.md:47 still carries the 0.7.1 plan-header gotcha and
     AGENTS.md:66 a 'missed by two plans' line; Tropis 0.16.1 is installed."
   seen:
-    status: building
+    status: shipped
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D

@@ -40,14 +40,10 @@ with Jest; no package file at the root.
   path in backticks under `docs/`, `scripts/` or `.claude/` must exist, or
   `framework-integrity` fails the self-check. A file the framework names and no project has
   yet, like `docs/model-picks.md`, goes in that guard's exemption, and a plan that adds one
-  lists `guards/framework-integrity.test.js`. Two plans in a row missed it. A file no
+  lists `guards/framework-integrity.test.js`. A file no
   project will ever have, such as a plan cited by a decision, is named in plain text
   instead, never exempted: FW-031 cited its plan in backticks and drew an exemption that
   review then removed.
-- **A plan header field must sit on one line, until a release after 0.7.1 is
-  installed.** The installed dispatch script reads only the first line of `Requires:`
-  and drops the rest without saying so; the source in `scripts/plan-binding.js` reads a
-  field to the end of its paragraph and refuses one that reads empty.
 - **To run one source guard alone, run `bash scripts/check-blueprint.sh --guard <name>`.**
   It runs `guards/<name>.test.js` from committed `HEAD` where the self-check runs it,
   in seconds: the framework repository's own guards against the export, every other
@@ -63,7 +59,7 @@ with Jest; no package file at the root.
   `--guard`, and the check runs nowhere while every run is green. Add a
   `run_guard "$FULL" <name>` line to `scripts/check-blueprint.sh`, as for `absorb-flush`
   and `release`, and run the guard's describe only where the tree is this repository: a
-  composed project has its own, unfilled commands. Missed by two plans in a row.
+  composed project has its own, unfilled commands.
 - **The worktree command may appear in a plan only in its Repositories table.** Anywhere
   else in the plan, the plan check refuses it as undispatchable.
 - **A colon followed by a space inside an unquoted backlog value breaks the YAML.**

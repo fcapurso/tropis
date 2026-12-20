@@ -4690,11 +4690,11 @@ describe('GitHub workflow', () => {
       }
     }
     expect(permissionGaps([{ path: 'caller.yml', parsed: YAML.parse(text) }]).gaps).toEqual([]);
-    // This repository's own caller adds the daily and by-hand triggers once it has
-    // installed a release whose pipeline sweeps: an older one runs plan and gate for them.
+    // This repository's own caller leaves out the daily and by-hand triggers: it has no
+    // pipeline/branch/, so there is no environment for a sweep to remove.
     const withoutSweepTriggers = (t) => t.replace(/ {2}# A daily sweep[\s\S]*?\n {2}workflow_dispatch:\n/, '');
     expect(withoutSweepTriggers(text)).not.toBe(text);
-    // Nor does it grant the label's write, or say why, until a release that labels is installed.
+    // Nor does it grant the label's write, or say why: it creates no environment to label.
     const asInstalled = (t) => withoutSweepTriggers(t)
       .replace(/ The pull request write is for the label[^\n]*\n\s*# create puts[^\n]*\n\s*# removes the environment\./, '')
       .replace('pull-requests: write', 'pull-requests: read');
