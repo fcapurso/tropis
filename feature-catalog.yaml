@@ -10329,3 +10329,114 @@
   layer: product
   modules: []
   refs: []
+# 2026-12-20, from Filippo's brainstorm on a testing overview (project thread "Brainstorm
+# a testing and coverage overview"). He chose a local page only: a published page is
+# public on every GitHub plan but Enterprise Cloud, which is not acceptable for private
+# adopters. Line coverage left the board on purpose (FW-084); this page brings it back
+# as the test tool's own per-file figures, never a total Tropis adds up, and reading
+# the pipeline's coverage artifact reverses that part of FW-084, so the item records a
+# decision. Mockup approved by Filippo: https://claude.ai/artifact/NV98SFpWYWRddcybExuhn4
+- id: testing-page-shows-all-of-testing
+  title: One local page shows everything about testing, apart from the backlog board
+  status: idea
+  value: A developer opens one page on their own machine and sees what is tested, at
+    which level, and what is not, without opening pipeline runs one by one. Today code
+    coverage is only on each run's summary page and artifact, criteria coverage only on
+    the backlog board, and the test strategy and coverage file are read as raw files.
+  acceptanceCriteria:
+    - One command builds the page from the checkout and opens it in the browser, as the
+      backlog board does. It stays on the developer's machine and is never committed or
+      published.
+    - It shows each acceptance criterion of building and shipped items with the levels
+      that cover it, gaps highlighted, with filters for gaps, building, shipped and
+      legacy, and a trend of covered criteria read from git history.
+    - It shows line and branch coverage per file for each stage that measures, as the
+      test tool reported it, least covered first, from the newest report for the code
+      on the main branch, with no totals. A stage with no report reads not measured.
+    - It shows the project's coverage file (endpoints, screens and source paths with
+      their marks) and its test strategy page's levels, or says that each is not set up
+      yet.
+    - It shows the latest checks done by hand from docs/verification/.
+    - The backlog board links to the page and the page to the board.
+  type: feature
+  layer: product
+  modules: []
+  refs: []
+# Same brainstorm. 169 shipped items carry no covers tag because tags began on
+# 2026-12-03, so on 2026-12-20 only 219 of 1,074 criteria read as covered (20%) and the
+# gaps that matter are hidden among old ones.
+- id: criteria-gaps-split-new-from-legacy
+  title: Criteria gaps in new work are counted apart from work shipped before tags
+  status: idea
+  value: Whoever reads criteria coverage sees whether new work is fully covered, instead
+    of a low total dominated by items shipped before tests could name their criteria.
+  acceptanceCriteria:
+    - An item shipped before tests could name criteria counts as legacy, by a rule
+      written down once, and its uncovered criteria are not counted as gaps owed.
+    - The board and the testing page show new work's coverage and legacy coverage
+      separately.
+    - A legacy item that gains a covers tag counts as covered at once.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+  after:
+    - testing-page-shows-all-of-testing
+# Same brainstorm. Nothing stops an item shipping with a criterion that no test or hand
+# check covers. The test strategy template's principles and "Blocks a merge" column say
+# what stops work, so they gain a line for this.
+- id: item-ships-only-with-every-criterion-covered
+  title: A backlog item ships only when every criterion is covered or says why not
+  status: idea
+  value: Gaps stop growing. A pull request that moves an item to shipped is refused
+    while a criterion has neither a test naming it nor a passed check by hand, unless
+    the item says why that criterion is not tested.
+  acceptanceCriteria:
+    - The pipeline refuses a pull request that moves an item to shipped while one of its
+      criteria has no covers tag and no passed verification entry, naming each such
+      criterion.
+    - An item can record, per criterion, why it is not tested, and such a criterion
+      passes and reads as deliberately untested on the board and the testing page.
+    - Legacy items are not refused.
+    - The test strategy template says that an item ships only with every criterion
+      covered or explained, and a project's update brings the line into its own page.
+  type: feature
+  layer: product
+  modules: []
+  refs: []
+  after:
+    - criteria-gaps-split-new-from-legacy
+# Same brainstorm. FW-084 noted that guards running scripts as child processes do not
+# show in Jest's coverage of the conformance baseline, so this repository's line
+# coverage reads lower than what its guards exercise.
+- id: tropis-coverage-counts-child-processes
+  title: Tropis's own code coverage counts the scripts its guards start
+  status: idea
+  value: The line and branch coverage of this repository's unit stage shows what the
+    guards really exercise, so a low figure points at code that is truly untested.
+  acceptanceCriteria:
+    - The unit stage's coverage report includes scripts that guards run as child
+      processes, using Node's own coverage collection.
+    - The report stays the test tool's own LCOV in coverage/unit/, kept as the run's
+      artifact as today.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+# Same brainstorm. Tropis ships the coverage file to projects (built by
+# new-work-stays-on-the-test-strategy) but keeps none itself. Its test strategy page
+# landed the same day, after Filippo confirmed its rows.
+- id: tropis-keeps-its-own-coverage-file
+  title: Tropis lists its own source paths in a coverage file
+  status: idea
+  value: Tropis uses on itself the coverage file it gives projects, so a new script or
+    guard that nothing tests is caught in this repository the way it would be in an
+    adopter's.
+  acceptanceCriteria:
+    - docs/playbooks/test-coverage.yaml lists every tracked source path of this
+      repository marked automated, manual, planned or none, and the installed check
+      passes on it.
+  type: chore
+  layer: product
+  modules: []
+  refs: []
