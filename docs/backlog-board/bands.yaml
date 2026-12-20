@@ -60,6 +60,7 @@ criteria-gaps-split-new-from-legacy:
   effort: 2
   effortWhy: One written rule for legacy items and a split figure on the board and the
     testing page.
+  bundle: testing-overview
   verdict: "Do next, after or with testing-page-shows-all-of-testing, whose page shows
     the split; it is also what item-ships-only-with-every-criterion-covered stands on."
   seen:
@@ -126,6 +127,7 @@ included-models-are-read-at-each-release:
   effort: 2
   effortWhy: One step in /release reading Claude Code's model page and the pricing page,
     both reachable from a cloud session, and a dated line in the list.
+  bundle: included-models
   verdict: "Do next: one page read per release, much lighter than the tier research it
     replaces."
   seen:
@@ -138,6 +140,7 @@ included-models-show-their-limits:
     limit before choosing it, not when the allowance runs out.
   effort: 1
   effortWhy: The note is already in the table; dispatch --models only has to print it.
+  bundle: included-models
   verdict: "Do next: small; fills a gap in any sprint."
   evidence: "2026-12-20: .claude/framework/included-models.md notes 'up to 50% of the
     weekly limit' for Fable 5.2, and dispatch.mjs --models prints the model without it."
@@ -264,6 +267,7 @@ testing-page-shows-all-of-testing:
   effort: 4
   effortWhy: A new page and command beside the board, reading coverage reports, the
     coverage file, verification records and git history for a trend.
+  bundle: testing-overview
   verdict: "Do next: decided by the developer on 2026-12-20, local only with the mockup
     approved; nothing breaks without it."
   seen:
@@ -277,6 +281,7 @@ tropis-coverage-counts-child-processes:
   effort: 2
   effortWhy: Node's coverage collection turned on for the unit stage's child processes,
     merged into the existing LCOV report.
+  bundle: tropis-coverage
   verdict: "Do next, when a sprint has a point or two to spare; it makes the testing page
     worth reading for Tropis itself."
   evidence: "2026-12-20: pipeline/unit.sh writes Jest's report of the clean baseline to
@@ -291,6 +296,7 @@ tropis-keeps-its-own-coverage-file:
   effort: 3
   effortWhy: Every tracked source path marked by hand, about 151 scripts outside the
     installed release, docs and fixtures, and kept passing the installed check.
+  bundle: tropis-coverage
   verdict: "Do next, after tropis-coverage-counts-child-processes, so the marks rest on
     honest coverage figures."
   evidence: "2026-12-20: docs/playbooks/test-coverage.yaml does not exist;
