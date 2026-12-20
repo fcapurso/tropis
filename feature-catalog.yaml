@@ -10313,3 +10313,30 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by first-adopter's upstream flush of 2026-12-20, from its queue entry of
+# 2026-12-18, after comparing its release flow with another project's.
+- id: staging-checks-a-tagged-release-candidate
+  title: Staging checks a tagged release candidate, and the release is that same commit
+  status: shaped
+  type: feature
+  layer: product
+  value: What is checked on staging is exactly what ships, version and notes included,
+    so an app can show on staging the release it is about to become. Today the version
+    and the promoted notes are set by a promotion pull request after the check, so
+    staging runs a commit that still names the previous release, and production gets a
+    later commit whose code merely matches it.
+  acceptanceCriteria:
+    - /release sets the version and the notes on the main branch before staging, tags
+      that commit vX.Y.Z-rc.N, and deploy to staging takes the tag.
+    - A failed check is fixed through the main branch, and the next candidate is tagged
+      rc.N+1 with the same version.
+    - A passing check tags vX.Y.Z on the same commit as the last candidate, and promote
+      to production deploys that tag; no promotion pull request is opened.
+    - The check's outcome is recorded where it needs no commit after the check, such as
+      the verification record or the tag's message, and the published notes still say
+      the release was checked on staging.
+    - A release dropped after a candidate leaves its version on the main branch
+      unshipped; the next release takes the next patch version, and /release says so.
+    - Staging is still reset to the highest vX.Y.Z tag, never to an rc tag.
+    - The decision record says which parts of FW-030 and FW-044 this reverses, and why.
