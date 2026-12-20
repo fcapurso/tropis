@@ -319,6 +319,9 @@
     },
     "board-has-no-markdown-file": {
       "state": "planning"
+    },
+    "stale-temporary-text-is-removed": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -327,6 +330,7 @@
     "decisions-are-found-by-title": "2026-12-20T10:52:50Z",
     "rule-is-measured-with-and-without": "2026-12-20T10:52:54Z",
     "rule-pruning-keeps-pace": "2026-12-20T10:52:57Z",
-    "board-has-no-markdown-file": "2026-12-20T10:53:00Z"
+    "board-has-no-markdown-file": "2026-12-20T10:53:00Z",
+    "stale-temporary-text-is-removed": "2026-12-20T10:53:03Z"
   }
 }
