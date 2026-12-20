@@ -44,7 +44,7 @@ judgement with no mechanical check:
 
 | Agent | Its work | Where its model is named |
 |---|---|---|
-| A sprint's team member | shapes a backlog item, writes its plan, reviews the executor's branch | the last line of `sprint.mjs start`, `sprint.mjs add` and `sprint.mjs launch` |
+| A sprint's team member | shapes a backlog item, writes its plan, reviews the executor's branch | the last line of `sprint.mjs start` and `sprint.mjs add` |
 | A fresh reviewer: a fresh-agent check's probe, or the reviewer of work its author built | judges, with only the repository, whether the work says and does what it should | `node .tropis/scripts/dispatch.mjs --tier Large` |
 
 Each runs on the Large pick that costs least per task of those a subscription the

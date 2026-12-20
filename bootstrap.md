@@ -41,8 +41,7 @@ non-zero when something required is absent. Nothing below will work until it exi
 Confirm the project path is the root of a git repository (`git init` there first if it is
 not). If it already holds any path the setup writes — `CLAUDE.md`, `AGENTS.md`,
 `feature-catalog.yaml`, `docs/verification/` (or an old verification log), `.claude/rules/`,
-`.claude/framework/`, `.claude/commands/`, `.claude/settings.json`, `.cursor/rules/` or
-`.tropis/` — move those aside first and merge your own content back into `AGENTS.md`
+`.claude/framework/`, `.claude/commands/`, `.claude/settings.json` or `.tropis/` — move those aside first and merge your own content back into `AGENTS.md`
 afterwards.
 Most often that is an existing `CLAUDE.md`. The setup refuses, changing nothing, and
 lists what it found.
@@ -77,10 +76,9 @@ Refuse to continue if that exits non-zero. It writes these, inside the project o
 | `.tropis/rules/` | the text of each shipped rule |
 | `.tropis/project.json` | the project's own settings — its display name, written when setup is given one, and later whether it is public and why its main branch is not gated — yours, never replaced by an update |
 | `.claude/rule-areas.json` | which files each shipped rule governs — yours to change |
-| `.claude/rule-additions/<name>.md` | not created by setup. Plain text, no header, named after a shipped rule: this project's additions to that rule. Write it, then run `npm --prefix .tropis run rules`. The additions follow the shipped text in the one file each tool loads, and win where they contradict. Never edit the shipped text in `.tropis/rules/` or a generated file |
+| `.claude/rule-additions/<name>.md` | not created by setup. Plain text, no header, named after a shipped rule: this project's additions to that rule. Write it, then run `npm --prefix .tropis run rules`. The additions follow the shipped text in the one generated rule, and win where they contradict. Never edit the shipped text in `.tropis/rules/` or a generated file |
 | `.claude/rules/`, `.claude/framework/`, `.claude/commands/` | the shipped rules as Claude Code reads them (generated), your own rules, the framework documents and the commands |
 | `.claude/settings.json` | the hook wiring |
-| `.cursor/rules/*.mdc` | each rule as Cursor reads it, generated |
 | `.tropis/hooks/`, `.tropis/scripts/` | the hooks, and the scripts behind the commands |
 | `.tropis/guards/` | the framework's checks on this project |
 | `.tropis/package.json`, `.tropis/jest.config.js`, `.tropis/README.md` | what runs the checks, and the operator guide |
@@ -315,7 +313,7 @@ worse than an absent one.
    project's test conventions may go in the `tests` additions file
    (`.claude/rule-additions/<name>.md`, plain text, no header) or a rule of its own.
    Then run `npm --prefix .tropis run rules`: the additions follow the shipped
-   text in the one rule each tool loads, and win where they contradict. If this
+   text in the one generated rule, and win where they contradict. If this
    project keeps its tests somewhere else, change the area of the shipped rules in
    `.claude/rule-areas.json`.
 
@@ -326,7 +324,7 @@ worse than an absent one.
    npm --prefix .tropis run rules
    ```
 
-   It writes the shipped rules' Claude Code files and every rule's Cursor file.
+   It writes the shipped rules' Claude Code files.
    `npm --prefix .tropis test` fails while they are out of date.
 
 Verify the rules arrive — this is the first end-to-end check that the layer works.
@@ -371,7 +369,7 @@ working copy: `npm --prefix .tropis ci` after cloning is all it needs.
 Check that an exported copy carries none of the framework — this prints nothing:
 
 ```bash
-git archive HEAD | tar -t | grep -E '^(\.claude|\.cursor|\.tropis)/'
+git archive HEAD | tar -t | grep -E '^(\.claude|\.tropis)/'
 ```
 
 The setup did **not** copy this blueprint's own checks of itself into the project. It
@@ -420,4 +418,4 @@ still empty.
 - [ ] Each first rule confirmed before writing, with a `paths:` header; `npm --prefix .tropis run rules` run
 - [ ] A fresh session has no area rule at start, and the area's rule after reading a file in it
 - [ ] `npm --prefix .tropis test` and `check-prerequisites.sh` pass; everything committed
-- [ ] `git archive HEAD` carries none of `.claude/`, `.cursor/`, `.tropis/`
+- [ ] `git archive HEAD` carries none of `.claude/`, `.tropis/`

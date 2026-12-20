@@ -25,4 +25,4 @@ None.
 
 | File | Change |
 |---|---|
-| `.claude/rules/tests.md` | One bullet |
+| `.claude/rule-additions/catalogs.md` | One bullet |

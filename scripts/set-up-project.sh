@@ -73,7 +73,7 @@ fi
 
 present=()
 for t in .claude/rules .claude/rule-areas.json .claude/framework .claude/commands .claude/settings.json \
-         .cursor/rules .tropis CLAUDE.md AGENTS.md feature-catalog.yaml \
+         .tropis CLAUDE.md AGENTS.md feature-catalog.yaml \
          docs/verification docs/verification-log.md; do
   if [ -e "$PROJECT/$t" ]; then present+=("$t"); fi
 done
@@ -199,7 +199,7 @@ append_once .gitignore '.claude/settings.local.json'
 append_once .gitignore 'docs/backlog-board/index.html'
 append_once .gitignore 'coverage/'
 append_once .gitattributes '# The framework and its planning material: kept out of any exported copy (git archive).'
-for p in .claude/ .cursor/ .tropis/ CLAUDE.md AGENTS.md feature-catalog.yaml \
+for p in .claude/ .tropis/ CLAUDE.md AGENTS.md feature-catalog.yaml \
          docs/superpowers/ docs/backlog-board/ docs/verification/ docs/project-brief.md docs/readme/ \
          docs/BLUEPRINT-UPSTREAM.md; do
   export_ignore_once "$p"

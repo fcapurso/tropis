@@ -33,7 +33,6 @@ turns stale, and every session waits until you give it back with
 | Line | What it means | What to do |
 |---|---|---|
 | `PARKED: depends on <id>` | an item this one is blocked by was dropped, or its session parked or stopped | settle `<id>` first: restart it, or remove the dependency from the backlog item if it no longer holds. Then start this item again |
-| `STOPPED: the run ended without writing a result` | a team member started in a tool's command line (`sprint.mjs launch`) ended, through a crash, a usage limit or a closed window, without its final line | ask `/sprint` where things stand, look at what the member had pushed, and start it again |
 | `STOPPED: <a refusal>` | a team member's wait for what it depends on was refused, for example the backlog item is not in the backlog or not in the sprint | fix what the line names, then start that member again |
 | `PARKED: <why>` (any other reason) | the session needs a decision only you can make. If it had already claimed the item, it moved it back to `shaped` with the reason above it in the backlog | read the reason, decide, and start the item again |
 

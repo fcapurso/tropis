@@ -164,7 +164,7 @@ function deliveryProblems(dir) {
         found.push(`rules/incidents/${f} is not installed at .tropis/rules/incidents/${f}; scripts/set-up-project.sh must copy it there`);
       }
     }
-    const delivered = [join(project, '.claude/rules'), join(project, '.cursor/rules')].flatMap(walk);
+    const delivered = walk(join(project, '.claude/rules'));
     const bodyLines = records
       .filter((f) => f !== INDEX)
       .flatMap((f) => sections(readFileSync(join(recordsDir, f), 'utf8')).flatMap((s) => s.body.map((l) => [f, l.trim()])))

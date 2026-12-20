@@ -290,37 +290,24 @@ describe('dispatch command', () => {
     }
   });
 
-  it('refuses a plan that lists a rule file without its projection, where rules are projected', () => {
-    const unpaired = `${plan(PROJECT_ONLY)}\n## File Structure\n\n| File | Change |\n|---|---|\n| \`.claude/rules/tests.md\` | One bullet |\n`;
+  // covers integration: framework-supports-claude-code-only#1
+  it('refuses a plan that lists an additions file without the generated rule, in any project', () => {
+    const unpaired = `${plan(PROJECT_ONLY)}\n## File Structure\n\n| File | Change |\n|---|---|\n| \`.claude/rule-additions/tests.md\` | One bullet |\n`;
     const { parent, root } = project(unpaired);
     try {
-      mkdirSync(join(root, '.cursor/rules'), { recursive: true });
       const r = run(root, 'node', ['.tropis/scripts/dispatch.mjs', PLAN]);
       expect(r.status).toBe(1);
       expect(r.stdout).toBe('');
-      expect(r.stderr).toContain('.claude/rules/tests.md');
-      expect(r.stderr).toContain('.cursor/rules/tests.mdc');
+      expect(r.stderr).toBe('.claude/rule-additions/tests.md is projected to .claude/rules/tests.md, which is not in the File Structure table\n');
     } finally {
       rmSync(parent, { recursive: true, force: true });
     }
   });
 
-  it('does not hold a project that does not project its rules to it', () => {
-    const unpaired = `${plan(PROJECT_ONLY)}\n## File Structure\n\n| File | Change |\n|---|---|\n| \`.claude/rules/tests.md\` | One bullet |\n`;
-    const { parent, root } = project(unpaired);
-    try {
-      const r = run(root, 'node', ['.tropis/scripts/dispatch.mjs', PLAN]);
-      expect(r.status).toBe(0);
-    } finally {
-      rmSync(parent, { recursive: true, force: true });
-    }
-  });
-
-  it('accepts a plan that lists a file under a top-level rules/ folder alone, where rules are projected', () => {
-    const listed = `${plan(PROJECT_ONLY)}\n## File Structure\n\n| File | Change |\n|---|---|\n| \`rules/tests.md\` | One bullet |\n`;
+  it("accepts a plan that lists a project's own rule alone, from which nothing is written", () => {
+    const listed = `${plan(PROJECT_ONLY)}\n## File Structure\n\n| File | Change |\n|---|---|\n| \`.claude/rules/tests.md\` | One bullet |\n`;
     const { parent, root } = project(listed);
     try {
-      mkdirSync(join(root, '.cursor/rules'), { recursive: true });
       const r = run(root, 'node', ['.tropis/scripts/dispatch.mjs', PLAN]);
       expect(r.stderr).toBe('');
       expect(r.status).toBe(0);
@@ -329,16 +316,27 @@ describe('dispatch command', () => {
     }
   });
 
-  it('refuses a plan that lists a shipped text without both files written from it', () => {
+  it('accepts a plan that lists a file under a top-level rules/ folder alone', () => {
+    const listed = `${plan(PROJECT_ONLY)}\n## File Structure\n\n| File | Change |\n|---|---|\n| \`rules/tests.md\` | One bullet |\n`;
+    const { parent, root } = project(listed);
+    try {
+      const r = run(root, 'node', ['.tropis/scripts/dispatch.mjs', PLAN]);
+      expect(r.stderr).toBe('');
+      expect(r.status).toBe(0);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  // covers integration: framework-supports-claude-code-only#1
+  it('refuses a plan that lists a shipped text without the file written from it', () => {
     const unpaired = `${plan(PROJECT_ONLY)}\n## File Structure\n\n| File | Change |\n|---|---|\n| \`.tropis/rules/tests.md\` | One bullet |\n`;
     const { parent, root } = project(unpaired);
     try {
-      mkdirSync(join(root, '.cursor/rules'), { recursive: true });
       const r = run(root, 'node', ['.tropis/scripts/dispatch.mjs', PLAN]);
       expect(r.status).toBe(1);
       expect(r.stdout).toBe('');
-      expect(r.stderr).toContain('.claude/rules/tests.md');
-      expect(r.stderr).toContain('.cursor/rules/tests.mdc');
+      expect(r.stderr).toBe('.tropis/rules/tests.md is projected to .claude/rules/tests.md, which is not in the File Structure table\n');
     } finally {
       rmSync(parent, { recursive: true, force: true });
     }

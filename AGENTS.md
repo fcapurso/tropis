@@ -1,9 +1,8 @@
 @.claude/framework/workflow.md
 
 **If the development workflow is not already in your context, read
-`.claude/framework/workflow.md` now.** Claude Code expands the import above; Cursor
-receives the workflow as an always-applied rule the framework generates. A tool that does
-neither reads this file as plain text and would otherwise get every area rule and none of
+`.claude/framework/workflow.md` now.** Claude Code expands the import above. A tool that
+does not reads this file as plain text and would otherwise get every area rule and none of
 the process — no preflight, no branching rule, no merge sequence, no documentation
 closeout.
 
@@ -21,8 +20,7 @@ with Jest; no package file at the root.
 - **Two copies of the framework: edit the source.** `rules/`, `framework/`, `commands/`,
   `scripts/`, `guards/`, `templates/` are the next release. `.claude/` and `.tropis/`
   are the last one, and change only by installing a release. Claude Code refuses an
-  edit to the installed rules, framework documents and framework code; in Cursor
-  nothing stops you, so check the path before editing.
+  edit to the installed rules, framework documents and framework code.
 - **A lesson goes straight into the source.** This repository is the upstream: a
   doc-closeout row that says "the upstream queue" means the source folders here, and
   there is no `/flush-upstream`.
@@ -108,8 +106,7 @@ Do not read these at session start. Read the one that matches the work:
 | `docs/history/` | How Tropis came to be. Nothing updates it: read it for provenance, never for how things work now. |
 
 Area rules under `.claude/rules/` reach you without asking in Claude Code: each loads
-when you first touch a file in its area, source folders included. Cursor does not attach
-them, so **in Cursor, read the area's rule yourself before changing files there.**
+when you first touch a file in its area, source folders included.
 
 ## Commands
 

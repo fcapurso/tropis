@@ -31,8 +31,8 @@ bash "$BP"/scripts/set-up-project.sh <project-root> "<display name>" [--version 
 Pass `--source` with the blueprint URL Stage 1 asked for when it is a URL. Pass
 `--version` only when the developer told you which release the copy is.
 
-Refuse to continue if that exits non-zero. It writes `.claude/`, `.cursor/rules/`,
-`.tropis/`, the entry file and the backlog into the project, and appends to its
+Refuse to continue if that exits non-zero. It writes `.claude/`, `.tropis/`, the
+entry file and the backlog into the project, and appends to its
 `.gitignore` and `.gitattributes`. It does not commit. With the display name it also
 writes `.tropis/project.json`, a file of the project's own that an update never
 replaces, names the package after the name, and puts the name at the head of
@@ -231,7 +231,7 @@ change it there if this project keeps those files elsewhere. To add clauses to a
 shipped rule, write `.claude/rule-additions/<name>.md` — plain text, no header,
 named after the shipped rule. Never edit the shipped text in `.tropis/rules/`
 or a generated file. Then `npm --prefix .tropis run rules`: the additions follow
-the shipped text in the one rule each tool loads, and win where they contradict.
+the shipped text in the one generated rule, and win where they contradict.
 
 ## Stage 7 — Install and verify
 
@@ -242,7 +242,7 @@ bash .tropis/scripts/check-prerequisites.sh
 ```
 
 Commit everything, including `.tropis/package-lock.json`. Then confirm
-`git archive HEAD | tar -t | grep -E '^(\.claude|\.cursor|\.tropis)/'`
+`git archive HEAD | tar -t | grep -E '^(\.claude|\.tropis)/'`
 prints nothing — an exported copy carries none of the framework.
 
 Report what was set up, what the conversation produced, and what is

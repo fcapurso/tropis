@@ -54,7 +54,6 @@ Run from the project's root.
 | `AGENTS.md` (and `CLAUDE.md`, which points to it) | the project's own instructions to every agent | you and sessions |
 | `.claude/` | rules, commands, hook settings, the framework documents | updates, and you for additions |
 | `.claude/rule-additions/` | your own clauses added to a rule Tropis ships | you and sessions |
-| `.cursor/rules/` | the rules as Cursor reads them, generated | `npm --prefix .tropis run rules` |
 | `.tropis/` | Tropis's scripts, checks and templates | updates only |
 | `.tropis/project.json` | the project's own settings | you; no update replaces it |
 | `.tropis/README.md` | the operator guide | updates |

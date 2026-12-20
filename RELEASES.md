@@ -59,6 +59,16 @@ For the full development history, see the git log.
   names a run of the test's own stage in which the old test failed, as
   `` run `<path>`: fails — <address or id> ``. **By hand:** a project with tests its
   unit stage does not run adds the lists; without them nothing changes (FW-117).
+- **Breaking. Tropis supports Claude Code only.** The rules are generated for Claude Code
+  alone, and nothing Tropis gives a project names Cursor as supported. Taking this
+  release deletes the rule files Tropis generated under `.cursor/rules/`, and the folder
+  when that empties it; commit the deletion with the update. A rule you wrote there
+  yourself stays where it is. The sprint's command-line launcher is gone:
+  `sprint.mjs launch`, `run` and `watch` are no longer commands, and `start` no longer
+  takes the ways `claude` and `cursor`. A sprint starts its team members as sessions
+  (`--way session`) or delivers them in the sprint session itself (`--way here`). A
+  sprint started before the update still reads; start each remaining team member one
+  of those two ways (FW-131).
 
 ## [0.16.1] — 2026-12-18
 

@@ -7,7 +7,7 @@
 | `git` and `bash` | required | nothing runs |
 | `python3` | required | the hooks that check commands before they run cannot work |
 | `node` 20, 22, or 24 and later | required | the checks, the board and every script under `.tropis/` cannot run. Setup's check refuses 18 and 21, and the test runner the checks use refuses 21 and 23 |
-| an agent tool that runs a hook before each command and reads an instruction file in the project | required | Claude Code and Cursor are the two supported today |
+| an agent tool that runs a hook before each command and reads an instruction file in the project | required | Claude Code is the one supported today |
 | a repository on GitHub | optional | the repository can live on any git host: `/bootstrap` writes the merge commands for GitHub, GitLab or a host where you merge on the website. Elsewhere the pipeline does not run as CI by itself, and the host refuses an unchecked merge only if you set it to. You copy the pipeline's commands into your own host's CI |
 | the `gh` command, signed in | optional | on GitHub, the merge steps and the main branch's pipeline status cannot reach it, and `/flush-upstream` cannot open its pull requests on any host. Git alone runs everything else, `/next`'s list of plans in flight included |
 

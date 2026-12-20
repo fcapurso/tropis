@@ -12,13 +12,13 @@
 # It refuses rather than advises: the reply of an advising hook arrives with the call,
 # which still runs, so the checkout has moved before the agent reads the advice. A hook
 # that stops a call exits 2 with its message on stderr — measured to refuse the call and
-# reach the agent in both Claude Code and Cursor (harness-scripts.md). It does not use
+# reach the agent in Claude Code (harness-scripts.md). It does not use
 # hook-reply.sh: that is the reply of a hook that lets the call run.
 #
 # Switching to an existing branch is not refused: going back to main is the repair.
 # The hook judges the directory the command acts on — after a leading cd or pushd joined
 # by &&, ; or a newline, and git's -C — and its own directory where it cannot tell. It
-# filters the command itself, because Cursor ignores `if` on a Bash hook.
+# filters the command itself, because a hook is wired once (harness-scripts.md).
 
 set -u
 

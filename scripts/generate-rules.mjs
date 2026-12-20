@@ -5,18 +5,17 @@
  * Sources: the shipped rule texts in .tropis/rules/, their areas in
  * .claude/rule-areas.json, the project's additions to a shipped rule in
  * .claude/rule-additions/, and the project's own rules in .claude/rules/ (hand-written,
- * with a `paths:` header). Output: .claude/rules/<name>.md for each shipped rule, and
- * .cursor/rules/<name>.mdc for every rule, and .cursor/rules/imported-<name>.mdc, always
- * applied, for each file the root AGENTS.md imports with an `@` line (Cursor does not
- * expand imports). Each file ends in a hash line, so `--check`
- * can tell a hand edit from a source that moved on. Running twice writes identical bytes.
+ * with a `paths:` header). Output: .claude/rules/<name>.md for each shipped rule. A
+ * project's own rule is checked for its header, and nothing is written from it. Each
+ * file ends in a hash line, so `--check` can tell a hand edit from a source that moved
+ * on. Running twice writes identical bytes.
  *
  * Run: `npm --prefix .tropis run rules` — and `rules -- --check` to only report.
  */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, basename } from 'node:path';
-import { parseRule, areaProblems, renderClaude, renderCursor, renderCursorAlways, importsOf, importedRuleName, checkStamp, joinAdditions, additionsProblem } from './rule-areas.js';
+import { parseRule, areaProblems, renderClaude, checkStamp, joinAdditions, additionsProblem } from './rule-areas.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Installed at .tropis/scripts/, two levels below the project root.
@@ -45,7 +44,7 @@ try {
   problems.push(`.claude/rule-areas.json: ${e.code === 'ENOENT' ? 'missing' : e.message}`);
 }
 
-// What each rule's files should hold: name → { claude (shipped only), cursor }.
+// What each generated file should hold: path → text.
 const expected = new Map();
 const own = [];
 const claudeDir = resolve(root, '.claude/rules');
@@ -61,13 +60,9 @@ for (const name of names(claudeDir, '.md')) {
   }
   if (checkStamp(text).generated) continue; // left over from a shipped rule that is gone; reported below
   own.push(name);
-  const { paths, body } = parseRule(text);
+  const { paths } = parseRule(text);
   if (!paths || paths.length === 0) {
     problems.push(`.claude/rules/${name}.md: no paths: header. Add one naming the files the rule governs: paths: ["src/area/**"]`);
-  } else if (paths.some((g) => g.includes(','))) {
-    problems.push(`.claude/rules/${name}.md: a glob contains a comma, which Cursor's globs line cannot carry`);
-  } else {
-    expected.set(`.cursor/rules/${name}.mdc`, renderCursor(name, paths, body));
   }
 }
 
@@ -83,29 +78,13 @@ if (problems.length === 0) {
   for (const name of shipped) {
     const text = joinAdditions(read(`.tropis/rules/${name}.md`), additions.get(name) ?? null);
     expected.set(`.claude/rules/${name}.md`, renderClaude(areas[name], text));
-    expected.set(`.cursor/rules/${name}.mdc`, renderCursor(name, areas[name], text));
   }
 }
 
-// Every file AGENTS.md imports, for Cursor, which does not expand the import.
-if (problems.length === 0) {
-  const entry = readIfThere('AGENTS.md');
-  for (const path of entry === null ? [] : importsOf(entry)) {
-    const name = importedRuleName(path);
-    const text = readIfThere(path);
-    if (text === null) problems.push(`AGENTS.md imports ${path}, which does not exist`);
-    else if (own.includes(name) || shipped.includes(name)) {
-      problems.push(`.claude/rules/${name}.md: a project rule named like the Cursor rule written for the import ${path} — rename it`);
-    } else expected.set(`.cursor/rules/${name}.mdc`, renderCursorAlways(name, text));
-  }
-}
 if (problems.length > 0) fail(problems);
 
 // Generated files on disk that no source accounts for.
-const onDisk = [
-  ...names(claudeDir, '.md').map((n) => `.claude/rules/${n}.md`).filter((p) => checkStamp(read(p)).generated),
-  ...names(resolve(root, '.cursor/rules'), '.mdc').map((n) => `.cursor/rules/${n}.mdc`),
-];
+const onDisk = names(claudeDir, '.md').map((n) => `.claude/rules/${n}.md`).filter((p) => checkStamp(read(p)).generated);
 const extra = onDisk.filter((p) => !expected.has(p));
 
 if (check) {
@@ -128,7 +107,6 @@ if (check) {
     mkdirSync(dirname(resolve(root, path)), { recursive: true });
     writeFileSync(resolve(root, path), text, 'utf8');
   }
-  // Only files that carry the hash line are removed; a hand-written .mdc is left for --check to name.
-  for (const path of extra) if (checkStamp(read(path)).generated) rmSync(resolve(root, path));
+  for (const path of extra) rmSync(resolve(root, path));
   console.log(`Wrote ${expected.size} rule files`);
 }

@@ -767,7 +767,7 @@ Before the work is considered done, update the durable artifact the change affec
 |---|---|
 | adds or alters user-visible behaviour | the backlog; the backlog board rebuilds itself from it |
 | chose between real alternatives | `DECISIONS.md` |
-| revealed a constraint an agent would otherwise trip over | `.claude/rules/<area>.md`, with a `paths:` header naming its area; or, to add to a shipped rule, `.claude/rule-additions/<name>.md` — plain text, no header, named after the shipped rule. Its area stays in `.claude/rule-areas.json`. Then run `npm --prefix .tropis run rules`. The additions follow the shipped text in the one rule each tool loads, and win where they contradict. Never edit the shipped text in `.tropis/rules/` or a generated file. A project's additions to a framework document go in its own `AGENTS.md` |
+| revealed a constraint an agent would otherwise trip over | `.claude/rules/<area>.md`, with a `paths:` header naming its area; or, to add to a shipped rule, `.claude/rule-additions/<name>.md` — plain text, no header, named after the shipped rule. Its area stays in `.claude/rule-areas.json`. Then run `npm --prefix .tropis run rules`. The additions follow the shipped text in the one generated rule, and win where they contradict. Never edit the shipped text in `.tropis/rules/` or a generated file. A project's additions to a framework document go in its own `AGENTS.md` |
 | changed module boundaries or data flow | the architecture document, diagrams included |
 | alters what someone developing the project is told about working with the framework (the framework commands it names, how to set up a working copy) | the project's operator guide, `.tropis/README.md` (and any guard that asserts those claims) |
 | alters what the product's users are told to do or how they start | nothing in the plan: the product's README is refreshed as a whole page by `/refresh-readme`, on its own or from `/release`. A plan does not patch it, except to correct a command, file or link the README names that the plan removed or renamed — correcting the reference and adding nothing |
@@ -821,9 +821,8 @@ review, output that looks exactly like real work. **Say in the prompt that the o
 a probe and will be discarded.** (Background: *Probes that proved nothing*.)
 
 **Any current install may run the check; record which one.** The framework does not
-depend on a particular version or installation of Claude Code or Cursor, so neither
-does its check — a cloud session, another machine, or whatever `claude` is on `PATH`
-will do. The record is provenance: if a later version behaves differently, it shows
+depend on a particular version or installation of Claude Code, so neither does its
+check — a cloud session, another machine, or whatever `claude` is on `PATH` will do. The record is provenance: if a later version behaves differently, it shows
 which version a result came from. A result that holds only on some versions is a
 finding about the framework — change it so it no longer depends on what varies — not
 a reason to require a version.

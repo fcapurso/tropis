@@ -27,8 +27,8 @@ Open your agent tool at the root of your project's repository and run `/bootstra
 
 1. checks the tools Tropis needs are on your machine;
 2. asks for the project's display name and where Tropis comes from;
-3. installs Tropis into the project: `.claude/`, `.cursor/rules/`, `.tropis/`, an
-   `AGENTS.md` entry file and an empty backlog;
+3. installs Tropis into the project: `.claude/`, `.tropis/`, an `AGENTS.md` entry
+   file and an empty backlog;
 4. runs `/scope`, a conversation about what the project is for and who uses it, which
    writes the project brief and the first backlog items;
 5. asks how Tropis should keep your README, sets up the pipeline, and drafts your test

@@ -1755,7 +1755,7 @@ not excluded on cost: FW-053 allows any agent billed to the developer's plan.
 
 **Covers:** sprint, team members, Cursor, Claude Code, permissions, print mode
 
-**Date:** 2026-11-02 · **Status:** Accepted.
+**Date:** 2026-11-02 · **Status:** Superseded by FW-131
 
 **Decision:** When a sprint session in one tool starts a team member in the other, it runs
 that tool's command line in print mode, one process per team member, in the team member's
@@ -2093,7 +2093,7 @@ FW-052. Source: the entry `waits-end-when-something-happens`.
 
 **Covers:** sprint, sprint.mjs, Cursor, Claude Code, print mode, API keys
 
-**Date:** 2026-11-02 · **Status:** Accepted.
+**Date:** 2026-11-02 · **Status:** Superseded by FW-131
 
 **Decision:** `sprint.mjs launch <id>` starts a team member in Claude Code's or Cursor's
 command line as a detached process and returns at once. The process waits for what the
@@ -2183,7 +2183,7 @@ Source: the backlog item `backlog-speaks-in-epics-stories-and-points`.
 
 **Covers:** sprint, sprint.mjs, model tiers, picks, subscriptions, command-line name
 
-**Date:** 2026-11-02 · **Status:** Accepted.
+**Date:** 2026-11-02 · **Status:** Superseded by FW-131
 
 **Decision:** `sprint.mjs launch` without `--model` starts the team member on the first
 Large pick that the developer's recorded subscription in that tool includes, passed by
@@ -2387,7 +2387,7 @@ subscription that includes a Large pick today includes Opus 5.5.
 
 **Covers:** Cursor, entry file, workflow, generated rules, self-check
 
-**Date:** 2026-11-04 · **Status:** Accepted; built by the backlog item
+**Date:** 2026-11-04 · **Status:** Superseded by FW-131; built by the backlog item
 `framework-reaches-every-tool`.
 
 **Decision:** The rule generator reads the import lines of the root `AGENTS.md` and
@@ -4873,3 +4873,52 @@ and a project's own rules are its own.
 A rule file may pass its budget between releases; the release then starts with a pass.
 The check of a pass by the second agent stands as that change's fresh-agent check.
 Whether the shortened rule instructs as well as the original is not measured.
+
+## FW-131: Tropis supports Claude Code only, and keeps the seams to add another tool later
+
+**Covers:** Cursor, generated rules, sprint launcher, projections, hook reply, update, entry file
+
+**Date:** 2026-12-20 · **Status:** Accepted
+
+**Decision:** Tropis is built, checked and documented for one agent tool, Claude Code.
+The rule generator writes `.claude/rules/<name>.md` for each shipped rule and nothing
+else: the Cursor projection of every rule, the always-applied Cursor copies of what the
+root `AGENTS.md` imports, and the refusal of a glob containing a comma, which existed
+for Cursor's comma-separated globs line, are removed, and the generator no longer reads
+`AGENTS.md`. A project's own rule in `.claude/rules/` is still checked for its `paths:`
+header, and nothing is written from it. The sprint's command-line launcher goes with
+its two ways: `sprint.mjs launch`, `run` and `watch`, the ways `claude` and `cursor`,
+and the script team-member-cli.mjs that ran a team member in either tool's command
+line. A sprint starts team members as sessions or in the sprint session itself. The
+seams stay: `AGENTS.md` is the entry file and `CLAUDE.md` imports it; the shipped rule
+texts carry no header and their areas live in `.claude/rule-areas.json`;
+`.tropis/scripts/projections.js` is the one place that says what the generator writes from a
+source; and `.tropis/hooks/hook-reply.sh` is the one place a hook's reply shape is written. A
+second tool is added by writing its files in the generator and naming them in
+`projections.js`, and by writing its reply shape in `hook-reply.sh` if it needs another.
+Taking the release deletes each `.mdc` file under a project's `.cursor/rules/` that
+ends in the generator's hash line, removes the folders that leaves empty, and leaves a
+rule file a person wrote there, and the project's own `.gitattributes` line for
+`/.cursor/`. A sprint record an earlier release wrote, with the way `claude` or
+`cursor` or a `launched` entry, still reads: every command treats it as a record of the
+way `here`, and carries `launched` along unread. This supersedes FW-050, FW-059, FW-062
+and FW-068. Plan: docs/superpowers/plans/2026-12-20-framework-supports-claude-code-only.md.
+
+**Evidence:** The developer uses one tool, and decided on 2026-12-19 to support only
+it. The second projection was maintained and tested for a tool whose documentation the
+model picks refresh could no longer read, and every rule, hook comment and user page
+carried a sentence for it; the launcher existed only to start a team member in the
+other tool's command line.
+
+**Rejected:** Keeping the Cursor files written but unchecked, which leaves a projection
+nobody verifies looking as supported as the one that is. Deleting every file under
+`.cursor/` on an update, which would take rules a person wrote there. Removing the
+seams with the second tool, which would make adding one later a redesign rather than an
+addition. Refusing an old sprint record, which would stop a sprint under way when the
+release is taken.
+
+**Consequences:** A plan listing a rule source must list the `.claude/rules/*.md` file
+written from it in every project, not only where `.cursor/rules` exists; a project's own
+rule asks for nothing. A project that used Cursor commits the deletion with the update.
+The model picks keep their Cursor columns until agents-choose-their-model-without-tiers
+removes the tiers.

@@ -178,10 +178,10 @@ export function testMarkErrors(markdown, { onMain, extra = [] }) {
 
 /**
  * Source files the File Structure table lists without what the rule generator writes from
- * them, each paired with the missing file — "missing .mdc" is not actionable, "tests.md is
- * projected to tests.mdc, which is not listed" is. Listing the areas file asks for both
- * files of every shipped rule, so `shipped` names them; without it that case asks for
- * nothing. Meaningful only in a project that generates its rules; the caller decides that.
+ * them, each paired with the missing file — "missing rule file" is not actionable,
+ * ".tropis/rules/tests.md is projected to .claude/rules/tests.md, which is not listed" is.
+ * Listing the areas file asks for the generated file of every shipped rule, so `shipped`
+ * names them; without it that case asks for nothing.
  * @param {string} markdown
  * @param {string[]} [shipped] Names of the shipped rules.
  * @returns {Array<{source: string, projection: string}>}
@@ -192,7 +192,7 @@ export function missingProjections(markdown, shipped = []) {
   const missing = [];
   for (const source of listed) {
     const written = source === AREAS_FILE
-      ? shipped.flatMap((n) => [`.claude/rules/${n}.md`, `.cursor/rules/${n}.mdc`])
+      ? shipped.map((n) => `.claude/rules/${n}.md`)
       : projectionOf(source);
     for (const projection of written) {
       if (!have.has(projection)) missing.push({ source, projection });
@@ -708,70 +708,6 @@ export function pickToUse(picksText, tier, subscriptionsText) {
   return best.cost === null
     ? `**Use:** ${best.model}, in ${best.name} — no included pick for this tier or above has a usage figure, so this is the first one, from the ${best.tier} tier.`
     : `**Use:** ${best.model}, in ${best.name} — of the picks for this tier and above that your subscriptions include, the one that costs least per task, from the ${best.tier} tier.`;
-}
-
-/**
- * The command-line names the picks file's inclusion table gives in its `Command-line
- * name` column (`<tool>: <name>; <tool>: <name>`, `none` where a tool lacks the model).
- * @param {string} picksText
- * @returns {Map<string, Map<string, string>>} model → lower-cased tool → name
- */
-function commandLineNames(picksText) {
-  const all = picksText.split('\n');
-  const start = all.findIndex((l) => l.startsWith(INCLUSION_HEADER));
-  const names = new Map();
-  if (start === -1) return names;
-  for (const line of all.slice(start + 1)) {
-    if (!line.startsWith('|')) break;
-    if (/^\|\s*-{3}/.test(line)) continue;
-    const cells = line.split('|').slice(1, -1).map((c) => c.trim());
-    if (cells.length < 4) continue;
-    const tools = new Map();
-    for (const part of cells[3].replace(/\([^)]*\)/g, '').split(';')) {
-      const m = part.match(/^([^:]+):\s*(.*)$/);
-      if (m) tools.set(m[1].trim().toLowerCase(), m[2].trim());
-    }
-    names.set(cells[0], tools);
-  }
-  return names;
-}
-
-/**
- * The model a tool's command line should start a run of this tier on: of the picks for
- * the tier and every tier above it that the recorded subscription *in that tool*
- * includes, the one whose usage per task is least (FW-070), by its command-line name for
- * that tool. `model` is that name, or null with `reason` saying why none could be named.
- * @param {string|null} picksText the picks file, or null when there is none
- * @param {string} tier
- * @param {string|null} subscriptionsText the local record, or null when there is none
- * @param {string} toolName as the Included on cells write it, such as "Claude Code"
- * @returns {{model: string|null, pick: string|null, reason: string|null}}
- */
-export function pickForTool(picksText, tier, subscriptionsText, toolName) {
-  const fail = (reason, pick = null) => ({ model: null, pick, reason });
-  const refresh = ' Run /refresh-model-tiers.';
-  if (picksText === null) return fail(`this project has no model picks.${refresh}`);
-  const included = inclusionTable(picksText);
-  if (included === null) return fail(`the picks do not say which subscriptions include each model.${refresh}`);
-  const key = toolName.toLowerCase();
-  const mine = subscriptionsText === null ? undefined : parseSubscriptions(subscriptionsText).get(key);
-  if (mine === undefined) {
-    return fail(`which ${toolName} subscription you have is not recorded on this machine.${refresh}`);
-  }
-  const from = TIER_ORDER.findIndex((t) => normalizeTier(t) === normalizeTier(tier || ''));
-  const candidates = picksFrom(picksText, Math.max(from, 0)).filter(({ model }) => {
-    const entry = included.get(model)?.get(key);
-    return entry !== undefined && [...mine].some((sub) => entry.subscriptions.has(sub));
-  });
-  const best = cheapest(candidates, usagePerTask(picksText));
-  if (best === null) {
-    return fail(`no ${tier} pick or above is included in your ${toolName} subscription, and a model that costs extra is not used (FW-053).`);
-  }
-  const name = commandLineNames(picksText).get(best.model)?.get(key);
-  if (!name || name.toLowerCase() === 'none') {
-    return fail(`the picks do not give ${toolName}'s name for ${best.model}.${refresh}`, best.model);
-  }
-  return { model: name, pick: best.model, reason: null };
 }
 
 /** A checkout's own worktree setup, read by the dispatch command. */

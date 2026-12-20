@@ -3,7 +3,7 @@
  *
  * Not installed: a set-up project has no additions file, and rules-generated.test.js
  * already runs the check mode there. This runs the generator against a scratch
- * repository and asserts what an additions file does to the two files agents read.
+ * repository and asserts what an additions file does to the generated file the agent reads.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -41,13 +41,11 @@ function generate(dir, ...args) {
   return spawnSync('node', [join(dir, '.tropis/scripts/generate-rules.mjs'), ...args], { encoding: 'utf8' });
 }
 
-/** The bytes of every file under the two generated folders, keyed by relative path. */
+/** The bytes of every file under the generated folder, keyed by relative path. */
 function generatedBytes(dir) {
   const out = {};
-  for (const folder of ['.claude/rules', '.cursor/rules']) {
-    for (const name of readdirSync(join(dir, folder)).sort()) {
-      out[`${folder}/${name}`] = readFileSync(join(dir, folder, name));
-    }
+  for (const name of readdirSync(join(dir, '.claude/rules')).sort()) {
+    out[`.claude/rules/${name}`] = readFileSync(join(dir, '.claude/rules', name));
   }
   return out;
 }
@@ -63,24 +61,19 @@ function containsInOrder(text, parts) {
 }
 
 describe('rule additions on a set-up project', () => {
-  it('joins additions after the shipped text in both files, and writes no second file', () => {
+  // covers integration: framework-supports-claude-code-only#2
+  it('joins additions after the shipped text in the generated file, and writes no second file', () => {
     const { parent, dir } = repository();
     try {
       expect(runSetup(dir).status).toBe(0);
-      const namesBefore = {
-        claude: readdirSync(join(dir, '.claude/rules')).sort(),
-        cursor: readdirSync(join(dir, '.cursor/rules')).sort(),
-      };
+      const namesBefore = readdirSync(join(dir, '.claude/rules')).sort();
       const shipped = readFileSync(join(dir, '.tropis/rules/tests.md'), 'utf8').trimEnd();
       mkdirSync(join(dir, '.claude/rule-additions'));
       writeFileSync(join(dir, '.claude/rule-additions/tests.md'), 'Ours: marker A.\n');
       expect(generate(dir).status).toBe(0);
-      for (const path of ['.claude/rules/tests.md', '.cursor/rules/tests.mdc']) {
-        const text = readFileSync(join(dir, path), 'utf8');
-        expect(containsInOrder(text, [shipped, ADDITIONS_SEPARATOR, 'Ours: marker A.'])).toBe(true);
-      }
-      expect(readdirSync(join(dir, '.claude/rules')).sort()).toEqual(namesBefore.claude);
-      expect(readdirSync(join(dir, '.cursor/rules')).sort()).toEqual(namesBefore.cursor);
+      const text = readFileSync(join(dir, '.claude/rules/tests.md'), 'utf8');
+      expect(containsInOrder(text, [shipped, ADDITIONS_SEPARATOR, 'Ours: marker A.'])).toBe(true);
+      expect(readdirSync(join(dir, '.claude/rules')).sort()).toEqual(namesBefore);
       expect(generate(dir, '--check').status).toBe(0);
     } finally {
       rmSync(parent, { recursive: true, force: true });
@@ -101,7 +94,7 @@ describe('rule additions on a set-up project', () => {
     }
   });
 
-  it('reports both files stale when additions change, and again when they are removed', () => {
+  it('reports the generated file stale when additions change, and again when they are removed', () => {
     const { parent, dir } = repository();
     try {
       expect(runSetup(dir).status).toBe(0);
@@ -115,7 +108,6 @@ describe('rule additions on a set-up project', () => {
       const changed = generate(dir, '--check');
       expect(changed.status).toBe(1);
       expect(changed.stderr).toContain('.claude/rules/tests.md: stale');
-      expect(changed.stderr).toContain('.cursor/rules/tests.mdc: stale');
       expect(generate(dir).status).toBe(0);
       expect(generate(dir, '--check').status).toBe(0);
 
@@ -123,7 +115,6 @@ describe('rule additions on a set-up project', () => {
       const removed = generate(dir, '--check');
       expect(removed.status).toBe(1);
       expect(removed.stderr).toContain('.claude/rules/tests.md: stale');
-      expect(removed.stderr).toContain('.cursor/rules/tests.mdc: stale');
       expect(generate(dir).status).toBe(0);
       expect(generatedBytes(dir)).toEqual(setupBytes);
     } finally {

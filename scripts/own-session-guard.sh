@@ -13,7 +13,7 @@
 # It refuses rather than advises: the reply of an advising hook arrives with the call,
 # which still runs, and there is no agent left to read the advice. A hook that stops a
 # call exits 2 with its message on stderr — measured to refuse the call and reach the
-# agent in both Claude Code and Cursor (harness-scripts.md). It does not use
+# agent in Claude Code (harness-scripts.md). It does not use
 # hook-reply.sh: that is the reply of a hook that lets the call run.
 #
 # The session's own id comes from the environment: a Claude Code cloud session holds

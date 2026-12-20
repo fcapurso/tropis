@@ -22,7 +22,7 @@ language and platform make no difference to it.
 ## How it works
 
 Everything Tropis needs is committed to your repository. The rules, commands and hook
-settings your agent tool reads sit in `.claude/` (and `.cursor/rules/` for Cursor);
+settings your agent tool reads sit in `.claude/`;
 Tropis's own scripts and checks sit in `.tropis/`; your backlog, specs, plans and
 verification log sit beside your code. Cloning the repository gives the next session
 everything the last one had.
@@ -44,7 +44,7 @@ record of why it works as it does, are in the framework's
 
 ## Where it stands
 
-- It works in Claude Code and Cursor, on your own machine or in a cloud session.
+- It works in Claude Code, on your own machine or in a cloud session.
 - It is before version 1.0. A release that asks you to do something by hand raises the
   middle number of the version, and its notes list what to do before anything else.
 - It was drawn from two real projects, which share a language, a platform and a
