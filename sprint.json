@@ -3,7 +3,9 @@
   "budget": 17,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "licence-exception-names-its-licence"
+  ],
   "entries": [
     {
       "id": "replay-names-tests-its-stage-cannot-run",
