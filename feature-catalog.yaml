@@ -9961,7 +9961,7 @@
 # two open Cursor ideas are superseded by this item.
 - id: framework-supports-claude-code-only
   title: Tropis supports Claude Code only, and keeps the seams to add another tool later
-  status: idea
+  status: building
   value: Every part of Tropis is built and checked for the one agent tool its developer
     uses, instead of carrying a second projection that nobody here runs. Today Cursor has
     its own rule projection, an always-applied workflow rule, branches in hooks and in
@@ -9979,7 +9979,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-20-framework-supports-claude-code-only.md
 # 2026-12-19, the form the developer approved on 2026-12-12 at 14:22 UTC. FW-053 must
 # stay a check, not a judgement - an agent is never started on a model that costs extra
 # on the developer's plan - so the short list of included models and dispatch's refusal
@@ -10242,7 +10243,7 @@
   refs: []
 - id: sprint-launcher-is-removed
   title: Sprints no longer carry a command-line launcher for team members
-  status: idea
+  status: building
   value: About 900 lines of code and tests that start team members through a tool's
     command line, with a hand-kept allowlist, are gone. Sprints start team members as
     sessions or threads, and the launcher only made sense for supporting two tools.
@@ -10253,7 +10254,8 @@
   type: chore
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-20-framework-supports-claude-code-only.md
   blockedBy:
     - framework-supports-claude-code-only
 # 2026-12-20, found by rule-is-measured-with-and-without (finding in its refs): nine
