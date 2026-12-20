@@ -7,7 +7,8 @@
     "licence-exception-names-its-licence",
     "replay-names-tests-its-stage-cannot-run",
     "framework-supports-claude-code-only",
-    "agents-choose-their-model-without-tiers"
+    "agents-choose-their-model-without-tiers",
+    "project-settings-are-listed-and-held-once"
   ],
   "entries": [
     {
