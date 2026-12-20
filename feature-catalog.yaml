@@ -10676,3 +10676,36 @@
   layer: product
   modules: []
   refs: []
+# Raised by the developer on 2026-12-20 ("for all items that are tested manually, how do
+# we know that there's no regression?"). A /manual-check pass is recorded once in
+# docs/verification/ and never repeated, and the board counts it as covering its
+# criterion for good, so a later change to the same screen regresses unseen. The
+# workflow already sends every behaviour to end-to-end tests and leaves by hand only
+# how a screen looks and reads, so what goes stale is that look. The developer chose:
+# Tropis mandates the staleness and the release's re-check; the test strategy page
+# gives the default and each adopter tunes it there. Screenshot comparison in the
+# end-to-end stage stays the adopter's choice, since it depends on their stack.
+- id: checks-by-hand-are-repeated-when-their-screen-changes
+  title: A check by hand goes stale when its screen changes, and the release repeats it
+  status: idea
+  value: A developer knows that what was checked only by hand has not regressed. Today a
+    passed check by hand is recorded once and counts as covering its criterion for
+    good, so a later change to the same screen breaks it with nothing to say so.
+  acceptanceCriteria:
+    - A passed check by hand reads as stale once a file behind the screen it checked
+      changes, using the screens and source paths of the project's coverage file, and a
+      stale check no longer counts as covering its criterion on the board and the
+      testing page.
+    - /release lists the checks gone stale since the last release and puts them into
+      the check on staging, and a pass there makes them current again.
+    - A check whose steps ask for more than how a screen looks and reads is named at
+      release as one to turn into an end-to-end test.
+    - The test strategy template says by hand passes go stale and are repeated at
+      release by default, and where a project tunes that, such as always re-checking
+      every screen or comparing screenshots in its end-to-end stage.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+  after:
+    - item-ships-only-with-every-criterion-covered

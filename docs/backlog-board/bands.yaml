@@ -66,6 +66,21 @@ backlog-file-holds-open-work:
   seen:
     status: idea
     blockers: []
+checks-by-hand-are-repeated-when-their-screen-changes:
+  band: B
+  value: 4
+  valueWhy: Closes the one blind spot in regression testing, screens checked only by
+    hand, and stops a one-off pass counting as coverage for good.
+  effort: 3
+  effortWhy: Staleness from the coverage file's screens and source paths, the stale list
+    in /release's check on staging, the board and testing page reading it, and the
+    strategy template's default.
+  verdict: "Do next: decided by the developer on 2026-12-20 for the testing sprint,
+    after item-ships-only-with-every-criterion-covered, whose ship gate would otherwise
+    count stale checks as covered."
+  seen:
+    status: idea
+    blockers: []
 criteria-gaps-split-new-from-legacy:
   band: B
   value: 3
