@@ -4,11 +4,11 @@
 
 31 open, 240 shipped. Next: The replay says when a changed test is not one its stage runs (`replay-names-tests-its-stage-cannot-run`).
 
-233 of 1079 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 846 are gaps.
+233 of 1083 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 850 are gaps.
 
 ## In flight
 
-Nothing is being built.
+- A licence exception can name the licence it was granted for (`licence-exception-names-its-licence`)
 
 ## A — Do now
 
@@ -61,7 +61,7 @@ Evidence: 2026-12-19: .cursor/rules/ holds 8 generated files; scripts/sprint.mjs
 Worth doing, no deadline.
 
 <details>
-<summary><b>A licence exception can name the licence it was granted for</b> · <code>licence-exception-names-its-licence</code> · shaped · product · 2/1</summary>
+<summary><b>A licence exception can name the licence it was granted for</b> · <code>licence-exception-names-its-licence</code> · building · product · 2/1</summary>
 
 Do next: small and narrow; useful whenever a sprint has a point to spare.
 
@@ -73,10 +73,12 @@ Evidence: 2026-12-20: scripts/dependency-licences.mjs matches an exception by pa
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | An exception may name a licence, as the SPDX expression the package declares. | — |
-| 2 | An exception that names a licence lets the package through only while it declares exactly that expression; otherwise the check fails, naming the package, the licence the exception named and the one it now declares. | — |
-| 3 | An exception without a licence behaves as today. | — |
-| 4 | The allowed-licences template's comment says what the new field does. | — |
+| 1 | An exception may name a licence, as the SPDX expression the package declares. | gap |
+| 2 | An exception that names a licence lets the package through only while it declares exactly that expression; otherwise the check fails, naming the package, the licence the exception named and the one it now declares. | gap |
+| 3 | An exception without a licence behaves as today. | gap |
+| 4 | The allowed-licences template's comment says what the new field does. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-20-licence-exception-names-its-licence.md`
 
 </details>
 
