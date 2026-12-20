@@ -1,30 +1,27 @@
 // Level: unit
 /**
- * The generated rule files are current, untouched, and in the form measured to reach a
- * Cursor agent.
+ * The generated rule files are current and untouched.
  *
  * A shipped rule's text lives in .tropis/rules/ and its area in .claude/rule-areas.json;
- * generate-rules.mjs writes the Claude Code file and the Cursor file from them, and a Cursor
- * file for each of the project's own rules. This guard runs its check mode — so a changed
- * area or text without a regeneration, or a hand edit of a generated file, fails the
- * project's checks — and compares every Cursor file's front matter with the measured form.
- * Copied into every set-up project by set-up-project.sh.
+ * generate-rules.mjs writes the Claude Code file from them. This guard runs its check
+ * mode — so a changed area or text without a regeneration, or a hand edit of a generated
+ * file, fails the project's checks — and runs the generator in a scratch project to see
+ * what it writes. Copied into every set-up project by set-up-project.sh.
  */
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  areaProblems, renderClaude, renderCursor, checkStamp,
+  areaProblems, renderClaude, checkStamp,
   ADDITIONS_SEPARATOR, joinAdditions, additionsProblem,
-  importsOf, importedRuleName, renderCursorAlways,
 } from '../scripts/rule-areas.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // In a set-up project this file is .tropis/guards/, two levels below the root.
 // check-conformance.sh points it at a composed fixture instead.
 const root = process.env.FRAMEWORK_ROOT ?? resolve(here, '../..');
-const cursorDir = resolve(root, '.cursor/rules');
 
 describe('generated rules', () => {
   it('are what the sources would write, and untouched', () => {
@@ -32,39 +29,57 @@ describe('generated rules', () => {
     // On failure the report names each file and says whether it was edited by hand or is stale.
     expect(r.status === 0 ? '' : r.stderr).toBe('');
   });
+});
 
-  it('give every Cursor file exactly the measured front matter', () => {
-    const bad = [];
-    for (const file of readdirSync(cursorDir).filter((f) => f.endsWith('.mdc'))) {
-      const name = file.replace(/\.mdc$/, '');
-      const text = readFileSync(resolve(cursorDir, file), 'utf8');
-      if (name.startsWith('imported-')) {
-        // An imported rule has the always-applied form, not the glob form.
-        const want = renderCursorAlways(name, 'x').split('\n').slice(0, 4).join('\n');
-        if (!text.startsWith(`${want}\n\n`)) bad.push(file);
-        continue;
-      }
-      const m = /^---\n([^\n]*)\n([^\n]*)\n([^\n]*)\n---\n\n/.exec(text);
-      const ok = m
-        && m[1] === `description: ${name} rules (generated — do not edit)`
-        && /^globs: [^,\s][^,]*(, [^,\s][^,]*)*$/.test(m[2])
-        && !/^globs: \[|"/.test(m[2])
-        && m[3] === 'alwaysApply: false';
-      if (!ok) bad.push(file);
-    }
-    expect(bad).toEqual([]);
+describe('generating in a project', () => {
+  let project;
+  beforeAll(() => {
+    project = mkdtempSync(join(tmpdir(), 'rules-generated-'));
+    const scripts = join(project, '.tropis/scripts');
+    mkdirSync(scripts, { recursive: true });
+    for (const f of ['generate-rules.mjs', 'rule-areas.js']) copyFileSync(resolve(here, '../scripts', f), join(scripts, f));
+    mkdirSync(join(project, '.tropis/rules'), { recursive: true });
+    writeFileSync(join(project, '.tropis/rules/tests.md'), '# Tests\n\nShipped.\n');
+    mkdirSync(join(project, '.claude/rules'), { recursive: true });
+    writeFileSync(join(project, '.claude/rule-areas.json'), JSON.stringify({ tests: ['**/*.test.*'] }));
+    writeFileSync(join(project, '.claude/rules/app.md'), '---\npaths: ["src/**"]\n---\n# App\n');
+    writeFileSync(join(project, 'AGENTS.md'), '@.tropis/rules/tests.md\n');
+  });
+  afterAll(() => rmSync(project, { recursive: true, force: true }));
+
+  // covers unit: framework-supports-claude-code-only#1
+  it('writes no file under .cursor/', () => {
+    const r = spawnSync('node', [join(project, '.tropis/scripts/generate-rules.mjs')], { encoding: 'utf8' });
+    expect(r.stderr).toBe('');
+    expect(r.stdout.trim()).toBe('Wrote 1 rule files');
+    expect(existsSync(join(project, '.cursor'))).toBe(false);
+  });
+
+  // covers unit: framework-supports-claude-code-only#2
+  it('writes the shipped rule\'s Claude Code file from its text and area, with the hash line', () => {
+    const out = readFileSync(join(project, '.claude/rules/tests.md'), 'utf8');
+    expect(out).toBe(renderClaude(['**/*.test.*'], '# Tests\n\nShipped.\n'));
+    expect(checkStamp(out)).toEqual({ generated: true, intact: true });
+    expect(readFileSync(join(project, '.claude/rules/app.md'), 'utf8')).toBe('---\npaths: ["src/**"]\n---\n# App\n');
+  });
+
+  it('still refuses a project rule with no paths: header', () => {
+    writeFileSync(join(project, '.claude/rules/loose.md'), '# Loose\n');
+    const r = spawnSync('node', [join(project, '.tropis/scripts/generate-rules.mjs')], { encoding: 'utf8' });
+    rmSync(join(project, '.claude/rules/loose.md'));
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('.claude/rules/loose.md: no paths: header');
   });
 });
 
 describe('areas file', () => {
   const shipped = ['catalogs', 'tests'];
-  it('accepts one non-empty list per shipped rule', () => {
-    expect(areaProblems({ catalogs: ['a'], tests: ['b/**'] }, shipped)).toEqual([]);
+  it('accepts one non-empty list per shipped rule, a glob with a comma included', () => {
+    expect(areaProblems({ catalogs: ['a'], tests: ['b/**/*.{js,ts}'] }, shipped)).toEqual([]);
   });
-  it('reports a missing rule, an unknown rule, an empty list and a comma', () => {
-    const p = areaProblems({ catalogs: [], tests: ['a,b'], other: ['x'] }, shipped).join('\n');
+  it('reports a missing rule, an unknown rule and an empty list', () => {
+    const p = areaProblems({ catalogs: [], tests: ['b/**'], other: ['x'] }, shipped).join('\n');
     expect(p).toContain('"catalogs" must be a non-empty array');
-    expect(p).toContain('comma');
     expect(p).toContain('"other" is not a shipped rule');
     expect(areaProblems({ catalogs: ['a'] }, shipped).join()).toContain('no area for the shipped rule "tests"');
   });
@@ -77,21 +92,8 @@ describe('rule rendering', () => {
     expect(checkStamp(out)).toEqual({ generated: true, intact: true });
   });
 
-  it('writes the Cursor file with unquoted comma-separated globs and no other field', () => {
-    const out = renderCursor('tests', ['**/*.test.*', 'test/**'], 'Body.\n');
-    expect(out.split('\n').slice(0, 7)).toEqual([
-      '---',
-      'description: tests rules (generated — do not edit)',
-      'globs: **/*.test.*, test/**',
-      'alwaysApply: false',
-      '---',
-      '',
-      'Body.',
-    ]);
-  });
-
   it('writes identical bytes for identical input', () => {
-    expect(renderCursor('a', ['x/**'], 'B\n')).toBe(renderCursor('a', ['x/**'], 'B\n'));
+    expect(renderClaude(['x/**'], 'B\n')).toBe(renderClaude(['x/**'], 'B\n'));
   });
 
   it('tells a hand-edited file from an untouched one and from one with no hash line', () => {
@@ -125,37 +127,5 @@ describe('rule additions', () => {
     const unknown = additionsProblem('pricing', 'Ours.\n', shipped, []);
     expect(unknown).toContain('no shipped rule is named "pricing"');
     expect(unknown).toContain('catalogs, tests');
-  });
-});
-
-describe('imported rules', () => {
-  it('lists one import', () => {
-    expect(importsOf('@.claude/framework/workflow.md\n\nText.\n')).toEqual(['.claude/framework/workflow.md']);
-  });
-  it('lists imports in order, once each', () => {
-    expect(importsOf('@a/one.md\n@b/two.md\n@a/one.md\n')).toEqual(['a/one.md', 'b/two.md']);
-  });
-  it('ignores an import inside a fenced block or an HTML comment', () => {
-    const text = '@a/one.md\n\n```\n@b/fenced.md\n```\n\n<!--\n@c/commented.md\n-->\n<!-- @d/inline.md -->\n';
-    expect(importsOf(text)).toEqual(['a/one.md']);
-  });
-  it('ignores a line with a space in its path', () => {
-    expect(importsOf(['@foo bar', '@ok.md'].join('\n'))).toEqual(['ok.md']);
-  });
-  it('names the rule after the file', () => {
-    expect(importedRuleName('.claude/framework/workflow.md')).toBe('imported-workflow');
-  });
-  it('writes an always-applied Cursor file that passes the hash check', () => {
-    const out = renderCursorAlways('imported-workflow', 'Body.\n\n');
-    expect(out.split('\n').slice(0, 7)).toEqual([
-      '---',
-      'description: imported-workflow (generated from an AGENTS.md import — do not edit)',
-      'alwaysApply: true',
-      '---',
-      '',
-      'Body.',
-      expect.stringContaining('<!-- generated by '),
-    ]);
-    expect(checkStamp(out)).toEqual({ generated: true, intact: true });
   });
 });

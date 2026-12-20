@@ -37,7 +37,7 @@ that names or counts the supported tools.
 
 **Judge every pick at the effort a supported tool starts it at, never at its best.** A
 model's score climbs with its effort setting, and each tool starts a model at a default
-of its own, which `/dispatch` and `sprint.mjs launch` do not change: on 2026-11-04 Claude
+of its own, which `/dispatch` does not change: on 2026-11-04 Claude
 Code started Opus 5.5, Sonnet 5.5 and Haiku 5.5 at medium, while every board's best row
 for them was at max. A model judged at its best is handed work only its best setting can
 hold. The developer chose the tools' defaults over starting each model at the boards'
@@ -227,7 +227,6 @@ For each model: at least one coding benchmark score, and the launch or last-upda
   model, written `<tool>: <name>`, tools separated by `; `, and `<tool>: none` where it
   does not offer the model. Find each name from the tool itself, never guess it:
   Cursor's `cursor-agent --list-models`, Claude Code's documented model names.
-  `sprint.mjs launch` starts a team member by that name.
 
 Start a new file like this, then add the notes and sources below the table:
 

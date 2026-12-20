@@ -60,7 +60,7 @@ import { fileURLToPath } from 'node:url';
 import {
   blocks, carryBlocks, carryFillIns, fingerprint, recordOf,
 } from './installed-files.js';
-import { joinAdditions } from './rule-areas.js';
+import { checkStamp, joinAdditions } from './rule-areas.js';
 import { projectToday } from './today.js';
 import { SKELETON, adoptionFindings, settingsOf } from './user-docs.mjs';
 import {
@@ -726,6 +726,33 @@ function withReplayFrom(record, day) {
 }
 
 const MARKDOWN_BOARD = 'docs/backlog-board/BOARD.md';
+const CURSOR_RULES = '.cursor/rules';
+
+/**
+ * Deletes the `.mdc` files directly under the project's `.cursor/rules/` that end in the
+ * rule generator's hash line, then `.cursor/rules/` and `.cursor/` if that left them
+ * empty. A file without the hash line was written by a person and stays. Returns how many
+ * were deleted.
+ * @param {string} project
+ * @returns {number}
+ */
+function deleteGeneratedCursorRules(project) {
+  const dir = join(project, CURSOR_RULES);
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) return 0;
+  let count = 0;
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (!name.endsWith('.mdc') || !statSync(path).isFile()) continue;
+    if (checkStamp(readFileSync(path, 'utf8')).generated) {
+      rmSync(path);
+      count += 1;
+    }
+  }
+  for (const folder of [dir, dirname(dir)]) {
+    if (readdirSync(folder).length === 0) rmSync(folder, { recursive: true });
+  }
+  return count;
+}
 
 function apply(input) {
   const {
@@ -923,6 +950,11 @@ function apply(input) {
   if (existsSync(join(project, MARKDOWN_BOARD))) {
     rmSync(join(project, MARKDOWN_BOARD));
     deleted.push(`${MARKDOWN_BOARD} — the Markdown board is no longer built; docs/backlog-board/index.html is the board`);
+  }
+
+  const cursorRules = deleteGeneratedCursorRules(project);
+  if (cursorRules > 0) {
+    deleted.push(`${CURSOR_RULES}/ — ${cursorRules} generated rule ${cursorRules === 1 ? 'file' : 'files'}; Tropis writes its rules for Claude Code only`);
   }
 
   for (const file of ['.gitignore', '.gitattributes']) {

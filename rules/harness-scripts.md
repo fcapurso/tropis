@@ -24,41 +24,39 @@ session and almost never read, so a defect here is silent by construction.
   repository stays an absolute path and matches nothing, which is right: another
   repository's files are not this project's to advise on.
 - **Exit 0 and stay quiet when a hook does not apply to the payload that fired it.** A
-  hook wired on several matchers sees payloads it has no business with, and Cursor
-  ignores `settings.json`'s `if`, so it runs every Bash hook on every shell command. Every
-  hook checks the command or path itself, before anything slow, and says nothing
-  otherwise.
+  hook wired on several matchers sees payloads it has no business with. Every hook checks
+  the command or path itself, before anything slow, and says nothing otherwise.
 - **A hook speaks through `hook-reply.sh`, and only through it.** Source it and call
   `reply_on_exit`; then print as usual. Plain stdout reaches no agent: Claude Code drops
-  it and Cursor refuses the call. **Never gate a hook by which tool runs it, and never
-  reply with a permission key** — Cursor reads `"allow"` as the hook approving the call.
-  The table comes from `.tropis/scripts/probe-hook-channels.sh`; re-run it when either
-  tool changes version, and update the table. (Incident:
+  it. **Never gate a hook by which tool runs it** — one reply shape is written in one
+  place — **and never reply with a permission key**: a hook that answers `"allow"` has
+  approved the call. The table comes from `.tropis/scripts/probe-hook-channels.sh`;
+  re-run it when Claude Code changes version, and update the table. (Incident:
   `.tropis/rules/incidents/harness-scripts.md#where-the-hook-reply-table-was-measured`)
 
-  | Reply | Claude Code 2.1.260, 2.1.289, 2.1.295 | Cursor 3.23.12 (real folders) |
-  |---|---|---|
-  | plain stdout, exit 0 | not heard | **call refused** ("returned invalid JSON") |
-  | `hookSpecificOutput.additionalContext` (what `hook-reply.sh` sends) | heard, Read and Bash | heard, Read and Shell |
-  | `agent_message`, `permission` keys | ignored | ignored |
-  | stderr, exit 2 | call refused, stderr shown to agent | call refused, message shown to agent |
-  | `if` on a Bash hook | honoured | **ignored** — every Bash hook runs on every shell command |
+  | Reply | Claude Code 2.1.260, 2.1.289, 2.1.295 |
+  |---|---|
+  | plain stdout, exit 0 | not heard |
+  | `hookSpecificOutput.additionalContext` (what `hook-reply.sh` sends) | heard, Read and Bash |
+  | `agent_message`, `permission` keys | ignored |
+  | stderr, exit 2 | call refused, stderr shown to agent |
+  | `if` on a Bash hook | honoured |
 
   **Rules are not a hook's to deliver.** Claude Code loads each rule by its `paths:`
   header by itself (FW-009); a hook printing rules would deliver them twice (FW-008).
 - **A hook that must stop a call exits 2, with its message on stderr.** It is the one
-  reply measured to stop the call and reach the agent in both tools (the table above). A
-  permission key does not refuse the call in either tool (the table above), and an
-  author reaching for a refusal tries one first.
+  reply measured to stop the call and reach the agent (the table above). A permission
+  key does not refuse the call (the table above), and an author reaching for a refusal
+  tries one first.
 - **A hook change reaches only sessions started after it, and a subagent counts as
   one**, because it loads its own start. So check a hook in a fresh session — for
   Claude Code, `claude -p` — with its version recorded, never in the session that edited
   it. (Incident:
   `.tropis/rules/incidents/harness-scripts.md#a-hook-change-measured-in-a-subagent`)
 - **Wire a hook once, and let the script do the filtering — at command position.**
-  Cursor ignores a hook's `if` entirely, and Claude Code runs every if-gated Bash hook
-  on some commands it cannot parse, such as a heredoc followed by another command: a
-  script wired under several `if`s then runs once for each wiring. So wire once. With
+  Claude Code runs every if-gated Bash hook on some commands it cannot parse, such as a
+  heredoc followed by another command: a script wired under several `if`s then runs once
+  for each wiring. So wire once. With
   no `if` the script sees every Bash command, and a substring match then fires on any
   command that merely mentions its subject — a search, a commit message. Match where a
   command begins, never inside quoted text. The framework ships the matcher: pipe the

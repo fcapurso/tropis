@@ -4,11 +4,10 @@
  *
  * A test that reads a script cannot tell you the script runs, and a test that reads a
  * hook's raw stdout cannot tell you an agent hears it. Plain stdout from a PreToolUse
- * hook reaches no agent: Claude Code drops it and Cursor refuses the call. Measured on
- * 2026-10-09 in the project this framework came from; the table is in
- * .claude/rules/harness-scripts.md. So every assertion on what a hook said reads it
- * through contextOf(), which fails unless the hook sent the one reply both tools pass
- * on — and a hook that goes back to printing plain text turns this file red.
+ * hook reaches no agent: Claude Code drops it. Measured on 2026-10-09 in the project
+ * this framework came from; the table is in .claude/rules/harness-scripts.md. So every
+ * assertion on what a hook said reads it through contextOf(), which fails unless the
+ * hook sent the one reply hook-reply.sh writes — and a hook that goes back to printing plain text turns this file red.
  *
  * Rules themselves are not delivered by a hook: Claude Code loads every
  * .claude/rules/*.md at session start (FW-008). This file covers the hooks that speak at
@@ -122,8 +121,8 @@ function asClaudeCode() {
  * What a hook's reply delivers to the agent: the additionalContext of the one JSON
  * object it printed. Throws when the hook printed anything else — plain stdout reaches
  * no agent, so a hook that prints it has stopped speaking, and the test that called this
- * must go red. Also fails on a permission key: Cursor reads "permission" as the hook's
- * verdict on the call, and a hook that answers "allow" has approved whatever it saw.
+ * must go red. Also fails on a permission key: a hook that answers "allow" has approved
+ * whatever it saw.
  * @param {string} stdout
  * @returns {string}
  */
@@ -303,10 +302,8 @@ describe('rule delivery', () => {
   });
 
   describe('a hook sends the same reply whichever tool runs it', () => {
-    // These hooks used to say nothing outside Claude Code, because Cursor refused their
-    // plain stdout. The JSON reply is accepted by both, so one reply goes to both: each
-    // hook is run with and without the marker Claude Code sets, and must send identical
-    // bytes.
+    // The reply is not chosen by detecting the tool (harness-scripts.md): each hook is
+    // run with and without the marker Claude Code sets, and must send identical bytes.
     const commitHookPath = resolve(root, '.tropis/hooks/framework-commit-check.sh');
     const tmpDirs = [];
 
@@ -759,8 +756,8 @@ describe('rule delivery', () => {
     });
 
     it('is wired once, under the Bash matcher, with no if', () => {
-      // Two triggers through one if is impossible, and Cursor ignores if anyway
-      // (harness-scripts.md, Wire a hook once): the script filters for itself.
+      // Two triggers through one if is impossible (harness-scripts.md, Wire a hook
+      // once): the script filters for itself.
       const settings = JSON.parse(readFileSync(settingsTemplate, 'utf8'));
       const wired = settings.hooks.PreToolUse.flatMap((group) => (group.hooks ?? [])
         .filter((h) => h.command.includes('public-exposure-check.sh'))
@@ -773,7 +770,7 @@ describe('rule delivery', () => {
 
   describe('branch-in-worktree refuses a branch created in the main checkout', () => {
     // A refusal is exit 2 with the message on stderr and nothing on stdout: measured to
-    // stop the call and reach the agent in both tools (harness-scripts.md).
+    // stop the call and reach the agent (harness-scripts.md).
     const branchHook = resolve(root, '.tropis/hooks/branch-in-worktree.sh');
     const settingsTemplate = resolve(here, '../templates/settings.json');
     const installedHooks = resolve(here, '../scripts/installed-hooks.txt');
@@ -1339,7 +1336,7 @@ describe('rule delivery', () => {
       expect(contextOf(stdout)).toContain(PHASE2);
     });
 
-    it('stays silent for a Cursor-shaped path field', () => {
+    it('stays silent for a top-level path field, which it does not read', () => {
       const dir = repoWithCaptureCommand();
       tmpDirs.push(dir);
       const payload = JSON.stringify({

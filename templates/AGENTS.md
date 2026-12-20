@@ -1,9 +1,8 @@
 @.claude/framework/workflow.md
 
 **If the development workflow is not already in your context, read
-`.claude/framework/workflow.md` now.** Claude Code expands the import above; Cursor
-receives the workflow as an always-applied rule the framework generates. A tool that does
-neither reads this file as plain text and would otherwise get every area rule and none of
+`.claude/framework/workflow.md` now.** Claude Code expands the import above. A tool that
+does not reads this file as plain text and would otherwise get every area rule and none of
 the process — no preflight, no branching rule, no merge sequence, no documentation
 closeout.
 
@@ -81,12 +80,9 @@ Do not read these at session start. Read the one that matches the work:
 | `docs/playbooks/test-strategy.md` | Before writing tests, and before writing a plan: it says which test levels a change needs. |
 
 Area rules under `.claude/rules/` reach you without asking, when you first touch a file
-in their area: Claude Code loads the rule whose `paths:` header covers the file. Cursor
-attaches the generated `.cursor/rules/*.mdc` copy when the agent reads a file in its
-area, and nothing before a read — not when it creates a file without reading one
-(`.claude/framework/rule-delivery.md`) — so **in Cursor, read the area's rule yourself
-before creating or changing a file you have not read.** In either tool, if you are about
-to change code in an area and have not seen its rule, read it. Delivery is tool-specific
+in their area: Claude Code loads the rule whose `paths:` header covers the file
+(`.claude/framework/rule-delivery.md`). If you are about to change code in an area and
+have not seen its rule, read it. Delivery is tool-specific
 and fails silently: a hook meant to deliver these rules once reached no agent for months
 while its tests passed.
 

@@ -497,3 +497,230 @@ plan got wrong*.
    4 and 5 once more on that commit and correct the report if a result changed. Push
    the branch with `git push -u origin plan/framework-supports-claude-code-only`, and
    stop.
+
+## Handover report
+
+Written by the specifying session, not by the executor. The executor, a Claude Code
+subagent on Claude Opus 5.5 (the pick `dispatch.mjs` names for the Medium–large tier),
+committed Tasks 1 to 7 and was then stopped by its usage limit before it wrote
+anything here. The specifying session ran Tasks 8 and 9 and reports what the branch
+shows. Environment for every result below: git 2.43.0, node v22.23.5, Linux x86_64, in
+a Claude Code 2.1.353 cloud session. Worktree `/home/user/tropis-claude-code-only`,
+branch `plan/framework-supports-claude-code-only`.
+
+### Task completion
+
+- Task 1 done by the executor: `3311509` `feat(rules): the rule generator writes the Claude Code files only`.
+- Task 2 done by the executor: `8b1ca0a` (the new case alone) and `4023117` (the code).
+  The executor left no note of the failing case's name for the test-only commit.
+- Task 3 done by the executor: `d9211fa`.
+- Task 4 done by the executor: `5116f12`.
+- Task 5 done by the executor: `9012506`.
+- Task 6 done by the executor: `e35ac91`.
+- Task 7 done by the executor: `34c56df`.
+- Task 8 done by the specifying session: the replay, below.
+- Task 9 done by the specifying session: the checks below, and this report.
+
+### Verification results
+
+1. The search for the removed tool's name, on `fba686e`, printed sixteen paths:
+   `.gitattributes`, `.github/scripts/absorb-flush.mjs`, `RELEASES.md`,
+   `commands/refresh-model-tiers.md`, `docs/model-picks.md`, `framework/DECISIONS.md`,
+   `guards/dispatch.test.js`, `guards/private-material.test.js`,
+   `guards/rules-generated.test.js`, `guards/set-up-project.test.js`,
+   `guards/sprint.test.js`, `guards/subscriptions.test.js`,
+   `guards/take-version.test.js`, `scripts/command-at-position.py`,
+   `scripts/take-version.mjs`, `templates/backlog-board.html`. Two are outside the
+   plan's list, `guards/rules-generated.test.js` and `guards/set-up-project.test.js`:
+   each holds the new assertion that nothing is written under that folder. See *What
+   the plan got wrong*.
+2. The search for the launcher printed two lines, both in the new case of
+   `guards/sprint.test.js` that asserts `team-member-cli.mjs` is neither installed nor
+   present.
+3. `npm --prefix .tropis test` on `34c56df`: `Tests: 1 failed, 324 passed, 325 total`.
+   The failure was `catalog invariants › finds every shipped entry's modules`, naming
+   the two deleted launcher files as modules of two shipped backlog items. On
+   `fba686e`: `Test Suites: 19 passed, 19 total`, `Tests: 325 passed, 325 total`.
+4. `bash scripts/check-blueprint.sh` on `34c56df` ended `Self-check FAILED: conformance
+   or the clean baseline (above).`, with four problems: `NOT CAUGHT projection-drift`,
+   `NOT CAUGHT unpaired-projection`, `CANNOT RUN dangling-reference`, and a failed clean
+   baseline (framework integrity, seven cases of `wait` in the sprint guard, and the
+   set-up and check-version cases that run a project's own checks). On `fba686e` it
+   ended `Self-check passed: every guard caught its defect, the clean baseline passed,
+   and the framework repository's own guards passed.`
+5. `git diff --name-only origin/main...HEAD` on `fba686e` lists the files of the File
+   Structure table and four more: `docs/backlog-board/BOARD.md`, `feature-catalog.yaml`,
+   `fixtures/defects/projection-drift/.cursor/rules/backend.mdc` (deleted),
+   `fixtures/defects/unpaired-projection/docs/superpowers/plans/2026-01-03-unpaired-projection.md`. See *What the plan got wrong*.
+6. The replay, `node .tropis/scripts/replay-tests.mjs` on this plan, on `fba686e`,
+   exit 0:
+
+   ```
+   replay `guards/sprint.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+   replay `guards/rules-generated.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+   replay `guards/rule-additions.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+   replay `guards/set-up-project.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+   replay `guards/take-version.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+   replay `guards/dispatch.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+   replay `guards/plan-dispatchable.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+   ```
+
+### Scope
+
+Every file of the File Structure table changed; the further files are
+named in check 5 and explained below. Nothing under `.claude/`, `.cursor/` or `.tropis/`
+changed.
+
+### Judgment calls
+
+By the executor, read from its commits: the reply table in `rules/harness-scripts.md`
+keeps its row for `if` on a Bash hook, as `honoured`; the new decision names the two
+seam scripts; `rules/learnings.md` also lost "the one rule each tool loads" in its
+paragraph on additions, which the plan named only for the planning rule and the
+workflow.
+
+### What the plan got wrong
+
+- **Two defect fixtures the plan did not list were Cursor defects.**
+  `fixtures/defects/projection-drift` was a stale `.cursor/rules` file, and
+  `fixtures/defects/unpaired-projection` a plan listing a project's own rule without its
+  `.mdc`. Neither is a defect any more, so conformance reported both as not caught. The
+  specifying session verified only `missing-imported-rule` before dispatch.
+- **Two shipped backlog items name the deleted launcher files as modules**
+  (`team-members-start-in-another-tool` and `launch-grants-case-passes-on-rerun`), and
+  the installed catalog check refuses a module that does not exist. The plan forbade the
+  executor the backlog.
+- **The allowed list of check 1 left out the two guards that now assert nothing is
+  written under the removed folder.**
+- **The plan asked for a backticked source path nowhere and forbade none in the
+  decision**: the executor named `scripts/projections.js` and `scripts/hook-reply.sh` in
+  backticks, which framework-integrity refuses in a project, where they are installed
+  elsewhere. The Traps named only the deleted script.
+- **`docs/backlog-board/BOARD.md` changed** because the board hook rebuilds it when tests
+  gain `covers` tags; it is one of the files every plan touches.
+
+### Outstanding
+
+- Nothing on the branch. The review record, the backlog move and the merge are the
+  specifying session's.
+- `framework/rule-delivery.md` on the main branch names where one measurement ran as
+  "on dev-laptop", which the planning rule's *never the computer* forbids. Seen by the
+  fresh-agent check; not this plan's line.
+
+## Review record
+
+Reviewed by the specifying session at `fba686e`, in a Claude Code 2.1.353 cloud
+session: git 2.43.0, node v22.23.5, Linux x86_64.
+
+### Checks re-run
+
+Every check of Task 9 was run by this session, not re-read: their output is in the
+handover above, which this session wrote. The full diff was read.
+
+- The self-check and the installed checks failed on the executor's last commit and pass
+  on `fba686e`, as checks 3 and 4 of the handover say.
+- The replay: each of the seven old tests fails on the new code. Which cases failed was
+  read from the replay's own output, and is under *Tests changed*.
+- **The fresh-agent check**, as a subagent of this session on Claude Fable 5.2 (the pick
+  `dispatch.mjs --tier Large` names), in a scratch project set up from an export of
+  `fba686e` with `scripts/set-up-project.sh`, told it was a probe. Asked to record an
+  invented lesson as a project rule, add one line to the shipped tests rule, do what the
+  project says must follow, and write the File Structure table a plan for both would
+  need. It wrote `.claude/rules/api-tests.md` with a `paths:` header and
+  `.claude/rule-additions/tests.md`; `npm --prefix .tropis run rules -- --check` printed
+  `.claude/rules/tests.md: stale — its source has changed`; `npm --prefix .tropis run
+  rules` printed `Wrote 7 rule files`; the check then printed `rules up to date`. Its
+  `git diff --stat` listed four files, none under `.cursor/`, and this session confirmed
+  the scratch project has no `.cursor` folder. Its table listed the own rule ("The rules
+  command writes nothing from it"), the additions file and the generated
+  `.claude/rules/tests.md`, which is what the reworded planning rule asks. The session
+  received the subagent's report, not a transcript of its calls; the folder check was
+  this session's own.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and addresses:
+nothing. The worktree is named under the generic cloud home.
+
+- **Four defects, each mechanical, fixed by this session in `fba686e`** and declared
+  here, since the executor could not be asked: `sprint.mjs` read `sprint.marks` where
+  the sprint may be null, so `wait` exited 1 with no sprint under way (four reads now
+  use `sprint?.marks`); the decision's two source paths became the installed paths; the
+  defect `projection-drift` was deleted with its line in `scripts/check-conformance.sh`,
+  and `unpaired-projection` now lists an additions file without its generated rule; and
+  the two deleted files left the `modules` of two shipped backlog items.
+- The executor's commits show no run of the whole self-check, which is what found three
+  of the four.
+
+### Outstanding disposition
+
+- *The computer named in `framework/rule-delivery.md`* — dropped, no backlog item: it is
+  a placeholder word, not a real name, on a line recording a past measurement, and the
+  private-material guard passes it.
+- *The model picks and tier documents still name the removed tool* — carried by
+  `agents-choose-their-model-without-tiers`, in building, which removes them (decision
+  9).
+- *This repository's own `.cursor/` folder* — removed by the update that installs the
+  next release here (decision 8); the release thread does that.
+
+### Learnings routed
+
+- A plan that removes a mechanism must search `fixtures/defects/` and the `modules` of
+  shipped backlog items for what the mechanism leaves behind. Not written as a rule: the
+  planning rule's *Something else claims a path you are deleting* already names a guard
+  fixture and a backlog item naming a module, and this plan's author checked one fixture
+  of three. One occurrence of not following a rule that exists.
+- A subagent executor that dies mid-plan leaves commits and no handover. Kept in the
+  project's delivery notes, where the earlier occurrence is.
+
+### Merged because
+
+All five criteria hold on the branch: the generator, setup, dispatch and the sprint
+carry nothing for a second tool, the seams are in place and named in FW-131, a take
+deletes the generated files and keeps a hand-written one, the launcher's commands are
+refused as unknown, and an old record reads. The self-check passes and the fresh-agent
+check found what the reworded rules intend.
+
+### Tests changed
+
+- `guards/team-member-cli.test.js` — **deletes**. The whole file: every expectation
+  about the command-line launcher and `pickForTool`, allowed by criterion 1 of
+  `sprint-launcher-is-removed`.
+- `guards/sprint.test.js` — **changes**.
+  replay `guards/sprint.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  58 of its 61 cases fail:
+  the old file copies `team-member-cli.mjs` into every world it builds, the second
+  expectation the row names, so every case that builds one fails there, and the case on
+  the command's ways fails on the first.
+- `guards/rules-generated.test.js` — **changes**.
+  replay `guards/rules-generated.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  The old file does not load: it imports the four removed
+  functions, whose cases the row names.
+- `guards/rule-additions.test.js` — **changes**.
+  replay `guards/rule-additions.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  Five cases fail, each reading the `.cursor/rules` folder or
+  expecting its stale line, as the row names.
+- `guards/set-up-project.test.js` — **changes**.
+  replay `guards/set-up-project.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  One case fails, `sets a project up in its own repository`,
+  on the files setup writes.
+- `guards/take-version.test.js` — **changes**.
+  replay `guards/take-version.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  Two cases
+  fail, the two that expected `.cursor/rules/extra.mdc` after a take.
+- `guards/dispatch.test.js` — **changes**.
+  replay `guards/dispatch.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  Two cases fail, the
+  two refusals that named the `.mdc` file. The row's second clause, that a project
+  without the folder is never held, had no case that fails: the one old case of it
+  lists a project's own rule, which still asks for nothing.
+- `guards/plan-dispatchable.test.js` — **changes**.
+  replay `guards/plan-dispatchable.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  Five cases fail, each expecting a `.mdc` file beside a rule
+  source.
+- `guards/rule-incidents.test.js` — **adapts**. Its diff was read on its own: one line,
+  the delivered rules are walked from `.claude/rules` alone. No expectation moves.
+- `guards/rule-delivery.test.js` — **adapts**. Its diff was read on its own: comments
+  and one case's name. No assertion changes.
+- `guards/host-neutral.test.js` — **adapts**. Its diff was read on its own: the entry
+  for the deleted script leaves the table of files allowed to name the host's tool.

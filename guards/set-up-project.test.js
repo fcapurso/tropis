@@ -146,7 +146,6 @@ describe('set-up-project.sh', () => {
       const expected = [
         ...mdIn('rules').map((f) => `.tropis/rules/${f}`),
         ...mdIn('rules').map((f) => `.claude/rules/${f}`),
-        ...mdIn('rules').map((f) => `.cursor/rules/${f.replace(/\.md$/, '.mdc')}`),
         '.claude/rule-areas.json',
         ...mdIn('framework').map((f) => `.claude/framework/${f}`),
         ...mdIn('commands').map((f) => `.claude/commands/${f}`),
@@ -236,16 +235,12 @@ describe('set-up-project.sh', () => {
       expect(JSON.parse(pkgText).name).toBe('example-project-framework');
       expect(pkgText).not.toContain('PROJECT_SLUG');
 
-      // Shipped areas are the project's data; each shipped rule is generated in both formats.
+      // Shipped areas are the project's data; each shipped rule is generated for Claude Code.
       const shipped = mdIn('rules').map((f) => basename(f, '.md')).sort();
       const areas = JSON.parse(readFileSync(join(dir, '.claude/rule-areas.json'), 'utf8'));
       expect(Object.keys(areas).sort()).toEqual(shipped);
       const rules = readdirSync(join(dir, '.claude/rules')).map((f) => basename(f, '.md')).sort();
-      const projections = readdirSync(join(dir, '.cursor/rules')).map((f) => basename(f, '.mdc')).sort();
       expect(rules).toEqual(shipped);
-      // Each file AGENTS.md imports also gets an always-applied Cursor rule, imported-<name>.
-      expect(projections.filter((n) => !n.startsWith('imported-'))).toEqual(shipped);
-      expect(projections).toContain('imported-workflow');
       // No shipped file carries the project's paths; the shipped text has no header.
       for (const f of mdIn('rules')) {
         expect(readFileSync(join(dir, '.tropis/rules', f), 'utf8').startsWith('---')).toBe(false);
@@ -538,6 +533,18 @@ describe('set-up-project.sh', () => {
     }
   });
 
+  // covers integration: framework-supports-claude-code-only#1
+  it('writes nothing under .cursor/', () => {
+    const { parent, dir } = repository();
+    try {
+      expect(runSetup(dir).status).toBe(0);
+      expect(existsSync(join(dir, '.cursor'))).toBe(false);
+      expect(readFileSync(join(dir, '.gitattributes'), 'utf8')).not.toMatch(/cursor/i);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
   it('leaves the tooling out of an exported copy', () => {
     const { parent, dir } = repository();
     try {
@@ -546,7 +553,7 @@ describe('set-up-project.sh', () => {
       git(dir, 'commit', '-qm', 'set up');
       const archive = spawnSync('sh', ['-c', 'git archive HEAD | tar -t'], { cwd: dir, encoding: 'utf8' });
       const entries = archive.stdout.split('\n').filter(Boolean);
-      const leaked = entries.filter((e) => /^(\.claude|\.cursor|\.tropis|docs\/superpowers|docs\/backlog-board|docs\/verification)\//.test(e)
+      const leaked = entries.filter((e) => /^(\.claude|\.tropis|docs\/superpowers|docs\/backlog-board|docs\/verification)\//.test(e)
         || ['CLAUDE.md', 'AGENTS.md', 'feature-catalog.yaml'].includes(e));
       expect(leaked).toEqual([]);
       // An empty archive would pass the check above.
@@ -664,7 +671,7 @@ describe('set-up-project.sh', () => {
 
   it('does not add a line the project has in the other form', () => {
     const { parent, dir } = repository({
-      '.gitattributes': 'CLAUDE.md export-ignore\n/.cursor/ export-ignore\n',
+      '.gitattributes': 'CLAUDE.md export-ignore\n/.tropis/ export-ignore\n',
       '.gitignore': '/.tropis/node_modules/\n',
     });
     try {
@@ -672,10 +679,10 @@ describe('set-up-project.sh', () => {
       const ignore = readFileSync(join(dir, '.gitignore'), 'utf8').split('\n');
       const attrs = readFileSync(join(dir, '.gitattributes'), 'utf8').split('\n');
       const unanchored = (l) => l.replace(/^\//, '');
-      expect(attrs.slice(0, 2)).toEqual(['CLAUDE.md export-ignore', '/.cursor/ export-ignore']);
+      expect(attrs.slice(0, 2)).toEqual(['CLAUDE.md export-ignore', '/.tropis/ export-ignore']);
       expect(ignore[0]).toBe('/.tropis/node_modules/');
       expect(attrs.filter((l) => unanchored(l) === 'CLAUDE.md export-ignore')).toHaveLength(1);
-      expect(attrs.filter((l) => unanchored(l) === '.cursor/ export-ignore')).toHaveLength(1);
+      expect(attrs.filter((l) => unanchored(l) === '.tropis/ export-ignore')).toHaveLength(1);
       expect(ignore.filter((l) => unanchored(l) === '.tropis/node_modules/')).toHaveLength(1);
     } finally {
       rmSync(parent, { recursive: true, force: true });

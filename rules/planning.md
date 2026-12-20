@@ -273,14 +273,13 @@ this?** Five answers:
   executor kept to the table cannot update it. (Incident:
   `.tropis/rules/incidents/planning.md#an-architecture-document-left-stale`)
 - **A rule's source and the files written from it are one edit.** `npm --prefix
-  .tropis run rules` writes `.cursor/rules/<area>.mdc` from a project's own
-  `.claude/rules/<area>.md`; from a shipped text in `.tropis/rules/<area>.md` it writes
-  both `.claude/rules/<area>.md` and the `.mdc`; and a change to
-  `.claude/rule-areas.json` rewrites both files of every shipped rule it touches;
-  `.claude/rule-additions/<name>.md` — plain text, no header, named after the shipped
-  rule — is a source of that rule's `.claude/rules/<name>.md` and
-  `.cursor/rules/<name>.mdc`. The additions follow the shipped text in the one rule
-  each tool loads, and win where they contradict. Never edit the shipped text in
+  .tropis run rules` writes `.claude/rules/<area>.md` from a shipped text in
+  `.tropis/rules/<area>.md`, and nothing from a project's own rule in
+  `.claude/rules/`; a change to `.claude/rule-areas.json` rewrites the generated rule
+  of every shipped rule it touches; `.claude/rule-additions/<name>.md` — plain text, no
+  header, named after the shipped rule — is a source of that rule's
+  `.claude/rules/<name>.md`. The additions follow the shipped text in the one
+  generated rule, and win where they contradict. Never edit the shipped text in
   `.tropis/rules/` or a generated file; write the additions file and run the command.
   `rules-generated.test.js` fails while they are out of date, so a plan changing a source
   must list **everything written from it**. Listing only the source forbids the
@@ -305,11 +304,10 @@ this?** Five answers:
    it, including commands and generators, not only imports. Where the change adds an
    import, search for the tests that fake the module you now depend on.
 3. Check the doc-closeout table for what this kind of change owes.
-4. If the plan edits a rule's source — a project's own rule in `.claude/rules/`, a shipped
-   text in `.tropis/rules/`, an additions file in `.claude/rule-additions/<name>.md`,
-   or `.claude/rule-areas.json` — add the files the rules command writes from it: the
-   `.cursor/rules/*.mdc`, and for a shipped rule or its additions file its
-   `.claude/rules/*.md` too.
+4. If the plan edits a shipped text in `.tropis/rules/`, an additions file in
+   `.claude/rule-additions/<name>.md`, or `.claude/rule-areas.json`, add the
+   `.claude/rules/*.md` the rules command writes from it. A project's own rule in
+   `.claude/rules/` writes nothing.
 5. If the plan changes what someone developing the project is told about working with
    the framework, add the operator guide from the doc-closeout table. A plan does not
    patch the product's README; `/refresh-readme` keeps it current. The one exception: a

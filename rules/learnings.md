@@ -12,8 +12,8 @@ header naming the files it governs; a shipped rule's area is set in
 `.claude/rule-areas.json`, never in its text or its generated files. A project's
 addition to a shipped rule goes in `.claude/rule-additions/<name>.md` — plain text,
 no header, named after the shipped rule. Then run `npm --prefix .tropis run rules`.
-The additions follow the shipped text in the one rule each tool loads, and win where
-they contradict. Never edit the shipped text in `.tropis/rules/` or a generated file.
+The additions follow the shipped text in the one generated rule, and win where they
+contradict. Never edit the shipped text in `.tropis/rules/` or a generated file.
 
 Full routing in `.claude/commands/capture-learning.md`.
 
@@ -65,8 +65,8 @@ four-question check from `.claude/commands/capture-learning.md`. That file is th
 only copy of the questions; the hook extracts them. `/capture-learning` still works
 by hand.
 
-All three reply through `.tropis/hooks/hook-reply.sh`, the one shape both Claude Code
-and Cursor pass to the agent.
+All three reply through `.tropis/hooks/hook-reply.sh`, the one shape the agent
+receives.
 
 ## A rule that was skipped needs evidence, not a second copy
 

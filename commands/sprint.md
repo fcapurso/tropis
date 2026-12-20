@@ -58,32 +58,17 @@ model.
 |---|---|---|
 | `session` | one session of this tool per team member, which the developer can open | a tool that starts sessions, such as the Claude desktop app |
 | `here` | this session delivers the backlog items itself, one at a time, in sprint order | every tool; the fallback |
-| `claude` | one Claude Code command-line run per team member, started with `sprint.mjs launch` | a sprint session in Cursor |
-| `cursor` | one Cursor command-line run per team member, started with `sprint.mjs launch` | a sprint session in Claude Code |
-
-For `claude` or `cursor`, start each team member with
-`node .tropis/scripts/sprint.mjs launch <id>` in place of a session and its brief,
-and `--tool <tool>` to start one backlog item in a tool other than the sprint's way.
-`launch` starts each team member on the Large pick that costs least per task of those
-the developer's subscription in that tool includes, by the name that tool's command line
-takes, or says why it starts on the tool's default model; pass `--model <model>` only to
-choose another. Each run starts at once, waits by itself for what its backlog item is
-blocked by, and works with nobody watching. Then run `node .tropis/scripts/sprint.mjs watch` as a background
-command where this tool runs them; each time it ends, tell the developer the line it
-printed unless it is `SHIPPED`, and run it again until it says none is running.
 
 Never start a team member of this tool that the developer cannot open, such as a
-subagent of this session or this tool's own command line run in the background. The
-other tool's command line is the exception: `status` names the command that opens
-each run's session. Every team member runs signed in to
-the plan the developer already pays for, never on a key billed per use. The sprint adds
+subagent of this session or this tool's own command line run in the background. Every
+team member runs signed in to the plan the developer already pays for, never on a key
+billed per use. The sprint adds
 no limit of its own to what a team member may run: that is the tool's permission
 settings, and a permission prompt is answered in that team member's session.
 
 A sprint session in a session whose processes may not outlast its idle time, such as a
 Claude Code cloud session, checks `status` on a wake it schedules for itself in the same
-way (workflow, *Waiting where a session may not last*), since command-line team members
-are not started there.
+way (workflow, *Waiting where a session may not last*).
 
 ## 3. Where are we?
 

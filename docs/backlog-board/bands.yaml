@@ -148,7 +148,7 @@ framework-supports-claude-code-only:
   evidence: "2026-12-19: .cursor/rules/ holds 8 generated files; scripts/sprint.mjs
     offers a cursor way."
   seen:
-    status: idea
+    status: shipped
     blockers: []
 licence-exception-names-its-licence:
   band: B
@@ -262,7 +262,7 @@ sprint-launcher-is-removed:
     framework-supports-claude-code-only, which removes the cursor way too."
   evidence: "2026-12-19: scripts/team-member-cli.mjs is 128 lines and its guard 769."
   seen:
-    status: idea
+    status: shipped
     blockers: [framework-supports-claude-code-only]
 staging-checks-a-tagged-release-candidate:
   band: B

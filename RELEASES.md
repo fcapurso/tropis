@@ -47,6 +47,16 @@ For the full development history, see the git log.
   naming the package, the licence you accepted and the one it has now. An exception
   without `licence` still lets its package through whatever its licence. Nothing to do
   unless you want the stricter check: then add the field to the exceptions you have.
+- **Breaking. Tropis supports Claude Code only.** The rules are generated for Claude Code
+  alone, and nothing Tropis gives a project names Cursor as supported. Taking this
+  release deletes the rule files Tropis generated under `.cursor/rules/`, and the folder
+  when that empties it; commit the deletion with the update. A rule you wrote there
+  yourself stays where it is. The sprint's command-line launcher is gone:
+  `sprint.mjs launch`, `run` and `watch` are no longer commands, and `start` no longer
+  takes the ways `claude` and `cursor`. A sprint starts its team members as sessions
+  (`--way session`) or delivers them in the sprint session itself (`--way here`). A
+  sprint started before the update still reads; start each remaining team member one
+  of those two ways (FW-131).
 
 ### Fixed
 

@@ -31,7 +31,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const shipped = resolve(here, '../scripts');
 const FILES = [
   'sprint.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'plan-binding.js', 'projections.js', 'subscriptions.js',
-  'main-status.mjs', 'merge-token.mjs', 'team-member-cli.mjs',
+  'main-status.mjs', 'merge-token.mjs',
 ];
 
 const spawned = [];
@@ -1095,6 +1095,76 @@ describe('with no sprint under way', () => {
   });
 });
 
+describe('the command-line launcher is gone', () => {
+  const catalog = [entry('e1'), entry('e2')];
+  const bands = { e1: row('A', 3, 3), e2: row('A', 3, 2) };
+
+  // covers unit: sprint-launcher-is-removed#1
+  it('† launch, run and watch exit 2 with the usage line, like any unknown command, with a sprint under way', () => {
+    const world = makeWorld(catalog, bands);
+    const clone = makeClone(world);
+    expect(run(clone, ['start', 'e1'], at(T0)).status).toBe(0);
+    const usage = run(clone, ['frobnicate']).stdout;
+    expect(usage).toMatch(/^usage: sprint\.mjs /);
+    expect(usage).not.toMatch(/launch|watch|--tool|--model/);
+    for (const args of [
+      ['launch', 'e1'], ['launch', 'e1', '--tool', 'claude'], ['run', 'e1', '--tool', 'claude'], ['watch'],
+    ]) {
+      const r = run(clone, args);
+      expect(r.status).toBe(2);
+      expect(r.stdout).toBe(usage);
+    }
+    expect(run(clone, ['wait', 'e1', '--once', '--model', 'x']).status).toBe(2);
+  });
+
+  // covers unit: sprint-launcher-is-removed#1, framework-supports-claude-code-only#1
+  it('† start refuses the ways claude and cursor', () => {
+    const world = makeWorld(catalog, bands);
+    for (const way of ['claude', 'cursor']) {
+      const clone = makeClone(world, way);
+      const r = run(clone, ['start', 'e1', '--way', way], at(T0));
+      expect(r.status).toBe(1);
+      expect(r.stdout).toBe('Sprint: --way takes session or here.\n');
+      expect(onOrigin(clone)).toBeNull();
+    }
+  });
+
+  // covers integration: sprint-launcher-is-removed#2
+  it('† a record from before, of the way cursor with a launched entry, still reads', () => {
+    const world = makeWorld(catalog, bands);
+    const a = makeClone(world, 'a');
+    const launched = {
+      e1: {
+        tool: 'cursor', worktree: '/home/user/x-team-e1', pid: 999999999,
+        started: T0, log: '/home/user/x/.git/tropis/team/e1.log',
+      },
+    };
+    const old = {
+      started: T0, budget: 20, way: 'cursor', archive: false, archived: [],
+      entries: [{ id: 'e1', points: 3 }], baseline: ['e1', 'e2'],
+      marks: { e1: { state: 'planning' } }, notes: {}, launched,
+    };
+    sprint.updateSprint(a, ENV, () => old);
+    const status = run(a, ['status'], at('2026-11-02T10:00:00Z'));
+    expect(status.stderr).toBe('');
+    expect(status.status).toBe(0);
+    expect(status.stdout).toContain('  e1 — ');
+    expect(status.stdout).not.toMatch(/cursor|launched/i);
+    for (const args of [['mark', 'e1', 'clear'], ['note', 'e1', 'kept'], ['add', 'e2'], ['brief', 'e2'], ['drop', 'e2']]) {
+      const r = run(a, args, at('2026-11-02T10:05:00Z'));
+      expect(r.status).toBe(0);
+    }
+    expect(onOrigin(a).launched).toEqual(launched);
+    expect(onOrigin(a).way).toBe('cursor');
+    const report = run(a, ['report'], at('2026-11-02T11:00:00Z'));
+    expect(report.status).toBe(0);
+    expect(report.stdout).toContain('Sprint report:');
+    const ended = run(a, ['end'], at('2026-11-02T11:00:00Z'));
+    expect(ended.status).toBe(0);
+    expect(lines(ended).pop()).toBe('Sprint: ended; the record on origin says no sprint is under way.');
+  });
+});
+
 describe('the documents', () => {
   const read = (path) => readFileSync(resolve(here, '..', path), 'utf8');
 
@@ -1118,7 +1188,16 @@ describe('the documents', () => {
     expect(text).toContain('--archive no');
     expect(text).toContain('--way');
     const ways = text.split('\n').map((l) => l.match(/^\| `([a-z]+)` \|/)?.[1]).filter(Boolean);
-    expect(ways).toEqual(['session', 'here', 'claude', 'cursor']);
+    // covers unit: framework-supports-claude-code-only#1
+    expect(ways).toEqual(['session', 'here']);
+  });
+
+  // covers unit: sprint-launcher-is-removed#1
+  it('setup no longer installs the command-line launcher', () => {
+    const installed = read('scripts/installed-scripts.txt').split('\n');
+    expect(installed).toContain('sprint.mjs');
+    expect(installed).not.toContain('team-member-cli.mjs');
+    expect(existsSync(resolve(here, '../scripts/team-member-cli.mjs'))).toBe(false);
   });
 
   it('setup installs the script and the project\'s package has the script', () => {

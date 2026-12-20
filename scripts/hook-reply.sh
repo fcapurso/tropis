@@ -2,12 +2,11 @@
 # Shared machinery: no part of this file is project-owned.
 # hook-reply.sh — sourced by every PreToolUse hook that speaks to the agent.
 #
-# A hook's plain stdout reaches no agent: Claude Code drops it, and Cursor refuses the
-# call ("returned invalid JSON"). What reaches the agent in both is one JSON object,
-# hookSpecificOutput.additionalContext — measured on 2026-10-09 in the project this
-# framework came from, in Claude Code 2.1.260, 2.1.289 and 2.1.295 and Cursor 3.23.12;
+# A hook's plain stdout reaches no agent: Claude Code drops it. What reaches the agent
+# is one JSON object, hookSpecificOutput.additionalContext — measured on 2026-10-09 in
+# the project this framework came from, in Claude Code 2.1.260, 2.1.289 and 2.1.295;
 # the table is in .claude/rules/harness-scripts.md. This file is the only place that
-# shape is written.
+# shape is written, so a second agent tool's shape would be written here too.
 #
 #   . "$(dirname "${BASH_SOURCE[0]}")/hook-reply.sh"
 #   reply_on_exit
@@ -16,12 +15,10 @@
 # one reply when it exits, and nothing at all is sent when it printed nothing. Its exit
 # status is untouched.
 #
-# The reply never carries a permission key. Cursor reads "permission" as the hook's
-# verdict on the call, and a hook that answers "allow" has approved whatever it saw.
-# Neither tool hears "agent_message", so it is not sent either.
+# The reply never carries a permission key: a hook that answers "allow" has approved
+# whatever it saw. Claude Code does not hear "agent_message", so it is not sent either.
 #
-# The reply is the same whichever tool runs the hook. Do not choose a shape by detecting
-# the tool: one shape is heard by both.
+# Do not choose a shape by detecting the tool: the one shape is written here, once.
 
 # reply_context <text> — print <text> as a reply the agent receives.
 reply_context() {

@@ -5653,9 +5653,7 @@
   after:
     - sprint-plans-and-runs-a-team
   modules:
-    - scripts/team-member-cli.mjs
     - scripts/sprint.mjs
-    - guards/team-member-cli.test.js
   refs:
     - docs/superpowers/specs/2026-11-01-sprint-design.md
     - docs/superpowers/plans/2026-11-02-team-members-start-in-another-tool.md
@@ -6656,8 +6654,7 @@
       six to one.
   type: bug
   layer: product
-  modules:
-    - guards/team-member-cli.test.js
+  modules: []
   refs:
     - docs/superpowers/plans/2026-12-02-launch-grants-case-passes-on-rerun.md
 
@@ -9961,9 +9958,12 @@
 # chose to support one agent tool; nothing was filed then, and the effort was closed.
 # The tool-neutral seams stay so a second tool can be added later as a new adapter. The
 # two open Cursor ideas are superseded by this item.
+# Claimed and shipped 2026-12-20 with sprint-launcher-is-removed, by one plan (FW-131).
+# The model picks and tier documents still name the removed tool until
+# agents-choose-their-model-without-tiers removes them.
 - id: framework-supports-claude-code-only
   title: Tropis supports Claude Code only, and keeps the seams to add another tool later
-  status: building
+  status: shipped
   value: Every part of Tropis is built and checked for the one agent tool its developer
     uses, instead of carrying a second projection that nobody here runs. Today Cursor has
     its own rule projection, an always-applied workflow rule, branches in hooks and in
@@ -9980,7 +9980,14 @@
       supported tool, and an update removes the Cursor files from a project that has them.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/generate-rules.mjs
+    - scripts/rule-areas.js
+    - scripts/projections.js
+    - scripts/take-version.mjs
+    - scripts/set-up-project.sh
+    - guards/rules-generated.test.js
+    - guards/take-version.test.js
   refs:
     - docs/superpowers/plans/2026-12-20-framework-supports-claude-code-only.md
 # 2026-12-19, the form the developer approved on 2026-12-12 at 14:22 UTC. FW-053 must
@@ -10251,9 +10258,11 @@
   layer: product
   modules: []
   refs: []
+# Claimed and shipped 2026-12-20 with framework-supports-claude-code-only, by one plan
+# (FW-131).
 - id: sprint-launcher-is-removed
   title: Sprints no longer carry a command-line launcher for team members
-  status: building
+  status: shipped
   value: About 900 lines of code and tests that start team members through a tool's
     command line, with a hand-kept allowlist, are gone. Sprints start team members as
     sessions or threads, and the launcher only made sense for supporting two tools.
@@ -10263,11 +10272,11 @@
     - A sprint record that names a removed way still reads.
   type: chore
   layer: product
-  modules: []
+  modules:
+    - scripts/sprint.mjs
+    - guards/sprint.test.js
   refs:
     - docs/superpowers/plans/2026-12-20-framework-supports-claude-code-only.md
-  blockedBy:
-    - framework-supports-claude-code-only
 # 2026-12-20, found by rule-is-measured-with-and-without (finding in its refs): nine
 # probes ran as subagents of a Claude Code cloud session (Claude Code 2.1.353, Linux
 # x86_64), and the session received each one's final reply only, with no transcript of

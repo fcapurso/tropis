@@ -104,9 +104,9 @@ at the moment they act?*
   `.claude/rule-areas.json`. To add clauses to a shipped rule, write
   `.claude/rule-additions/<name>.md` — plain text, no header, named after the shipped
   rule. Never edit the shipped text in `.tropis/rules/` or a generated file. Then
-  run `npm --prefix .tropis run rules`, which writes the Cursor files and the shipped
-  rules' Claude Code files, the additions following the shipped text in the one rule
-  each tool loads and winning where they contradict. `npm --prefix .tropis test`
+  run `npm --prefix .tropis run rules`, which writes the shipped rules' Claude Code
+  files, the additions following the shipped text in the one generated rule and winning
+  where they contradict. `npm --prefix .tropis test`
   fails while they are out of date.
 - **No** → say so explicitly, with the reason.
 

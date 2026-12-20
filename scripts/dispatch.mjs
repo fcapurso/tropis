@@ -150,12 +150,12 @@ if (!v.ok) {
   }
 }
 
-// In a project that projects its rules for Cursor, a plan listing a rule file without
-// its projection forbids the regeneration its own suite will demand. Refuse it here,
-// while its author is in the room, rather than letting the executor find a red suite.
-if (existsSync(resolve(root, '.cursor/rules'))) {
+// A plan listing a rule source without the file generated from it forbids the
+// regeneration its own suite will demand. Refuse it here, while its author is in the
+// room, rather than letting the executor find a red suite.
+{
   // Shipped rules are generated from .claude/rule-areas.json, so a plan listing that file
-  // must also list each shipped rule's generated files.
+  // must also list each shipped rule's generated file.
   const shippedDir = resolve(root, '.tropis/rules');
   const shipped = existsSync(shippedDir)
     ? readdirSync(shippedDir).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3))

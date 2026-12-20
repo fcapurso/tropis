@@ -42,7 +42,6 @@ const GITHUB_ONLY = {
   'scripts/sprint.mjs': 'lists open pull requests only when origin is on GitHub',
   'scripts/ci-minutes.mjs': 'counts GitHub Actions minutes',
   'scripts/closing-issues.mjs': "GitHub's issue-closing keywords",
-  'scripts/team-member-cli.mjs': 'lets a team member run gh where it is installed',
   'scripts/check-prerequisites.sh': 'reports gh as optional',
 };
 

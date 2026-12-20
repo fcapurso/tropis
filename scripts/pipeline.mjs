@@ -120,7 +120,6 @@ export function sweepDecisions({ listed, permanent, open, closed, now, graceMinu
  */
 export const FRAMEWORK_PATHS = Object.freeze([
   '.claude/',
-  '.cursor/',
   '.tropis/',
   'CLAUDE.md',
   'AGENTS.md',

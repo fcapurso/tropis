@@ -10,7 +10,7 @@ All of it is committed to your repository, readable and reviewable like your cod
 backlog, plans, specs, decision records, the verification log, the upstream queue, the
 rules and Tropis's own scripts. A pull request shows every change to any of it. When
 your repository is exported, as `git archive` does, the framework and its planning
-material are left out of the copy: `.claude/`, `.cursor/`, `.tropis/`, the entry files,
+material are left out of the copy: `.claude/`, `.tropis/`, the entry files,
 the backlog, plans, the board and the verification log.
 
 A few things live on `origin` as branches rather than files on `main`. The merge token,

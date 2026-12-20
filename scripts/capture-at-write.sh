@@ -7,8 +7,8 @@
 # .claude/commands/capture-learning.md — the only copy. The command
 # remains invocable by hand.
 #
-# Do not add a CLAUDECODE gate. One reply is heard in both tools; it is sent
-# through hook-reply.sh (.claude/framework/DECISIONS.md FW-008).
+# Do not add a CLAUDECODE gate. The one reply is sent through hook-reply.sh
+# (.claude/framework/DECISIONS.md FW-008).
 #
 # Path resolution strips against the physical project root (239cd19).
 
@@ -18,8 +18,8 @@ payload=$(cat)
 . "$(dirname "${BASH_SOURCE[0]}")/hook-reply.sh"
 reply_on_exit
 
-# Claude Code PreToolUse puts the target under tool_input.file_path, and Cursor
-# sends the same nested envelope. Tests also send a top-level file_path. Read both.
+# Claude Code PreToolUse puts the target under tool_input.file_path. Tests also
+# send a top-level file_path. Read both.
 # Do not read `path`.
 path=$(printf '%s' "$payload" | python3 -c "
 import sys, json
