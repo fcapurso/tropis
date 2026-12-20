@@ -10175,3 +10175,28 @@
   modules: []
   refs:
     - docs/superpowers/specs/2026-12-20-rule-with-and-without-finding.md
+
+# Raised by adopter-053214's upstream flush (2026-12-20). Amends FW-117.
+- id: replay-names-tests-its-stage-cannot-run
+  title: The replay says when a changed test is not one its stage runs
+  status: shaped
+  value: A plan that changes a browser test gets a review record that tells the truth.
+    Today the replay runs every changed test through the unit stage, whose runner never
+    loads a browser spec, so it reports that the old test passes without running it; the
+    review-record check then refuses the record, or demands a failing replay line nobody
+    observed. One adopter met it on its first plan after taking the replay.
+  acceptanceCriteria:
+    - For a changed test whose path the project's unit stage does not run, such as a test
+      of the end-to-end stage, the replay prints that the test is not replayable here and
+      runs nothing for it.
+    - The replay decides which stage a path belongs to from the project's own pipeline
+      selection, not from a fixed list of folders or file names.
+    - The review-record check accepts a not-replayable line for such a test only when the
+      record names a run of the stage that does run it, by its address or id, in which the
+      old test failed on the new code, and refuses it otherwise.
+    - A record quoting a passing replay for any test is still refused.
+    - FW-117 is amended to say so.
+  type: bug
+  layer: product
+  modules: []
+  refs: []
