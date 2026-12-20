@@ -10340,3 +10340,5 @@
       unshipped; the next release takes the next patch version, and /release says so.
     - Staging is still reset to the highest vX.Y.Z tag, never to an rc tag.
     - The decision record says which parts of FW-030 and FW-044 this reverses, and why.
+  modules: []
+  refs: []
