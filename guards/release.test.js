@@ -141,6 +141,7 @@ describe('the release job', () => {
   const after = job.steps.slice(job.steps.findIndex((st) => String(st.uses ?? '').startsWith('actions/setup-node')) + 1);
   const commitStep = after.findIndex((st) => st.id === 'commit');
   const notesStep = after.findIndex((st) => st.id === 'notes');
+  const budgetStep = after.findIndex((st) => st.id === 'budget');
   const checkStep = after.findIndex((st) => (st.run ?? '').trim() === 'bash scripts/check-blueprint.sh');
   const tagStep = after.findIndex((st) => (st.run ?? '').includes('git tag'));
 
@@ -158,6 +159,8 @@ describe('the release job', () => {
     expect(notesStep).toBeGreaterThan(commitStep);
     expect(checkStep).toBeGreaterThan(notesStep);
     expect(tagStep).toBeGreaterThan(checkStep);
+    expect(budgetStep).toBeGreaterThan(notesStep);
+    expect(budgetStep).toBeLessThan(tagStep);
     for (const st of after.slice(commitStep)) {
       expect(st).not.toHaveProperty('if');
       expect(st).not.toHaveProperty('continue-on-error');
@@ -170,8 +173,11 @@ describe('the release job', () => {
   // pushed to main. The stub self-check records the commit it saw. `commit` picks what
   // the job is given: 'notes', 'parent' (the first commit), 'side' (a commit on a branch
   // never merged), 'short' (a seven-character hash); `later` adds a commit to main after
-  // the notes commit, pushed, which the job's checkout then starts on.
-  const release = ({ checkExit = 0, version = '0.2.0', tagFirst = false, commit = 'notes', later = false } = {}) => {
+  // the notes commit, pushed, which the job's checkout then starts on. `ruleWords` is how
+  // many words rules/a.md holds, against a budget of 10.
+  const release = ({
+    checkExit = 0, version = '0.2.0', tagFirst = false, commit = 'notes', later = false, ruleWords = 3,
+  } = {}) => {
     const dir = mkdtempSync(join(tmpdir(), 'release-job-'));
     const origin = join(dir, 'origin.git');
     const work = join(dir, 'work');
@@ -190,6 +196,10 @@ describe('the release job', () => {
       writeFileSync(notes, `${head}${unreleased}\n---\n`);
       mkdirSync(join(work, '.github/scripts'), { recursive: true });
       copyFileSync(join(root, '.github/scripts/release.mjs'), join(work, '.github/scripts/release.mjs'));
+      copyFileSync(join(root, '.github/scripts/rule-budget.mjs'), join(work, '.github/scripts/rule-budget.mjs'));
+      writeFileSync(join(work, '.github/rule-budgets.json'), JSON.stringify({ 'rules/a.md': 10 }));
+      mkdirSync(join(work, 'rules'));
+      writeFileSync(join(work, 'rules/a.md'), `${Array(ruleWords).fill('word').join(' ')}\n`);
       mkdirSync(join(work, 'scripts'));
       const stub = join(work, 'scripts/check-blueprint.sh');
       writeFileSync(stub, `#!/usr/bin/env bash\ngit rev-parse HEAD > "${join(dir, 'checked')}"\nexit ${checkExit}\n`);
@@ -290,6 +300,15 @@ describe('the release job', () => {
     expect(r.stoppedAt).toBe(commitStep);
     expect(r.output).toMatch(/not a full commit hash/);
     expect(r.checked).toBeNull();
+    expect(r.originTags).toBe('');
+  });
+
+  // covers unit: rule-pruning-keeps-pace#2
+  it('tags nothing when a rule file is over its word budget', () => {
+    const r = release({ ruleWords: 11 });
+    expect(budgetStep).toBeGreaterThanOrEqual(0);
+    expect(r.stoppedAt).toBe(budgetStep);
+    expect(r.output).toMatch(/rules\/a\.md holds \d+ words, \d+ over its budget of \d+/);
     expect(r.originTags).toBe('');
   });
 
@@ -1406,5 +1425,44 @@ describeIf('this repository\'s /release', () => {
     expect(text).toContain('--only <command>');
     expect(existsSync(join(releaseRoot, '.github/scripts/trigger-probe.mjs'))).toBe(true);
     expect(existsSync(join(releaseRoot, 'docs/trigger-probes.md'))).toBe(true);
+  });
+
+  const commandsDir = join(releaseRoot, '.claude/commands');
+  const prune = () => readFileSync(join(commandsDir, 'rule-prune.md'), 'utf8').replace(/\s+/g, ' ');
+
+  // covers unit: rule-pruning-keeps-pace#6
+  it('runs /rule-prune, not /rule-trial, in its before-preflight block', () => {
+    const block = fillIns(readFileSync(releaseCommand, 'utf8')).find((f) => f.name === 'before-preflight');
+    expect(block).toBeDefined();
+    const text = block.body.join('\n');
+    expect(text).toContain('/rule-prune');
+    expect(text).not.toContain('/rule-trial');
+    expect(existsSync(join(commandsDir, 'rule-prune.md'))).toBe(true);
+    expect(existsSync(join(commandsDir, 'rule-trial.md'))).toBe(false);
+  });
+
+  // covers unit: rule-pruning-keeps-pace#3
+  it('/rule-prune tidies a file over its budget and has every change checked', () => {
+    const text = prune();
+    expect(text).toContain('rule-budget.mjs report');
+    expect(text).toContain('without deleting or weakening any instruction');
+    expect(text).toContain('treat that list as a claim to check');
+    expect(text).toContain('Take back every change the check did not find sound');
+  });
+
+  // covers unit: rule-pruning-keeps-pace#4
+  it('/rule-prune removes an instruction only on three runs with it and three without', () => {
+    const text = prune();
+    expect(text).toContain('three runs with it and three without');
+    expect(text).toContain('scored by a fresh agent that does not know which run is which');
+    expect(text).toContain('said nowhere else is not removed');
+  });
+
+  // covers unit: rule-pruning-keeps-pace#5
+  it('/rule-prune records each pass and merges only on the developer\'s word', () => {
+    const text = prune();
+    expect(text).toContain('rule-budget.mjs record');
+    expect(text).toContain('Do not set it to merge');
+    expect(text).toContain('only on the developer\'s word');
   });
 });

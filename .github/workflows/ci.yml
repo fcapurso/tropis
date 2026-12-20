@@ -70,6 +70,12 @@ jobs:
             echo "v$VERSION is already tagged."
             exit 1
           fi
+      # FW-NNN: every word of a rule file is read by every session working in its area,
+      # so a release is not tagged while one is over its word budget. /rule-prune brings
+      # it back within it.
+      - name: Every rule file is within its word budget
+        id: budget
+        run: node .github/scripts/rule-budget.mjs check
       # The commit that is tagged, checked before anything is pushed: a failure here
       # ends the job, and the tag never leaves the runner.
       - name: Self-check the commit to tag
