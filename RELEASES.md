@@ -17,7 +17,17 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+### What you can now do
+
+- **Every session reads a slightly shorter workflow.** The stories of how its rules were
+  learned (what happened once, in which project, and how a clause came to be written)
+  moved, word for word, out of the workflow every session loads: into the decision that
+  each one justifies in `.claude/framework/DECISIONS.md`, or onto a new page,
+  `.claude/framework/workflow-background.md`. A paragraph a story left ends
+  `(Background: …)` and names where it went. No instruction changed, and nothing was
+  deleted. The workflow is about a twentieth shorter. If your own `AGENTS.md` or rules
+  quote one of those stories as part of the workflow, point them at its new place
+  (FW-127).
 
 ## [0.16.1] — 2026-12-18
 

@@ -10083,9 +10083,17 @@
 # 2026-12-12 - only stories and explanations move. Move, never delete.
 # Claimed 2026-12-20 for sprint 2026-12-20 - built by its author and reviewed by a fresh
 # reviewer, since which sentences stay and the wording left behind are the deliverable.
+# Criterion 3 amended by the developer on 2026-12-20 - a new cloud thread loads only the
+# main branch, so the cloud half runs after the release that installs the change.
+# Shipped 2026-12-20 (FW-127) - criterion 1 by guards/workflow-background.test.js (every
+# pointer leads to a story and every story has a pointer) and the review's sentence check,
+# 2 by that sentence check and the fresh review of what stayed, 3 by the entry in
+# docs/verification/ recorded as pass on the developer's computer; its cloud half is the
+# backlog item shorter-workflow-is-compared-in-cloud-threads. The move took 3,494 of
+# 73,014 characters, since the rest is instruction and mechanism.
 - id: workflow-keeps-only-instructions
   title: The always-loaded workflow carries what to do, and its stories live with the decisions they justify
-  status: building
+  status: shipped
   value: Every session and subagent loads a shorter workflow, so the steps it must act
     on are a larger share of what it reads. Today workflow.md is about 73,000 characters,
     and much of it is dated stories and explanations of why a rule exists.
@@ -10095,13 +10103,41 @@
     - Nothing is deleted, and every instruction an agent must act on - each "at this
       moment, run this command" step - stays in the workflow (FW-056, FW-068).
     - It ships only after a fresh-thread comparison of the workflow before and after
-      passes both in a cloud session (new project threads on a test branch) and on the
-      developer's own computer.
+      passes on the developer's own computer; the cloud half (new project threads) follows
+      the release that installs it.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - framework/workflow.md
+    - framework/workflow-background.md
+    - framework/DECISIONS.md
+    - guards/workflow-background.test.js
   refs:
     - docs/superpowers/plans/2026-12-20-workflow-keeps-only-instructions.md
+# 2026-12-20, owed by workflow-keeps-only-instructions - the developer chose to run the
+# cloud half of its comparison after the release that installs the change, because a new
+# cloud thread loads only the main branch.
+- id: shorter-workflow-is-compared-in-cloud-threads
+  title: The shorter workflow is compared in fresh cloud threads once a release installs it
+  status: idea
+  value: The developer knows that a fresh cloud thread acts on the shorter workflow as
+    it did on the longer one. The comparison passed on the developer's own computer
+    before the change shipped, and could not run in the cloud until a release installed
+    the new workflow in this repository.
+  acceptanceCriteria:
+    - After a release carrying FW-127 is installed in this repository, three fresh project
+      threads answer the prompt of the first comparison and are graded against its key
+      of 41 steps; the outcome is a second round of the entry in docs/verification/.
+    - The record says whether any thread opened the background page or a decision
+      because of a Background pointer.
+    - A keyed step the threads miss that the first comparison's before arm named is filed
+      as a defect.
+    - The test branch probe/workflow-keeps-only-instructions is deleted from origin.
+  type: chore
+  layer: framework
+  modules: []
+  refs:
+    - docs/verification/2026-12-20-workflow-before-and-after-in-fresh-sessions.md
 # Claimed and shipped 2026-12-20: three sentences left AGENTS.md and two comments in
 # guards/pipeline.test.js were reworded.
 - id: stale-temporary-text-is-removed

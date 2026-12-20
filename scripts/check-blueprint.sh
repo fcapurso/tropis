@@ -111,7 +111,7 @@ ln -s "$NM" "$STAGE/node_modules"
 # a guard that calls isBlueprintTree and is missing from it is an error, and a listed
 # guard that does not exist fails to run. TROPIS_EXPECT_FRAMEWORK turns a skip into a
 # failure, and each guard must also fail on a planted defect.
-FRAMEWORK_GUARDS="operator-page-closeout readme-usable private-material dependency-overrides contributing-page rule-incidents backlog-words user-docs-repeats"
+FRAMEWORK_GUARDS="operator-page-closeout readme-usable private-material dependency-overrides contributing-page rule-incidents backlog-words user-docs-repeats workflow-background"
 
 cd "$STAGE"
 
@@ -226,6 +226,8 @@ plant dependency-overrides templates/package.json '"test-exclude": "^8.0.0"'
 plant rule-incidents rules/incidents/planning.md
 plant user-docs-repeats docs/user/troubleshooting.md
 plant rule-incidents rules/tests.md '.tropis/rules/incidents/tests.md#two-polling-cases-that-lost-to-a-busy-machine'
+plant workflow-background framework/workflow-background.md
+plant workflow-background framework/workflow.md '(Background: FW-037.)'
 
 # plant_repeat: copy a paragraph of the operator guide onto a page under docs/user and
 # expect user-docs-repeats to fail.
