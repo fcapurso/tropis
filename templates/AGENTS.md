@@ -75,7 +75,7 @@ Do not read these at session start. Read the one that matches the work:
 |---|---|
 | `docs/architecture.md` | Module boundaries, seams, data flow. Before any structural change. Its lists of what exists are generated: run `npm --prefix .tropis run architecture`, never edit them. |
 | `DECISIONS.md` | **Before proposing an architectural approach.** Records what was already decided and rejected. |
-| `.claude/framework/DECISIONS.md` | The same, for the framework itself. Before changing how it works. |
+| `.claude/framework/DECISIONS.md` | The same, for the framework itself. Before changing how it works, do not read it whole: run `grep -n -e '^## FW-' -e '^\*\*Covers:' .claude/framework/DECISIONS.md` to list each decision's title and topics, then read only the entries that bear on the change. |
 | `.claude/framework/doc-architecture.md` | Before adding a document, or describing current state in prose. |
 | `docs/<generated feature document>` | What ships today and what is planned. Generated — edit the backlog. |
 | `docs/playbooks/test-strategy.md` | Before writing tests, and before writing a plan: it says which test levels a change needs. |

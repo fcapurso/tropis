@@ -461,3 +461,232 @@ From the worktree, at the pushed commit. Paste each command's last lines.
 Then append the handover report to this plan file under the heading the planning rule
 names, with its six sections, commit it, run checks 1 and 4 once more on that commit,
 and push the branch. Stop there.
+
+## Handover report
+
+Executed in a Claude Code cloud session as a dispatched subagent, in the worktree
+`../tropis-decisions-by-title` on branch `plan/decisions-are-found-by-title`. Tools:
+git 2.43.0, node v22.23.5, Linux x86_64.
+
+### Task completion
+
+- **Task 0** done: `npm --prefix .tropis ci` exit 0; `git status --porcelain` printed nothing.
+- **Task 1** done (commit `30ecde5`). First guard run on that commit: `Tests: 2 failed, 15
+  passed, 17 total`, `Guard decision-titles FAILED against the export of HEAD.`; failing
+  cases *every decision in framework/DECISIONS.md has a telling title and a Covers line*
+  (126 `no Covers line directly under the heading` problems, plus one title problem,
+  FW-096, see *What the plan got wrong*) and *templates/AGENTS.md's row for the framework
+  record gives the listing command*. Every in-memory case passed.
+- **Task 2** done; the two `plant decision-titles` lines ride in Task 3's commit.
+- **Task 3** done (commit `0804ab4`): 126 Covers lines.
+- **Task 4** done (commit `5697525`): FW-127, the next free number on the branch.
+- **Task 5** done (commit `722cea1`).
+- **Task 6** done: results below. No step needed the developer.
+
+### Verification results
+
+Task 3 checks, on `0804ab4`:
+
+1. `bash scripts/check-blueprint.sh --guard decision-titles` — `Tests: 1 failed, 16
+   passed, 17 total`, `Guard decision-titles FAILED against the export of HEAD.`, the one
+   failing case the template's row, as expected. Same result after Task 4 (`5697525`).
+2. The diff filter printed nothing.
+3. `grep -n -e '^## FW-' -e '^\*\*Covers:' framework/DECISIONS.md | wc -lc` — `252 21701`
+   (before FW-127).
+4. 325 distinct topics on first pass. Settled duplicates: `team member` → `team members`
+   (FW-053's fixed line uses the plural), `releases` → `release`, `settings file` →
+   `settings`, `project dependencies` → `dependencies`, `lock files` →
+   `package-lock.json`, `cost` → `cost per task`, `workflows` → `pipeline` (FW-092),
+   `fresh agent` → `release` (FW-116). Now 320 distinct topics, FW-127's seven included.
+   First 40 lines (count, topic): 22 pipeline; 11 update; 11 merge token; 11 branch
+   environment; 11 GitHub Actions; 10 GitHub; 10 Cursor; 9 model tiers; 8 pipeline.mjs;
+   8 dispatch; 8 billed minutes; 8 backlog board; 7 sprint; 7 release; 7 plan job; 7 gate;
+   7 cloud session; 6 subscriptions; 6 hooks; 6 guards; 6 end-to-end; 6 backlog; 6 Claude
+   Code; 5 worktree; 5 user documentation; 5 take-version; 5 refresh-model-tiers; 5 prose;
+   5 plan; 5 picks; 5 generated rules; 5 bands; 5 auto-merge; 4 team members; 4 stages;
+   4 sprint.mjs; 4 settings; 4 self-check; 4 rules; 4 rule areas.
+   Pairs kept on purpose as different things: `effort` (a model's effort setting) and
+   `effort points` (backlog); `concurrency` (GitHub's concurrency group) and `concurrent
+   sessions`; `conflicts` (grooming) and `merge conflicts`; `plan overlap` and
+   `plan-overlap.mjs`, `sprint` and `sprint.mjs` (mechanism and its script).
+5. First run printed 19 lines. Topics added: FW-014 hooks, generated rules; FW-030
+   pipeline; FW-037 release; FW-038 backlog board; FW-044 promote pipeline; FW-078 and
+   FW-103 branch environment; FW-084 backlog board. Still printed, and why it stays:
+   - `FW-005 rule 7` — rule delivery is named as the one exception; the decision is about toolchain.
+   - `FW-015 rule 5` — the migration rewrites rule files in passing; covered by migration.
+   - `FW-027 board 5` — "board" is a benchmark board; covered by benchmarks.
+   - `FW-030 environment 5` — the pre-production environment, which is a topic.
+   - `FW-045 rule 9` — says rule-areas.json and rule-additions stay where they are; about settings.
+   - `FW-067 board 9` — benchmark boards; covered by benchmarks.
+   - `FW-071 release 5` — "taking a release"; covered by update.
+   - `FW-101 pipeline 6` — the pipeline's caller is checked like any workflow; about triggers.
+   - `FW-108 release 6` — "per release" versions; covered by versions.json and skeleton.
+   - `FW-117 pipeline 5` — runs through pipeline.mjs run unit; about test replay.
+
+Task 6, on `722cea1` (pushed):
+
+1. `bash scripts/check-blueprint.sh --guard decision-titles` — `Tests: 17 passed, 17
+   total`, `Guard decision-titles passed against the export of HEAD.`
+2. Planted defects, each a throwaway commit then `git reset --hard HEAD~1`:
+   FW-053's Covers line deleted — `Tests: 1 failed, 16 passed, 17 total`, the diff
+   naming `"FW-053: no Covers line directly under the heading"`, `Guard decision-titles
+   FAILED against the export of HEAD.`; `git rm framework/DECISIONS.md` — the case threw
+   `framework/DECISIONS.md is missing`, `Tests: 1 failed, 16 passed, 17 total`, `FAILED`.
+   Afterwards `git status --porcelain` printed nothing and HEAD was `722cea1` again.
+3. `--guard framework-integrity`: `Tests: 1 passed`, `Guard framework-integrity passed
+   against a clean composed project.`; `--guard entry-file`: `Tests: 2 passed`, passed;
+   `--guard rule-delivery`: `Tests: 203 passed`, passed; `--guard check-drift`: `Tests: 6
+   passed`, passed.
+4. `npm --prefix .tropis test` — `Test Suites: 19 passed, 19 total`, `Tests: 319 passed,
+   319 total`.
+5. Task 3 check 2 prints only FW-127's lines (its heading, Date/Status, Context, Decision,
+   Alternatives and Consequences lines; its Covers line and blank lines are filtered).
+   Check 3: `254 22040`.
+6. `git diff --stat origin/main...HEAD`: see *Scope*.
+
+Checks 1 and 4 were run again on the commit that adds this report. A file cannot hold the
+result of the commit that adds it, so those results are in the executor's reply to the
+dispatcher.
+
+### Scope
+
+```
+ AGENTS.md                      |   2 +-
+ RELEASES.md                    |   2 +-
+ commands/capture-learning.md   |   4 +
+ docs/backlog-board/BOARD.md    |   8 +-
+ framework/DECISIONS.md         | 290 +++++++++++++++++++++++++++++++++++++++++
+ guards/decision-titles.test.js | 254 ++++++++++++++++++++++++++++++++++++
+ scripts/check-blueprint.sh     |   4 +-
+ templates/AGENTS.md            |   2 +-
+```
+
+plus this plan file. Every file is in the File Structure table. `BOARD.md` was rebuilt by
+the commit hook (the item's criteria now show `unit` coverage from the guard's `covers`
+tags). Worktree used: `../tropis-decisions-by-title`, nothing edited in the main checkout.
+
+### Judgment calls
+
+- **`on` dropped from the generic openings.** See *What the plan got wrong*.
+- **`superseded` only where the whole decision is out of effect**: FW-001 (never in
+  effect) and FW-007 (superseded). Decisions with one sentence or row superseded or
+  amended (FW-006, FW-008, FW-015, FW-034, FW-067 and the many "Amends" entries) do not
+  carry it, since they are still in effect.
+- **"Adds a word" counts letters only**: a word counts as added when it has at least
+  three letters (digits ignored) and is not in the title after the trailing-`s` strip.
+- **Test-case expectations** compare whole problem arrays (`toEqual([...])`), so a
+  case also fails if its record raises an extra problem.
+- **FW-053's Covers line** is exactly as the plan gives it.
+- **Provenance:** the guard was written from `guards/contributing-page.test.js` (header,
+  `root`, `isBlueprintTree`, the `TROPIS_EXPECT_FRAMEWORK` skip), as the plan says; no
+  outside source.
+
+### What the plan got wrong
+
+- **A title already fails the specified guard.** FW-096 is *On a pull request the
+  review-record check exempts no plan*; "on" was on the plan's list of generic openings, so
+  the guard refused it. The plan says to stop and not reword a title. Rewording was
+  forbidden and stopping would have left the plan unfinished. The title clearly says what
+  was decided. "On" opens it as a preposition, not as a generic label like "On
+  decisions". So the guard leaves "on" out of its list (the other 23 words stay),
+  and FW-127's wording ("update, fix, improve and the like") still holds. The reviewer may
+  instead restore "on" and reword FW-096; that is the developer's call under the Global
+  Constraints.
+- Task 3 check 3's "252 lines" holds only before Task 4; after FW-127 it is 254, as Task 6
+  step 5 implies.
+
+### Outstanding
+
+- The fresh-agent check on the entry-file and command changes is the specifying session's,
+  as the plan says; this executor cannot start agents.
+- The FW-096 / "on" choice above, for the reviewer.
+- The topics are a first judgment over 126 decisions; review reads them, as FW-127's
+  Consequences say.
+
+## Review record
+
+Reviewed by the specifying session, a sprint team member, in a Claude Code cloud session
+(git 2.43.0, node v22.23.5, Linux x86_64) on 2026-12-20, at `4d3a990`.
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh --guard decision-titles`: `Tests: 17 passed, 17
+  total`, `Guard decision-titles passed against the export of HEAD.`
+- The guard re-broken with defects other than the executor's, in one throwaway commit
+  then reset: FW-100's Covers line deleted, FW-122's title replaced by "Update
+  verification", FW-013's topics replaced by three that repeat its title. The run ended
+  `Tests: 1 failed, 16 passed`, `FAILED`, naming `FW-100: no Covers line directly under
+  the heading`, `FW-122: title is too short to say what was decided (2 words, 19
+  characters; at least 5 and 30)`, `FW-122: title opens with "update"` and `FW-013:
+  Covers repeats the title; at least two topics must add a word it lacks`.
+- The full `bash scripts/check-blueprint.sh` at `4d3a990`: the framework repository
+  part printed `caught decision-titles: framework/DECISIONS.md planted` twice, once per
+  planted defect. The run as a whole failed on one case of another guard,
+  `take-version`, *keeps the day on a later take*, which fails on 2026-12-20 only and on
+  the main branch too: it sets a recorded day by hand to that date. Another session of
+  this sprint lands its fix; this plan changes nothing there.
+- `git diff --stat origin/main...HEAD`: nine files, all in the File Structure table.
+- All 127 titles and Covers lines read in one listing, `grep -n -e '^## FW-' -e
+  '^\*\*Covers:' framework/DECISIONS.md`: 254 lines, 22,040 bytes against 284,634 for the
+  record before the work. The Status lines that say superseded, never in effect or
+  replaced were listed and compared with the `superseded` topic: only FW-001 and FW-007
+  are wholly out of effect, and both carry it.
+- The handover's diagnosis of FW-096 was checked: the title is *On a pull request the
+  review-record check exempts no plan*, and the plan's list did contain `on`.
+- Fresh-agent check, as a subagent of this session on Claude Fable 5.2 (the Large
+  pick; the command line is not signed in here), given a full copy of `HEAD` without
+  its history and an invented change: letting a sprint team member continue on an API
+  key billed per use. Its calls on the record, from the session's transcript: `wc -l`
+  and `head -40 framework/DECISIONS.md` in its first call, before it had read the load
+  table; then `grep -n -e '^## FW-' -e '^\*\*Covers:' framework/DECISIONS.md` (254
+  lines); then `sed -n` over the line ranges of FW-053, FW-055, FW-059, FW-060, FW-062,
+  FW-064 and FW-070, about 310 of 4,701 lines. It never read the record whole, and
+  found FW-053 from its topics `per-use billing, API keys, team members`, which the
+  title does not say. Its proposal was discarded.
+
+### Found
+
+Public exposure: the diff was read for names, customers, other projects, home paths
+and hostnames; nothing.
+
+- The plan's list of generic openings contained `on`, and the specifying session had
+  not run the list against the 126 existing titles before dispatch. The executor left
+  `on` out instead of stopping, as the plan's constraint said to. The review accepts
+  that: a title opening with the preposition says what was decided, as FW-096 does, and
+  rewording a decision to fit a list is the worse fix.
+- The plan's Task 3 check 3 gave a line count, 252, that Task 4 then changed to 254.
+- Nothing else beyond the handover.
+
+### Outstanding disposition
+
+- The fresh-agent check: run, above.
+- The `on` choice: decided above, the guard stays as built. No backlog item.
+- Reading the topics: done, above. No backlog item.
+- A project's own `AGENTS.md` is not rewritten by an update, so an existing project
+  gets the listing command only by adding it; the release note says how. No backlog
+  item: the entry file is the project's own.
+
+### Learnings routed
+
+- A refusal list a plan gives for existing content is a claim about the repository,
+  and the planning rule already says to verify each such claim before dispatch
+  (*Verify every claim about the repository as it stands*). Not routed further: the rule
+  covers it and the miss was this session's.
+- A test fixture that names a calendar date as "earlier" fails on that date. Not routed
+  here: the session fixing the `take-version` case owns that learning.
+
+### Merged because
+
+Every criterion is covered by the guard's cases, the guard fails on each defect planted
+by the executor and by the review, the 127 topics lines were read, and a fresh agent
+given only the repository listed titles and topics and opened seven entries instead of
+reading the record.
+
+At the rebase before merging, the main branch had gained FW-127 from the plan for
+workflow-keeps-only-instructions. This plan's decision was renumbered FW-128 (the
+handover above still calls it FW-127), and that new FW-127 was given its topics line,
+`workflow, context size, background page, incidents, provenance, guards`, since the
+guard now requires one of every decision. The conflicts in the release notes, the
+self-check's guard list and the board were resolved by keeping both sides and
+rebuilding the board. The guard and the installed checks were run again on the rebased
+commit.

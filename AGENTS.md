@@ -100,7 +100,7 @@ Do not read these at session start. Read the one that matches the work:
 | File | When |
 |---|---|
 | `README.md` | What adopters are told. Before changing how a project is set up or started. |
-| `framework/DECISIONS.md` | Before proposing a change to how the framework works — the next release's decision record. |
+| `framework/DECISIONS.md` | Before proposing a change to how the framework works — the next release's decision record. Do not read it whole: run `grep -n -e '^## FW-' -e '^\*\*Covers:' framework/DECISIONS.md` to list each decision's title and topics, then read only the entries that bear on the change. A new decision's title says what was decided, and a `**Covers:**` line under it names its topics; `guards/decision-titles.test.js` holds both. |
 | `.claude/framework/DECISIONS.md` | The installed release's decisions, which govern this session. |
 | `.claude/framework/doc-architecture.md` | Before adding a document, or describing current state in prose. |
 | `RELEASES.md` | Before drafting release notes. |
