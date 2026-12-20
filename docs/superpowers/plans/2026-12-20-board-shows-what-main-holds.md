@@ -19,6 +19,14 @@ same builder (`BOARD.md`, `--file-only`, `scripts/board-markdown.js`, the `board
 guard). Start only once it has shipped, from an `origin/main` that has it, and read the
 builder as it then stands: the line numbers below are from before it.
 
+**Checked again on 2026-12-20 at the claim, against `origin/main` with that item merged
+(`680bbd0`):** the builder writes the page alone and ignores `--page-only` and
+`--file-only`; the hooks now call it with no flag; `<div id="asof">built __ASOF__</div>`
+is unchanged in the template, with a new `<div id="coverage">` line above it; the
+builder also reads the covers tags and `docs/verification/` from the checkout for each
+criterion's test levels. With `--from`, read those two from the checkout as without it:
+the criteria and the item ids come from the ref's backlog, and the tags name them.
+
 **Model tier: Medium.** The behaviour, messages and tests are specified; the code is not
 given verbatim, because it lands on a builder another plan is changing right now.
 
