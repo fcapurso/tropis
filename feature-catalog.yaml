@@ -9987,28 +9987,36 @@
 # stay. The project's own instructions tell the coordinator to start team-member threads
 # on the model sprint.mjs names, so that line stays too. Supersedes the per-plan tier
 # choice that plan-tier-is-chosen-against-the-tiers shipped on 2026-12-17.
+# Claimed 2026-12-20 for sprint 2026-12-20b. Shaping decided that the list ships with the
+# framework (which models a subscription includes is the same fact in every project),
+# that its order is the only ranking, that the dispatcher passes the model it chose and
+# dispatch refuses one outside the list, and that the sprint agrees a model per team
+# member, the most capable included one where none was agreed. An update deletes a
+# project's picks file.
 - id: agents-choose-their-model-without-tiers
   title: Agents run on a model the developer's plan includes, without tiers or a benchmark roster
-  status: idea
+  status: building
   value: Nobody has to rerun a multi-source benchmark research job every six weeks to
     keep model picks fresh, and no plan has to carry a tier. Agents still never run on a
     model that costs extra on the developer's plan, and still get told to use a smaller
     model for mechanical work and the most capable one for judgement.
   acceptanceCriteria:
-    - The tier definitions, docs/model-picks.md, /refresh-model-tiers, the pick logic and
-      a plan's Tier field are removed.
-    - A short list of the models each subscription includes stays, and dispatch keeps
-      refusing a model outside it (FW-053).
+    - The tier definitions, /refresh-model-tiers, the pick logic and a plan's Tier field
+      are removed, and an update deletes a project's docs/model-picks.md.
+    - A short list of the models each subscription includes ships with the framework,
+      most capable first, and dispatch refuses a model outside it (FW-053).
     - The workflow carries one sentence that names no model - choose the model and effort
       that fit the work, a smaller faster one for mechanical work that follows an explicit
       plan and the most capable one for open-ended judgement, review and planning, from
-      the models your plan includes - so subagents receive it too.
-    - sprint.mjs still names the model to start each team member on, from the included
-      list.
+      the models the developer's subscriptions include - so subagents receive it too.
+    - sprint.mjs names the model to start each team member on, from the included list -
+      the one agreed for that team member, else the most capable included one - and
+      refuses a model outside the list.
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-20-agents-choose-their-model-without-tiers.md
 # 2026-12-19, decided by the developer. BOARD.md was kept so a readable backlog was
 # always on the host (board-is-a-markdown-file-on-main, backlog-board-online-without-a-checkout);
 # the developer is dropping that, and the on-demand HTML board is the better view anyway.

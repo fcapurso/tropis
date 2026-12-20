@@ -4,10 +4,13 @@
 
 31 open, 240 shipped. Next: A project proves its new version reads what every released version stored (`every-released-version-s-data-still-reads`).
 
-233 of 1088 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 855 are gaps.
+233 of 1097 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 864 are gaps.
 
 ## In flight
 
+- Tropis supports Claude Code only, and keeps the seams to add another tool later (`framework-supports-claude-code-only`)
+- Agents run on a model the developer's plan includes, without tiers or a benchmark roster (`agents-choose-their-model-without-tiers`)
+- Sprints no longer carry a command-line launcher for team members (`sprint-launcher-is-removed`)
 - The replay says when a changed test is not one its stage runs (`replay-names-tests-its-stage-cannot-run`)
 - A licence exception can name the licence it was granted for (`licence-exception-names-its-licence`)
 
@@ -39,7 +42,7 @@ Refs: `docs/superpowers/plans/2026-12-20-replay-names-tests-its-stage-cannot-run
 </details>
 
 <details>
-<summary><b>Tropis supports Claude Code only, and keeps the seams to add another tool later</b> · <code>framework-supports-claude-code-only</code> · idea · product · 4/4</summary>
+<summary><b>Tropis supports Claude Code only, and keeps the seams to add another tool later</b> · <code>framework-supports-claude-code-only</code> · building · product · 4/4</summary>
 
 Do now: decided by the developer on 2026-12-19, and sprint-launcher-is-removed is blocked by it.
 
@@ -53,9 +56,11 @@ Evidence: 2026-12-19: .cursor/rules/ holds 8 generated files; scripts/sprint.mjs
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | The Cursor-specific parts go - the .cursor/rules projection and its always-applied workflow rule, the Cursor branches in hooks and in the generator, and the Cursor sprint way. | — |
-| 2 | The tool-neutral seams stay - AGENTS.md as the entry file, the shipped rule texts with the generator writing one projection, and the single hook-reply helper - so a second tool can be added later as a new adapter. | — |
-| 3 | The README, the user documentation and the operator guide stop naming Cursor as a supported tool, and an update removes the Cursor files from a project that has them. | — |
+| 1 | The Cursor-specific parts go - the .cursor/rules projection and its always-applied workflow rule, the Cursor branches in hooks and in the generator, and the Cursor sprint way. | gap |
+| 2 | The tool-neutral seams stay - AGENTS.md as the entry file, the shipped rule texts with the generator writing one projection, and the single hook-reply helper - so a second tool can be added later as a new adapter. | gap |
+| 3 | The README, the user documentation and the operator guide stop naming Cursor as a supported tool, and an update removes the Cursor files from a project that has them. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-20-framework-supports-claude-code-only.md`
 
 </details>
 
@@ -86,7 +91,7 @@ Refs: `docs/superpowers/plans/2026-12-20-licence-exception-names-its-licence.md`
 </details>
 
 <details>
-<summary><b>Sprints no longer carry a command-line launcher for team members</b> · <code>sprint-launcher-is-removed</code> · idea · product · 3/2</summary>
+<summary><b>Sprints no longer carry a command-line launcher for team members</b> · <code>sprint-launcher-is-removed</code> · building · product · 3/2</summary>
 
 Decided by the developer on 2026-12-19. Do next, after or with framework-supports-claude-code-only, which removes the cursor way too.
 
@@ -100,13 +105,15 @@ Evidence: 2026-12-19: scripts/team-member-cli.mjs is 128 lines and its guard 769
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | The claude and cursor ways (sprint.mjs launch, run and watch) and team-member-cli.mjs with its test are removed; the session and here ways stay. | — |
-| 2 | A sprint record that names a removed way still reads. | — |
+| 1 | The claude and cursor ways (sprint.mjs launch, run and watch) and team-member-cli.mjs with its test are removed; the session and here ways stay. | gap |
+| 2 | A sprint record that names a removed way still reads. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-20-framework-supports-claude-code-only.md`
 
 </details>
 
 <details>
-<summary><b>Agents run on a model the developer's plan includes, without tiers or a benchmark roster</b> · <code>agents-choose-their-model-without-tiers</code> · idea · product · 4/3</summary>
+<summary><b>Agents run on a model the developer's plan includes, without tiers or a benchmark roster</b> · <code>agents-choose-their-model-without-tiers</code> · building · product · 4/3</summary>
 
 Decided by the developer on 2026-12-19 with criteria written. Do next: the picks were refreshed on 2026-12-17, so nothing is due before the next refresh.
 
@@ -118,10 +125,12 @@ Evidence: 2026-12-19: scripts/dispatch.mjs and scripts/plan-binding.js read a pl
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | The tier definitions, docs/model-picks.md, /refresh-model-tiers, the pick logic and a plan's Tier field are removed. | — |
-| 2 | A short list of the models each subscription includes stays, and dispatch keeps refusing a model outside it (FW-053). | — |
-| 3 | The workflow carries one sentence that names no model - choose the model and effort that fit the work, a smaller faster one for mechanical work that follows an explicit plan and the most capable one for open-ended judgement, review and planning, from the models your plan includes - so subagents receive it too. | — |
-| 4 | sprint.mjs still names the model to start each team member on, from the included list. | — |
+| 1 | The tier definitions, /refresh-model-tiers, the pick logic and a plan's Tier field are removed, and an update deletes a project's docs/model-picks.md. | gap |
+| 2 | A short list of the models each subscription includes ships with the framework, most capable first, and dispatch refuses a model outside it (FW-053). | gap |
+| 3 | The workflow carries one sentence that names no model - choose the model and effort that fit the work, a smaller faster one for mechanical work that follows an explicit plan and the most capable one for open-ended judgement, review and planning, from the models the developer's subscriptions include - so subagents receive it too. | gap |
+| 4 | sprint.mjs names the model to start each team member on, from the included list - the one agreed for that team member, else the most capable included one - and refuses a model outside the list. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-20-agents-choose-their-model-without-tiers.md`
 
 </details>
 
