@@ -10440,3 +10440,31 @@
   layer: product
   modules: []
   refs: []
+# 2026-12-20, raised by the developer: both adopters said they did nothing with the test
+# strategy template an update offered them. Today /update makes one yes-or-no offer per
+# new feature (its steps 8 to 14, each written by hand), only on the take that first
+# brings the file, and a "no" is never asked again. Related, at setup time:
+# adopt-into-a-project-with-its-own-framework.
+- id: update-offers-how-to-adopt-each-new-feature
+  title: An update looks at what the project already does and offers how to adopt each new feature
+  status: idea
+  value: An operator taking a release learns which new features it brings, sees what
+    their project already has that does the same job, and chooses for each how to take
+    it, instead of a template landing unnoticed or a single yes-or-no being asked once.
+    A local practice better than what Tropis offers reaches the framework as a proposal
+    rather than being overwritten or quietly kept apart.
+  acceptanceCriteria:
+    - For each feature a release brings that a project adopts by choice, the update looks
+      for what the project already has that does the same job and says what it found.
+    - It offers, per feature, to adopt it fresh, to move the project's existing practice
+      into Tropis's structure, to keep a hybrid, to decline it, or to file an improvement
+      upstream when the project's own practice does not fit Tropis's structure.
+    - The choice is recorded in the project, so a later update does not ask again and the
+      developer can revisit a declined feature.
+    - Features already brought by an earlier release, the test strategy page among them,
+      are offered on the next update to a project that never chose.
+    - The existing one-off offers in the update command go through the same choice.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
