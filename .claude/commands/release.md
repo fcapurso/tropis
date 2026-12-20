@@ -153,10 +153,10 @@ merge.
 ## Stage 1 — Pre-flight
 
 <!-- project-owned: begin before-preflight — what this project does before the pre-flight. -->
-- Rule trial: before Stage 1, run `/rule-trial` with the last release, found with the
-  command in Stage 2. Go on to Stage 1 only once its pull request has merged and the main
-  branch is green, including a skipped trial, which is recorded the same way. Where it
-  removed a clause, Stage 3's notes name the rule and what it no longer says, under the
+- Rule budgets: before Stage 1, run `/rule-prune`. Go on to Stage 1 only once
+  `node .github/scripts/rule-budget.mjs check` passes on the main branch and, where a
+  pass ran, its pull request has merged and the main branch is green. Where it
+  shortened a rule file or removed an instruction, Stage 3's notes name them under the
   closing small-corrections heading.
 - Trigger probe: before Stage 1, from a paperwork worktree of `origin/main`, run
   `node .github/scripts/trigger-probe.mjs run`, signed in to the developer's own plan,
