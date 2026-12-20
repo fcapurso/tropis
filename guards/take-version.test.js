@@ -269,10 +269,11 @@ describe('take-version.mjs', () => {
     for (const rel of PROJECT_FILES) expect(read(w.project, rel)).toBe(before[rel].toString());
     expect(git(w.project, 'log', '--oneline').trim().split('\n')).toHaveLength(1);
     expect(r.stdout).toContain('npm --prefix .tropis test');
-    // An update that needed no install still builds BOARD.md before the checks.
+    // No Markdown board to build before the checks: the test command follows Next: at once.
     const next = r.stdout.slice(r.stdout.indexOf('Next:'));
     expect(next).not.toContain('npm --prefix .tropis ci');
-    expect(next).toContain('  npm --prefix .tropis run board\n  npm --prefix .tropis test\n');
+    expect(next).not.toContain('npm --prefix .tropis run board');
+    expect(next.startsWith('Next:\n  npm --prefix .tropis test\n')).toBe(true);
   }), SLOW);
 
   it('records the Tropis checkout origin when the checkout has one', () => inWorld({}, (w) => {
@@ -502,6 +503,28 @@ describe('take-version.mjs', () => {
     const again = w.take('v0.2.2');
     expect(again.status).toBe(0);
     expect(read(w.project, '.tropis/worktree-setup.txt')).toBe(setup);
+  }), SLOW);
+
+  // covers unit: board-has-no-markdown-file#1
+  it('deletes a committed docs/backlog-board/BOARD.md, once', () => inWorld({}, (w) => {
+    const line = 'docs/backlog-board/BOARD.md — the Markdown board is no longer built; docs/backlog-board/index.html is the board';
+    write(w.project, 'docs/backlog-board/BOARD.md', '# Backlog\n');
+    w.commit('a project from before the page alone');
+    w.release('v0.2.1', bumpNext);
+
+    const r = w.take('v0.2.1');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(existsSync(join(w.project, 'docs/backlog-board/BOARD.md'))).toBe(false);
+    const deleted = r.stdout.slice(r.stdout.indexOf('Deleted, no longer shipped:\n'));
+    expect(r.stdout).toContain('Deleted, no longer shipped:\n');
+    expect(deleted.split('\n\n')[0]).toContain(`  ${line}`);
+
+    w.commit('taken');
+    w.release('v0.2.2', (root) => edit(root, 'commands/next.md', (t) => `${t}\nAnother line.\n`));
+    const again = w.take('v0.2.2');
+    expect(again.status).toBe(0);
+    expect(again.stdout).not.toContain('BOARD.md');
   }), SLOW);
 
   // covers unit: verification-log-entries-do-not-collide#4

@@ -50,18 +50,14 @@ with anything but `true`, none of this happens.
 
     npm --prefix .tropis run next
 
-`/next` is a report. It does not start the next command. The board is two files built
-from the same data. `docs/backlog-board/BOARD.md` is committed: anyone opens it in a clone
-or on the host's web page, every open backlog item under its band and the closed ones
-after them. `docs/backlog-board/index.html` is the same board as a page to open in a
-browser, and is never committed. A commit rebuilds `BOARD.md` and stages it, through the
-git hooks that `npm --prefix .tropis install` writes, so the commit that changes the
-backlog carries it; the hooks rebuild the page at each commit, merge, checkout and rebase.
-The project's checks fail while `BOARD.md` does not match what it is built from.
-`npm --prefix .tropis run board` rebuilds both at once, such as after an edit not yet
-committed, and is also how a merge or rebase conflict in `BOARD.md` is resolved: rebuild
-it and commit it. Where the install found a hook of your own, or `core.hooksPath` set, it
-wrote nothing there and printed the line to add.
+`/next` is a report. It does not start the next command. The board is one page,
+`docs/backlog-board/index.html`, to open in a browser: every open backlog item under its
+band, and the closed ones after them. It is never committed, so no check reads it and no
+merge or rebase conflicts on it. The git hooks that `npm --prefix .tropis install` writes
+rebuild it at each commit, merge, checkout and rebase, and `npm --prefix .tropis run board`
+rebuilds it at once, such as after an edit not yet committed, and prints its path. Where
+the install found a hook of your own, or `core.hooksPath` set, it wrote nothing there and
+printed the line to add.
 
 Each backlog item on the board expands to its acceptance criteria and the test levels
 that cover each: sanity, unit, integration, end-to-end and by hand. A criterion of a
@@ -152,8 +148,8 @@ runs as a backlog item moves to `building`: where the plan shares a file with a 
 already in `building` it writes `Merges after` into the plan's header, and `node
 .tropis/scripts/plan-overlap.mjs --wait <plan>` before the merge waits until those backlog
 items have shipped. It stops, naming the plans, when those it waits for merge after it in
-turn, and the claim never writes such a loop. The backlog, the bands file, the board, the
-release notes and the decision record do not count as shared.
+turn, and the claim never writes such a loop. The backlog, the bands file, the board's
+page, the release notes and the decision record do not count as shared.
 
 Pull requests open one at a time, under a merge token on `origin`, the branch
 `tropis/merge-token`:

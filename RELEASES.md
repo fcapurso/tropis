@@ -29,6 +29,16 @@ For the full development history, see the git log.
   quote one of those stories as part of the workflow, point them at its new place
   (FW-127).
 - **Find the framework decisions that bear on a change without reading the whole record.** Every decision in `.claude/framework/DECISIONS.md` now carries a `**Covers:**` line of its topics under its title, and `grep -n -e '^## FW-' -e '^\*\*Covers:' .claude/framework/DECISIONS.md` lists both. A project set up from this release is told to scan that list first. Your own `AGENTS.md` is not rewritten: to get the same, add that command to its row for `.claude/framework/DECISIONS.md`.
+- **See which tests cover each acceptance criterion, on one backlog board.** The board
+  is the page `npm --prefix .tropis run board` builds and names: every item, shipped ones
+  included, opens to its acceptance criteria with the test levels that cover each, a
+  criterion of an item being built or shipped that nothing covers is marked as a gap,
+  and the top of the page says how many are covered. No generated file changes with
+  every commit any more, so plans built at the same time no longer conflict on the
+  board. Taking this release deletes `docs/backlog-board/BOARD.md`, and your next
+  `npm --prefix .tropis ci` removes the pre-commit hook that rebuilt it; commit the
+  deletion with the update. If you had added the board's line to a pre-commit hook of
+  your own, the install says that line can now be deleted.
 
 ## [0.16.1] — 2026-12-18
 

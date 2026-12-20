@@ -8046,6 +8046,7 @@
 # Criterion 5 by guards/plan-overlap.test.js, two plans sharing only BOARD.md do not overlap.
 # Criterion 6 by guards/installed-files.test.js, the framework ships no board workflow and no publisher.
 # Criterion 7 by guards/board-hooks.test.js, checkout, merge and rebase bring the page to the catalog and leave the tree clean.
+# 2026-12-20: criteria 1 to 5 were withdrawn by board-has-no-markdown-file (FW-129).
 - id: board-is-a-markdown-file-on-main
   title: The backlog board is a Markdown file on the main branch, the same locally and on the host
   status: shipped
@@ -8061,10 +8062,8 @@
   type: improvement
   layer: product
   modules:
-    - scripts/board-markdown.js
     - scripts/build-backlog-board.mjs
     - scripts/install-board-hooks.mjs
-    - guards/board-file.test.js
   refs:
     - docs/superpowers/plans/2026-12-03-board-is-a-markdown-file-on-main.md
 # 2026-12-03, design feedback on test-coverage-per-level-on-the-board (FW-080): a list
@@ -9548,7 +9547,7 @@
   modules:
     - scripts/verification.js
     - scripts/take-version.mjs
-    - scripts/board-markdown.js
+    - scripts/build-backlog-board.mjs
     - scripts/set-up-project.sh
     - templates/verification/README.md
     - commands/manual-check.md
@@ -10001,9 +10000,14 @@
 # was the only place a criterion's test levels showed, so the page takes them over rather
 # than the gap view being withdrawn with the file. In this repository the file goes when
 # a release carrying the change is installed, by the update.
+# Shipped by docs/superpowers/plans/2026-12-20-board-has-no-markdown-file.md (FW-129).
+# Criterion 1 by guards/backlog-board.test.js, the build writes the page alone whatever the flag; guards/set-up-project.test.js, a freshly set-up project has the page and no Markdown board; guards/take-version.test.js, an update deletes a committed Markdown board once; and guards/board-hooks.test.js, a commit that changes the backlog carries the backlog alone.
+# Criterion 2 by guards/board-hooks.test.js, the install writes four hooks and deletes a pre-commit hook of an earlier release; guards/installed-files.test.js, the installed scripts no longer include the renderer; guards/plan-overlap.test.js, the file left the files every plan touches; and guards/backlog-board.test.js, nothing the framework ships names the Markdown board.
+# Criterion 3 by guards/backlog-board.test.js, the README no longer says a board is kept in the repository by every commit.
+# Criterion 4 by guards/backlog-board.test.js, the page carries each criterion's test levels and the coverage figures; and by hand, the entry of 2026-12-20 in docs/verification/, the developer's look at the page.
 - id: board-has-no-markdown-file
   title: The HTML board is the only view of the backlog, and no Markdown board is generated
-  status: building
+  status: shipped
   value: A backlog change no longer rewrites a 250 KB generated file on every commit,
     which conflicts on every rebase of parallel branches. The board built on demand as a
     page is the one view, and it already reads better than the Markdown file.
@@ -10018,7 +10022,11 @@
       marks a criterion of a building or shipped item that nothing covers as a gap.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/build-backlog-board.mjs
+    - templates/backlog-board.html
+    - scripts/install-board-hooks.mjs
+    - scripts/take-version.mjs
   refs:
     - docs/superpowers/plans/2026-12-20-board-has-no-markdown-file.md
 # 2026-12-20, asked for by the developer while board-has-no-markdown-file was being built

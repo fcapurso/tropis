@@ -1,7 +1,6 @@
 next.mjs
 next-work.js
 board-bands.js
-board-markdown.js
 build-backlog-board.mjs
 coverage.js
 coverage-summary.mjs

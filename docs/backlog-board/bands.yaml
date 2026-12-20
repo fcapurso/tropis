@@ -67,21 +67,6 @@ backlog-file-holds-open-work:
   seen:
     status: idea
     blockers: []
-board-has-no-markdown-file:
-  band: A
-  value: 4
-  valueWhy: Every backlog commit rewrites a 250 KB generated file that conflicts on every
-    rebase of parallel branches, which every sprint pays for.
-  effort: 2
-  effortWhy: Removes scripts/board-markdown.js, the board-file guard and the instructions
-    that rebuild or commit BOARD.md, and adds its removal to the update.
-  verdict: "Do now: decided by the developer on 2026-12-19, small, and it removes a
-    conflict every parallel sprint meets."
-  evidence: "2026-12-19: 33 commits on main changed docs/backlog-board/BOARD.md since
-    2026-12-12."
-  seen:
-    status: idea
-    blockers: []
 board-shows-what-main-holds:
   band: A
   value: 3
