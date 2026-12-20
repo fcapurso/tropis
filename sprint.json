@@ -28,6 +28,10 @@
     {
       "id": "stale-temporary-text-is-removed",
       "points": 1
+    },
+    {
+      "id": "board-shows-what-main-holds",
+      "points": 2
     }
   ],
   "baseline": [
