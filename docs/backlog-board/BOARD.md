@@ -4,11 +4,11 @@
 
 24 open, 233 shipped. Next: A project's settings are listed in one place, and one list decides what counts as prose everywhere (`project-settings-are-listed-and-held-once`).
 
-219 of 1053 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 834 are gaps.
+219 of 1055 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 836 are gaps.
 
 ## In flight
 
-Nothing is being built.
+- Temporary notes that no longer apply are gone from the entry file and the guards (`stale-temporary-text-is-removed`)
 
 ## A — Do now
 
@@ -117,6 +117,26 @@ We know, from one sprint's own numbers, whether a session that shapes, plans and
 </details>
 
 <details>
+<summary><b>Temporary notes that no longer apply are gone from the entry file and the guards</b> · <code>stale-temporary-text-is-removed</code> · building · framework · 1/1</summary>
+
+Decided by the developer on 2026-12-19. Small enough to fill a gap in any sprint.
+
+Value 1: Spares a reader of AGENTS.md two notes about conditions that ended releases ago; nothing goes wrong while they stay. Effort 1: Three sentences out of AGENTS.md and one reworded comment in a guard.
+
+A reader of AGENTS.md and the guards is not told about conditions that ended releases ago. The 0.7.1 plan-header gotcha, the lines saying a gotcha was missed by two plans in a row, and the comment in guards/pipeline.test.js about a release that labels stages no longer describe anything that can happen.
+
+Evidence: 2026-12-19: AGENTS.md:47 still carries the 0.7.1 plan-header gotcha and AGENTS.md:66 a 'missed by two plans' line; Tropis 0.16.1 is installed.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | The 0.7.1 gotcha and the "missed by two plans" lines leave AGENTS.md. | gap |
+| 2 | The comment in guards/pipeline.test.js is reworded and the normalisation code under it stays, since this repository still needs it. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-20-stale-temporary-text-is-removed.md`
+
+</details>
+
+<details>
 <summary><b>Agents find a decision by scanning titles and topics, not by reading the whole record</b> · <code>decisions-are-found-by-title</code> · idea · product · 3/3</summary>
 
 Decided by the developer on 2026-12-19. Do next; the backfill is long but mechanical.
@@ -160,24 +180,6 @@ Blocked by `rule-is-measured-with-and-without`.
 Every sentence in a rule file is read by every session working in its area, and the files only grow, while the trial before each release removes at most one sentence on one run's evidence. Here each rule file gets a word budget a release cannot exceed. When a file is over it, a fresh agent proposes deletions and merges across the whole file, such as repeated sentences, stories that belong in the incident records and wordy passages, which the developer accepts or refuses as one pull request. A deletion that changes what an agent is told, rather than removing a repeat, is tested first with a fresh agent where no plugins load, three times.
 
 No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>Temporary notes that no longer apply are gone from the entry file and the guards</b> · <code>stale-temporary-text-is-removed</code> · idea · framework · 1/1</summary>
-
-Decided by the developer on 2026-12-19. Small enough to fill a gap in any sprint.
-
-Value 1: Spares a reader of AGENTS.md two notes about conditions that ended releases ago; nothing goes wrong while they stay. Effort 1: Three sentences out of AGENTS.md and one reworded comment in a guard.
-
-A reader of AGENTS.md and the guards is not told about conditions that ended releases ago. The 0.7.1 plan-header gotcha, the lines saying a gotcha was missed by two plans in a row, and the comment in guards/pipeline.test.js about a release that labels stages no longer describe anything that can happen.
-
-Evidence: 2026-12-19: AGENTS.md:47 still carries the 0.7.1 plan-header gotcha and AGENTS.md:66 a 'missed by two plans' line; Tropis 0.16.1 is installed.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | The 0.7.1 gotcha and the "missed by two plans" lines leave AGENTS.md. | — |
-| 2 | The comment in guards/pipeline.test.js is reworded and the normalisation code under it stays, since this repository still needs it. | — |
 
 </details>
 
