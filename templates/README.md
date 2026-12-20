@@ -55,7 +55,10 @@ with anything but `true`, none of this happens.
 band, and the closed ones after them. It is never committed, so no check reads it and no
 merge or rebase conflicts on it. The git hooks that `npm --prefix .tropis install` writes
 rebuild it at each commit, merge, checkout and rebase, and `npm --prefix .tropis run board`
-rebuilds it at once, such as after an edit not yet committed, and prints its path. Where
+rebuilds it at once, such as after an edit not yet committed, and prints its path. With
+`-- --from main` it builds the page from the backlog as origin's main branch holds it, and
+with `-- --from queue` as the paperwork queue holds it, from any checkout and without a
+pull, and the page names which. Where
 the install found a hook of your own, or `core.hooksPath` set, it wrote nothing there and
 printed the line to add.
 
