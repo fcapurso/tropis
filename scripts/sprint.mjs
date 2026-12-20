@@ -998,6 +998,8 @@ function parseArgs(argv) {
       opts.ids.push(word);
     } else if (word === '--once' && command === 'wait') {
       opts.once = true;
+    } else if (word === '--model' && command !== 'start' && command !== 'add') {
+      return null;
     } else if (['--points', '--way', '--archive', '--interval', '--model'].includes(word) && rest[i + 1] !== undefined) {
       const value = rest[i + 1];
       i += 1;
