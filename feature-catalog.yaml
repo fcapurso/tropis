@@ -10613,7 +10613,11 @@
 # 2026-12-20, found reviewing agents-choose-their-model-without-tiers (FW-132). The list
 # says a subscription includes its most capable model only up to a share of the weekly
 # limit, as a note in brackets, and the note is dropped when the list is read.
+# 2026-12-20, superseded by the developer's choice that agents start on a Claude Code
+# model alias, so Tropis keeps no list of included models to annotate.
 - id: included-models-show-their-limits
+  supersededBy:
+    - agents-start-on-a-claude-code-model-alias
   title: The list of included models shows a subscription's limit beside the model
   status: idea
   value: A session choosing a model sees that its subscription includes one only up to a
@@ -10627,13 +10631,47 @@
 # 2026-12-20, found reviewing agents-choose-their-model-without-tiers (FW-132). The list
 # of included models ships with the framework and carries the day its sources were read,
 # and nothing brings a maintainer back to those sources.
+# 2026-12-20, superseded by the developer's choice that agents start on a Claude Code
+# model alias: an alias always points to the newest model, so nothing is read per release.
 - id: included-models-are-read-at-each-release
+  supersededBy:
+    - agents-start-on-a-claude-code-model-alias
   title: The list of included models is read against the vendor's pages before each release
   status: idea
   value: A project never refuses a model its subscription now includes, or starts an
     agent on one that has begun to cost extra, because the list it took with a release
     was last read months before.
   acceptanceCriteria: []
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+# 2026-12-20, decided by the developer, replacing included-models-are-read-at-each-release
+# and included-models-show-their-limits. Claude Code's model-configuration page
+# (code.claude.com/docs/en/model-config, read 2026-12-20) gives each alias a purpose -
+# opus "the recommended starting point for most coding and other complex, multi-step
+# work", sonnet "lighter, well-scoped tasks", haiku "simple tasks", fable "your hardest
+# and longest-running tasks" - and says aliases "update over time". The developer chose
+# that the planner never picks fable: sprint items are small and reviewed, opus costs
+# about half as much, and fable draws on a capped weekly allowance. No comparison run
+# is wanted.
+- id: agents-start-on-a-claude-code-model-alias
+  title: Agents start on a Claude Code model alias chosen by its stated purpose
+  status: idea
+  value: Tropis keeps no list of models and no record of subscriptions, and nothing has
+    to be re-read at each release, because a Claude Code alias always points to the
+    newest model. Routine work runs on a cheaper model, and the capped Fable allowance
+    is spent only where the developer asks for it.
+  acceptanceCriteria:
+    - The sprint planner and dispatch name each agent's model as a Claude Code alias,
+      opus by default, sonnet for a well-scoped item and haiku for a simple one, using
+      the purposes Claude Code's model-configuration page gives them.
+    - Neither ever picks fable; an agent runs on fable only when the developer names it
+      for that item, and the model they name is passed on unchanged.
+    - The list of included models, the subscriptions record and the refusal of a model
+      outside the list are removed, with the guards and documents that name them, and a
+      decision records why.
+    - The workflow's sentence on choosing a model says the same as the planner.
   type: improvement
   layer: product
   modules: []
