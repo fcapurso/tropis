@@ -476,3 +476,132 @@ Commit. `node .github/scripts/rule-budget.mjs check`, `--guard framework-integri
    with the checkout's path; Judgment calls; What the plan got wrong; Outstanding (the
    fresh-agent check, the review record and the move to `shipped` are the specifying
    session's). Commit and push. Do not open a pull request.
+
+## Handover report
+
+Written by the specifying session from the executor's commits: the executor, a subagent
+on the Medium pick, was stopped by its usage limit after Task 3, with Tasks 0 to 3
+committed and pushed and Task 4 not started.
+
+### Task completion
+
+- Tasks 0 to 3: done by the executor, in four commits (the tests; the scripts; a fix to
+  how `pipeline.mjs` runs its command line; the words).
+- Task 4: done by the specifying session, which ran the verification below and wrote
+  this report.
+
+### Verification results
+
+git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude Code cloud session, on the
+executor's last commit `87a3764`:
+
+- `bash scripts/check-blueprint.sh --guard pipeline`: `Tests:       368 passed, 368 total`.
+- `bash scripts/check-blueprint.sh --guard replay-tests`: `Tests:       15 passed, 15 total`.
+- `bash scripts/check-blueprint.sh --guard review-records`: `Tests:       36 passed, 36 total`.
+- `bash scripts/check-blueprint.sh --guard review-record`: `Tests:       4 passed, 4 total`.
+- `node .github/scripts/rule-budget.mjs check`: `rule-budgets: 7 rule files within budget`.
+- `bash scripts/check-blueprint.sh`: `Self-check passed: every guard caught its defect,
+  the clean baseline passed, and the framework repository's own guards passed.`
+- `git diff --stat origin/main...HEAD`: the ten source files of *File Structure*, 368
+  insertions and 21 deletions, and the generated board.
+
+### Scope
+
+The checkout `../tropis-replay-stage`, branch `plan/replay-names-tests-its-stage-cannot-run`.
+Every file changed is in *File Structure*. Named source: none; written against the
+repository's own code.
+
+### Judgment calls
+
+- The executor changed how `scripts/pipeline.mjs` runs its command line: inside an async
+  function instead of with top-level await. The plan's trap said to stop and report if
+  the static import from `review-records.js` could not be made to load cleanly; the
+  executor found the cause and fixed it instead. With top-level await, `run framework
+  --output` imports `review-records.js` while `pipeline.mjs` is still evaluating as the
+  program, the two imports wait on each other, and Node exits 13. The fix is inside a
+  file the plan lists, and the pipeline guard's cases that run the command line pass.
+- `repo()` in `guards/replay-tests.test.js` gained an optional `base` argument for files
+  committed to main, as the plan allowed.
+
+### What the plan got wrong
+
+- It took the static import of `pipeline.mjs` from `review-records.js` for one that
+  "closes no loop at load". It does, when `pipeline.mjs` is the program and uses
+  top-level await (above).
+
+### Outstanding
+
+Nothing beyond the specifying session's own steps: the fresh-agent check, the review
+record and the move to `shipped`.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22.23.5 on Linux x86_64, in a Claude
+Code cloud session:
+
+- The four guards, the rule budget and the full self-check, as the handover lists them:
+  the specifying session ran them itself, the executor having stopped before Task 4.
+- Re-broken with a throwaway commit that restored `scripts/replay-tests.mjs` and
+  `scripts/review-records.js` from `origin/main` and made `stageOfTest` answer `unit`
+  for every path: `--guard pipeline` `4 failed, 364 passed`, `--guard replay-tests`
+  `3 failed, 12 passed`, `--guard review-records` `9 failed, 27 passed`. Dropped, and
+  all three green again on the branch.
+- The diff of the three scripts read against *The change*: the four steps of decision 6
+  are in that order with those messages, the run line's path is escaped, and
+  `pipeline/unit.sh` is asked for only when a test is replayed.
+- The executor's diagnosis of the exit 13 was checked, not taken: with top-level await
+  put back in a throwaway commit, `--guard pipeline` gave `2 failed, 366 passed`, both
+  `run framework --output` cases, each with `Received: 13`. Dropped; green with the fix.
+- Fresh-agent check of the `rules/planning.md` sentence: an agent given only a scratch
+  project set up from this branch with `scripts/set-up-project.sh` (Claude Code
+  subagent, Fable 5.2, the Large pick, Linux x86_64), told the output was a probe, was
+  asked to write the review record of an invented plan marking a browser test
+  `**changes**`, in a project whose end-to-end list holds `e2e/`, with a handover
+  reporting the not-replayable line and a failed end-to-end run. It was not told the
+  format. It read the installed planning rule, ran the replay itself in a scratch clone
+  (the line printed, nothing ran), and wrote in Tests changed the quoted
+  `not replayable here` line and, under it, `` run `e2e/login.spec.ts`: fails — `` with
+  the run's address; `reviewRecordFindings` on its record returned no findings. It said
+  it found the format in the Tests changed bullet and in the replay's own line, and it
+  wrote that the failure was the handover's report, not its own observation.
+- After the rebase on `origin/main` and with this record committed: the guards and the
+  installed checks run again, and the self-check runs as the pull request's required
+  check.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found. The adopter is
+named by its pseudonym only, and the run addresses in tests are under `example.com`.
+
+No defect found in the code. The executor went past a trap that said to stop (the
+import loop); the fix is small, in a listed file, and correct, so it stands.
+
+### Outstanding disposition
+
+- The fresh-agent check, the review record and the move to `shipped`: done here.
+
+### Learnings routed
+
+- A script that is both a program with top-level await and a module others import
+  cannot be imported by a module it loads dynamically while running. The comment at the
+  foot of `scripts/pipeline.mjs` records it where the next editor will meet it; no rule
+  is added, since it concerns this one file.
+- Nothing else generalises beyond the plan's own closeout (the rule sentence, the
+  operator guide's paragraph, the FW-117 amendment, the release note).
+
+### Merged because
+
+Each criterion holds and is tested, the new cases fail without the change, and a fresh
+agent wrote an accepted record from the rule alone.
+
+### Tests changed
+
+- `guards/pipeline.test.js` — **adapts**: I read the test's diff on its own; it adds an
+  import and one describe of new cases, and moves no expectation.
+- `guards/replay-tests.test.js` — **adapts**: I read the test's diff on its own; it adds
+  a constant and new cases, and gives `repo()` and `plan()` optional arguments whose
+  defaults leave every existing call as it was. No expectation moves.
+- `guards/review-records.test.js` — **adapts**: I read the test's diff on its own; it
+  adds constants, a helper and new cases, and moves no expectation.

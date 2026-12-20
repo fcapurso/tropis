@@ -514,7 +514,11 @@ Five sections, and a sixth where the plan marks a test:
   row named. The check refuses a record quoting `` replay `<path>`: passes ``, and,
   for a plan dated from the day the project took the release that brings the replay, one
   with no replay line for a `changes` file. That day is `replayFrom` in
-  `.tropis/installed.json`; without it, 2026-12-14.
+  `.tropis/installed.json`; without it, 2026-12-14. For a `changes` test another stage
+  runs, listed in that stage's `pipeline/<stage>-tests.txt`, the replay prints
+  `` replay `<path>`: not replayable here — … `` and runs nothing: quote it, and under
+  it write `` run `<path>`: fails — <address or id> ``, naming a run of that stage in
+  which the old test failed on the new code. The check refuses the line without it.
 
 **Why this exists.** Every step of this framework whose output is committed happens
 reliably; every step whose output is not, does not. (Incident:

@@ -10290,9 +10290,11 @@
 
 # Raised by adopter-053214's upstream flush (2026-12-20). Amends FW-117.
 # Claimed 2026-12-20 in sprint 2026-12-20b.
+# Shipped by docs/superpowers/plans/2026-12-20-replay-names-tests-its-stage-cannot-run.md (FW-117, amended).
+# Criteria 1 and 2 by guards/replay-tests.test.js and guards/pipeline.test.js, the stage lists; criteria 3 and 4 by guards/review-records.test.js.
 - id: replay-names-tests-its-stage-cannot-run
   title: The replay says when a changed test is not one its stage runs
-  status: building
+  status: shipped
   value: A plan that changes a browser test gets a review record that tells the truth.
     Today the replay runs every changed test through the unit stage, whose runner never
     loads a browser spec, so it reports that the old test passes without running it; the
@@ -10311,7 +10313,10 @@
     - FW-117 is amended to say so.
   type: bug
   layer: product
-  modules: []
+  modules:
+    - scripts/replay-tests.mjs
+    - scripts/review-records.js
+    - scripts/pipeline.mjs
   refs:
     - docs/superpowers/plans/2026-12-20-replay-names-tests-its-stage-cannot-run.md
 

@@ -13,6 +13,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+import { stageOfTest } from './pipeline.mjs';
 import { markedTests, testPatternsFrom } from './plan-binding.js';
 
 /**
@@ -126,6 +127,12 @@ export function replayFrom(root) {
   return REPLAY_FROM;
 }
 
+/** The review record's line naming a run of a test's own stage: an https address or a run id. */
+function runLine(path) {
+  const escaped = `run \`${path}\`: fails — `.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`${escaped}(https:\\/\\/\\S+|#?\\d+)`);
+}
+
 /** Whether a plan file owes replay lines: dated on or after `from`, or undated. */
 function replayOwed(name, from) {
   const date = /^(\d{4}-\d{2}-\d{2})-/.exec(name);
@@ -169,7 +176,15 @@ export function missingOwedNow(findings, env = process.env) {
  *                section quotes a replay that passed, whatever the plan's date, and
  *                `<plan>: Tests changed has no replay result for <path>; run
  *                replay-tests.mjs and quote its line` when it quotes no failed replay
- *                and the plan is dated from replayFrom(root), or undated.
+ *                and the plan is dated from replayFrom(root), or undated. Where the
+ *                section quotes neither but quotes `replay \`<path>\`: not replayable
+ *                here`, whatever the plan's date: `<plan>: <path> is a test the unit
+ *                stage runs, so it is replayable; run replay-tests.mjs and quote its
+ *                line` when stageOfTest(root, path) is the unit stage, else `<plan>:
+ *                Tests changed names no run of the <stage> stage in which the
+ *                main-branch version of <path> failed; name it by its address or id`
+ *                when the section has no `run \`<path>\`: fails — ` line followed by
+ *                an https address or a run id.
  */
 export function reviewRecordFindings(root, { pullRequest = false } = {}) {
   const missing = [];
@@ -228,7 +243,17 @@ export function reviewRecordFindings(root, { pullRequest = false } = {}) {
         for (const { path } of marked.filter((t) => t.mark === 'changes')) {
           if (section.includes(`replay \`${path}\`: passes`)) {
             tests.push(`${name}: the main-branch version of ${path} passes on the new code; correct the plan or the test and replay it`);
-          } else if (replayOwed(name, owedFrom) && !section.includes(`replay \`${path}\`: fails`)) {
+          } else if (section.includes(`replay \`${path}\`: fails`)) {
+            // A failed replay stands for a test of any stage: records merged before the
+            // stage lists existed quote one for tests they can no longer replay.
+          } else if (section.includes(`replay \`${path}\`: not replayable here`)) {
+            const stage = stageOfTest(root, path);
+            if (stage === 'unit') {
+              tests.push(`${name}: ${path} is a test the unit stage runs, so it is replayable; run replay-tests.mjs and quote its line`);
+            } else if (!runLine(path).test(section)) {
+              tests.push(`${name}: Tests changed names no run of the ${stage} stage in which the main-branch version of ${path} failed; name it by its address or id`);
+            }
+          } else if (replayOwed(name, owedFrom)) {
             tests.push(`${name}: Tests changed has no replay result for ${path}; run replay-tests.mjs and quote its line`);
           }
         }

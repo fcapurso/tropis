@@ -49,16 +49,18 @@ const NEW_TEST = 'test "$(cat src/value.txt)" = 2 || { echo "expected 2, got $(c
 const PLAN = 'docs/plans/plan.md';
 const ROW = '| `tests/value.test.sh` | **changes** — stops holding: the value is 1; allowed by: criterion 1 |';
 
-const plan = (row) => [
+const plan = (row, ...more) => [
   '# A plan', '', '## File Structure', '', '| File | Change |', '|---|---|',
-  '| `src/value.txt` | the value |', row, '',
+  '| `src/value.txt` | the value |', row, ...more, '',
 ].join('\n');
+const NOT_HERE = 'replay `tests/value.test.sh`: not replayable here — the end-to-end stage runs it, not the unit stage; run its main-branch version there on this branch\'s code and name the run in the review record';
 
 /**
  * A clone whose origin/main has the value 1 and a test expecting it, and whose branch
  * commits `branch`'s files over it. The unit stage touches $MARKER, then runs the file.
+ * `base` adds files to the main-branch commit.
  */
-function repo({ branch = {}, unit = true } = {}) {
+function repo({ branch = {}, unit = true, base = {} } = {}) {
   const dir = scratch();
   const bare = join(dir, 'origin.git');
   git(dir, ['init', '-q', '--bare', '-b', 'main', bare]);
@@ -70,6 +72,7 @@ function repo({ branch = {}, unit = true } = {}) {
   if (unit) write(work, 'pipeline/unit.sh', 'touch "$MARKER"\nbash "$TROPIS_TEST_FILE"\n');
   write(work, 'src/value.txt', '1\n');
   write(work, 'tests/value.test.sh', OLD_TEST);
+  for (const [rel, text] of Object.entries(base)) write(work, rel, text);
   git(work, ['add', '-A']);
   git(work, ['commit', '-q', '-m', 'base']);
   git(work, ['push', '-q', 'origin', 'main']);
@@ -188,5 +191,74 @@ describe('replay-tests.mjs', () => {
     expect(ran.status).toBe(exit);
     expect(state(r, PLAN)).toEqual(before);
     expect(readdirSync(r.tmp)).toEqual([]);
+  });
+
+  // covers unit: replay-names-tests-its-stage-cannot-run#1
+  it('says a test of another stage is not replayable here and runs nothing', () => {
+    const r = repo({ branch: { 'pipeline/end-to-end-tests.txt': 'tests/\n' } });
+    const before = state(r, PLAN);
+    const result = run(r);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(NOT_HERE);
+    expect(result.stdout).toContain('replay: tests/value.test.sh is a test of the end-to-end stage; nothing is run for it');
+    expect(result.stdout).not.toContain('`: fails — ');
+    expect(result.stdout).not.toContain('`: passes — ');
+    expect(existsSync(r.marker)).toBe(false);
+    expect(readdirSync(r.tmp)).toEqual([]);
+    expect(state(r, PLAN)).toEqual(before);
+  });
+
+  // covers unit: replay-names-tests-its-stage-cannot-run#1
+  it('needs no unit stage for a test of another stage', () => {
+    const r = repo({ unit: false, branch: { 'pipeline/end-to-end-tests.txt': 'tests/\n' } });
+    const result = run(r);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(NOT_HERE);
+    expect(result.stderr).not.toContain('no pipeline/unit.sh');
+  });
+
+  // covers unit: replay-names-tests-its-stage-cannot-run#2
+  it.each([
+    ['the list does not match', 'e2e/\n'],
+    ['the list re-includes', 'tests/\n!tests/value.test.sh\n'],
+  ])('replays a test %s', (_, list) => {
+    const r = repo({ branch: { 'pipeline/end-to-end-tests.txt': list } });
+    const result = run(r);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('replay `tests/value.test.sh`: fails — its main-branch version fails on this branch\'s code (exit 1)');
+    expect(existsSync(r.marker)).toBe(true);
+  });
+
+  // covers unit: replay-names-tests-its-stage-cannot-run#1
+  it('replays the unit test and not the other in one plan', () => {
+    const r = repo({
+      base: { 'e2e/flow.test.sh': OLD_TEST },
+      branch: {
+        'e2e/flow.test.sh': NEW_TEST,
+        'pipeline/end-to-end-tests.txt': 'e2e/\n',
+        [PLAN]: plan(ROW, '| `e2e/flow.test.sh` | **changes** — stops holding: the value is 1; allowed by: criterion 1 |'),
+      },
+    });
+    const result = run(r);
+    expect(result.status).toBe(0);
+    const failsLine = 'replay `tests/value.test.sh`: fails — its main-branch version fails on this branch\'s code (exit 1)';
+    const notHere = 'replay `e2e/flow.test.sh`: not replayable here — the end-to-end stage runs it, not the unit stage; run its main-branch version there on this branch\'s code and name the run in the review record';
+    expect(result.stdout).toContain(failsLine);
+    expect(result.stdout).toContain(notHere);
+    const summary = result.stdout.slice(result.stdout.indexOf('\nreplay of '));
+    expect(summary).toContain(failsLine);
+    expect(summary).toContain(notHere);
+  });
+
+  // covers unit: replay-names-tests-its-stage-cannot-run#4
+  it('still reports a pass for a test the unit stage runs, with a list present', () => {
+    const r = repo({
+      branch: {
+        'src/value.txt': '1\n', 'tests/value.test.sh': 'test -f src/value.txt\n', 'pipeline/end-to-end-tests.txt': 'e2e/\n',
+      },
+    });
+    const result = run(r);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('replay `tests/value.test.sh`: passes — its main-branch version passes on this branch\'s code; correct the plan or the test');
   });
 });

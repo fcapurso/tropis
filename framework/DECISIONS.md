@@ -4337,6 +4337,23 @@ main branch holds the new test. Raised by an adopter taking v0.16.0 from v0.14.0
 the day from git history was rejected: a shallow clone gives the wrong day, and the
 self-check's export has none.
 
+**Amended 2026-12-20:** the replay runs through the unit stage only a test the unit
+stage runs. A project lists the tests of its sanity, integration and end-to-end stages
+in a pattern list per stage in its pipeline folder, named for the stage and ending
+`-tests.txt`, in the syntax of the prose list; a test no list matches is the unit
+stage's. For a `**changes**` test of another stage the replay runs nothing and prints
+`` replay `<path>`: not replayable here ``, and the review-record check accepts that
+line only for a test a list matches, and only beside `` run `<path>`: fails — `` and
+the address or id of a run of that stage in which the old test failed on the new code.
+A quoted replay that passed is refused for any test, as before, and a quoted replay
+that failed is accepted for any test, so records merged before this stand. Raised by an
+adopter whose unit runner never loads a browser test: the stage exited 0 without running
+the old test, the replay reported a pass, and the record could be accepted only by
+quoting a failure nobody had observed. Rejected: a fixed list of folders or file names,
+which is wrong for the next project; asking the unit stage's script whether it runs a
+file, which every project's script would have to answer; replaying through the
+end-to-end stage, which needs a deployed environment the replay cannot make.
+
 ## FW-118: A project keeps its repository on any git host; what needs GitHub is listed
 
 **Covers:** GitHub, GitLab, merge block, bootstrap, workflow, host support
