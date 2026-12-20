@@ -4,10 +4,11 @@
 
 31 open, 240 shipped. Next: A project proves its new version reads what every released version stored (`every-released-version-s-data-still-reads`).
 
-233 of 1097 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 864 are gaps.
+233 of 1103 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 870 are gaps.
 
 ## In flight
 
+- A project's settings are listed in one place, and one list decides what counts as prose everywhere (`project-settings-are-listed-and-held-once`)
 - Tropis supports Claude Code only, and keeps the seams to add another tool later (`framework-supports-claude-code-only`)
 - Agents run on a model the developer's plan includes, without tiers or a benchmark roster (`agents-choose-their-model-without-tiers`)
 - Sprints no longer carry a command-line launcher for team members (`sprint-launcher-is-removed`)
@@ -198,6 +199,30 @@ Evidence: 2026-12-20: FW-030 rejected tagging the candidate because the version 
 </details>
 
 <details>
+<summary><b>A project's settings are listed in one place, and one list decides what counts as prose everywhere</b> · <code>project-settings-are-listed-and-held-once</code> · building · product · 3/4</summary>
+
+Re-banded from C on 2026-12-19: its criteria are written, and how the list tells the README and release notes apart from prose is a design choice its plan can make, not a question for the developer. Its plan shares scripts/framework-commit-check.sh with framework-supports-claude-code-only.
+
+Value 3: The two prose lists already disagree here. Effort 4: One list read by the hook and the pipeline, a migration and a guard.
+
+An operator can see every file they own to tailor Tropis, and the two lists that decide whether a change needs a pull request can no longer disagree - which today leads to a commit warned about wrongly, or a pull request skipped wrongly.
+
+Evidence: 2026-12-19 (rechecked; first seen 2026-10-29) — scripts/framework-commit-check.sh:32 allows README.md, RELEASES.md and docs/ straight to main; pipeline/prose.txt lists nothing.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | The operator guide has a section listing each file a project owns to tailor Tropis, what reads it, and its format. | gap |
+| 2 | framework-commit-check.sh decides whether a path may go straight to main from pipeline/prose.txt and the pipeline's framework paths, except .claude/, and its project-owned block is gone. | gap |
+| 3 | Taking the release, a project whose block differs from its pipeline/prose.txt is told so and which lines differ, and nothing is lost silently. | gap |
+| 4 | The pipeline's plan and the hook read the same list, so any rule that skips work for a prose-and-framework change decides from it too. | gap |
+| 5 | The README that /refresh-readme commits and the release notes that /release commits may still go straight to main, though a check reads them, so the pipeline still runs for them. The list says how such a file is told apart from prose, and the operator guide says why. | gap |
+| 6 | A guard shows the hook and the pipeline give the same answer for the same path, and covers a prose-only and a code-carrying pull request. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-20-project-settings-are-listed-and-held-once.md`
+
+</details>
+
+<details>
 <summary><b>The backlog file holds open work, and closed items live in an archive every reader loads</b> · <code>backlog-file-holds-open-work</code> · idea · product · 3/4</summary>
 
 Decided by the developer on 2026-12-19. Do next; its migration reaches every adopter, so it wants a release of its own rather than riding with other changes.
@@ -213,28 +238,6 @@ Evidence: 2026-12-19: feature-catalog.yaml is 642,840 bytes; 11 files in scripts
 | 1 | Shipped, dropped and superseded items move to an archive file. | — |
 | 2 | Every reader goes through one shared loader that also reads the archive, and a guard fails any script that reads the backlog file directly. | — |
 | 3 | The adopter migration has its own test on an adopter-shaped project before the release that carries it. | — |
-
-</details>
-
-<details>
-<summary><b>A project's settings are listed in one place, and one list decides what counts as prose everywhere</b> · <code>project-settings-are-listed-and-held-once</code> · shaped · product · 3/4</summary>
-
-Re-banded from C on 2026-12-19: its criteria are written, and how the list tells the README and release notes apart from prose is a design choice its plan can make, not a question for the developer. Its plan shares scripts/framework-commit-check.sh with framework-supports-claude-code-only.
-
-Value 3: The two prose lists already disagree here. Effort 4: One list read by the hook and the pipeline, a migration and a guard.
-
-An operator can see every file they own to tailor Tropis, and the two lists that decide whether a change needs a pull request can no longer disagree - which today leads to a commit warned about wrongly, or a pull request skipped wrongly.
-
-Evidence: 2026-12-19 (rechecked; first seen 2026-10-29) — scripts/framework-commit-check.sh:32 allows README.md, RELEASES.md and docs/ straight to main; pipeline/prose.txt lists nothing.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | The operator guide has a section listing each file a project owns to tailor Tropis, what reads it, and its format. | — |
-| 2 | framework-commit-check.sh decides whether a path may go straight to main from pipeline/prose.txt and the pipeline's framework paths, except .claude/, and its project-owned block is gone. | — |
-| 3 | Taking the release, a project whose block differs from its pipeline/prose.txt is told so and which lines differ, and nothing is lost silently. | — |
-| 4 | The pipeline's plan and the hook read the same list, so any rule that skips work for a prose-and-framework change decides from it too. | — |
-| 5 | The README that /refresh-readme commits and the release notes that /release commits may still go straight to main, though a check reads them, so the pipeline still runs for them. The list says how such a file is told apart from prose, and the operator guide says why. | — |
-| 6 | A guard shows the hook and the pipeline give the same answer for the same path, and covers a prose-only and a code-carrying pull request. | — |
 
 </details>
 
