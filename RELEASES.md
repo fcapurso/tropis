@@ -57,6 +57,21 @@ For the full development history, see the git log.
   (`--way session`) or delivers them in the sprint session itself (`--way here`). A
   sprint started before the update still reads; start each remaining team member one
   of those two ways (FW-131).
+- **Agents run on a model chosen for the work, from the models your subscriptions
+  include.** One sentence in the workflow says how a session chooses: a smaller, faster
+  model for mechanical work that follows an explicit plan, the most capable one for
+  judgement, review and planning. Tropis now ships the list of the models each
+  subscription includes, `.claude/framework/included-models.md`, most capable first.
+  `node .tropis/scripts/dispatch.mjs --models` lists the ones yours include, and
+  `/dispatch` takes `--model <name>` and refuses one that would cost extra. `/sprint`
+  proposes a model for each team member, so a routine backlog item can get a cheaper
+  one; a team member with none agreed starts on the most capable included model. The
+  five model tiers, a plan's Model tier field, `/refresh-model-tiers` and
+  `docs/model-picks.md` are gone: taking this release deletes the picks file, and a plan
+  that still names a tier dispatches as before. By hand: nothing, unless no subscription
+  was ever recorded on your machine; then record it once with
+  `node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>"`, or set
+  `TROPIS_SUBSCRIPTIONS` in a cloud environment's settings (FW-132).
 
 ### Fixed
 

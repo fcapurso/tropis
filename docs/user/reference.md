@@ -20,7 +20,6 @@ Commands are typed in your agent tool, as `/name`.
 | `/update` | you | takes a newer Tropis release on a branch of its own, or leaves the project as it was |
 | `/refresh-board` | you, now and then | rebuilds the backlog board and bands what is new |
 | `/refresh-readme` | you or `/release` | brings the README up to date as a whole page, at the level you chose |
-| `/refresh-model-tiers` | you, now and then | refreshes which model runs each tier of work, from independent sources |
 | `/flush-upstream` | you, when `/next` says | sends the queued lessons and capabilities to Tropis, with your approval for each |
 | `/feature` | a session | moves a backlog item to its next status |
 | `/dispatch` | a session | prints the short prompt that hands a plan to an executor |
@@ -62,7 +61,6 @@ Run from the project's root.
 | `docs/superpowers/` | specs and plans | sessions |
 | `docs/verification/` | each check done by hand, and its result, one file each; an update moves an older project's verification log here | `/manual-check` |
 | `docs/BLUEPRINT-UPSTREAM.md` | what waits to be sent to Tropis | `/capture-learning`, `/flush-upstream` |
-| `docs/model-picks.md` | which model runs each tier of work | `/refresh-model-tiers` |
 | `docs/user/` | your product's user documentation | you and sessions |
 | `docs/user/theme.css` | your own styles for the user documentation, loaded after the shipped theme's | you |
 | `pipeline/` | your pipeline's stage scripts | you |

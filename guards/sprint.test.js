@@ -24,14 +24,12 @@ import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 // A namespace import, so a missing export fails the case that uses it and not the file.
 import * as sprint from '../scripts/sprint.mjs';
-import * as binding from '../scripts/plan-binding.js';
-import { todayIn } from '../scripts/today.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const shipped = resolve(here, '../scripts');
 const FILES = [
   'sprint.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'plan-binding.js', 'projections.js', 'subscriptions.js',
-  'main-status.mjs', 'merge-token.mjs',
+  'included-models.js', 'main-status.mjs', 'merge-token.mjs',
 ];
 
 const spawned = [];
@@ -344,7 +342,7 @@ describe('start, and the sprint file', () => {
     expect(started.stdout).toBe(
       'Sprint: started with 2 backlog items, 5 of 12 effort points; team members start as session.\n'
       + "Sprint: each team member's session is left open once its work ships.\n"
-      + "Sprint: team members run on the Large tier. **Use:** not chosen — this project has no model picks. Run /refresh-model-tiers. Start them on the tool's default model.\n",
+      + "Sprint: team members start on the tool's default model — this project has no list of included models (.claude/framework/included-models.md).\n",
     );
     expect(existsSync(sprintFile(clone))).toBe(false);
     expect(readSprint(clone)).toEqual({
@@ -1106,7 +1104,7 @@ describe('the command-line launcher is gone', () => {
     expect(run(clone, ['start', 'e1'], at(T0)).status).toBe(0);
     const usage = run(clone, ['frobnicate']).stdout;
     expect(usage).toMatch(/^usage: sprint\.mjs /);
-    expect(usage).not.toMatch(/launch|watch|--tool|--model/);
+    expect(usage).not.toMatch(/launch|watch|--tool/);
     for (const args of [
       ['launch', 'e1'], ['launch', 'e1', '--tool', 'claude'], ['run', 'e1', '--tool', 'claude'], ['watch'],
     ]) {
@@ -1212,36 +1210,27 @@ describe('the documents', () => {
 });
 
 describe('the team member\'s model', () => {
-  const today = todayIn();
-  const PICKS = `**Last verified: ${today}.**
-
-| Tier | Models |
-|---|---|
-| **Large** | Birch 2 *(all)*; Alder 3 *(all)* |
-| **Medium–large** | Any pick from a higher tier |
-| **Medium** | Cedar 1 *(Cursor)*; or any pick from a higher tier |
-| **Small–medium** | Any pick from a higher tier |
-| **Small** | Elm 0 *(Cursor)*; Dogwood 1 *(Cursor)*; or any pick from a higher tier |
-
-| Model | Usage per task | Included on |
+  // Invented models and subscriptions: nothing here is anyone's real plan.
+  const LIST = `| Model | Command-line name | Included on |
 |---|---|---|
-| Alder 3 | $9 per task (Example Index v1, high) | Claude Code: Max (to half the weekly limit), Ultra; Cursor: none |
-| Birch 2 | $4 per task (Example Index v1, high) | Claude Code: none; Cursor: Premium |
-| Cedar 1 | $1 per task (Example Index v1, high) | Cursor: Plus, Premium |
-| Dogwood 1 | unmeasured | Cursor: Premium |
+| Alder 3 | Claude Code: alder-3 | Claude Code: Gold (up to half the weekly limit) |
+| Birch 2 | Claude Code: birch-2 | Claude Code: Silver, Gold |
+| Cedar 1 | Claude Code: cedar-1 | Claude Code: Bronze, Silver, Gold |
 `;
-  const RECORD = 'Claude Code: Max\n';
-  const entries = [entry('e1'), entry('e2'), entry('e3')];
-  const bands = { e1: row('A', 3, 3), e2: row('A', 2, 2), e3: row('B', 1, 1) };
-  const DEFAULT = " Start them on the tool's default model.";
+  const RECORD = 'Claude Code: Silver\n';
+  const entries = [entry('e1'), entry('e2'), entry('e3'), entry('e4')];
+  const bands = { e1: row('A', 3, 3), e2: row('A', 2, 2), e3: row('B', 1, 1, { bundle: 'kiln' }), e4: row('B', 1, 1, { bundle: 'kiln' }) };
+  const NOT_RECORDED = 'which subscriptions the developer holds is not recorded on this machine. Ask them, then run node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>", or set TROPIS_SUBSCRIPTIONS.';
+  const NO_LIST = 'this project has no list of included models (.claude/framework/included-models.md).';
+  const BEST = (id) => `Sprint: ${id} starts on Birch 2 (birch-2), in Claude Code, the most capable model the developer's subscriptions include.`;
 
-  /** A clone, with a picks file and a subscriptions record when given. */
-  function setup(picks, record) {
+  /** A clone, with the list and a subscriptions record when given. */
+  function setup(list, record) {
     const world = makeWorld(entries, bands);
     const clone = makeClone(world);
-    if (picks !== null) {
-      mkdirSync(join(clone, 'docs'), { recursive: true });
-      writeFileSync(join(clone, 'docs/model-picks.md'), picks);
+    if (list !== null) {
+      mkdirSync(join(clone, '.claude/framework'), { recursive: true });
+      writeFileSync(join(clone, '.claude/framework/included-models.md'), list);
     }
     if (record !== null) {
       mkdirSync(join(clone, '.git/tropis'), { recursive: true });
@@ -1249,59 +1238,133 @@ describe('the team member\'s model', () => {
     }
     return clone;
   }
-  const modelLine = (r) => lines(r).find((l) => l.includes('Large tier'));
 
-  it('† a: start for a session sprint names the included Large pick that costs least per task, as dispatch does', () => {
-    const clone = setup(PICKS, RECORD);
-    const r = run(clone, ['start', 'e1', '--way', 'session']);
-    expect(lines(r)).toHaveLength(3);
-    expect(lines(r)[2]).toBe(
-      'Sprint: team members run on the Large tier. **Use:** Alder 3, in Claude Code — of the picks for this tier and above that your subscriptions include, the one that costs least per task, from the Large tier.',
-    );
-    expect(lines(r)[2].split('tier. ')[1]).toBe(binding.pickToUse(PICKS, 'Large', RECORD));
+  // covers integration: agents-choose-their-model-without-tiers#4
+  it('† start names one line per team member, in sprint order: the agreed model, else the most capable included', () => {
+    const clone = setup(LIST, RECORD);
+    const r = run(clone, ['start', 'e1', 'e2', 'e3', 'e4', '--way', 'session', '--model', 'e2=CEDAR-1']);
+    expect(r.status).toBe(0);
+    expect(lines(r).slice(2)).toEqual([
+      BEST('e1'),
+      'Sprint: e2 starts on Cedar 1 (cedar-1), in Claude Code.',
+      BEST('e3'),
+    ]);
+    expect(readSprint(clone).models).toEqual({ e2: 'Cedar 1' });
   });
 
-  it('† b: add under a session sprint ends with the same line', () => {
-    const clone = setup(PICKS, RECORD);
-    const started = run(clone, ['start', 'e1', '--way', 'session']);
-    const added = run(clone, ['add', 'e2']);
-    expect(lines(added)).toHaveLength(2);
-    expect(lines(added)[0].startsWith('Sprint: added e2')).toBe(true);
-    expect(lines(added)[1]).toBe(lines(started)[2]);
+  // covers integration: agents-choose-their-model-without-tiers#4
+  it('† start records an agreed model under any way, and names none outside a session sprint', () => {
+    const clone = setup(LIST, RECORD);
+    const r = run(clone, ['start', 'e1', 'e2', '--model', 'e1=Birch 2', '--model', 'e2=cedar-1']);
+    expect(r.status).toBe(0);
+    expect(lines(r)).toHaveLength(1);
+    expect(readSprint(clone).models).toEqual({ e1: 'Birch 2', e2: 'Cedar 1' });
+    const added = run(clone, ['add', 'e3']);
+    expect(lines(added)).toHaveLength(1);
+    expect(added.stdout).not.toContain('starts on');
   });
 
-  it('† c: with no picks file the line says so and the default model is used', () => {
-    const clone = setup(null, RECORD);
-    const r = run(clone, ['start', 'e1', '--way', 'session']);
-    expect(modelLine(r).endsWith(
-      `**Use:** not chosen — this project has no model picks. Run /refresh-model-tiers.${DEFAULT}`,
-    )).toBe(true);
+  // covers integration: agents-choose-their-model-without-tiers#4
+  it('† a sprint started without --model keeps no models, and reads as an empty one', () => {
+    const clone = setup(LIST, RECORD);
+    expect(run(clone, ['start', 'e1', '--way', 'session']).status).toBe(0);
+    expect(readSprint(clone)).not.toHaveProperty('models');
+    expect(lines(run(clone, ['add', 'e2']))[1]).toBe(BEST('e2'));
   });
 
-  it('† e: with no local record, TROPIS_SUBSCRIPTIONS names the pick', () => {
-    const clone = setup(PICKS, null);
-    const r = run(clone, ['start', 'e1', '--way', 'session'], { ...ENV, TROPIS_SUBSCRIPTIONS: 'Claude Code: Max' });
-    expect(modelLine(r)).toContain('**Use:** Alder 3, in Claude Code');
-    expect(modelLine(r)).not.toContain('not chosen');
-  });
-
+  // covers integration: agents-choose-their-model-without-tiers#4
   it.each([
-    ['no record', PICKS, null],
-    ['no inclusion table', '**Last verified: 2026-11-02.**\n\n| Tier | Models |\n|---|---|\n| **Large** | Birch 2 *(all)*; Alder 3 *(all)* |\n', RECORD],
-    ['no included pick', PICKS, 'Claude Code: Pro\nCursor: none\n'],
-  ])('† d: %s names no model and uses the default', (_name, picks, record) => {
-    const clone = setup(picks, record);
-    const line = modelLine(run(clone, ['start', 'e1', '--way', 'session']));
-    expect(line.endsWith(DEFAULT)).toBe(true);
-    expect(line).toContain(binding.pickToUse(picks, 'Large', record));
-    expect(line).not.toContain('Alder 3');
-    expect(line).not.toContain('Birch 2');
+    ['no =', ['--model', 'cedar-1']],
+    ['an id not in the sprint', ['--model', 'e2=cedar-1']],
+    ['an id a bundle carries under another', ['--model', 'e4=cedar-1']],
+    ['no model', ['--model', 'e1=']],
+    ['the same id twice', ['--model', 'e1=cedar-1', '--model', 'e1=birch-2']],
+  ])('† start refuses --model with %s and writes nothing', (_name, extra) => {
+    const clone = setup(LIST, RECORD);
+    const r = run(clone, ['start', 'e1', 'e3', 'e4', '--way', 'session', ...extra]);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toBe('Sprint: --model takes <team member id>=<model>, once per team member.\n');
+    expect(onOrigin(clone)).toBeNull();
   });
 
-  it('† e: a sprint whose team members start here names no model', () => {
-    const clone = setup(PICKS, RECORD);
-    expect(lines(run(clone, ['start', 'e1']))).toHaveLength(1);
-    expect(run(clone, ['add', 'e2']).stdout).not.toContain('Large tier');
+  // covers integration: agents-choose-their-model-without-tiers#4
+  it('† start and add refuse a model the subscriptions do not include, and write nothing', () => {
+    const clone = setup(LIST, RECORD);
+    const refused = 'Sprint: Alder 3 is not a model the developer\'s subscriptions include, and a model that costs extra is not used (FW-053). Included: Birch 2, Cedar 1.\n';
+    const r = run(clone, ['start', 'e1', '--way', 'session', '--model', 'e1=Alder 3']);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toBe(refused);
+    expect(onOrigin(clone)).toBeNull();
+    expect(run(clone, ['start', 'e1', '--way', 'session']).status).toBe(0);
+    const before = textOnOrigin(clone);
+    const a = run(clone, ['add', 'e2', '--model', 'Alder 3']);
+    expect(a.status).toBe(1);
+    expect(a.stdout).toBe(refused);
+    expect(textOnOrigin(clone)).toBe(before);
+    const elm = run(clone, ['add', 'e2', '--model', 'Elm 0']);
+    expect(elm.stdout).toBe('Sprint: Elm 0 is not a model the developer\'s subscriptions include, and a model that costs extra is not used (FW-053). Included: Birch 2, Cedar 1.\n');
+  });
+
+  // covers integration: agents-choose-their-model-without-tiers#4
+  it.each([
+    ['no list', null, RECORD, NO_LIST],
+    ['no record', LIST, null, NOT_RECORDED],
+    ['no included model', LIST, 'Claude Code: Tin\n', 'the list includes no model for the recorded subscriptions, and a model that costs extra is not used (FW-053).'],
+  ])('† with %s, start names the default model and why, and refuses --model', (_name, list, record, reason) => {
+    const clone = setup(list, record);
+    const refused = run(clone, ['start', 'e1', '--way', 'session', '--model', 'e1=cedar-1']);
+    expect(refused.status).toBe(1);
+    expect(refused.stdout).toBe(`Sprint: cedar-1 cannot be checked: ${reason}\n`);
+    expect(onOrigin(clone)).toBeNull();
+    const r = run(clone, ['start', 'e1', 'e2', '--way', 'session']);
+    expect(lines(r).slice(2)).toEqual([`Sprint: team members start on the tool's default model — ${reason}`]);
+    const added = run(clone, ['add', 'e3', '--model', 'cedar-1']);
+    expect(added.status).toBe(1);
+    expect(added.stdout).toBe(`Sprint: cedar-1 cannot be checked: ${reason}\n`);
+  });
+
+  // covers integration: agents-choose-their-model-without-tiers#4
+  it('† with no local record, TROPIS_SUBSCRIPTIONS names the models', () => {
+    const clone = setup(LIST, null);
+    const r = run(clone, ['start', 'e1', '--way', 'session'], { ...ENV, TROPIS_SUBSCRIPTIONS: 'Claude Code: Gold' });
+    expect(lines(r)[2]).toBe("Sprint: e1 starts on Alder 3 (alder-3), in Claude Code, the most capable model the developer's subscriptions include.");
+  });
+
+  // covers integration: agents-choose-their-model-without-tiers#4
+  it('† add records the agreed model and ends with that team member\'s line; one joining a bundle names its leader', () => {
+    const clone = setup(LIST, RECORD);
+    expect(run(clone, ['start', 'e3', '--way', 'session', '--model', 'e3=cedar-1']).status).toBe(0);
+    const added = run(clone, ['add', 'e1', '--model', 'Cedar 1']);
+    expect(added.status).toBe(0);
+    expect(lines(added)).toEqual(['Sprint: added e1 (3 pts); 4 of 20 effort points.', 'Sprint: e1 starts on Cedar 1 (cedar-1), in Claude Code.']);
+    expect(readSprint(clone).models).toEqual({ e3: 'Cedar 1', e1: 'Cedar 1' });
+    const joined = run(clone, ['add', 'e4']);
+    expect(lines(joined)[1]).toBe('Sprint: e3 starts on Cedar 1 (cedar-1), in Claude Code.');
+    const other = run(clone, ['add', 'e2', '--model', 'birch-2']);
+    expect(other.status).toBe(0);
+    expect(lines(other)[1]).toBe('Sprint: e2 starts on Birch 2 (birch-2), in Claude Code.');
+  });
+
+  it('† add refuses --model for a backlog item joining a bundle another id leads', () => {
+    const clone = setup(LIST, RECORD);
+    expect(run(clone, ['start', 'e3', '--way', 'session']).status).toBe(0);
+    const r = run(clone, ['add', 'e4', '--model', 'cedar-1']);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toBe("Sprint: e4 joins e3's team member, whose model was agreed at its start; add it without --model.\n");
+    expect(readSprint(clone).entries.map((e) => e.id)).toEqual(['e3']);
+  });
+
+  // covers integration: agents-choose-their-model-without-tiers#4
+  it('† drop removes the entry\'s agreed model', () => {
+    const clone = setup(LIST, RECORD);
+    expect(run(clone, ['start', 'e1', 'e2', '--model', 'e1=cedar-1', '--model', 'e2=birch-2']).status).toBe(0);
+    expect(run(clone, ['drop', 'e1']).status).toBe(0);
+    expect(readSprint(clone).models).toEqual({ e2: 'Birch 2' });
+  });
+
+  it('names the option in its usage line', () => {
+    const r = run(setup(LIST, RECORD), ['bogus']);
+    expect(r.stdout).toContain('[--model <id>=<model> ...] | add <id> [--model <model>]');
   });
 });
 

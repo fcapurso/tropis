@@ -32,6 +32,7 @@ plan-branches.mjs
 stage-lock.mjs
 sprint.mjs
 subscriptions.js
+included-models.js
 today.js
 ci-minutes.mjs
 workflow-triggers.js

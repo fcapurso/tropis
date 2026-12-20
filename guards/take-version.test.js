@@ -289,23 +289,33 @@ describe('take-version.mjs', () => {
     expect(recordOfProject(w.project).source).toBe('https://example.test/tropis.git');
   }), SLOW);
 
-  it("leaves the project's model picks alone, and they are not a fingerprinted file", () => inWorld({}, (w) => {
+  // covers integration: agents-choose-their-model-without-tiers#1
+  it("deletes the project's model picks, once, and takes a changed framework document", () => inWorld({}, (w) => {
+    const line = 'docs/model-picks.md — model picks are no longer kept; .claude/framework/included-models.md lists the models each subscription includes';
     const picks = '# Model picks\n\n**Last verified: 2026-01-01.**\n\n| Tier | Models |\n|---|---|\n| **Small** | Example Model |\n';
     write(w.project, 'docs/model-picks.md', picks);
-    // Writing picks, as /refresh-model-tiers does, leaves the installed-files check green.
     expect(recordProblems(w.project)).toEqual([]);
     expect(shippedFiles(w.project)).not.toContain('docs/model-picks.md');
-    w.commit('refresh the model picks');
+    w.commit('a project from before the list of included models');
     w.release('v0.2.1', (root) => {
       bumpNext(root);
-      edit(root, 'framework/model-tiers.md', (t) => `${t}\nA line from the next version.\n`);
+      edit(root, 'framework/dispatch.md', (t) => `${t}\nA line from the next version.\n`);
     });
 
     const r = w.take('v0.2.1');
     expect(r.stderr).toBe('');
     expect(r.status).toBe(0);
-    expect(read(w.project, 'docs/model-picks.md')).toBe(picks);
+    expect(existsSync(join(w.project, 'docs/model-picks.md'))).toBe(false);
+    const deleted = r.stdout.slice(r.stdout.indexOf('Deleted, no longer shipped:\n'));
+    expect(deleted.split('\n\n')[0]).toContain(`  ${line}`);
+    expect(read(w.project, '.claude/framework/dispatch.md')).toBe(w.at('v0.2.1', 'framework/dispatch.md'));
     expect(recordProblems(w.project)).toEqual([]);
+
+    w.commit('taken');
+    w.release('v0.2.2', (root) => edit(root, 'commands/next.md', (t) => `${t}\nAnother line.\n`));
+    const again = w.take('v0.2.2');
+    expect(again.status).toBe(0);
+    expect(again.stdout).not.toContain('model-picks');
   }), SLOW);
 
   it('refuses a dirty tree, changing nothing', () => inWorld({}, (w) => {

@@ -22,10 +22,14 @@
  *
  *   sprint.mjs propose [--points <n>]            the proposal; exit 0
  *   sprint.mjs start <id> ... [--points <n>] [--way session|here] [--archive yes|no]
- *                                                writes the record; exit 1 when
+ *       [--model <id>=<model> ...]               writes the record; exit 1 when
  *                                                one exists or an id is unknown
- *   sprint.mjs add <id> | drop <id>              change the sprint; exit 1 on a bad id
- *       (for a `session` sprint, start and add also name the team member's model)
+ *   sprint.mjs add <id> [--model <model>] | drop <id>   change the sprint; exit 1 on a bad id
+ *       --model records the model the developer agreed for a team member, refused unless
+ *       the developer's subscriptions include it (FW-053), in the record's
+ *       `models: { <team member id>: <model> }`; drop removes the entry's. For a `session`
+ *       sprint, start and add name the model each team member starts on: the agreed one,
+ *       else the most capable included one (.claude/framework/included-models.md).
  *   sprint.mjs mark <id> planning|parked|stopped|clear [<reason> ...]
  *   sprint.mjs note <id> <text> ...              a decision a team member reports
  *   sprint.mjs archive <id>   records that the team member carrying <id> (a backlog item
@@ -67,9 +71,12 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from './load-yaml.mjs';
 import { bandBundles, bandLetters, bandScores } from './board-bands.js';
-import { mergesAfterIds, pickToUse, NO_PICKS_USE } from './plan-binding.js';
+import { mergesAfterIds } from './plan-binding.js';
 import { bandOf, inRankOrder, isClosed } from './next-work.js';
 import { readSubscriptions } from './subscriptions.js';
+import {
+  INCLUDED_MODELS, checkModel, modelChoice, modelLine,
+} from './included-models.js';
 import { originOnGitHub } from './main-status.mjs';
 import { tokenStatus } from './merge-token.mjs';
 
@@ -77,12 +84,11 @@ const DEFAULT_BUDGET = 20;
 // A team member shown as building or merging that has not moved for longer is shown as idle.
 const IDLE_MINUTES = 60;
 const WAYS = ['session', 'here'];
-const TEAM_TIER = 'Large';
 const COMMANDS = ['propose', 'start', 'add', 'drop', 'mark', 'note', 'archive', 'wait', 'brief',
   'status', 'report', 'end'];
 const PLANS_DIR = 'docs/superpowers/plans/';
-const USAGE = 'usage: sprint.mjs propose [--points <n>] | start <id> ... [--points <n>] [--way session|here] [--archive yes|no] | '
-  + 'add <id> | drop <id> | mark <id> planning|parked|stopped|clear [<reason>] | note <id> <text> | archive <id> | '
+const USAGE = 'usage: sprint.mjs propose [--points <n>] | start <id> ... [--points <n>] [--way session|here] [--archive yes|no] '
+  + '[--model <id>=<model> ...] | add <id> [--model <model>] | drop <id> | mark <id> planning|parked|stopped|clear [<reason>] | note <id> <text> | archive <id> | '
   + 'wait <id> [--interval <seconds> | --once] | brief <id> | status | report | end';
 const NONE_UNDER_WAY = 'Sprint: none under way; run propose, then start.';
 
@@ -202,15 +208,37 @@ function sprintPath(root, env) {
   return resolve(root, r.stdout.trim(), 'tropis/sprint.json');
 }
 
-// The line naming the model a session starts team members on: the pick /dispatch names
-// for a TEAM_TIER plan, from the project's picks and the subscriptions record.
-function teamModelLine(root, env) {
-  const picksPath = resolve(root, 'docs/model-picks.md');
-  const use = existsSync(picksPath)
-    ? pickToUse(readFileSync(picksPath, 'utf8'), TEAM_TIER, readSubscriptions(root, env))
-    : NO_PICKS_USE;
-  const none = use.startsWith('**Use:** not chosen') || use.startsWith('**Use:** none');
-  return `Sprint: team members run on the ${TEAM_TIER} tier. ${use}${none ? " Start them on the tool's default model." : ''}`;
+// The list the framework ships and the subscriptions record, as text; null where absent.
+function modelTexts(root, env) {
+  const path = resolve(root, INCLUDED_MODELS);
+  return { list: existsSync(path) ? readFileSync(path, 'utf8') : null, subscriptions: readSubscriptions(root, env) };
+}
+
+/**
+ * The list's name for `given`, refused unless the developer's subscriptions include it.
+ * @returns {string}
+ */
+function agreedModel(texts, given) {
+  const checked = checkModel(texts.list, texts.subscriptions, given);
+  if (checked.ok) return checked.entry.model;
+  if (checked.reason !== null) throw new Refusal(`Sprint: ${given} cannot be checked: ${checked.reason}`);
+  throw new Refusal(`Sprint: ${given} is not a model the developer's subscriptions include, and a model that costs `
+    + `extra is not used (FW-053). Included: ${checked.models.map((m) => m.model).join(', ')}.`);
+}
+
+// The line naming the model each of `ids` starts on, for a session sprint: the one agreed
+// for it, else the most capable the developer's subscriptions include; one line for all
+// of them when no model can be named.
+function teamModelLines(root, env, sprint, ids) {
+  const texts = modelTexts(root, env);
+  const { models, reason } = modelChoice(texts.list, texts.subscriptions);
+  if (reason !== null) return [`Sprint: team members start on the tool's default model — ${reason}`];
+  return ids.map((id) => {
+    const agreed = models.find((m) => m.model === sprint.models?.[id]);
+    return agreed
+      ? `Sprint: ${id} starts on ${modelLine(agreed)}.`
+      : `Sprint: ${id} starts on ${modelLine(models[0])}, the most capable model the developer's subscriptions include.`;
+  });
 }
 
 const hasOrigin = (root, env) => git(root, env, ['remote', 'get-url', 'origin']).status === 0;
@@ -557,7 +585,7 @@ function start(ctx, opts) {
   let way;
   let entries;
   let budget;
-  updateSprint(ctx.root, ctx.env, (existing) => {
+  const sprint = updateSprint(ctx.root, ctx.env, (existing) => {
     if (existing) throw new Refusal(`Sprint: one is under way since ${existing.started}; end it first.`);
     if (!opts.ids.length) throw new Refusal('Sprint: start takes at least one backlog item id.');
     if (opts.way !== undefined && !WAYS.includes(opts.way)) {
@@ -578,6 +606,7 @@ function start(ctx, opts) {
     });
     const twice = opts.ids.find((id, i) => opts.ids.indexOf(id) !== i);
     if (twice) throw new Refusal(`Sprint: ${twice} is listed twice.`);
+    const models = startModels(ctx, opts, entries);
     return {
       started: isoSeconds(ctx.now()),
       budget,
@@ -588,6 +617,7 @@ function start(ctx, opts) {
       baseline: backlog.catalog.map((e) => e.id),
       marks: {},
       notes: {},
+      ...(Object.keys(models).length ? { models } : {}),
     };
   });
   const out = [`Sprint: started with ${entries.length} backlog items, ${entries.reduce((s, e) => s + e.points, 0)} of ${budget} effort points; team members start as ${way}.`];
@@ -595,9 +625,28 @@ function start(ctx, opts) {
     out.push(opts.archive === 'yes'
       ? "Sprint: each team member's session is archived once its work ships."
       : "Sprint: each team member's session is left open once its work ships.");
-    out.push(teamModelLine(ctx.root, ctx.env));
+    out.push(...teamModelLines(ctx.root, ctx.env, sprint, teamMembers({ entries }).map((m) => m.id)));
   }
   return out;
+}
+
+const MODEL_FOR = 'Sprint: --model takes <team member id>=<model>, once per team member.';
+
+/** The models agreed at start, by team member id; refuses before anything is written. */
+function startModels(ctx, opts, entries) {
+  const given = opts.models ?? [];
+  if (!given.length) return {};
+  const leaders = new Set(teamMembers({ entries }).map((m) => m.id));
+  const pairs = given.map((value) => {
+    const at = value.indexOf('=');
+    const id = at === -1 ? '' : value.slice(0, at).trim();
+    const model = at === -1 ? '' : value.slice(at + 1).trim();
+    if (!leaders.has(id) || model === '') throw new Refusal(MODEL_FOR);
+    return [id, model];
+  });
+  if (new Set(pairs.map(([id]) => id)).size !== pairs.length) throw new Refusal(MODEL_FOR);
+  const texts = modelTexts(ctx.root, ctx.env);
+  return Object.fromEntries(pairs.map(([id, model]) => [id, agreedModel(texts, model)]));
 }
 
 function add(ctx, opts) {
@@ -608,7 +657,14 @@ function add(ctx, opts) {
     requireInBacklog(ctx.backlog(), id);
     if (current.entries.some((e) => e.id === id)) throw new Refusal(`Sprint: ${id} is already in the sprint.`);
     added = sprintEntry(ctx.backlog(), id);
-    return { ...current, entries: [...current.entries, added] };
+    const entries = [...current.entries, added];
+    if (opts.model === undefined) return { ...current, entries };
+    const leader = teamMembers({ entries }).find((m) => m.carried.includes(id)).id;
+    if (leader !== id) {
+      throw new Refusal(`Sprint: ${id} joins ${leader}'s team member, whose model was agreed at its start; add it without --model.`);
+    }
+    const model = agreedModel(modelTexts(ctx.root, ctx.env), opts.model);
+    return { ...current, entries, models: { ...(current.models ?? {}), [id]: model } };
   });
   const backlog = ctx.backlog();
   const total = pointsOf(sprint);
@@ -628,7 +684,10 @@ function add(ctx, opts) {
       ? `Sprint: over the budget by ${over} effort points — ${leaving.join(', ')} not started yet would leave the sprint to make room.`
       : `Sprint: over the budget by ${over} effort points — no backlog item not started yet could leave to make room.`);
   }
-  if (sprint.way === 'session') out.push(teamModelLine(ctx.root, ctx.env));
+  if (sprint.way === 'session') {
+    const leader = teamMembers(sprint).find((m) => m.carried.includes(id)).id;
+    out.push(...teamModelLines(ctx.root, ctx.env, sprint, [leader]));
+  }
   return out;
 }
 
@@ -640,7 +699,15 @@ function drop(ctx, opts) {
     const { [id]: _mark, ...marks } = current.marks;
     const { [id]: _notes, ...notes } = current.notes;
     const { [id]: _moved, ...moved } = current.moved ?? {};
-    return { ...current, entries: current.entries.filter((e) => e.id !== id), marks, notes, moved };
+    const { [id]: _model, ...models } = current.models ?? {};
+    return {
+      ...current,
+      entries: current.entries.filter((e) => e.id !== id),
+      marks,
+      notes,
+      moved,
+      ...(current.models ? { models } : {}),
+    };
   });
   return [`Sprint: dropped ${id}; ${pointsOf(sprint)} of ${sprint.budget} effort points.`];
 }
@@ -931,12 +998,16 @@ function parseArgs(argv) {
       opts.ids.push(word);
     } else if (word === '--once' && command === 'wait') {
       opts.once = true;
-    } else if (['--points', '--way', '--archive', '--interval'].includes(word) && rest[i + 1] !== undefined) {
+    } else if (['--points', '--way', '--archive', '--interval', '--model'].includes(word) && rest[i + 1] !== undefined) {
       const value = rest[i + 1];
       i += 1;
       if (word === '--points') opts.points = value;
       else if (word === '--way') opts.way = value;
       else if (word === '--archive') opts.archive = value;
+      else if (word === '--model') {
+        opts.model = value;
+        opts.models = [...(opts.models ?? []), value];
+      }
       else if (/^\d+(\.\d+)?$/.test(value)) opts.intervalMs = Number(value) * 1000;
       else return null;
     } else {

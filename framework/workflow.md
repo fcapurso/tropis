@@ -28,14 +28,20 @@ A plan must therefore be **self-contained** — every piece of evidence and reas
 executor needs is in the plan. If an executor has to ask the specifying session what
 something means, the plan was underwritten.
 
-The specifying session decides two things per plan, independently:
+The specifying session decides one thing per plan:
 
-- **Model tier** — how much judgment does *executing* it require? A plan that specifies
-  its target content verbatim can run on a small model however much thought went into
-  writing it. Do not pay twice for reasoning already spent.
 - **Merge authority** — **self-merge** when the merge criteria are mechanically
   checkable; **parent review** when correctness depends on context the specifying session
   holds, or when the change is hard to reverse.
+
+**Choose the model and effort that fit the work, from the models the developer's
+subscriptions include: a smaller, faster one for mechanical work that follows an
+explicit plan, and the most capable one for open-ended judgement, review and
+planning.** This holds for every agent a session starts: a plan's executor, a subagent,
+a reviewer, a probe, a sprint's team member. `node .tropis/scripts/dispatch.mjs
+--models` lists the included models, most capable first, and `--model <name>` refuses
+one that would cost extra (FW-053). Where it can name none, start the agent on the
+tool's default model.
 
 It hands each plan over with the **thin prompt `/dispatch` prints** — see
 `framework/dispatch.md`.
@@ -684,7 +690,7 @@ session the developer started by hand — runs the whole of this document, in th
    commit the plan, the shaping and the move to `building` as one step, add it to the
    paperwork queue and land the queue, under the merge token (*Branching*, *A claim
    enters the queue only under the merge token*).
-3. Dispatch an executor on the model the plan's tier calls for — a subagent or session
+3. Dispatch an executor on a model chosen as *Who does what* says — a subagent or session
    where the tool can start one, otherwise yourself — and review its branch. An executor
    dispatched as a subagent cannot start agents of its own, so it cannot run the review
    subagents it may dispatch (*Who does what*) or the fresh-agent check the workflow
@@ -827,14 +833,12 @@ which version a result came from. A result that holds only on some versions is a
 finding about the framework — change it so it no longer depends on what varies — not
 a reason to require a version.
 
-**Run the probe on the Large tier's included pick.** A probe judges, with only the
-repository, whether a change reaches the agent it was written for, which is the Large
-tier's kind of work (`.claude/framework/model-tiers.md`).
-`node .tropis/scripts/dispatch.mjs --tier Large` names the model: the Large pick that
-costs least per task of those a subscription the developer holds includes, as
-`/dispatch` would choose for a Large plan. Pass it as the probe's model, such as `claude
--p --model <model>`; where it names none, run the probe on the tool's default model and
-say why in the record. Record the model with the tool and its version.
+**Run the probe on the most capable model the developer's subscriptions include.** A
+probe judges, with only the repository, whether a change reaches the agent it was written
+for, which is open-ended judgement. `node .tropis/scripts/dispatch.mjs --models` lists the
+included models, most capable first: pass the first as the probe's model, such as
+`claude -p --model <model>`; where it names none, run the probe on the tool's default
+model and say why in the record. Record the model with the tool and its version.
 
 **Judge the check by what the agent did, not by what it says it did.** A run that prints
 only the agent's final reply hides the commands it ran and what answered them, so a

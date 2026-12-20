@@ -37,7 +37,7 @@ with Jest; no package file at the root.
 - **A framework document may name an absent file only through the integrity guard.** A
   path in backticks under `docs/`, `scripts/` or `.claude/` must exist, or
   `framework-integrity` fails the self-check. A file the framework names and no project has
-  yet, like `docs/model-picks.md`, goes in that guard's exemption, and a plan that adds one
+  yet, like `.github/workflow-triggers.yaml`, goes in that guard's exemption, and a plan that adds one
   lists `guards/framework-integrity.test.js`. A file no
   project will ever have, such as a plan cited by a decision, is named in plain text
   instead, never exempted: FW-031 cited its plan in backticks and drew an exemption that

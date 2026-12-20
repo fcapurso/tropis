@@ -3,9 +3,14 @@
 /**
  * Prints the thin kick-off prompt for a plan, or says why the plan cannot be dispatched.
  *
- * Run from the project root: `npm --prefix .tropis run dispatch -- <plan-path>`.
+ * Run from the project root: `npm --prefix .tropis run dispatch -- <plan-path> [--model <name>]`.
  * Paste what it prints into a new session. On a plan that is not dispatchable it prints
  * nothing to stdout — there is nothing to paste — and names every problem on stderr.
+ *
+ * It checks a model, it does not choose one: the dispatching session chooses by the
+ * workflow's sentence (`workflow.md`, *Who does what*), and `--model` refuses a model the
+ * developer's subscriptions do not include (FW-053). `--models` lists those they include,
+ * most capable first, from `.claude/framework/included-models.md`.
  */
 import { readFileSync, existsSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -21,17 +26,12 @@ import {
   testMarkErrors,
   testPatternsFrom,
   parseExecutionProtocol,
-  parseLastVerified,
-  isStale,
-  picksForTier,
-  pickToUse,
-  isTier,
-  tierProblem,
-  tierDefinitions,
-  NO_PICKS_USE,
   renderThinPrompt,
 } from './plan-binding.js';
 import { readSubscriptions } from './subscriptions.js';
+import {
+  INCLUDED_MODELS, checkModel, modelChoice, modelLine,
+} from './included-models.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -42,8 +42,8 @@ function commonGitDir() {
   return g.status === 0 ? resolve(root, g.stdout.trim()) : null;
 }
 
-// Writer mode, used by /refresh-model-tiers: the record sits under .git, which Claude
-// Code treats as sensitive for every file tool and shell redirect, so a script writes it.
+// Writer mode: the record sits under .git, which Claude Code treats as sensitive for
+// every file tool and shell redirect, so a script writes it.
 if (process.argv[2] === '--subscriptions') {
   const given = process.argv.slice(3).map((a) => a.trim());
   if (given.length === 0 || !given.every((a) => /^[^:]+:\s*\S/.test(a) && !a.startsWith(':'))) {
@@ -58,45 +58,77 @@ if (process.argv[2] === '--subscriptions') {
   mkdirSync(join(dir, 'tropis'), { recursive: true });
   writeFileSync(
     join(dir, 'tropis/subscriptions.txt'),
-    `# Written by /refresh-model-tiers. Never committed.\n${given.join('\n')}\n`,
+    `# Written by dispatch.mjs --subscriptions. Never committed.\n${given.join('\n')}\n`,
   );
   process.stdout.write(`Subscriptions recorded for ${given.length} tools, on this machine only.\n`);
   process.exit(0);
 }
 
-// The project's own picks, written by /refresh-model-tiers. The framework ships none.
-let picksText = null;
-try {
-  picksText = readFileSync(resolve(root, 'docs/model-picks.md'), 'utf8');
-} catch {
-  // No picks file: the prompt says to run /refresh-model-tiers.
-}
-// Which subscriptions the developer holds: the local record, or TROPIS_SUBSCRIPTIONS
-// where a fresh clone has none. Null means none is recorded.
-const subscriptionsText = readSubscriptions(root);
+const USAGE = 'usage: npm --prefix .tropis run dispatch -- <plan-path> [--model <name>]\n'
+  + '   or: node .tropis/scripts/dispatch.mjs --models\n'
+  + '   or: node .tropis/scripts/dispatch.mjs --model <name>\n'
+  + '   or: node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>" ...\n';
 
-// Prints the pick `/dispatch` would name for a plan of this tier: how a session starting
-// an agent that runs no plan (a fresh reviewer, a probe) chooses its model.
-if (process.argv[2] === '--tier') {
-  const tier = process.argv[3];
-  if (!isTier(tier)) {
-    process.stderr.write(
-      'usage: node .tropis/scripts/dispatch.mjs --tier <tier>, where <tier> is one of Small, Small–medium, Medium, Medium–large, Large\n',
-    );
+// A plan path, at most one --model with its name, and --models alone. Anything else —
+// `--tier` among it, which an earlier release took — is the usage, never a plan path.
+let planArg;
+let modelArg;
+let listModels = false;
+{
+  const args = process.argv.slice(2);
+  let bad = args.length === 0;
+  for (let i = 0; i < args.length; i += 1) {
+    const a = args[i];
+    if (a === '--models' && args.length === 1) listModels = true;
+    else if (a === '--model' && modelArg === undefined && args[i + 1] !== undefined && !args[i + 1].startsWith('--')) {
+      modelArg = args[i + 1];
+      i += 1;
+    } else if (!a.startsWith('--') && planArg === undefined) planArg = a;
+    else bad = true;
+  }
+  if (bad) {
+    process.stderr.write(USAGE);
     process.exit(1);
   }
-  process.stdout.write(`${picksText === null ? NO_PICKS_USE : pickToUse(picksText, tier, subscriptionsText)}\n`);
+}
+
+// The list the framework ships, and which subscriptions the developer holds: the local
+// record, or TROPIS_SUBSCRIPTIONS where a fresh clone has none.
+let listText = null;
+try {
+  listText = readFileSync(resolve(root, INCLUDED_MODELS), 'utf8');
+} catch {
+  // No list: no model can be named, and the reason says so.
+}
+const subscriptionsText = readSubscriptions(root);
+const choice = modelChoice(listText, subscriptionsText);
+
+if (listModels) {
+  process.stdout.write(choice.reason === null
+    ? `Models the developer's subscriptions include, most capable first:\n${choice.models.map((m) => `- ${modelLine(m)}\n`).join('')}`
+    : `No model can be named: ${choice.reason} Start agents on the tool's default model.\n`);
   process.exit(0);
 }
 
-const planArg = process.argv[2];
-if (!planArg) {
-  process.stderr.write(
-    'usage: npm --prefix .tropis run dispatch -- <plan-path>\n'
-    + '   or: node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>" ...\n'
-    + '   or: node .tropis/scripts/dispatch.mjs --tier <tier>\n',
-  );
-  process.exit(1);
+let modelText;
+if (modelArg !== undefined) {
+  const checked = checkModel(listText, subscriptionsText, modelArg);
+  if (!checked.ok) {
+    process.stderr.write(checked.reason !== null
+      ? `Refused: ${modelArg} cannot be checked: ${checked.reason}\n`
+      : `Refused: ${modelArg} is not a model the developer's subscriptions include, and a model that costs extra is not used (FW-053).\n`
+        + `Models the developer's subscriptions include, most capable first:\n${checked.models.map((m) => `- ${modelLine(m)}\n`).join('')}`);
+    process.exit(1);
+  }
+  modelText = `${modelLine(checked.entry)} — included in the ${checked.entry.subscription} subscription.`;
+  if (planArg === undefined) {
+    process.stdout.write(`${modelText}\n`);
+    process.exit(0);
+  }
+} else {
+  modelText = choice.reason === null
+    ? `not chosen by the dispatcher. Included, most capable first: ${choice.models.map(modelLine).join('; ')}`
+    : `the tool's default — ${choice.reason}`;
 }
 
 let markdown;
@@ -111,25 +143,6 @@ const v = validateDispatchable(markdown);
 if (!v.ok) {
   process.stderr.write(v.errors.map((e) => `${e}\n`).join(''));
   process.exit(1);
-}
-
-// A tier outside the five names no picks and tells the executor nothing about the
-// work, so it stops here, with the definitions its author chooses from.
-{
-  const problem = tierProblem(parseExecutionProtocol(markdown).tier);
-  if (problem) {
-    process.stderr.write(`${problem}\n`);
-    let definitions = '';
-    try {
-      definitions = tierDefinitions(readFileSync(resolve(root, '.claude/framework/model-tiers.md'), 'utf8'));
-    } catch { /* not installed: the names alone */ }
-    if (definitions) {
-      process.stderr.write(
-        `Choose by what executing the plan needs, from .claude/framework/model-tiers.md:\n\n${definitions}\n`,
-      );
-    }
-    process.exit(1);
-  }
 }
 
 // A test edited with the code it checks proves nothing about that change, so the plan
@@ -170,7 +183,6 @@ if (!v.ok) {
 }
 
 const protocol = parseExecutionProtocol(markdown);
-const lastVerified = picksText === null ? null : parseLastVerified(picksText);
 
 // Each worktree's setup comes from its own checkout — this one, or the sibling folder the
 // row names — the way the isolation helper finds them.
@@ -197,11 +209,8 @@ process.stdout.write(
     planPath: planArg,
     protocol,
     repos: v.repos,
-    picks: picksText === null ? null : (picksForTier(picksText, protocol.tier) || '(no row for this tier)'),
-    lastVerified: lastVerified ?? '(missing)',
-    stale: lastVerified ? isStale(lastVerified, new Date()) : false,
+    model: modelText,
     setups,
     here: basename(root),
-    use: picksText === null ? null : pickToUse(picksText, protocol.tier, subscriptionsText),
   }) + '\n',
 );

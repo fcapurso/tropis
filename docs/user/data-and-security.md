@@ -27,7 +27,6 @@ backlog, plan and record changes waiting to land, which become ordinary commits 
 | your code host | when a session pushes, merges, or asks about pull requests and pipeline runs | what git sends, and on GitHub what the `gh` command sends, as you, with the access each was given |
 | the npm registry | when `npm --prefix .tropis ci` installs Tropis's packages, or a build installs the documentation site's | package downloads |
 | the source of Tropis you set up from | when `/update` fetches a newer release | a clone of that repository |
-| the web pages `/refresh-model-tiers` reads | when you run it | your agent tool's searches for model prices and benchmarks |
 | Tropis's repository, as pull requests | only when you flush the upstream queue and approve each entry | the entry as shown to you, with your project's own details taken out |
 
 Your agent tool itself sends your code and conversation to its model provider; that is

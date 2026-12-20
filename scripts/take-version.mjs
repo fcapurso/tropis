@@ -41,7 +41,10 @@
  * A project that still has docs/backlog-board/BOARD.md, the Markdown board an earlier
  * release built and committed, has it deleted (framework/DECISIONS.md, FW-129): the page,
  * docs/backlog-board/index.html, is the board. The report says so under Deleted, no
- * longer shipped; a project without the file is told nothing.
+ * longer shipped; a project without the file is told nothing. A project's
+ * docs/model-picks.md, the model picks an earlier release had it keep, is deleted and
+ * reported the same way: .claude/framework/included-models.md, which every update
+ * replaces, lists the models each subscription includes.
  *
  * Exit 0 with a report on stdout, or exit 1 with one `take-version:` line on stderr.
  *
@@ -753,6 +756,7 @@ function deleteGeneratedCursorRules(project) {
   }
   return count;
 }
+const MODEL_PICKS = 'docs/model-picks.md';
 
 function apply(input) {
   const {
@@ -950,6 +954,10 @@ function apply(input) {
   if (existsSync(join(project, MARKDOWN_BOARD))) {
     rmSync(join(project, MARKDOWN_BOARD));
     deleted.push(`${MARKDOWN_BOARD} — the Markdown board is no longer built; docs/backlog-board/index.html is the board`);
+  }
+  if (existsSync(join(project, MODEL_PICKS))) {
+    rmSync(join(project, MODEL_PICKS));
+    deleted.push(`${MODEL_PICKS} — model picks are no longer kept; .claude/framework/included-models.md lists the models each subscription includes`);
   }
 
   const cursorRules = deleteGeneratedCursorRules(project);

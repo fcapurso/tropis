@@ -315,7 +315,6 @@ export function validateDispatchable(markdown) {
 }
 
 const HEADER_FIELDS = [
-  { key: 'tier', name: 'Model tier', cut: true },
   { key: 'merge', name: 'Merge authority', cut: true },
   { key: 'requires', name: 'Requires', cut: false },
   { key: 'mergesAfter', name: 'Merges after', cut: false },
@@ -324,12 +323,12 @@ const HEADER_FIELDS = [
 /**
  * The plan's header fields, each read from the line it starts on to the end of its
  * paragraph (a blank line, or a line starting with bold, ends it). A field is written
- * `**Name:** value` or with the bold spanning the colon, `**Name: value.**`. Tier and
- * merge authority keep the text before the first full stop; Requires and Merges after keep
+ * `**Name:** value` or with the bold spanning the colon, `**Name: value.**`. Merge
+ * authority keeps the text before the first full stop; Requires and Merges after keep
  * all of it.
  * `line` is the 1-based line the field starts on, null when the plan has no such field.
  * @param {string} markdown
- * @returns {Record<'tier'|'merge'|'requires'|'mergesAfter', {value: string, line: number|null}>}
+ * @returns {Record<'merge'|'requires'|'mergesAfter', {value: string, line: number|null}>}
  */
 export function headerFields(markdown) {
   const text = markdown.split('\n');
@@ -452,97 +451,15 @@ export function withMergesAfter(markdown, ids) {
 }
 
 /**
- * Tier, merge authority and requirements as the plan states them.
+ * Merge authority and requirements as the plan states them. A plan written while plans
+ * named a model tier may still carry one; nothing reads it.
  * @param {string} markdown
- * @returns {{tier: string, merge: string, requires: string}}
+ * @returns {{merge: string, requires: string}}
  */
 export function parseExecutionProtocol(markdown) {
   const f = headerFields(markdown);
-  return { tier: f.tier.value, merge: f.merge.value, requires: f.requires.value };
+  return { merge: f.merge.value, requires: f.requires.value };
 }
-
-/**
- * @param {string} tiersText
- * @returns {string|null}
- */
-export function parseLastVerified(tiersText) {
-  const m = tiersText.match(/Last verified:\s*(\d{4}-\d{2}-\d{2})/);
-  return m ? m[1] : null;
-}
-
-/**
- * Older than the ~45 days the roster itself says it stays trustworthy.
- * @param {string} iso
- * @param {Date} now
- * @returns {boolean}
- */
-export function isStale(iso, now) {
-  return (now.getTime() - Date.parse(`${iso}T00:00:00Z`)) / 86400000 > 45;
-}
-
-function normalizeTier(name) {
-  return name.toLowerCase().replace(/[-–]/g, '–');
-}
-
-/**
- * The models the roster lists for a tier, from its `| Tier | Models |` table only.
- * @param {string} tiersText
- * @param {string} tier
- * @returns {string}
- */
-export function picksForTier(tiersText, tier) {
-  const parts = tiersText.split(/\| Tier \| Models \|/);
-  if (parts.length < 2) return '';
-  const want = normalizeTier(tier || '');
-  for (const line of parts.slice(1).join('| Tier | Models |').split('\n')) {
-    if (!line.includes('|')) continue;
-    const cells = line.split('|').slice(1, -1).map((c) => c.trim());
-    if (cells.length < 2) continue;
-    if (normalizeTier(cells[0].replace(/\*\*/g, '').trim()) === want) return cells[1].trim();
-  }
-  return '';
-}
-
-const TIER_ORDER = ['Small', 'Small–medium', 'Medium', 'Medium–large', 'Large'];
-
-/** True when `name` is a tier, matched as `pickToUse` matches it. */
-export function isTier(name) {
-  return TIER_ORDER.some((t) => normalizeTier(t) === normalizeTier(name || ''));
-}
-
-/** The five tier names, in order, as a plan's Model tier field must give one. */
-export const TIER_NAMES = TIER_ORDER.join(', ');
-
-/**
- * The `| Tier | Can be trusted with |` table of `model-tiers.md`, as written, or '' when
- * the text has none.
- * @param {string} text
- * @returns {string}
- */
-export function tierDefinitions(text) {
-  const lines = text.split('\n');
-  const start = lines.findIndex((l) => /^\| *Tier *\| *Can be trusted with *\|/.test(l));
-  if (start === -1) return '';
-  let end = start;
-  while (end + 1 < lines.length && lines[end + 1].startsWith('|')) end++;
-  return lines.slice(start, end + 1).join('\n');
-}
-
-/**
- * Why a plan's Model tier cannot be dispatched, or null when it names one of the five.
- * @param {string} tier the field's value, '' when the plan has none
- * @returns {string|null}
- */
-export function tierProblem(tier) {
-  if (isTier(tier)) return null;
-  return tier
-    ? `Model tier "${tier}" is not a tier: write one of ${TIER_NAMES}`
-    : `The plan names no model tier: write **Model tier:** followed by one of ${TIER_NAMES}`;
-}
-
-/** What `/dispatch` and `dispatch.mjs --tier` print when a project has no picks file. */
-export const NO_PICKS_USE = '**Use:** not chosen — this project has no model picks. Run /refresh-model-tiers.';
-const INCLUSION_HEADER = '| Model | Usage per task | Included on |';
 
 /** A name with any parenthesised note and the spaces around it removed, lower-cased. */
 function bareName(text) {
@@ -569,147 +486,6 @@ export function parseSubscriptions(text) {
   return held;
 }
 
-/**
- * Which subscriptions of each tool include each model, from the picks file's
- * `| Model | Usage per task | Included on |` table. Null when the file has no such table.
- * @param {string} picksText
- * @returns {Map<string, Map<string, {name: string, subscriptions: Set<string>}>>|null}
- */
-export function inclusionTable(picksText) {
-  const all = picksText.split('\n');
-  const start = all.findIndex((l) => l.startsWith(INCLUSION_HEADER));
-  if (start === -1) return null;
-  const table = new Map();
-  for (const line of all.slice(start + 1)) {
-    if (!line.startsWith('|')) break;
-    if (/^\|\s*-{3}/.test(line)) continue;
-    const cells = line.split('|').slice(1, -1).map((c) => c.trim());
-    if (cells.length < 3) continue;
-    const tools = new Map();
-    // A note in parentheses may hold a comma or semicolon; drop it before splitting.
-    for (const part of cells[2].replace(/\([^)]*\)/g, '').split(';')) {
-      const m = part.match(/^([^:]+):\s*(.*)$/);
-      if (!m) continue;
-      const name = m[1].trim();
-      const subscriptions = new Set(
-        m[2].split(',').map((x) => x.trim().toLowerCase()).filter((x) => x !== '' && x !== 'none'),
-      );
-      tools.set(name.toLowerCase(), { name, subscriptions });
-    }
-    table.set(cells[0], tools);
-  }
-  return table;
-}
-
-/**
- * Each model the tier table lists for the tier at `from` in the tier order and every
- * tier above it — tier by tier, each in the table's own order — with the tier it is
- * listed in. A model listed in two tiers keeps the first.
- * @param {string} picksText
- * @param {number} from
- * @returns {{model: string, tier: string}[]}
- */
-function picksFrom(picksText, from) {
-  const seen = new Set();
-  const out = [];
-  for (let i = from; i < TIER_ORDER.length; i++) {
-    const models = picksForTier(picksText, TIER_ORDER[i])
-      .split(';')
-      .map((part) => part.trim())
-      .filter((part) => part !== '' && !/^(or\s+)?any pick from a higher tier\.?$/i.test(part))
-      .map((part) => part.replace(/\s*\*\([^)]*\)\*\s*$/, ''));
-    for (const model of models) {
-      if (seen.has(model)) continue;
-      seen.add(model);
-      out.push({ model, tier: TIER_ORDER[i] });
-    }
-  }
-  return out;
-}
-
-/**
- * Each model's usage per task, from the first dollar figure in its `Usage per task`
- * cell of the picks file's inclusion table; null where the cell has none, such as
- * `unmeasured`. Empty when the file has no such table.
- * @param {string} picksText
- * @returns {Map<string, number|null>}
- */
-export function usagePerTask(picksText) {
-  const all = picksText.split('\n');
-  const start = all.findIndex((l) => l.startsWith(INCLUSION_HEADER));
-  const usage = new Map();
-  if (start === -1) return usage;
-  for (const line of all.slice(start + 1)) {
-    if (!line.startsWith('|')) break;
-    if (/^\|\s*-{3}/.test(line)) continue;
-    const cells = line.split('|').slice(1, -1).map((c) => c.trim());
-    if (cells.length < 2) continue;
-    const m = cells[1].match(/\$\s*(\d[\d,]*(?:\.\d+)?)/);
-    usage.set(cells[0], m ? Number(m[1].replace(/,/g, '')) : null);
-  }
-  return usage;
-}
-
-/**
- * The candidate whose usage per task is least. One with no figure ranks after every one
- * with a figure; on a tie the earlier candidate wins, so the plan's own tier comes before
- * a tier above it. Null when there is no candidate.
- * @template {{model: string}} T
- * @param {T[]} candidates in the order `picksFrom` gives
- * @param {Map<string, number|null>} usage
- * @returns {(T & {cost: number|null})|null}
- */
-function cheapest(candidates, usage) {
-  let best = null;
-  for (const candidate of candidates) {
-    const cost = usage.get(candidate.model) ?? null;
-    if (best === null || (cost !== null && (best.cost === null || cost < best.cost))) {
-      best = { ...candidate, cost };
-    }
-  }
-  return best;
-}
-
-/**
- * The prompt line naming the pick to run a plan on: of the picks for the plan's tier and
- * every tier above it that one of the developer's recorded subscriptions includes
- * without a charge on top (FW-053), the one whose usage per task is least (FW-070).
- * Null when the tier is not one of the five.
- * @param {string} picksText
- * @param {string} tier
- * @param {string|null} subscriptionsText the local record, or null when there is none
- * @returns {string|null}
- */
-export function pickToUse(picksText, tier, subscriptionsText) {
-  const from = TIER_ORDER.findIndex((t) => normalizeTier(t) === normalizeTier(tier || ''));
-  if (from === -1) return null;
-  const included = inclusionTable(picksText);
-  if (included === null) {
-    return '**Use:** not chosen — the picks do not say which subscriptions include each model. Run /refresh-model-tiers.';
-  }
-  const held = subscriptionsText === null ? new Map() : parseSubscriptions(subscriptionsText);
-  if (held.size === 0) {
-    return '**Use:** not chosen — which subscriptions you have is not recorded on this machine. Run /refresh-model-tiers, or set TROPIS_SUBSCRIPTIONS.';
-  }
-  const candidates = [];
-  for (const { model, tier: listedIn } of picksFrom(picksText, from)) {
-    for (const [key, { name, subscriptions }] of included.get(model) ?? []) {
-      const mine = held.get(key);
-      if (mine && [...mine].some((sub) => subscriptions.has(sub))) {
-        candidates.push({ model, tier: listedIn, name });
-        break;
-      }
-    }
-  }
-  const best = cheapest(candidates, usagePerTask(picksText));
-  if (best === null) {
-    return '**Use:** none — no pick for this tier or above is included in your subscriptions, and a model that costs extra is not used (FW-053).';
-  }
-  return best.cost === null
-    ? `**Use:** ${best.model}, in ${best.name} — no included pick for this tier or above has a usage figure, so this is the first one, from the ${best.tier} tier.`
-    : `**Use:** ${best.model}, in ${best.name} — of the picks for this tier and above that your subscriptions include, the one that costs least per task, from the ${best.tier} tier.`;
-}
-
 /** A checkout's own worktree setup, read by the dispatch command. */
 export const WORKTREE_SETUP = '.tropis/worktree-setup.txt';
 // A checkout on a release before this one keeps its setup here.
@@ -733,34 +509,20 @@ export function parseWorktreeSetup(text) {
  * disagree with it.
  * @param {{
  *   planPath: string,
- *   protocol: {tier: string, merge: string, requires: string},
+ *   protocol: {merge: string, requires: string},
  *   repos: Array<{checkout: string, role: string, isolation: string}>,
- *   picks: string|null,
- *   lastVerified: string,
- *   stale: boolean,
+ *   model: string,
  *   setups?: Array<{checkout: string, steps: string[]|null}>,
  *   here?: string,
- *   use?: string|null,
- * }} opts
+ * }} opts `model` is the text of the Model line, after its label
  * @returns {string}
  */
 export function renderThinPrompt(opts) {
-  const { planPath, protocol, repos, picks, lastVerified, stale, setups = [], here = '', use = null } = opts;
+  const { planPath, protocol, repos, model, setups = [], here = '' } = opts;
   const lines = [
-    `**Tier:** ${protocol.tier} · **Requires:** ${protocol.requires} · **Merge:** ${protocol.merge}`,
+    `**Requires:** ${protocol.requires} · **Merge:** ${protocol.merge}`,
+    `**Model:** ${model}`,
   ];
-  // No picks file means the project has never refreshed: name no models rather than
-  // invent them. The framework ships none.
-  if (picks === null) {
-    lines.push('**Picks today:** none — this project has no `docs/model-picks.md`. Run /refresh-model-tiers to write it.');
-  } else {
-    lines.push(`**Picks today:** ${picks}`);
-    if (use !== null) lines.push(use);
-    lines.push(`**Last verified: ${lastVerified}** (\`docs/model-picks.md\`)`);
-    if (stale) {
-      lines.push('Picks are older than ~45 days — run /refresh-model-tiers before trusting them.');
-    }
-  }
   lines.push('');
   const executeCheckouts = repos.filter((r) => /execute here/i.test(r.role)).map((r) => r.checkout);
   lines.push(`Execute ${planPath} in ${executeCheckouts.join(' and ')}.`);

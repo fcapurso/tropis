@@ -171,8 +171,8 @@ the top of the ranking, you agree the backlog items and their order, and when yo
 start it starts the whole team at once, one session per backlog item or bundle, each of
 which delivers its backlog item through the workflow, waits by itself for what it depends
 on, and merges its own work under the merge token. Each team member started as a session
-starts on the model the sprint names: the Large pick that costs least per task of those
-your subscriptions include; a cloud session, which has no local record, is told them by
+starts on the model the sprint names for it: the most capable model your subscriptions
+include, unless you agreed another for it; a cloud session, which has no local record, is told them by
 setting `TROPIS_SUBSCRIPTIONS` (`Claude Code: Max`) in its environment's
 settings. Ask it where the sprint stands at any time; team members that need you come
 first, then any that has not moved for an hour. `node .tropis/scripts/sprint.mjs status` prints the same from the shell; the
@@ -734,4 +734,4 @@ copy `.github/workflows/tropis-pipeline.yml` to
 file, and an update tells you when that file changed.
 
 Commands you will type here: `/idea`, `/feature`, `/next`, `/refresh-board`,
-`/refresh-readme`, `/dispatch`, `/sprint`, `/capture-learning`, `/refresh-model-tiers`.
+`/refresh-readme`, `/dispatch`, `/sprint`, `/capture-learning`.

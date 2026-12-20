@@ -116,7 +116,9 @@ export function sweepDecisions({ listed, permanent, open, closed, now, graceMinu
 /**
  * Paths that count as framework. The directory entries are the `for p in`
  * loop in set-up-project.sh that writes export-ignore. The last two are not
- * in that loop: a project's model picks, and its own framework-stage script.
+ * in that loop: a project's model picks, which no release keeps and an update deletes
+ * (so the update that deletes them still counts as a framework change), and its own
+ * framework-stage script.
  */
 export const FRAMEWORK_PATHS = Object.freeze([
   '.claude/',
