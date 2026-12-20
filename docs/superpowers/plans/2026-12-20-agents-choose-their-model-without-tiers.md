@@ -441,7 +441,6 @@ list gives no command-line name for in that tool counts as not included there.
 | `guards/dispatch.test.js` | **changes** — stops holding: the prompt prints `**Tier:**`, `**Picks today:**`, `**Last verified:**` and a `**Use:**` line from the picks file, `--tier` names a pick, and a plan whose tier is not one of the five is refused; allowed by: criterion 1. New cases for criteria 1 to 3 |
 | `guards/subscriptions.test.js` | **changes** — stops holding: with `TROPIS_SUBSCRIPTIONS` set, dispatch prints a `**Use:**` line naming the included pick; allowed by: criterion 1. It now proves the variable and the local record through `--models` |
 | `guards/sprint.test.js` | **changes** — stops holding: `start` and `add` under a session sprint end with `Sprint: team members run on the Large tier. **Use:** …`; allowed by: criterion 4. New cases for every `sprint.mjs` row of *Behaviour* |
-| `guards/team-member-cli.test.js` | **changes** — stops holding: `pickForTool` names the Large pick that costs least per task and `launch` says `the pick for the Large tier and above…`; allowed by: decision 7. Only if the file still exists on `origin/main` |
 | `guards/take-version.test.js` | **changes** — stops holding: an update keeps a project's `docs/model-picks.md`; allowed by: decision 8. The case's other half takes a changed framework document other than `model-tiers.md` |
 | `guards/doc-currency.test.js` | **adapts** — the staleness case stops reading the picks file and its message changes; the replay showed its main-branch version still passes, so no expectation it held moves (corrected at review from **changes**) |
 | `guards/framework-integrity.test.js` | **adapts** — the exemption of `docs/model-picks.md` goes; the replay showed its main-branch version still passes, so no expectation it held moves (corrected at review from **changes**) |
@@ -765,6 +764,18 @@ subscriptions include`, exit 1. The session it ran in had the installed release'
 workflow in context, which still names tiers, and it followed the project's own files.
 A subagent's calls are quoted from its own report: this session cannot read them itself.
 
+**After the rebase.** `framework-supports-claude-code-only`, which merged first, deleted
+Cursor's parts and the launcher from the same files. The conflicts were resolved by the
+reviewing session: its deletions stand (the launcher, `guards/team-member-cli.test.js`,
+the ways `claude` and `cursor`, every Cursor sentence), this plan's removals and
+additions stand beside them, both decisions and both release notes are kept, and the
+board was rebuilt. The row for the deleted launcher guard left the File Structure table.
+One real fault came out of it: `sprint.mjs` took `--model` on every command, which a
+case of the other plan refuses; it is now an option of `start` and `add` alone. Then
+`--guard dispatch` (47 passed), `--guard sprint` (74 passed), `--guard subscriptions` (3
+passed) and `--guard take-version` (78 passed) ran again, the replay ran again (lines
+under Tests changed), and the whole self-check is the pull request's required check.
+
 ### Found
 
 Public exposure: the diff was read for private material; nothing found.
@@ -838,13 +849,13 @@ mechanical and is declared above.
   It fails building its world, on the deleted tier document.
 - `guards/sprint.test.js` — changes. Stops holding: `start` and `add` under a session
   sprint end with the Large tier line; allowed by criterion 4.
+  After the rebase one more expectation of it moved, in a case the plan that merged
+  first had added: the usage line may not name `--model`. It names it again, for `start`
+  and `add`; the case still holds that `launch`, `watch` and `--tool` are gone and that
+  `--model` on any other command is refused. Allowed by criterion 4.
   replay `guards/sprint.test.js`: fails — its main-branch version fails on this branch's code (exit 1).
   Its world copies the old list of scripts, which lacks the new reader, so the script
   does not load there.
-- `guards/team-member-cli.test.js` — changes. Stops holding: `pickForTool` names the
-  Large pick that costs least per task; allowed by decision 7.
-  replay `guards/team-member-cli.test.js`: fails — its main-branch version fails on this branch's code (exit 1).
-  As for the sprint guard.
 - `guards/take-version.test.js` — changes. Stops holding: an update keeps a project's
   picks file; allowed by decision 8.
   replay `guards/take-version.test.js`: fails — its main-branch version fails on this branch's code (exit 1).
