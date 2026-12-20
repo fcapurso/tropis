@@ -10048,9 +10048,10 @@
 # 2026-12-20, asked for by the developer while board-has-no-markdown-file was being built
 # in sprint 2026-12-20, and given to the same team member. Built after it, on the builder
 # that item leaves.
+# Claimed 2026-12-20, once board-has-no-markdown-file had shipped (PR 615).
 - id: board-shows-what-main-holds
   title: The board can be built from what the main branch and the paperwork queue hold, from any checkout
-  status: shaped
+  status: building
   value: The developer sees the backlog as merged, or as it will be once the paperwork
     queue lands, without pulling or switching to the main branch first. Today the page
     shows whatever the checkout holds, which on a plan branch or a stale checkout is
