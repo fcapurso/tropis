@@ -165,7 +165,6 @@ describe('set-up-project.sh', () => {
         '.tropis/guards/catalog-drift.test.js',
         '.tropis/guards/rule-claims.test.js',
         '.tropis/guards/flush-drained.test.js',
-        '.tropis/guards/board-file.test.js',
         '.tropis/guards/workflow-triggers.test.js',
         '.tropis/guards/own-workflow-runners.test.js',
         '.tropis/guards/dependency-licences.test.js',
@@ -729,6 +728,7 @@ describe('set-up-project.sh', () => {
   // a new project red fails here instead of in the project. The project's suite runs with
   // the test tools this test runs with, from .tropis/ as `npm --prefix .tropis test` runs
   // it, and with FRAMEWORK_ROOT unset, as it is there.
+  // covers unit: board-has-no-markdown-file#1
   it('a freshly set-up project passes its own checks', () => {
     const { parent, dir } = repository();
     try {
@@ -740,11 +740,12 @@ describe('set-up-project.sh', () => {
       delete env.FRAMEWORK_ROOT;
       delete env.TROPIS_EXPECT_FRAMEWORK;
       // The package's prepare script, which npm --prefix .tropis ci runs after installing:
-      // it writes the board hooks and builds docs/backlog-board/BOARD.md once.
+      // it writes the board hooks and builds the page once, and no Markdown board.
       const prepare = JSON.parse(readFileSync(join(dir, '.tropis/package.json'), 'utf8')).scripts.prepare;
       expect(prepare).toBe('node ./scripts/install-board-hooks.mjs');
       expect(spawnSync(process.execPath, ['./scripts/install-board-hooks.mjs'], { cwd: join(dir, '.tropis'), env }).status).toBe(0);
-      expect(existsSync(join(dir, 'docs/backlog-board/BOARD.md'))).toBe(true);
+      expect(existsSync(join(dir, 'docs/backlog-board/index.html'))).toBe(true);
+      expect(existsSync(join(dir, 'docs/backlog-board/BOARD.md'))).toBe(false);
       const r = spawnSync(
         process.execPath,
         // In band: the self-check already runs every worker, and a second pool beside it

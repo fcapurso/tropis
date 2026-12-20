@@ -57,8 +57,9 @@ npm --prefix .tropis ci
 ## 4. See what is ready
 
 Run `/next`. It reports what is being built, what is ready to build and what is blocked,
-and ranks the ready items by value over effort. The same picture is in
-`docs/backlog-board/BOARD.md`, which every commit rebuilds. If `/scope` gave you more ideas
+and ranks the ready items by value over effort. The same picture is on the backlog
+board, a page to open in a browser: `npm --prefix .tropis run board` builds it and prints
+its path, and every commit rebuilds it. If `/scope` gave you more ideas
 than items, add each with `/idea`; you do not have to shape them yet.
 
 ## 5. Run a first sprint

@@ -35,7 +35,7 @@ Run from the project's root.
 | `npm --prefix .tropis ci` | installs Tropis's own packages; needed once in each clone and worktree |
 | `npm --prefix .tropis test` | runs Tropis's checks on the project |
 | `npm --prefix .tropis run next` | prints the `/next` report |
-| `npm --prefix .tropis run board` | rebuilds the backlog board, as a file and as a page to open in a browser |
+| `npm --prefix .tropis run board` | rebuilds the backlog board, a page to open in a browser, and prints its path |
 | `npm --prefix .tropis run rules` | regenerates the rules after a rule area or a rule addition changes |
 | `npm --prefix .tropis run docs` | opens the product's user documentation as the next version, reloading as you edit |
 | `npm --prefix .tropis run notices` | writes `THIRD-PARTY-NOTICES.md` for the product's dependencies |

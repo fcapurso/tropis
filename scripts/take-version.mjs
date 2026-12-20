@@ -38,6 +38,11 @@
  * README.md is written from this checkout's template unless the project has one, the log
  * is deleted, and the report lists the move under Moved. With no log, nothing moves.
  *
+ * A project that still has docs/backlog-board/BOARD.md, the Markdown board an earlier
+ * release built and committed, has it deleted (framework/DECISIONS.md, FW-129): the page,
+ * docs/backlog-board/index.html, is the board. The report says so under Deleted, no
+ * longer shipped; a project without the file is told nothing.
+ *
  * Exit 0 with a report on stdout, or exit 1 with one `take-version:` line on stderr.
  *
  * Library callers use `takeVersion()`, and `appendMissingLines()`, for the ignore files.
@@ -720,6 +725,8 @@ function withReplayFrom(record, day) {
   return { version, ...(source === undefined ? {} : { source }), replayFrom: day, files };
 }
 
+const MARKDOWN_BOARD = 'docs/backlog-board/BOARD.md';
+
 function apply(input) {
   const {
     project, target, held, fromRecord, baseline, next, nextFiles, projectSettings,
@@ -913,6 +920,11 @@ function apply(input) {
     moved.push(...pointLogAtFolder(project));
   }
 
+  if (existsSync(join(project, MARKDOWN_BOARD))) {
+    rmSync(join(project, MARKDOWN_BOARD));
+    deleted.push(`${MARKDOWN_BOARD} — the Markdown board is no longer built; docs/backlog-board/index.html is the board`);
+  }
+
   for (const file of ['.gitignore', '.gitattributes']) {
     const nextText = readText(join(next, file));
     if (nextText === null) continue;
@@ -990,9 +1002,6 @@ function apply(input) {
   lines.push('Next:');
   if (packageIsRelease && (packageChanged || lockfileChanged)) lines.push('  npm --prefix .tropis ci');
   else if (packageChanged) lines.push('  npm --prefix .tropis install');
-  // An install's prepare builds BOARD.md; an update that needed no install still needs it
-  // before the checks, which fail without it.
-  lines.push('  npm --prefix .tropis run board');
   lines.push('  npm --prefix .tropis test');
   if (newFiles.length > 0) {
     lines.push(

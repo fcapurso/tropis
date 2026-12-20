@@ -3067,9 +3067,9 @@ unchanged.
 **Covers:** backlog board, BOARD.md, bands, generated documents, acceptance criteria
 
 **Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
-`board-is-a-markdown-file-on-main`. Amends FW-017, FW-081 and FW-082.
+`board-is-a-markdown-file-on-main`. Amends FW-017, FW-081 and FW-082. Amended by FW-129.
 
-**Decision:** The board build also writes `docs/backlog-board/BOARD.md`, a generated
+**Decision:** The board build also writes docs/backlog-board/BOARD.md, a generated
 GitHub-flavoured Markdown file committed on the main branch: every open backlog item
 under its band, A to D, each expanding in place (`<details>`) to its verdict, its value
 and effort points with their reasons, what it is worth, and its acceptance criteria with
@@ -4776,3 +4776,42 @@ long vague one or a right topic from a wrong one, so a new decision's title and 
 are read at review. The Covers line stays on one line whatever the wrap width. A
 project's own decision record is not checked: the capture command asks for the same
 shape there, and the project's entry file is its own to change.
+
+## FW-129: The backlog board is the page alone, and carries each criterion's test levels
+
+**Covers:** backlog board, BOARD.md, test coverage, git hooks, update, generated documents
+
+**Date:** 2026-12-20 · **Status:** Accepted; built by the backlog item
+`board-has-no-markdown-file`. Amends FW-085.
+
+**Context:** FW-085 made the board a generated Markdown file, docs/backlog-board/BOARD.md,
+committed on the main branch and rebuilt by a pre-commit hook. In this repository the file
+was 250 KB, changed by 33 commits on the main branch between 2026-12-12 and 2026-12-19,
+and conflicted on most rebases of plans built in parallel. The developer no longer wants
+a board readable on the host. The file was also the only place a criterion's test levels
+showed, and a shipped backlog item promises that a criterion nothing covers reads as a
+gap.
+
+**Decision:** The board is one page, docs/backlog-board/index.html, built on demand and
+never committed. The build writes the page and nothing else; it accepts `--page-only`
+and `--file-only` and ignores both, so a line a project added to a hook of its own keeps
+working. The Markdown renderer, its guards, the `board-file` guard and its defect fixture
+go. The page carries, for every backlog item, closed ones included, its acceptance
+criteria with the test levels covering each, read from the covers tags and the passed
+verification entries as the coverage figures are; a criterion nothing covers reads `gap`
+on a building or shipped item and `—` on any other; the masthead says how many criteria
+of building and shipped items are covered and how many are gaps; each closed item opens
+in place to its criteria. The install writes only the four hooks after a commit, merge,
+checkout and rebase, which rebuild the page; it deletes a `pre-commit` hook it wrote in
+an earlier release, and names a project's own one that still runs the old build line. An
+update deletes docs/backlog-board/BOARD.md from a project that has it and says so, its
+next steps no longer ask for a board build before the checks, and the version check no
+longer builds the file around the suite.
+
+**Rejected:** Keeping the file and resolving its conflicts mechanically, as FW-085 did:
+the cost is paid on every rebase of every plan. Dropping the coverage with the file: it
+withdraws a shipped promise.
+
+**Consequences:** The board is read where it is built, in a clone; nothing shows it on
+the host. Plans no longer list the board among the files every plan touches. A project
+that has not taken the release keeps its file and its check until it does.

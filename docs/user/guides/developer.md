@@ -38,8 +38,9 @@ run for several items at once.
   product work and framework work, with the next step for each. Its first line says
   whether the main branch's last pipeline run passed, and its second who holds the
   merge token.
-- `docs/backlog-board/BOARD.md` is the backlog as a page, rebuilt by every commit. Each
-  item opens to its acceptance criteria and which test levels cover each, so a gap in
+- The backlog board is the backlog as a page to open in a browser, rebuilt by every
+  commit; `npm --prefix .tropis run board` builds it and prints its path. Each item
+  opens to its acceptance criteria and which test levels cover each, so a gap in
   testing shows before it ships.
 - A merged item is one commit on the main branch whose message says what is now true,
   with the plan it came from.

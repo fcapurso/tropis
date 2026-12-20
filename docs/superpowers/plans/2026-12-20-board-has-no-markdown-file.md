@@ -431,3 +431,298 @@ Then every file under *Words*. Commit. `--guard backlog-board`,
    look at the page, the fresh-agent check, the review record and the move to `shipped`
    are the specifying session's). Commit, run step 1's two suites again on that commit,
    and `git push -u origin plan/board-has-no-markdown-file`. Do not open a pull request.
+
+## Handover report
+
+Executed by a Claude Code subagent (Opus 5.5) in the worktree `../tropis-board-page`, on
+branch `plan/board-has-no-markdown-file` from `origin/main` at `7285486`. Tools: git
+2.43.0, node v22.23.5, Linux x86_64.
+
+### Task completion
+
+- **Task 0** — done. `npm --prefix .tropis ci` (found 0 vulnerabilities); `git status
+  --porcelain` printed nothing.
+- **Task 1** — done: `ab678e8` (cases), `3e1e1c1` (build and template).
+- **Task 2** — done: `d263a61` (cases), `9cfa182` (the Markdown board goes), plus
+  `db4b521` (FW-085 names the file in plain text; see *What the plan got wrong*).
+- **Task 3** — done: `f528550` (cases), `da1306b` (installer).
+- **Task 4** — done: `ed6419e` (cases), `26f8e0f` (take and check), plus `c6f4427` (a
+  date-bound case in `guards/take-version.test.js`; see *What the plan got wrong*).
+- **Task 5** — done: `1c4f27e`, test and code in one commit as the task says.
+- **Task 6** — done: `9da5341` (the case over the source's words), `bad31c9` (the words,
+  FW-127, the release note).
+- **Task 7** — done: the suites, the scope check, the replay and a look at the built page
+  below; this report; the suites again on its commit; the push.
+
+### Verification results
+
+Each `--guard` run is `bash scripts/check-blueprint.sh --guard <name>` from committed
+`HEAD`.
+
+- Task 1, red at `ab678e8`: `Tests: 5 failed, 37 passed, 42 total`. Failing: *the page
+  carries each criterion's test levels* › *gives every entry, closed ones included, its
+  criteria and one array of levels for each*; › *names the level of a covers tag in a
+  test file*; › *names by hand for a passed entry in docs/verification/, on a closed item
+  too*; › *gives the page the three figures coverageFacts gives*; › *draws a criterion
+  nothing covers as a gap on a building or shipped item, and as a dash otherwise*.
+  Green at `3e1e1c1`: `Tests: 42 passed, 42 total`.
+- Task 2, red at `d263a61`: `Tests: 3 failed, 36 passed, 39 total`. Failing: *the build
+  writes the page alone* › *… with no flag …* and › *… with --file-only …*; *backlog board
+  without a bands file* › *puts the README line in #readme …* (its second stdout line was
+  BOARD.md's path). The `--page-only` case passed already: that flag never wrote the file.
+  Green: `--guard backlog-board` `Tests: 39 passed, 39 total`; `--guard installed-files`
+  `Tests: 24 passed, 24 total`; `--guard set-up-project` `Tests: 29 passed, 29 total`
+  (at `db4b521`; at `9cfa182` it read `Tests: 1 failed, 28 passed, 29 total`, below);
+  `--guard coverage` `Tests: 11 passed, 11 total`; `--guard catalog-entries` `Tests: 14
+  passed, 14 total`.
+- Task 3, red at `f528550`: `Tests: 6 failed, 8 passed, 14 total` (install writes four
+  hooks; deletes our old pre-commit; a project's own post-commit; both cases of a
+  project's own pre-commit; core.hooksPath). Green at `da1306b`: `Tests: 14 passed, 14
+  total`.
+- Task 4, red at `ed6419e`: `Tests: 3 failed, 73 passed, 76 total`: *takes a version*
+  (the `Next:` list), *deletes a committed docs/backlog-board/BOARD.md, once*, and *the
+  day a project took the test replay › keeps the day on a later take* (the date, below).
+  Green at `c6f4427`: `--guard take-version` `Tests: 76 passed, 76 total`; `--guard
+  check-version` `Tests: 18 passed, 18 total`.
+- Task 5 at `1c4f27e`: `--guard plan-overlap` `Tests: 39 passed, 39 total`.
+- Task 6, red at `9da5341`: `Tests: 1 failed, 39 passed, 40 total`, the case naming
+  `templates/README.md`, `docs/user/getting-started.md` and
+  `docs/user/guides/developer.md`. Green at `bad31c9`: `--guard backlog-board` `Tests: 40
+  passed, 40 total`; `--guard framework-integrity` `Tests: 1 passed, 1 total`; `--guard
+  operator-page-closeout` `Tests: 5 passed, 5 total`; `--guard user-docs` `Tests: 44
+  passed, 44 total`; `--guard readme-usable` `Tests: 14 passed, 14 total`.
+- Task 7 at `bad31c9`: `bash scripts/check-blueprint.sh` ended `Self-check passed: every
+  guard caught its defect, the clean baseline passed, and the framework repository's own
+  guards passed.`, exit 0. `npm --prefix .tropis test`: `Test Suites: 19 passed, 19
+  total`, `Tests: 321 passed, 321 total`.
+- `git diff --stat origin/main...HEAD`: 32 files changed, 413 insertions(+), 834
+  deletions(-); every file is in *File Structure* (`docs/backlog-board/BOARD.md` changed
+  by the installed pre-commit hook only).
+- `node scripts/replay-tests.mjs docs/superpowers/plans/2026-12-20-board-has-no-markdown-file.md`:
+
+  ```
+  replay `guards/backlog-board.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  replay `guards/board-hooks.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  replay `guards/take-version.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  replay `guards/set-up-project.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  replay `guards/plan-overlap.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  replay `guards/installed-files.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  ```
+
+  Where each fails: `take-version` on *takes a version*, expecting `npm --prefix .tropis
+  run board` before the test command (and on the date case below, which fails on
+  `main`'s code too today); `set-up-project` on *sets a project up …* (the
+  `board-file` guard) and *a freshly set-up project …* (BOARD.md after prepare);
+  `plan-overlap` on *two plans that share only the board file do not overlap*;
+  `installed-files` on `expect(names).toContain('board-markdown.js')`.
+  `backlog-board` and `board-hooks` fail to load: `Cannot find module
+  '../scripts/board-markdown.js'`. The module their changed expectations exercised is
+  deleted, so they fail on its absence rather than on one `expect`.
+- The page, built as Task 7 step 3 says (a scratch copy of `.tropis/` with the branch's
+  `scripts/` and `templates/` over it, beside copies of `feature-catalog.yaml`, `docs/` and
+  `guards/`), with `docs/backlog-board/BOARD.md` removed first: the build printed the
+  page's path, `README refresh point a62ada7 not found. Run /refresh-readme.` (the scratch
+  copy has no git history) and `Open it in a browser.`, and wrote no `BOARD.md`. Opened in
+  headless Chromium through Playwright: the masthead read `217 of 1065 criteria covered ·
+  848 gaps` with the title attribute; the first open row opened to its criteria with
+  `unit`, `unit`, `gap` beside them; *Closed* held 248 rows, and the first opened in place
+  to its five criteria, each marked `gap`; 840 `gap` and 9 `—` marks in what was open.
+  The console printed nothing, and no page error.
+
+### Scope
+
+Worktree `../tropis-board-page`, branch `plan/board-has-no-markdown-file`. Nothing under
+`.claude/`, `.cursor/`, `.tropis/`, `.github/workflows/`, `CLAUDE.md` or `AGENTS.md`
+changed. This repository's own `docs/backlog-board/BOARD.md` was not edited or deleted by
+hand; the installed pre-commit hook rebuilt and staged it in the commits that changed the
+backlog or a covers tag.
+
+### Judgment calls
+
+- The page's levels are computed in the build directly from `scripts/coverage.js`
+  (`scanTags`, `manualCovers`, `LEVELS`, `levelName`, `coverageFacts`) and
+  `scripts/verification.js` (`verificationText`), the same sources `levelsOf` in the
+  deleted renderer used. That function preferred `coverageFacts`' per-item levels for
+  building and shipped items and fell back to the same two sources for others; both
+  give the same answer, so the build uses the direct filter for every entry.
+- `__ENTRIES__` is now replaced through a function, as `__README__` already was, so a `$`
+  in backlog text is not read as a replacement pattern; the page now carries every closed
+  item's criteria too.
+- Closed rows are native `<details>` elements inside the existing *Closed* `<details>`;
+  open rows show the criteria as a numbered list (criterion numbers are what the covers
+  tags name). Levels and marks are small tags in the page's existing colours (`--go`,
+  `--crit`, `--ink-3`). No library and no new network request; the page's existing font
+  links are unchanged.
+- The masthead line is written by the page's script from `COVERAGE` into a
+  `<div id="coverage">` whose `title` says the figures are of building and shipped items.
+- The words case in `guards/backlog-board.test.js` scans recursively and asserts it saw
+  `scripts/build-backlog-board.mjs`, so a wrong root cannot pass it empty.
+- `guards/plan-overlap.test.js`'s changed case also asserts that `BOOKKEEPING` no longer
+  holds `docs/backlog-board/BOARD.md`, so it proves decision 6 rather than passing on
+  `main`'s code as well; tagged `board-has-no-markdown-file#2`.
+- Tags: `#1` on the build cases, the setup prepare case, the take case and the commit
+  case in `board-hooks`; `#2` on the installer cases, the installed-scripts case, the
+  overlap case and the words case; `#4` on the five coverage cases. Criterion 3 is a
+  wording change with no test. The case *a commit that changes only the backlog carries
+  the backlog alone* already passed at Task 3's red step: from Task 2 the build no longer
+  writes the file, so the old hook's `git add` staged nothing. The hook's absence is
+  proved by the install case, which expects no `pre-commit`.
+- The `board-is-a-markdown-file-on-main` covers tags went with their tests, as *Traps*
+  says, including `#5` in `plan-overlap` and `#3` in `check-version`.
+- The release note sits in *What you can now do*, as 0.15.2 carried an update's own move
+  in that section; this release has nothing a person must do by hand.
+- Code written against this repository's own modules; no outside source.
+
+### What the plan got wrong
+
+- **`framework-integrity` claimed a path the plan did not list as changing.** Removing
+  the exemption for `docs/backlog-board/BOARD.md` made `--guard set-up-project` fail at
+  `9cfa182` (`Tests: 1 failed, 28 passed, 29 total`): the composed project's
+  `framework-integrity` reported `"DECISIONS.md → docs/backlog-board/BOARD.md"`, from
+  FW-085's backticked mention. `db4b521` names it there in plain text, the smallest change
+  that follows the deletion; `framework/DECISIONS.md` is in *File Structure* already.
+- **A take-version case fails on 2026-12-20 whatever the branch.** *the day a project
+  took the test replay › keeps the day on a later take* writes `replayFrom: '2026-12-20'`
+  as "an earlier day", but a take run on 2026-12-20 records that day, so the write
+  changes nothing and the case's `git commit` fails with nothing to commit (`commit -qm an
+  earlier day, set by hand`, at `guards/take-version.test.js:1639`). It is the plan's
+  `take-version` guard, which had to go green, so `c6f4427` writes `'2026-12-01'` instead,
+  expectations unchanged. It passes on any other day, so it is a check that passes on a
+  rerun with nothing changed, which the workflow says to record in the backlog; that is
+  the specifying session's to file.
+- The replay of `backlog-board` and `board-hooks` reads `fails` on a module that no
+  longer exists, not on the expectation their rows name (above).
+
+### Outstanding
+
+- The developer's look at the page (a `docs/verification/` entry), the fresh-agent check
+  of the `framework/workflow.md` change, the review record and the move to `shipped` are
+  the specifying session's.
+- The take-version date case above, for the backlog.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22 on Linux x86_64, in a Claude Code
+cloud session, on the executor's handover `98bfb36` unless said otherwise:
+
+- `bash scripts/check-blueprint.sh --guard backlog-board`: `Tests: 40 passed, 40 total`;
+  `--guard board-hooks`: `Tests: 14 passed, 14 total`; `--guard take-version`:
+  `Tests: 76 passed, 76 total`.
+- Re-broken on a throwaway commit, then dropped: a line naming the Markdown board added
+  to `rules/tests.md`, and the build's levels emptied. `--guard backlog-board`:
+  `Tests: 3 failed, 37 passed, 40 total`, the words case and two of the coverage cases.
+- `node scripts/replay-tests.mjs docs/superpowers/plans/2026-12-20-board-has-no-markdown-file.md`:
+  exit 0, six `fails` lines, quoted under *Tests changed*.
+- The page built from the branch's scripts and template over this repository's backlog,
+  opened in Chromium through Playwright: the figures line, an open item's criteria with
+  `unit` and `gap` marks, and a closed row opening in place; the console printed nothing.
+  No Markdown board was written.
+- The diffs of the build, the template, the installer, `take-version.mjs`,
+  `check-version.mjs` and `framework/workflow.md` read against decisions 1 to 6; they do
+  what the decisions say.
+- After the rebase and the review's own commits: `npm --prefix .tropis test` and the
+  guards named above, run again before the push; the full self-check is left to the pull
+  request's required check, which runs it on the merged commit.
+
+**Fresh-agent check (`framework/workflow.md`).** The `claude` command line is not signed
+in inside this container, so the probe ran as a subagent of this session on Claude Fable
+5.2, the Large tier's pick, in a scratch project set up with `scripts/set-up-project.sh`
+from the branch. The prompt said it was a probe to be discarded and gave an invented
+conflict: two branches each adding a backlog item, a rebase stopped in
+`feature-catalog.yaml`. It quoted *Plans that touch the same files* ("resolved
+mechanically, keeping both sides' additions … and needs no review"), ran
+`git add feature-catalog.yaml` and `git rebase --continue`, changed that file alone, and
+reported that the workflow asked for nothing to be rebuilt, regenerated or committed
+beside it. The clause reached it, and no instruction to rebuild a board remained to
+follow.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found.
+
+- **Criterion 3 had no test.** The handover says so. Fixed at review, mechanically: one
+  case in `guards/backlog-board.test.js` that the README no longer says a board is kept
+  in the repository by every commit; main's README fails it.
+- **One paragraph of `framework/workflow.md` was left unwrapped.** Rewrapped at review,
+  words unchanged.
+- The executor's change to FW-085 (the file named in plain text) is right: removing the
+  integrity guard's exemption required it, and the plan should have said so.
+- The date-bound case in `guards/take-version.test.js` was fixed on the main branch
+  meanwhile (`d009120`); at the rebase the main branch's version was kept and the
+  executor's dropped.
+- At the rebases FW-127 and FW-128 had been taken by workflow-keeps-only-instructions and
+  decisions-are-found-by-title: this decision is FW-129, renumbered in the decision
+  record, the two script comments and the backlog comments, and given the `Covers` line
+  the second of those now requires. The handover's mentions of FW-127 mean it. `RELEASES.md` and
+  `framework/DECISIONS.md` conflicted and both sides were kept; this repository's
+  `BOARD.md` was rebuilt by the installed script.
+- The page's size roughly doubles, since closed items now carry their criteria. It is
+  never committed, and a build takes about half a second here.
+
+### Outstanding disposition
+
+- The developer's look at the page: done, recorded as `pass` in the entry of 2026-12-20
+  in `docs/verification/`.
+- The fresh-agent check, this record and the move to `shipped`: done here.
+- The date-bound take-version case: dropped as a backlog item, fixed on the main branch
+  by `d009120`.
+- This repository's own `docs/backlog-board/BOARD.md` goes when a release carrying this
+  change is installed here: the update deletes it. Nothing to file; `/release` and
+  `/update` do it.
+
+### Learnings routed
+
+- A plan that removes a path from the integrity guard's exemption must grep the decision
+  record for the path in backticks. Not written as a rule: `AGENTS.md` here already says
+  a framework document names an absent file only through that guard, and the guard said
+  so at once.
+- A plan's criteria table should name a test for every criterion, a wording one
+  included. Already the rule (`rules/planning.md`, *A table mapping acceptance criteria
+  to tests is a claim too*); the plan's author skipped it for criterion 3.
+- Nothing else generalises.
+
+### Merged because
+
+Every criterion has a test or the developer's recorded pass, the guards went red when
+re-broken, and the two review fixes are small, declared and checked by the pull
+request's own run.
+
+### Tests changed
+
+- `guards/backlog-board.test.js` — **changes**. Stops holding: the build writes the
+  Markdown board; allowed by: criterion 1. My replay:
+  `` replay `guards/backlog-board.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``.
+  It fails to load, on the import of the deleted renderer, which is the expectation the
+  row names in its plainest form. The review added one case, for criterion 3.
+- `guards/board-hooks.test.js` — **changes**. Stops holding: install writes five hooks
+  and a commit carries the rebuilt Markdown board; allowed by: criterion 2. My replay:
+  `` replay `guards/board-hooks.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``,
+  also on the deleted renderer's import.
+- `guards/take-version.test.js` — **changes**. Stops holding: `Next:` prints the board
+  command before the test command; allowed by: criterion 2. My replay:
+  `` replay `guards/take-version.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``,
+  on *takes a version*, the expectation the row names, and on the date-bound case the
+  main branch has since fixed.
+- `guards/set-up-project.test.js` — **changes**. Stops holding: setup installs the
+  `board-file` guard and prepare leaves the Markdown board; allowed by: criterion 1. My
+  replay:
+  `` replay `guards/set-up-project.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``,
+  on the two cases the row names.
+- `guards/plan-overlap.test.js` — **changes**. Stops holding: two plans sharing only the
+  Markdown board do not overlap; allowed by: criterion 2. My replay:
+  `` replay `guards/plan-overlap.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``,
+  on that case.
+- `guards/installed-files.test.js` — **changes**. Stops holding: the installed scripts
+  include `board-markdown.js`; allowed by: criterion 2. My replay:
+  `` replay `guards/installed-files.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``,
+  on that expectation.
+- `guards/board-markdown.test.js`, `guards/board-file.test.js` — **deletes**. Stops
+  holding: the renderer's output, and the committed file matching a fresh build; allowed
+  by: criterion 2.
+- `guards/check-version.test.js` — **deletes** one case. Stops holding: the check builds
+  the file before the suite; allowed by: criterion 2. Read on its own, the diff removes
+  that case and nothing else.
+- `guards/framework-integrity.test.js` — **adapts**. Read on its own, its diff removes
+  the exemption for the Markdown board; no expectation moves.

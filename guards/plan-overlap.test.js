@@ -115,11 +115,12 @@ describe('sharedFiles', () => {
     expect(sharedFiles(a, b)).toEqual(['src/x.js']);
   });
 
-  // covers unit: board-is-a-markdown-file-on-main#5
-  test('two plans that share only the board file do not overlap', () => {
-    const a = plan(['src/x.js', 'docs/backlog-board/BOARD.md']);
-    const b = plan(['src/y.js', 'docs/backlog-board/BOARD.md']);
+  // covers unit: board-has-no-markdown-file#2
+  test('two plans that share only the bands file do not overlap, and the Markdown board is not bookkeeping', () => {
+    const a = plan(['src/x.js', 'docs/backlog-board/bands.yaml']);
+    const b = plan(['src/y.js', 'docs/backlog-board/bands.yaml']);
     expect(sharedFiles(a, b)).toEqual([]);
+    expect(BOOKKEEPING.has('docs/backlog-board/BOARD.md')).toBe(false);
   });
 
   test('reads every file in a row, not only the first', () => {

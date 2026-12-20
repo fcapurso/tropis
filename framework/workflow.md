@@ -213,8 +213,8 @@ when the framework half exists to serve the application half. Full rule:
   - **When the queue conflicts with the main branch, `land` names the files** and
     pushes nothing. Start a worktree from `origin/tropis/paperwork` on a branch of its
     own, run `git rebase origin/main`, and resolve: in the files every plan touches by
-    keeping both sides' additions and rebuilding the board (*Plans that touch the same
-    files*); in any other file, have the resolution reviewed. Push it back with
+    keeping both sides' additions (*Plans that touch the same files*); in any other
+    file, have the resolution reviewed. Push it back with
     `git push --force-with-lease=tropis/paperwork:<the commit you started from> origin
     HEAD:tropis/paperwork`, and run `land` again.
   - **A claim enters the queue only under the merge token, and lands at once.** Take
@@ -338,12 +338,11 @@ items.
   every earlier claim is already on `main` when the check runs.
 - **It compares files, not lines.** Two plans touching one file in unrelated places
   still wait for each other; the one rebase settles it. It ignores the files every plan
-  touches — the backlog, the bands file, the generated board, the release notes, the
-  decision record, and a verification log an update has not yet moved into
-  `docs/verification/` — or every pair of plans would overlap. A conflict in one of those
-  on rebase is resolved mechanically, keeping both sides' additions (both sides' entries,
-  in the verification log) and rebuilding the board, and needs no review. A conflict in
-  any other file needs its resolution reviewed.
+  touches — the backlog, the bands file, the release notes, the decision record, and a
+  verification log an update has not yet moved into `docs/verification/` — or every pair
+  of plans would overlap. A conflict in one of those on rebase is resolved mechanically,
+  keeping both sides' additions (both sides' entries, in the verification log), and needs
+  no review. A conflict in any other file needs its resolution reviewed.
 - **A session may add to `Merges after`, never remove from it**, also when it finds a
   dependency while planning. Needing the other backlog item's code is not this: that is
   `blockedBy`, and no branch is built on another unmerged branch.

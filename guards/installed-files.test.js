@@ -387,6 +387,7 @@ describe('shipped pipeline workflows', () => {
 
 describe('the board publisher is no longer shipped', () => {
   // covers unit: board-is-a-markdown-file-on-main#6
+  // covers unit: board-has-no-markdown-file#2
   it('names neither its workflow nor its script, so an update removes both where unchanged', () => {
     expect(SHIPPED_PATHS.filter((p) => p.endsWith('tropis-board.yml'))).toEqual([]);
     // The list ships with the framework's source, not into a project's .tropis/.
@@ -394,7 +395,7 @@ describe('the board publisher is no longer shipped', () => {
     if (existsSync(list)) {
       const names = readFileSync(list, 'utf8').split('\n');
       expect(names).not.toContain('publish-board.mjs');
-      expect(names).toContain('board-markdown.js');
+      expect(names).not.toContain('board-markdown.js');
     }
   });
 });
