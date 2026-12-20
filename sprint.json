@@ -5,7 +5,8 @@
   "archive": true,
   "archived": [
     "rule-is-measured-with-and-without",
-    "stale-temporary-text-is-removed"
+    "stale-temporary-text-is-removed",
+    "rule-pruning-keeps-pace"
   ],
   "entries": [
     {
