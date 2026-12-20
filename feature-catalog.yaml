@@ -10277,8 +10277,6 @@
     - guards/sprint.test.js
   refs:
     - docs/superpowers/plans/2026-12-20-framework-supports-claude-code-only.md
-  blockedBy:
-    - framework-supports-claude-code-only
 # 2026-12-20, found by rule-is-measured-with-and-without (finding in its refs): nine
 # probes ran as subagents of a Claude Code cloud session (Claude Code 2.1.353, Linux
 # x86_64), and the session received each one's final reply only, with no transcript of

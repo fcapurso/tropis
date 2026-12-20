@@ -686,34 +686,37 @@ check found what the reworded rules intend.
 - `guards/team-member-cli.test.js` — **deletes**. The whole file: every expectation
   about the command-line launcher and `pickForTool`, allowed by criterion 1 of
   `sprint-launcher-is-removed`.
-- `guards/sprint.test.js` — **changes**. `` replay `guards/sprint.test.js`: fails — its
-  main-branch version fails on this branch's code (exit 1) ``. 58 of its 61 cases fail:
+- `guards/sprint.test.js` — **changes**.
+  replay `guards/sprint.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  58 of its 61 cases fail:
   the old file copies `team-member-cli.mjs` into every world it builds, the second
   expectation the row names, so every case that builds one fails there, and the case on
   the command's ways fails on the first.
-- `guards/rules-generated.test.js` — **changes**. `` replay
-  `guards/rules-generated.test.js`: fails — its main-branch version fails on this
-  branch's code (exit 1) ``. The old file does not load: it imports the four removed
+- `guards/rules-generated.test.js` — **changes**.
+  replay `guards/rules-generated.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  The old file does not load: it imports the four removed
   functions, whose cases the row names.
-- `guards/rule-additions.test.js` — **changes**. `` replay
-  `guards/rule-additions.test.js`: fails — its main-branch version fails on this
-  branch's code (exit 1) ``. Five cases fail, each reading the `.cursor/rules` folder or
+- `guards/rule-additions.test.js` — **changes**.
+  replay `guards/rule-additions.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  Five cases fail, each reading the `.cursor/rules` folder or
   expecting its stale line, as the row names.
-- `guards/set-up-project.test.js` — **changes**. `` replay
-  `guards/set-up-project.test.js`: fails — its main-branch version fails on this
-  branch's code (exit 1) ``. One case fails, `sets a project up in its own repository`,
+- `guards/set-up-project.test.js` — **changes**.
+  replay `guards/set-up-project.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  One case fails, `sets a project up in its own repository`,
   on the files setup writes.
-- `guards/take-version.test.js` — **changes**. `` replay `guards/take-version.test.js`:
-  fails — its main-branch version fails on this branch's code (exit 1) ``. Two cases
+- `guards/take-version.test.js` — **changes**.
+  replay `guards/take-version.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  Two cases
   fail, the two that expected `.cursor/rules/extra.mdc` after a take.
-- `guards/dispatch.test.js` — **changes**. `` replay `guards/dispatch.test.js`: fails —
-  its main-branch version fails on this branch's code (exit 1) ``. Two cases fail, the
+- `guards/dispatch.test.js` — **changes**.
+  replay `guards/dispatch.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  Two cases fail, the
   two refusals that named the `.mdc` file. The row's second clause, that a project
   without the folder is never held, had no case that fails: the one old case of it
   lists a project's own rule, which still asks for nothing.
-- `guards/plan-dispatchable.test.js` — **changes**. `` replay
-  `guards/plan-dispatchable.test.js`: fails — its main-branch version fails on this
-  branch's code (exit 1) ``. Five cases fail, each expecting a `.mdc` file beside a rule
+- `guards/plan-dispatchable.test.js` — **changes**.
+  replay `guards/plan-dispatchable.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  Five cases fail, each expecting a `.mdc` file beside a rule
   source.
 - `guards/rule-incidents.test.js` — **adapts**. Its diff was read on its own: one line,
   the delivered rules are walked from `.claude/rules` alone. No expectation moves.
