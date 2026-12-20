@@ -9972,6 +9972,39 @@
   modules: []
   refs:
     - docs/superpowers/plans/2026-12-20-board-has-no-markdown-file.md
+# 2026-12-20, asked for by the developer while board-has-no-markdown-file was being built
+# in sprint 2026-12-20, and given to the same team member. Built after it, on the builder
+# that item leaves.
+- id: board-shows-what-main-holds
+  title: The board can be built from what the main branch and the paperwork queue hold, from any checkout
+  status: shaped
+  value: The developer sees the backlog as merged, or as it will be once the paperwork
+    queue lands, without pulling or switching to the main branch first. Today the page
+    shows whatever the checkout holds, which on a plan branch or a stale checkout is
+    older than the main branch or differs from it.
+  acceptanceCriteria:
+    - "`npm --prefix .tropis run board -- --from main` fetches origin and builds the page
+      from feature-catalog.yaml and docs/backlog-board/bands.yaml as origin's main branch
+      holds them, whatever the checkout has checked out or changed, and the page says it
+      was built from the main branch and at which commit."
+    - "`--from queue` builds it the same way from the paperwork queue, origin's
+      tropis/paperwork, which holds the main branch plus every step still waiting, and
+      says how many steps that is; with no queue on origin it builds from the main branch
+      and says the queue is empty."
+    - Without --from the board is built from the checkout as today, and the hooks that
+      rebuild the page after a commit, merge, checkout or rebase are unchanged.
+    - "--from with --stamp is refused, writing nothing, since a stamp edits the checkout's
+      bands file; an unknown --from value is refused; when origin cannot be fetched the
+      build says so, writes no page and exits 2."
+    - "/refresh-board builds with --from queue when the developer asks only to see the
+      board, and bands, prunes and stamps in a paperwork worktree as before."
+  type: improvement
+  layer: product
+  blockedBy:
+    - board-has-no-markdown-file
+  modules: []
+  refs:
+    - docs/superpowers/plans/2026-12-20-board-shows-what-main-holds.md
 # 2026-12-19, approved by the developer on 2026-12-12 and never run. A trial only -
 # making it the default would be a separate decision. Start from the author-built run of
 # 2026-11-04, whose reviewer could not reach the evidence (rules/incidents/planning.md).
