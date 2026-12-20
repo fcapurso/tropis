@@ -10610,3 +10610,31 @@
     - The decision record says which parts of FW-030 and FW-044 this reverses, and why.
   modules: []
   refs: []
+# 2026-12-20, found reviewing agents-choose-their-model-without-tiers (FW-132). The list
+# says a subscription includes its most capable model only up to a share of the weekly
+# limit, as a note in brackets, and the note is dropped when the list is read.
+- id: included-models-show-their-limits
+  title: The list of included models shows a subscription's limit beside the model
+  status: idea
+  value: A session choosing a model sees that its subscription includes one only up to a
+    share of the weekly limit, and can keep that model for the work that needs it,
+    instead of learning it when the allowance runs out.
+  acceptanceCriteria: []
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+# 2026-12-20, found reviewing agents-choose-their-model-without-tiers (FW-132). The list
+# of included models ships with the framework and carries the day its sources were read,
+# and nothing brings a maintainer back to those sources.
+- id: included-models-are-read-at-each-release
+  title: The list of included models is read against the vendor's pages before each release
+  status: idea
+  value: A project never refuses a model its subscription now includes, or starts an
+    agent on one that has begun to cost extra, because the list it took with a release
+    was last read months before.
+  acceptanceCriteria: []
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
