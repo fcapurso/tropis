@@ -225,16 +225,6 @@ release-notes-stay-a-readable-size:
   seen:
     status: idea
     blockers: []
-rule-is-measured-with-and-without:
-  band: B
-  value: 3
-  valueWhy: Would let rules be judged by evidence rather than memory.
-  effort: 3
-  effortWhy: A spike with repeated agent runs.
-  verdict: "Do next among spikes: it needs no decision from the developer, only a measurement, and rule-pruning-keeps-pace (value 4) waits on its answer. Run it on the developer's signed-in machine: a cloud session cannot give a probe a clean context without the rule (seen 2026-12-12)."
-  seen:
-    status: idea
-    blockers: []
 rule-pruning-keeps-pace:
   band: B
   value: 4
@@ -243,12 +233,12 @@ rule-pruning-keeps-pace:
   effort: 4
   effortWhy: A word budget per rule file, a fresh-agent pass proposing deletions across
     a file, and three runs per deletion that changes what an agent is told.
-  verdict: "Worth doing once rule-is-measured-with-and-without says measuring a rule
-    is reliable and cheap enough; its three-run test is that spike's method. The board
-    marks the wait."
+  verdict: "Ready to shape: the spike it waited on is answered (2026-12-20). Its finding
+    says the tidy-up pass holds with a second agent checking it, that tidying alone gave
+    about a tenth on one file, and how the three-run test must be set up."
   seen:
     status: idea
-    blockers: [rule-is-measured-with-and-without]
+    blockers: []
 setup-offers-to-create-the-repository:
   band: C
   value: 2

@@ -1546,19 +1546,42 @@
 # comparison is worth its cost here.
 # 2026-10-16, backlog cleanup: taken out of the updates arc: it asks whether a rule earns its place,
 # not how a project updates. rules-are-retired-on-evidence now follows it.
+# Shipped 2026-12-20 by the spike itself, in a Claude Code cloud session, its agents run
+# as subagents: the answer is the finding in refs. Criteria to the finding: 1, Experiment
+# 1; 2, Experiment 2; 3, What it cost under Experiment 1, the figures under Experiment 2,
+# and Recommendations. The comparison did not tell the two apart, single runs varied more
+# on things the clause does not govern, and 29 of the tidy-up pass's 33 changes read as
+# sound. The criteria were written with the answer, from the developer's request of
+# 2026-11-03 above. A spike, so no modules.
 - id: rule-is-measured-with-and-without
   title: Find out whether measuring a rule with and without it is worth doing here
-  status: idea
+  status: shipped
   value: Someone deciding whether a rule earns its place could run the same task with
     and without it and compare what agents do, instead of judging from one run or from
     memory. This spike answers whether that measurement is reliable enough and cheap
     enough to use here, and how it would fit beside the trial in
     rules-are-retired-on-evidence.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - A written finding says, for the trial after v0.8.0 run again where no plugin takes
+      part, at least three times with the clause and three times without it, whether the
+      plans differed between the two and how much single runs varied, recorded with tool,
+      version, model, operating system and architecture.
+    - The finding says how much one tidy-up pass by a fresh agent over rules/planning.md
+      proposed, in changes and in words, and how many of its changes an independent check
+      found sound.
+    - The finding states what each experiment cost and recommends whether and how the
+      comparison is used beside the trial before a release, and what the design of
+      rule-pruning-keeps-pace takes from it.
   type: spike
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/specs/2026-12-20-rule-with-and-without-finding.md
+# 2026-12-20, the spike it waited on is answered: the finding
+# docs/superpowers/specs/2026-12-20-rule-with-and-without-finding.md, Recommendations,
+# says what this design takes from it. The tidy-up pass needs a second agent checking it
+# against the diff, tidying alone gave about a tenth on rules/planning.md, and the
+# three-run test has setup rules of its own.
 # Raised by the developer on 2026-11-03, after the trial before the release after v0.8.0
 # came out inconclusive. Would replace the one-clause trial of rules-are-retired-on-evidence
 # (FW-046) and reverse that decision's rejection of a sweep. Blocked on the spike, whose
@@ -10133,3 +10156,22 @@
   refs: []
   blockedBy:
     - framework-supports-claude-code-only
+# 2026-12-20, found by rule-is-measured-with-and-without (finding in its refs): nine
+# probes ran as subagents of a Claude Code cloud session (Claude Code 2.1.353, Linux
+# x86_64), and the session received each one's final reply only, with no transcript of
+# its calls it could open. The workflow's fresh-agent check says such a probe's calls and
+# answers are quoted from the session's own transcript.
+- id: subagent-probe-calls-can-be-read
+  title: A probe run as a subagent leaves calls its dispatcher can read
+  status: idea
+  value: Someone judging a fresh-agent check run as a subagent, where the tool's command
+    line is not signed in, can read what the agent ran and what answered, as the workflow
+    asks, instead of judging from the agent's own account. Either a way to read a
+    subagent's calls is found and written into the workflow, or the workflow says what
+    such a check rests on when they cannot be read.
+  acceptanceCriteria: []
+  type: bug
+  layer: product
+  modules: []
+  refs:
+    - docs/superpowers/specs/2026-12-20-rule-with-and-without-finding.md
