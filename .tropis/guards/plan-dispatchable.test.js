@@ -95,15 +95,13 @@ describe('a plan that claims to be dispatchable is dispatchable', () => {
     if (claimed.has(`docs/superpowers/plans/${file}`)) {
       expect(testMarkErrors(markdown, { onMain, extra })).toEqual([]);
     }
-    // A plan still waiting to run must also list the projection of every rule file it
-    // lists, in a project that projects them.
-    if (existsSync(resolve(root, '.cursor/rules'))) {
-      const shipped = [resolve(root, '.tropis/rules'), resolve(root, 'rules')]
-        .filter((d) => existsSync(d))
-        .flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => f.replace(/\.md$/, '')));
-      const unpaired = missingProjections(markdown, shipped).map(({ source, projection }) => `${source} → ${projection}`);
-      expect(unpaired).toEqual([]);
-    }
+    // A plan still waiting to run must also list the generated file of every rule
+    // source it lists.
+    const shipped = [resolve(root, '.tropis/rules'), resolve(root, 'rules')]
+      .filter((d) => existsSync(d))
+      .flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => f.replace(/\.md$/, '')));
+    const unpaired = missingProjections(markdown, shipped).map(({ source, projection }) => `${source} → ${projection}`);
+    expect(unpaired).toEqual([]);
   });
 });
 
@@ -111,37 +109,36 @@ describe('what a plan must list beside a rule source', () => {
   const table = (...paths) => `## File Structure\n\n| File | Change |\n|---|---|\n${paths.map((p) => `| \`${p}\` | x |`).join('\n')}\n`;
   const missing = (md, shipped) => missingProjections(md, shipped).map((m) => m.projection);
 
-  it('reads every file in a row, so a rule source second in the row still asks for its projection', () => {
+  it('reads every file in a row, so a rule source second in the row still asks for its generated file', () => {
     const row = (...paths) => `## File Structure\n\n| File | Change |\n|---|---|\n| ${paths.map((p) => `\`${p}\``).join(', ')} | x |\n`;
-    expect(missing(row('docs/x.md', '.claude/rules/tests.md'))).toEqual(['.cursor/rules/tests.mdc']);
-    expect(missing(row('.claude/rules/tests.md', '.cursor/rules/tests.mdc'))).toEqual([]);
+    expect(missing(row('docs/x.md', '.tropis/rules/tests.md'))).toEqual(['.claude/rules/tests.md']);
+    expect(missing(row('.tropis/rules/tests.md', '.claude/rules/tests.md'))).toEqual([]);
   });
 
-  it("asks for a project's own rule's Cursor file", () => {
-    expect(missing(table('.claude/rules/app.md'))).toEqual(['.cursor/rules/app.mdc']);
-    expect(missing(table('.claude/rules/app.md', '.cursor/rules/app.mdc'))).toEqual([]);
+  // covers unit: framework-supports-claude-code-only#1
+  it("asks nothing for a project's own rule, from which nothing is written", () => {
+    expect(missing(table('.claude/rules/app.md'))).toEqual([]);
   });
 
-  it("asks for both generated files of a shipped rule when its additions file is listed", () => {
-    const both = ['.claude/rules/tests.md', '.cursor/rules/tests.mdc'];
-    expect(missing(table('.claude/rule-additions/tests.md'))).toEqual(both);
-    expect(missing(table('.claude/rule-additions/tests.md', ...both))).toEqual([]);
+  // covers unit: framework-supports-claude-code-only#1
+  it("asks for the shipped rule's .claude/rules file when its additions file is listed", () => {
+    expect(missing(table('.claude/rule-additions/tests.md'))).toEqual(['.claude/rules/tests.md']);
+    expect(missing(table('.claude/rule-additions/tests.md', '.claude/rules/tests.md'))).toEqual([]);
   });
 
-  it('asks for both generated files of a shipped text in .tropis/rules/', () => {
-    const both = ['.claude/rules/tests.md', '.cursor/rules/tests.mdc'];
-    expect(missing(table('.tropis/rules/tests.md'))).toEqual(both);
-    expect(missing(table('.tropis/rules/tests.md', ...both))).toEqual([]);
+  // covers unit: framework-supports-claude-code-only#1
+  it('asks for the .claude/rules file of a shipped text in .tropis/rules/', () => {
+    expect(missing(table('.tropis/rules/tests.md'))).toEqual(['.claude/rules/tests.md']);
+    expect(missing(table('.tropis/rules/tests.md', '.claude/rules/tests.md'))).toEqual([]);
   });
 
   it('asks nothing for a file under a top-level rules/ folder, which nothing generates from', () => {
     expect(missing(table('rules/tests.md'))).toEqual([]);
   });
 
-  it("asks for every shipped rule's two files when the areas file is listed", () => {
+  it("asks for every shipped rule's generated file when the areas file is listed", () => {
     expect(missing(table('.claude/rule-areas.json'), ['catalogs', 'tests'])).toEqual([
-      '.claude/rules/catalogs.md', '.cursor/rules/catalogs.mdc',
-      '.claude/rules/tests.md', '.cursor/rules/tests.mdc',
+      '.claude/rules/catalogs.md', '.claude/rules/tests.md',
     ]);
   });
 });

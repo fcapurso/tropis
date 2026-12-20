@@ -62,8 +62,7 @@ describe('document currency', () => {
   });
 });
 
-/** How long a `Last verified` declaration stays trustworthy. Stated as
- *  "~45 days" in dispatch.md and refresh-model-tiers.md; this is that number. */
+/** How long a `Last verified` declaration stays trustworthy, in days. */
 const STALE_AFTER_DAYS = 45;
 
 /** A document declaring when it was last checked against the outside world. */
@@ -91,24 +90,17 @@ function claudeDocs(dir, acc = []) {
 
 describe('framework staleness', () => {
   // ADR-003 says a document is generated and guarded, states timeless rules, or is
-  // labelled history. A project's model picks, `docs/model-picks.md`, are none of
-  // those and are exempt from being generated on purpose: it describes the outside
-  // world — a model roster, prices, launch dates — and no source of truth in this
-  // repository can produce it.
-  //
-  // That exemption is what this guard replaces. The file states its own staleness
-  // rule and asks the reader to check the date, which is the mechanism ADR-003 was
-  // written to stop trusting. The check is now mechanical.
+  // labelled history. A document that describes the outside world and declares when it
+  // was last checked against it is none of those, so its date is checked here,
+  // mechanically, rather than trusted to a reader.
   //
   // Scope note: `.claude/` is scanned for staleness declarations ONLY, not for the
   // CURRENCY_MARKERS above. No framework document trips those markers today; applying
   // them here is a separate change with separate consequences.
-  it('has no framework document or model picks whose verification has gone stale', () => {
+  it('has no framework document whose verification has gone stale', () => {
     const stale = [];
     const installed = installedUnchanged();
-    const picks = resolve(root, 'docs/model-picks.md');
-    const dated = [...claudeDocs(resolve(root, '.claude')), ...(existsSync(picks) ? [picks] : [])];
-    for (const file of dated) {
+    for (const file of claudeDocs(resolve(root, '.claude'))) {
       const text = readFileSync(file, 'utf8');
       if (installed(file, text)) continue;
       const match = text.match(LAST_VERIFIED);
@@ -117,7 +109,7 @@ describe('framework staleness', () => {
       if (ageDays > STALE_AFTER_DAYS) {
         stale.push(
           `${file.replace(`${root}/`, '')} — verified ${match[1]}, `
-          + `${Math.floor(ageDays)} days ago. Run /refresh-model-tiers.`,
+          + `${Math.floor(ageDays)} days ago. Check it against its sources again and update the date.`,
         );
       }
     }

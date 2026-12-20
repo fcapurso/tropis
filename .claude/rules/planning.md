@@ -72,10 +72,10 @@ specifying session what something means, the plan was underwritten.
   the work twice. Where the result can be stated only by producing it — prose whose
   wording is the deliverable, output nobody can predict before it is generated — choose
   one of two shapes while writing the plan, never both. **Describe it for an executor**:
-  state what the result must satisfy as checks, and give the judgment it needs a higher
-  model tier. Or **build it yourself and send it to a fresh reviewer**: an agent with
-  only the repository, run on the model `node .tropis/scripts/dispatch.mjs --tier Large`
-  names, reviews it as a reviewing session reviews a plan's work and writes
+  state what the result must satisfy as checks, and give the judgment it needs a more
+  capable model. Or **build it yourself and send it to a fresh reviewer**: an agent with
+  only the repository, run on the most capable model `node .tropis/scripts/dispatch.mjs
+  --models` lists, reviews it as a reviewing session reviews a plan's work and writes
   the review record, and the plan, or the pull request where there is no plan, says this
   shape was chosen and why. The sign that the choice is due is an expected output you can
   fill in only by making the change. (Incident:
@@ -276,14 +276,13 @@ this?** Five answers:
   executor kept to the table cannot update it. (Incident:
   `.tropis/rules/incidents/planning.md#an-architecture-document-left-stale`)
 - **A rule's source and the files written from it are one edit.** `npm --prefix
-  .tropis run rules` writes `.cursor/rules/<area>.mdc` from a project's own
-  `.claude/rules/<area>.md`; from a shipped text in `.tropis/rules/<area>.md` it writes
-  both `.claude/rules/<area>.md` and the `.mdc`; and a change to
-  `.claude/rule-areas.json` rewrites both files of every shipped rule it touches;
-  `.claude/rule-additions/<name>.md` — plain text, no header, named after the shipped
-  rule — is a source of that rule's `.claude/rules/<name>.md` and
-  `.cursor/rules/<name>.mdc`. The additions follow the shipped text in the one rule
-  each tool loads, and win where they contradict. Never edit the shipped text in
+  .tropis run rules` writes `.claude/rules/<area>.md` from a shipped text in
+  `.tropis/rules/<area>.md`, and nothing from a project's own rule in
+  `.claude/rules/`; a change to `.claude/rule-areas.json` rewrites the generated rule
+  of every shipped rule it touches; `.claude/rule-additions/<name>.md` — plain text, no
+  header, named after the shipped rule — is a source of that rule's
+  `.claude/rules/<name>.md`. The additions follow the shipped text in the one
+  generated rule, and win where they contradict. Never edit the shipped text in
   `.tropis/rules/` or a generated file; write the additions file and run the command.
   `rules-generated.test.js` fails while they are out of date, so a plan changing a source
   must list **everything written from it**. Listing only the source forbids the
@@ -308,11 +307,10 @@ this?** Five answers:
    it, including commands and generators, not only imports. Where the change adds an
    import, search for the tests that fake the module you now depend on.
 3. Check the doc-closeout table for what this kind of change owes.
-4. If the plan edits a rule's source — a project's own rule in `.claude/rules/`, a shipped
-   text in `.tropis/rules/`, an additions file in `.claude/rule-additions/<name>.md`,
-   or `.claude/rule-areas.json` — add the files the rules command writes from it: the
-   `.cursor/rules/*.mdc`, and for a shipped rule or its additions file its
-   `.claude/rules/*.md` too.
+4. If the plan edits a shipped text in `.tropis/rules/`, an additions file in
+   `.claude/rule-additions/<name>.md`, or `.claude/rule-areas.json`, add the
+   `.claude/rules/*.md` the rules command writes from it. A project's own rule in
+   `.claude/rules/` writes nothing.
 5. If the plan changes what someone developing the project is told about working with
    the framework, add the operator guide from the doc-closeout table. A plan does not
    patch the product's README; `/refresh-readme` keeps it current. The one exception: a
@@ -357,17 +355,16 @@ again. One that also fails elsewhere shows a change the plan did not declare. Th
 executor runs it once the work is committed and puts its output in the handover's
 Verification results; the reviewer runs it again.
 
-## Decide two things per plan, independently
+## Decide the merge authority per plan
 
-- **Model tier** — how much judgment does *executing* it need? Choose one of the five
-  tiers against what `.claude/framework/model-tiers.md`, *What the tiers mean*, says
-  each can be trusted with, and write its name in the plan's **Model tier** field:
-  Small, Small–medium, Medium, Medium–large or Large. `/dispatch` refuses any other
-  name, and a plan that names none. Content specified verbatim can run on a small
-  model however much thought went into writing it.
 - **Merge authority** — self-merge when the criteria are mechanically checkable; parent
   review when correctness depends on context this session holds, or when the change is
   hard to reverse.
+
+A plan carries no model. The dispatcher chooses it by the workflow's sentence
+(`.claude/framework/workflow.md`, *Who does what*) and passes it to `/dispatch`.
+Content specified verbatim can run on a smaller model however much thought went into
+writing it.
 
 ## Every plan ends with a handover report
 
@@ -517,7 +514,11 @@ Five sections, and a sixth where the plan marks a test:
   row named. The check refuses a record quoting `` replay `<path>`: passes ``, and,
   for a plan dated from the day the project took the release that brings the replay, one
   with no replay line for a `changes` file. That day is `replayFrom` in
-  `.tropis/installed.json`; without it, 2026-12-14.
+  `.tropis/installed.json`; without it, 2026-12-14. For a `changes` test another stage
+  runs, listed in that stage's `pipeline/<stage>-tests.txt`, the replay prints
+  `` replay `<path>`: not replayable here — … `` and runs nothing: quote it, and under
+  it write `` run `<path>`: fails — <address or id> ``, naming a run of that stage in
+  which the old test failed on the new code. The check refuses the line without it.
 
 **Why this exists.** Every step of this framework whose output is committed happens
 reliably; every step whose output is not, does not. (Incident:
@@ -528,4 +529,4 @@ reliably; every step whose output is not, does not. (Incident:
 A pull request in merge conflict starts no run on GitHub, so a push to it cancels
 nothing and checks nothing. A plan that has to observe a run, a cancellation or anything
 else, says to rebase before pushing.
-<!-- generated by .tropis/scripts/generate-rules.mjs · sha256:78962ffc704fbab602e133b9acd75eb268caa09867fe77333b549edfbce8e4b5 -->
+<!-- generated by .tropis/scripts/generate-rules.mjs · sha256:65c98667255d1f13b6fd63a7e4425c21d41d2d62544f4866cb99fddf0103c8e7 -->

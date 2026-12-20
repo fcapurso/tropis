@@ -13,8 +13,8 @@
 # the next one, so this hook asks for a reader rather than matching names. It never
 # blocks: exit 0 always.
 #
-# Wired once with no `if` (harness-scripts.md, Wire a hook once): it has two triggers,
-# and Cursor ignores `if` anyway. It matches both itself, at command position.
+# Wired once with no `if` (harness-scripts.md, Wire a hook once): it has two triggers.
+# It matches both itself, at command position.
 
 set -u
 

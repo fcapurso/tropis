@@ -51,15 +51,12 @@ describe('framework integrity', () => {
         const ref = m[1];
         // Skip globs and placeholders — they are patterns, not paths.
         if (/[*<>]/.test(ref)) continue;
-        // The framework names these files and ships neither. A project writes the picks by
-        // running /refresh-model-tiers; until then the path is absent on purpose.
-        // A project may not have its README settings or skeleton yet.
         if (
-          ref === 'docs/model-picks.md' ||
           // The places releases before FW-045 used. DECISIONS.md names them to say an update
           // moves them to .tropis/; no project keeps either file once it has taken that update.
           ref === '.claude/project.json' ||
           ref === '.claude/worktree-setup.txt' ||
+          // A project may not have its README settings or skeleton yet.
           ref === 'docs/readme/readme.yaml' ||
           ref === 'docs/readme/skeleton.md' ||
           // The project writes its record of workflow triggers from the shipped template.
@@ -79,8 +76,6 @@ describe('framework integrity', () => {
           ref === 'docs/BLUEPRINT-UPSTREAM.md' ||
           // The project writes it at its first module-boundary closeout.
           ref === 'docs/architecture.md' ||
-          // The board build writes it at npm --prefix .tropis ci, after setup.
-          ref === 'docs/backlog-board/BOARD.md' ||
           // The project writes it, where it keeps one.
           ref === 'docs/playbooks/test-strategy.md'
         ) continue;

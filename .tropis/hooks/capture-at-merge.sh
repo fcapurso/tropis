@@ -15,9 +15,9 @@ payload=$(cat)
 . "$(dirname "${BASH_SOURCE[0]}")/hook-reply.sh"
 reply_on_exit
 
-# The reply goes through hook-reply.sh, measured to reach Claude Code and not
-# refused by Cursor — see .claude/rules/harness-scripts.md. No tool gate: the
-# same reply is sent whichever tool runs this.
+# The reply goes through hook-reply.sh, measured to reach Claude Code — see
+# .claude/rules/harness-scripts.md. No tool gate: the one reply is sent whatever
+# runs this.
 
 command=$(printf '%s' "$payload" | python3 -c "
 import sys, json

@@ -17,6 +17,8 @@ trying to keep it aligned with anyone else's.
 
 ## FW-001: Rules are injected per area, deduplicated per session
 
+**Covers:** superseded, hooks, rules, rule areas, context size, Claude Code
+
 **Date:** 2026-07-26 · **Status:** Never in effect in Claude Code — see FW-008
 
 **Decision:** Area-specific rules are injected by a pre-tool hook keyed on the target
@@ -40,6 +42,8 @@ Where it does not, rules must be delivered some other way — see FW-003.
 
 ## FW-002: The agent instruction file stays thin
 
+**Covers:** entry file, AGENTS.md, CLAUDE.md, gotchas, load table, context size
+
 **Date:** 2026-07-26 · **Status:** Accepted
 
 **Decision:** The entry file carries identity, gotchas, key constants, and a map of what
@@ -56,6 +60,8 @@ accurate or the pointers dangle; the integrity guard checks that they resolve.
 ---
 
 ## FW-003: One rule file, many trigger paths
+
+**Covers:** rule areas, rules, paths header, duplication, Cursor
 
 **Date:** 2026-06-10 · **Status:** Accepted
 
@@ -75,6 +81,8 @@ it is the Cursor generator's glob table.
 ---
 
 ## FW-004: Specification and execution are separate sessions
+
+**Covers:** plan, dispatch, executor, specifying session, review
 
 **Date:** 2026-07-26 · **Status:** Accepted
 
@@ -97,9 +105,34 @@ in one context. That asymmetry produced three defects in a day in one of the sou
 projects. The mitigation is the fresh-agent check in `framework/workflow.md` plus the
 mechanical guard in `guards/`.
 
+**From the workflow, *Branching*:** **This carve-out used to cover "documentation,
+backlog, and workflow changes", and that is the path most framework changes took.** In
+the installation where this was measured, more than half the commits touching the
+instruction layer landed on `main` with no branch and no recorded check — among them the
+handover requirement itself, every fix for rules delivered where nothing loads them, and
+a rule that was false about the code for two days while being delivered into every
+session in that area. These are the highest-leverage files in the repository: an error
+in one is executed silently by every later session until something external catches it.
+They were receiving the least process, and FW-004 names why that is structural rather
+than careless — the framework is the only part of the system authored and reviewed in
+the same context.
+
+**The fresh-agent check is the reviewer this arrangement otherwise has no way to get**,
+which is why its outcome goes in the commit body rather than staying in the session that
+ran it. Where it ran, it worked; there was previously no way to tell from the repository
+whether it had run at all.
+
+**From the workflow, *Doc closeout*:** Framework edits have no such separation, and in
+one project that cost three defects in a day that no guard could catch.
+
+**From the workflow, *Doc closeout*:** This is not ceremony. Run once against the
+instruction layer, it found a defect the authoring session had missed.
+
 ---
 
 ## FW-005: Independent of the project's technology, opinionated about its own
+
+**Covers:** toolchain, git, bash, python3, node, dependencies
 
 **Date:** 2026-08-12 · **Status:** Accepted
 
@@ -225,6 +258,8 @@ the adopter works from.
 
 ## FW-006: Operator and adopter pages close out narrowly
 
+**Covers:** doc closeout, README, operator guide, blueprint README, plan
+
 **Date:** 2026-08-16 · **Status:** Accepted. Its blueprint-README row is superseded by FW-025, which also narrows its operator-guide row to working with the framework
 
 **Decision:** A plan owes a README edit only when it changes what that page
@@ -245,6 +280,8 @@ the table is fixed. Executors must not “helpfully” edit a README that the pl
 forbade.
 
 ## FW-007: The rule hook works out the project root, and says how when git cannot
+
+**Covers:** superseded, hooks, inject-rules.sh, working directory, path resolution
 
 **Date:** 2026-09-09 · **Status:** Superseded — the rule hook was removed (FW-008). Kept
 as history; its lasting point, resolve against the root and never the working directory,
@@ -274,6 +311,8 @@ total, and identical in appearance to a hook with nothing to say.
 ---
 
 ## FW-008: Hooks speak only where nothing else does; the rule hook is removed
+
+**Covers:** hooks, hook-reply.sh, rule delivery, Cursor, Claude Code, additionalContext
 
 **Date:** 2026-10-12 · **Status:** Accepted. Its statement that Claude Code loads every
 rule at session start is replaced by FW-009.
@@ -307,6 +346,8 @@ generator's glob table is its only list of rule areas, and
 at all, and needs none while Claude Code loads every rule file.
 
 ## FW-009: Rules load by area, through Claude Code's `paths:` header
+
+**Covers:** rule areas, Cursor, globs, generated rules, guards
 
 **Date:** 2026-10-14 · **Status:** Accepted
 
@@ -343,6 +384,8 @@ after compaction.
 
 ## FW-010: A project is set up inside its own repository
 
+**Covers:** setup, set-up-project.sh, framework folder, gitattributes, sibling harness
+
 **Date:** 2026-10-14 · **Status:** Accepted
 
 **Decision:** `set-up-project.sh` installs the framework into the project's `.claude/`,
@@ -369,6 +412,8 @@ which carries the rules and hooks because they are committed. A project with its
 `project-takes-a-framework-version`'s.
 
 ## FW-011: A flush reaches the framework as pull requests
+
+**Covers:** flush, upstream queue, forks, contributors, maintainer
 
 **Date:** 2026-10-15 · **Status:** Accepted
 
@@ -419,6 +464,8 @@ is true, and `contributing-page.test.js` holds it to `pipeline.yml`.
 
 ## FW-012: A shipped rule's area is the project's data; only shipped rules are generated
 
+**Covers:** rule areas, rule-areas.json, generated rules, generate-rules.mjs, Cursor
+
 **Date:** 2026-10-15 · **Status:** Accepted
 
 **Decision:** The text of each shipped rule lives in `.framework/rules/<name>.md` with no
@@ -454,6 +501,8 @@ A glob with a comma cannot be written. Whether a single-file glob and a glob beg
 `*` attach in Cursor is measured in this repository's verification entry of 2026-10-15.
 
 ## FW-013: A project adds to a shipped rule in its own file
+
+**Covers:** rule additions, generated rules, Cursor, separator
 
 **Date:** 2026-10-15 · **Status:** Accepted
 
@@ -499,6 +548,8 @@ makes the agent say so when it does. A rule with no additions file is written by
 byte as before.
 
 ## FW-014: A project takes a new framework version with one command
+
+**Covers:** update, installed.json, fingerprints, project-owned blocks, take-version, hooks, generated rules
 
 **Date:** 2026-10-15 · **Status:** Accepted
 
@@ -577,6 +628,8 @@ moved or merged. Updating needs a Tropis clone until the package install exists
 
 ## FW-015: The framework folder is `.tropis/`, and an earlier install moves there
 
+**Covers:** migration, take-version, setup, framework folder, rename
+
 **Date:** 2026-10-16 · **Status:** Accepted; its migration superseded by FW-033
 
 **Decision:** Decisions 1 and 3–7 of
@@ -604,6 +657,8 @@ rewritten.
 
 ## FW-016: A project is told whether a release is safe before it takes it
 
+**Covers:** update, release check, scratch clone, take-version, project checks
+
 **Date:** 2026-10-16 · **Status:** Accepted
 
 **Decision:** The check runs from a Tropis checkout beside the take command, and it
@@ -626,6 +681,8 @@ that changed a file would read not now.
 the package file needs the network to check.
 
 ## FW-017: The backlog board is a local page, and bands stay the project's
+
+**Covers:** backlog board, bands, refresh-board, publishing, board page
 
 **Date:** 2026-10-16 · **Status:** Accepted
 
@@ -653,15 +710,17 @@ its fonts from Google Fonts, so offline it falls back to system fonts.
 
 ## FW-018: A project's model picks are its own data
 
-**Date:** 2026-10-19 · **Status:** Accepted
+**Covers:** model tiers, picks, refresh-model-tiers, dispatch, fingerprints
+
+**Date:** 2026-10-19 · **Status:** Superseded by FW-132
 
 **Decision:** The framework ships the tier definitions, the rule for which models may be
 listed, and `/refresh-model-tiers`, and no picks. `/refresh-model-tiers` writes a
-project's picks to `docs/model-picks.md`, outside the fingerprinted roots, and
+project's picks to docs/model-picks.md, outside the fingerprinted roots, and
 `/dispatch` reads the picks and their `Last verified` date from there. A project with no
 picks file is told by `/dispatch` to run `/refresh-model-tiers`.
 
-**Evidence:** The picks shipped inside `.claude/framework/model-tiers.md`, which is
+**Evidence:** The picks shipped inside .claude/framework/model-tiers.md, which is
 fingerprinted and has no project-owned block, so refreshing them turned the
 installed-files check red, the next update wrote its own snapshot beside them, and every
 project dispatched with the framework's picks as of its last release. Raised by
@@ -674,9 +733,11 @@ still sit in a file the framework replaces.
 
 **Consequences:** A project taking this release names no models when it dispatches until
 it runs `/refresh-model-tiers`. One that had refreshed `model-tiers.md` itself moves its
-pick table, date and notes to `docs/model-picks.md` and takes the new file.
+pick table, date and notes to docs/model-picks.md and takes the new file.
 
 ## FW-019: The maintainer takes in a flush a group at a time, one commit per contribution
+
+**Covers:** absorb-flush, flush, rebase merge, contributors, pull requests
 
 **Date:** 2026-10-19 · **Status:** Accepted
 
@@ -704,6 +765,8 @@ than one commit is put to the maintainer rather than absorbed.
 
 ## FW-020: A worktree's setup is the project's own list
 
+**Covers:** worktree, dispatch, worktree-setup.txt, submodules, install
+
 **Date:** 2026-10-19 · **Status:** Accepted
 
 **Decision:** The prompt `/dispatch` prints shows, for each worktree a plan creates, the
@@ -726,6 +789,8 @@ the file once, its install line included.
 
 ## FW-021: The framework takes no position on tool attribution in commits
 
+**Covers:** co-author lines, pull requests, CLAUDE.md, agent tools
+
 **Date:** 2026-10-17 · **Status:** Accepted
 
 **Decision:** No shipped document tells an agent to strip, avoid or check for a
@@ -745,6 +810,8 @@ its own `CLAUDE.md`. The advice to pass the squash-merge subject and body explic
 stays, for its other reason.
 
 ## FW-022: A finding the normal flow would handle does not become an entry
+
+**Covers:** backlog, bugs, routing, silent failures, improvements
 
 **Date:** 2026-10-20 · **Status:** Accepted
 
@@ -769,6 +836,8 @@ a reason where it was reported. A dropped finding that turns out to matter is fo
 again by the flow that was trusted to catch it, and then becomes an entry.
 
 ## FW-023: A project updates with one command, on its own branch
+
+**Covers:** update, release, update branch, release notes, source
 
 **Date:** 2026-10-20 · **Status:** Accepted
 
@@ -804,6 +873,8 @@ the heading's words do not.
 
 ## FW-024: The self-check runs the guards that check the framework repository
 
+**Covers:** self-check, check-blueprint.sh, isBlueprintTree, planted defects, conformance
+
 **Date:** 2026-10-20 · **Status:** Accepted
 
 **Decision:** The guards that check this repository's own pages run in
@@ -826,6 +897,8 @@ a planted defect. One that recognises the repository some other way than `isBlue
 is not caught as unlisted, so it should use that test.
 
 ## FW-025: A product's README is refreshed as a whole page, at a level the project chooses
+
+**Covers:** README, refresh-readme, skeleton, settings, plan
 
 **Date:** 2026-10-20 · **Status:** Accepted. The fact check its Consequences anticipate was dropped: see FW-026
 
@@ -854,6 +927,8 @@ are what catch that.
 
 ## FW-026: A README is not checked mechanically between refreshes
 
+**Covers:** README, doc closeout, release, guards, false alarms
+
 **Date:** 2026-10-21 · **Status:** Accepted
 
 **Decision:** The README is kept honest between releases by the doc-closeout step at
@@ -873,7 +948,9 @@ nothing in a set-up project's suite reads its README.
 
 ## FW-027: Model picks rest only on figures that can be compared
 
-**Date:** 2026-10-21 · **Status:** Accepted; its exclusion of cost now covers placement only (FW-057), and Large is placed by FW-067.
+**Covers:** model tiers, refresh-model-tiers, benchmarks, harness, primary sources, cost per task
+
+**Date:** 2026-10-21 · **Status:** Superseded by FW-132
 
 **Decision:** `/refresh-model-tiers` ranks one model above another only on scores that
 share the benchmark and its version, the harness, the effort setting, and a period in
@@ -903,6 +980,8 @@ behind it is marked unconfirmed. A project's existing picks file keeps working u
 next refresh.
 
 ## FW-028: Every project runs one pipeline, its stages filled by the project
+
+**Covers:** pipeline, stages, prose, deploy, GitHub, end-to-end
 
 **Date:** 2026-10-25 · **Status:** Accepted
 
@@ -935,6 +1014,8 @@ is breaking.
 
 ## FW-029: A branch's environment is named from the branch and lives as long as its pull request
 
+**Covers:** branch environment, create.sh, naming, collisions, pipeline
+
 **Date:** 2026-10-25 · **Status:** Accepted
 
 **Decision:** A project may fill pipeline/branch/ with create.sh, deploy.sh and
@@ -964,6 +1045,8 @@ to remove environments. The gate decides as before unless the slot is filled.
 **Amended 2026-11-15** — a prose pull request gets no environment, and one that gains code gets it on that push; FW-079.
 
 ## FW-030: A release is rehearsed on a candidate, and the tag sits one commit above it
+
+**Covers:** release, candidate, pre-production, called workflow, manual steps, pipeline
 
 **Date:** 2026-10-26 · **Status:** Accepted
 
@@ -1019,6 +1102,8 @@ decided.
 
 ## FW-031: A project's entry instructions live in AGENTS.md, and CLAUDE.md points at it
 
+**Covers:** entry file, imports, update, Cursor, Claude Code
+
 **Date:** 2026-10-27 · **Status:** Accepted
 
 **Context:** Setup wrote the entry template into both `CLAUDE.md` and `AGENTS.md`, and
@@ -1046,6 +1131,8 @@ check after the update until it merges them.
 ---
 
 ## FW-032: A project declares itself public in .claude/project.json, and a hook of its own speaks at commit and push
+
+**Covers:** public projects, public-exposure-check.sh, private material, bootstrap, settings
 
 **Date:** 2026-10-28 · **Status:** Accepted
 
@@ -1080,6 +1167,8 @@ second and third readings.
 
 ## FW-033: A project in `.framework/` is set up afresh, not moved
 
+**Covers:** migration, take-version, setup, private material, self-check
+
 **Date:** 2026-10-28 · **Status:** Accepted
 
 **Decision:** `take-version` and setup refuse a project holding `.framework/`, and the
@@ -1098,6 +1187,8 @@ then check less than it claims.
 ---
 
 ## FW-034: The backlog is ranked by value over effort inside four bands
+
+**Covers:** bands, bands file, backlog board, scores, shelved
 
 **Date:** 2026-10-30 · **Status:** Accepted. Its sentence on shelved entries is superseded by FW-038
 
@@ -1125,6 +1216,8 @@ as unbanded, which counts as D; none of them is suggested.
 
 ## FW-035: Grooming is a mode of `/refresh-board`, on every refresh for what moved and in full on request
 
+**Covers:** backlog, grooming, duplicates, bundles, conflicts
+
 **Date:** 2026-10-30 · **Status:** Accepted
 
 **Decision:** `/refresh-board` proposes four kinds of finding about the backlog: two
@@ -1147,6 +1240,8 @@ are.
 ---
 
 ## FW-036: A branch's environment is never a permanent one
+
+**Covers:** branch environment, permanent.txt, production, pipeline, refusals
 
 **Date:** 2026-10-31 · **Status:** Accepted
 
@@ -1178,6 +1273,8 @@ no environment; the operator guide says it must fail, not create one.
 ---
 
 ## FW-037: A project's main branch is gated by its host, or the project records why not
+
+**Covers:** gate, ruleset, GitHub, ungated, pipeline, auto-merge, release
 
 **Date:** 2026-10-31 · **Status:** Accepted
 
@@ -1227,9 +1324,14 @@ unauthenticated, which returns the field.
 
 **Amended 2026-11-15** — the plan job's last step asks the host, in place of the host job; FW-078.
 
+**From the workflow, *Merge and clean up*:** In one project a pull request merged with
+both checks pending; they passed afterwards, by luck.
+
 ---
 
 ## FW-038: An entry that will not be done is dropped; a shelved one is only parked
+
+**Covers:** backlog, statuses, dropped, shelved, bands, arcs, backlog board
 
 **Date:** 2026-10-31 · **Status:** Accepted
 
@@ -1260,6 +1362,8 @@ shelved entry is reported stale. `/next` still does not offer shelved entries.
 
 ## FW-039: An agent that sets a pull request to merge itself stays until main is green
 
+**Covers:** auto-merge, main-status.mjs, update branch, GitHub, pipeline
+
 **Date:** 2026-10-31 · **Status:** Accepted
 
 **Decision:** An agent that sets a pull request to merge itself runs
@@ -1285,9 +1389,15 @@ agent sessions.
 auto-merge would still merge; the agent then reports a failure the host would have let
 through. The command makes no local git change, so the session pulls `main` afterwards.
 
+**From the workflow, *Merge and clean up*:** In one project a break lasted ten days
+while six further commits landed on top of it, and was found only because someone went
+to look.
+
 ---
 
 ## FW-040: A session creates its branch in a worktree of its own
+
+**Covers:** worktree, main checkout, hooks, update, origin/main
 
 **Date:** 2026-10-31 · **Status:** Accepted
 
@@ -1312,6 +1422,8 @@ where the hook runs, and may be refused; the command it prints is still correct.
 developer's own terminal is not affected.
 
 ## FW-041: A plan states its result as checks; an unstatable result is built or described, not both
+
+**Covers:** plan, executor, fresh reviewer, rehearsal, planning rule
 
 **Date:** 2026-11-01 · **Status:** Accepted
 
@@ -1340,6 +1452,8 @@ review record; the specifying session is not its reviewer.
 
 ## FW-042: The backlog report shows product and framework work as two streams
 
+**Covers:** backlog report, next, readiness, blocked, dispatch
+
 **Date:** 2026-11-01 · **Status:** Accepted
 
 **Decision:** The backlog report prints a product stream and a framework stream, each
@@ -1361,6 +1475,8 @@ catalog rule keeps for the design.
 (none). The board's top box still makes one suggestion across layers; it is unchanged.
 
 ## FW-043: The board rebuilds itself through git hooks, and is the one readable view of the backlog
+
+**Covers:** backlog board, post-commit, generated documents, catalog rule, bands
 
 **Date:** 2026-11-01 · **Status:** Accepted. Amends FW-017: the page is still local and
 never committed, and now keeps itself current.
@@ -1397,6 +1513,8 @@ self-check installs its test tools with `--ignore-scripts`, so it writes no hook
 this repository.
 
 ## FW-044: A release is deploy to staging then promote to production, and promoting only tags
+
+**Covers:** release, staging, production, tags, manual check, promotion pull request, promote pipeline
 
 **Date:** 2026-11-01 · **Status:** Accepted
 
@@ -1440,6 +1558,8 @@ release only tags is met by following the workflow's release section.
 
 ## FW-045: A project's own settings live under .tropis/, and an update moves them there
 
+**Covers:** project.json, worktree-setup.txt, update, migration, settings, ungated
+
 **Date:** 2026-11-01 · **Status:** Accepted. Amends where FW-032 put the public declaration.
 
 **Context:** FW-032 put whether a project is public in `.claude/project.json`, weighed
@@ -1480,7 +1600,9 @@ updated.
 
 ## FW-046: A rule clause is retired only on a trial at this repository's release
 
-**Date:** 2026-11-01 · **Status:** Accepted
+**Covers:** rule trials, rules, fresh-agent check, rule growth, invented subject
+
+**Date:** 2026-11-01 · **Status:** Superseded by FW-130
 
 **Decision:** Before each release of this repository, one rule clause is tried. It comes
 from the rule file that grew most, in words, since the last release, preferably a clause
@@ -1510,6 +1632,8 @@ that release's notes, under the closing small-corrections heading.
 
 ## FW-047: A release's lockfile is the one its self-check installed
 
+**Covers:** package-lock.json, self-check, npm ci, update, dependencies
+
 **Date:** 2026-11-01. **Status:** Accepted.
 
 **Decision:** The framework ships `templates/package-lock.json`. The self-check installs
@@ -1532,6 +1656,8 @@ regeneration rather than on any CI run. Security updates arrive through a regene
 which GitHub's dependency alerts on this repository prompt.
 
 ## FW-048: A run skips the stages when the same code already passed
+
+**Covers:** pipeline, gate, pipeline.mjs, pull requests, GitHub
 
 **Date:** 2026-11-01 · **Status:** Accepted. Amends FW-028: a stage may be skipped for a second reason.
 
@@ -1579,6 +1705,8 @@ after a release is installed.
 
 ## FW-049: The merge token is a ref outside branches and tags, taken through the API
 
+**Covers:** merge token, git refs, REST API, force-with-lease, GitHub
+
 **Date:** 2026-11-02 · **Status:** Accepted.
 
 **Decision:** The merge token's marker is a git ref outside `refs/heads/` and
@@ -1625,7 +1753,9 @@ not excluded on cost: FW-053 allows any agent billed to the developer's plan.
 
 ## FW-050: A sprint session starts a team member in another tool with that tool's command line, and believes the repository over the reply
 
-**Date:** 2026-11-02 · **Status:** Accepted.
+**Covers:** sprint, team members, Cursor, Claude Code, permissions, print mode
+
+**Date:** 2026-11-02 · **Status:** Superseded by FW-131
 
 **Decision:** When a sprint session in one tool starts a team member in the other, it runs
 that tool's command line in print mode, one process per team member, in the team member's
@@ -1669,6 +1799,8 @@ other tool; within one tool, team members are sessions started together.
 
 ## FW-051: Plans that share a file merge in the order they were claimed
 
+**Covers:** plan overlap, Merges after, File Structure, building, bookkeeping files
+
 **Date:** 2026-11-01 · **Status:** Accepted.
 
 **Decision:** Overlap is judged at claim from the plans' File Structure tables, against
@@ -1689,6 +1821,8 @@ session that ignores the check still cannot put a red or out-of-date change on a
 `main`; it only rebases more. Source: the sprint design of 2026-11-01, sections 4 and 5.
 
 ## FW-052: Pull requests take turns under one merge token, and nothing depends on it
+
+**Covers:** merge token, holds, stale token, GitHub, git refs
 
 **Date:** 2026-11-02 · **Status:** Accepted.
 
@@ -1715,6 +1849,8 @@ once the token turns stale and says so. A cloud session's release is unproven, a
 says. Source: the sprint design of 2026-11-01, section 3, and FW-049.
 
 ## FW-053: Every agent Tropis starts is paid for by a plan the developer already has
+
+**Covers:** model tiers, picks, subscriptions, per-use billing, API keys, team members, reviewers
 
 **Date:** 2026-11-02 · **Status:** Accepted.
 
@@ -1763,6 +1899,8 @@ judged without knowing which plans the developer has; the entry
 
 ## FW-054: A rule carries its mechanism, and the incident behind it is one pointer away
 
+**Covers:** rules, incident records, context size, provenance
+
 **Date:** 2026-11-02 · **Status:** Accepted.
 
 **Decision:** A shipped rule states each constraint and why it holds. The occasion it
@@ -1794,6 +1932,8 @@ that reads as unexplained after a story leaves it has lost its mechanism with th
 and no guard sees that; the read-through at writing and at review is what catches it.
 
 ## FW-055: A sprint starts its whole team on the developer's word, and team members wait for events, not for the developer
+
+**Covers:** sprint, team members, background waits, blockedBy, sprint.mjs
 
 **Date:** 2026-11-02 · **Status:** Accepted.
 
@@ -1852,6 +1992,8 @@ developer anyway.
 
 ## FW-056: A sprint session plans and reports, and the workflow carries every team member's rule
 
+**Covers:** sprint, story points, ranking, sprint.json, next, bundles
+
 **Date:** 2026-11-02 · **Status:** Accepted.
 
 **Decision:** `/sprint` proposes about 20 story points from the top of the ranking —
@@ -1888,7 +2030,9 @@ arm64, 2026-11-02); this was seen once, in that one tool. Source: the sprint des
 
 ## FW-057: Inside a tier, picks go least usage first, and dispatch names one the developer's subscriptions include
 
-**Date:** 2026-11-02 · **Status:** Accepted.
+**Covers:** model tiers, refresh-model-tiers, cost per task, subscriptions, dispatch
+
+**Date:** 2026-11-02 · **Status:** Superseded by FW-132
 
 **Decision:** `/refresh-model-tiers` still places each model in a tier on fitness alone,
 and now lists a tier's models least usage per task first, measured as cost per task on
@@ -1923,6 +2067,8 @@ entry `team-members-and-reviewers-run-on-a-tier`.
 
 ## FW-058: A wait for the token stops on a stale holder, judged by the branch alone off GitHub
 
+**Covers:** merge token, merge-token.mjs, plan-overlap.mjs, timeout, background waits
+
 **Date:** 2026-11-02 · **Status:** Accepted.
 
 **Decision:** `merge-token.mjs take` and `plan-overlap.mjs --wait` have no time limit
@@ -1945,7 +2091,9 @@ FW-052. Source: the entry `waits-end-when-something-happens`.
 
 ## FW-059: A team member in the other tool is a detached run that waits, works and is judged by the repository
 
-**Date:** 2026-11-02 · **Status:** Accepted.
+**Covers:** sprint, sprint.mjs, Cursor, Claude Code, print mode, API keys
+
+**Date:** 2026-11-02 · **Status:** Superseded by FW-131
 
 **Decision:** `sprint.mjs launch <id>` starts a team member in Claude Code's or Cursor's
 command line as a detached process and returns at once. The process waits for what the
@@ -1976,7 +2124,9 @@ a run.
 
 ## FW-060: Team members and fresh reviewers run on the Large tier's included pick
 
-**Date:** 2026-11-02 · **Status:** Accepted.
+**Covers:** model tiers, picks, fresh-agent check, subscriptions, sprint, dispatch
+
+**Date:** 2026-11-02 · **Status:** Superseded by FW-132
 
 **Decision:** An agent Tropis starts that runs no plan is given a model as an executor
 is, from a tier. A sprint's team member, the probe of a fresh-agent check and a fresh
@@ -2009,6 +2159,8 @@ own `/rule-trial` is not shipped and is left as it is.
 
 ## FW-061: The backlog's words change; its files and fields keep their names
 
+**Covers:** backlog, feature-catalog.yaml, epics, effort points, terminology, guards
+
 **Date:** 2026-11-02 · **Status:** Accepted.
 
 **Decision:** Everything people and agents read says the backlog, backlog item, epic
@@ -2029,7 +2181,9 @@ Source: the backlog item `backlog-speaks-in-epics-stories-and-points`.
 
 ## FW-062: A launched team member runs on the Large pick its own tool's subscription includes
 
-**Date:** 2026-11-02 · **Status:** Accepted.
+**Covers:** sprint, sprint.mjs, model tiers, picks, subscriptions, command-line name
+
+**Date:** 2026-11-02 · **Status:** Superseded by FW-131 and FW-132
 
 **Decision:** `sprint.mjs launch` without `--model` starts the team member on the first
 Large pick that the developer's recorded subscription in that tool includes, passed by
@@ -2047,6 +2201,8 @@ reads it as before, and `launch` says the names are missing until
 backlog item `launched-team-members-run-on-the-large-pick`.
 
 ## FW-063: The merge token is a branch, and a cloud session merges through its own GitHub tools
+
+**Covers:** merge token, cloud session, gh, force-with-lease, auto-merge
 
 **Date:** 2026-11-03 · **Status:** Accepted; built by the backlog item
 `cloud-team-member-merges-its-work`.
@@ -2090,8 +2246,11 @@ their update.
 
 ## FW-064: A fresh clone is told the subscriptions by a variable, and a cloud session works on the plan's branch
 
+**Covers:** subscriptions, cloud session, TROPIS_SUBSCRIPTIONS, dispatch, assigned branch, worktree
+
 **Date:** 2026-11-03 · **Status:** Accepted; built by the backlog items
-`cloud-session-knows-the-subscriptions` and `cloud-session-works-on-a-plan-branch`.
+`cloud-session-knows-the-subscriptions` and `cloud-session-works-on-a-plan-branch`. Its
+naming of the included pick is superseded by FW-132.
 
 **Decision:** Where a machine has no local subscriptions record, as in any fresh clone
 and so in a Claude Code cloud session, `TROPIS_SUBSCRIPTIONS` holds the same
@@ -2116,6 +2275,8 @@ variable once. Nothing changes for a local session. The no-record message names 
 variable.
 
 ## FW-065: The sprint's record is a branch on origin, changed by a push with a lease
+
+**Covers:** sprint, sprint.json, concurrent sessions, retries, team members
 
 **Date:** 2026-11-03 · **Status:** Accepted; built by the backlog item
 `sprint-record-outlives-its-session`.
@@ -2149,6 +2310,8 @@ change the record, and reads the last fetched copy.
 
 ## FW-066: A wait that may outlast the container is checked once, from a wake the session schedules
 
+**Covers:** background waits, cloud session, send_later, merge token, plan overlap, blockedBy
+
 **Date:** 2026-11-03 · **Status:** Accepted; built by the backlog item
 `cloud-waits-wake-on-a-schedule`.
 
@@ -2180,9 +2343,9 @@ background command and its limits.
 
 ## FW-067: Large admits only models level with the best selectable pick
 
-**Date:** 2026-11-03 · **Status:** Accepted; built by the backlog item
-`large-tier-anchors-on-the-best-pick`. Amends FW-027's placement rule for Large. Its
-reading of each model at its best score is replaced by FW-069.
+**Covers:** model tiers, refresh-model-tiers, benchmarks, effort, uncertainty
+
+**Date:** 2026-11-03 · **Status:** Superseded by FW-132
 
 **Decision:** `/refresh-model-tiers` places a model in Large only when, on every board
 scored from 0 to 100 that scores it, it is within 1 point of the highest score any
@@ -2221,7 +2384,9 @@ subscription that includes a Large pick today includes Opus 5.5.
 
 ## FW-068: Cursor receives what AGENTS.md imports as an always-applied rule
 
-**Date:** 2026-11-04 · **Status:** Accepted; built by the backlog item
+**Covers:** Cursor, entry file, workflow, generated rules, self-check
+
+**Date:** 2026-11-04 · **Status:** Superseded by FW-131; built by the backlog item
 `framework-reaches-every-tool`.
 
 **Decision:** The rule generator reads the import lines of the root `AGENTS.md` and
@@ -2250,9 +2415,9 @@ on it. The fallback paragraph stays for projects not yet updated. A project rule
 
 ## FW-069: The picks are judged at the effort each tool starts a model at
 
-**Date:** 2026-11-04 · **Status:** Accepted; built by the backlog item
-`picks-are-judged-at-the-default-effort`. Replaces FW-067's reading of each model at its
-best score.
+**Covers:** model tiers, refresh-model-tiers, effort, Cursor, Claude Code, benchmarks
+
+**Date:** 2026-11-04 · **Status:** Superseded by FW-132
 
 **Decision:** `/refresh-model-tiers` judges each pick at the lowest effort a supported
 tool starts it at: Claude Code's documented default for the model; Cursor's documented
@@ -2291,8 +2456,9 @@ on Opus 5.5 on Pro and Team Standard.
 
 ## FW-070: A plan runs on the included pick that costs least per task in its tier or any tier above
 
-**Date:** 2026-11-04 · **Status:** Accepted; built by the backlog item
-`tier-falls-through-to-the-cheapest-included-pick`.
+**Covers:** model tiers, picks, dispatch, sprint.mjs, subscriptions, cost per task
+
+**Date:** 2026-11-04 · **Status:** Superseded by FW-132
 
 **Decision:** `/dispatch`, `dispatch.mjs --tier`, and `sprint.mjs start`, `add` and
 `launch` name, of the picks for the tier and every tier above it that a subscription the
@@ -2326,6 +2492,8 @@ disagree. A plan of a lower tier may run on a more capable model than it needs w
 model costs less per task.
 
 ## FW-071: A command's fill-ins are named blocks carried by name
+
+**Covers:** commands, project-owned blocks, fingerprints, update, drift check
 
 **Date:** 2026-11-05 · **Status:** Accepted; built by the backlog item
 `commands-have-named-fill-ins`.
@@ -2368,6 +2536,8 @@ meaning does, and a rename keeps the old name in `was`.
 
 ## FW-072: A session where `gh pr` is refused merges through `gh api` and one auto-merge script
 
+**Covers:** cloud session, auto-merge, auto-merge.mjs, GraphQL, REST API, GitHub
+
 **Date:** 2026-11-05 · **Status:** Accepted; built by the backlog item
 `release-and-next-run-in-a-cloud-session`.
 
@@ -2405,6 +2575,8 @@ and still not needed. The route answered "enabled" for a pull request already me
 
 ## FW-073: The test tools lock glob and minimatch at their patched majors, and need Node.js 20 or 22 and later
 
+**Covers:** dependencies, package-lock.json, Node.js, Dependabot, Jest, overrides
+
 **Date:** 2026-11-05 · **Status:** Accepted; built by the backlog item
 `test-tools-take-patched-glob`.
 
@@ -2438,6 +2610,8 @@ them, not all (on 2026-12-17 it had raised seven of the nine `npm audit` reporte
 a refresh runs `npm audit` by hand.
 
 ## FW-074: A pull request's end-to-end stage tests the commit deployed to its environment
+
+**Covers:** end-to-end, branch environment, pipeline, deploy, concurrency
 
 **Date:** 2026-11-07 · **Status:** Accepted; built by the backlog item
 end-to-end-tests-the-deployed-pull-request. Amends FW-028: only a pull request's own
@@ -2475,6 +2649,8 @@ gate, which needs both end-to-end jobs.
 
 ## FW-075: The branch hook judges the repository a command acts on
 
+**Covers:** hooks, main checkout, worktree, git -C, flush
+
 **Date:** 2026-11-07 · **Status:** Accepted; built by the backlog item
 `branch-hook-judges-the-repository-the-command-acts-on`.
 
@@ -2508,6 +2684,8 @@ by `||`, a pipe or `&`, a `cd` to a variable, `cd -` and a bare `cd` still leave
 judging its own directory.
 
 ## FW-076: A session's prose lands as one pull request, merged by rebase
+
+**Covers:** paperwork queue, prose, rebase merge, auto-merge.mjs, gate, pipeline.mjs
 
 **Date:** 2026-11-15 · **Status:** Accepted; built by the backlog item
 `a-sessions-prose-lands-as-one-pull-request`.
@@ -2554,6 +2732,8 @@ batch to land.
 
 ## FW-077: The pipeline's own jobs state their token's permissions, and the caller grants them
 
+**Covers:** pipeline, GitHub Actions, workflow templates, plan job, host job
+
 **Date:** 2026-11-15 · **Status:** Accepted; built by the backlog item
 `passed-check-can-ask-the-host`. Amends FW-048.
 
@@ -2589,6 +2769,8 @@ breaking. Source: none in particular.
 **Amended 2026-11-15** — the host job is gone; its step runs under the plan job's permissions, which include `contents: read`; FW-078.
 
 ## FW-078: The pipeline starts no job only to decide, except the gate
+
+**Covers:** pipeline, plan job, host job, billed minutes, GitHub Actions, branch environment
 
 **Date:** 2026-11-15 · **Status:** Accepted; built by the backlog item
 pipeline-starts-no-job-for-seconds-of-work. Amends FW-028 and FW-037.
@@ -2644,6 +2826,8 @@ project that owns its pipeline keeps its copy and changes nothing.
 
 ## FW-079: A pull request of prose alone gets no environment
 
+**Covers:** prose, branch environment, pipeline, pipeline.mjs, billed minutes
+
 **Date:** 2026-11-15 · **Status:** Accepted; built by the backlog item
 a-prose-pull-request-gets-no-environment. Amends FW-029: opening a pull request no
 longer always creates its environment, and closing one no longer always removes it.
@@ -2690,6 +2874,8 @@ it reads the pull request with the `pull-requests: read` the caller grants for `
 
 ## FW-080: Design feedback on a backlog item that passed its criteria is a new backlog item
 
+**Covers:** review, workflow, idea, scope, acceptance criteria
+
 **Date:** 2026-12-02 · **Status:** Accepted. Amends the workflow's *When review finds a
 defect*.
 
@@ -2717,6 +2903,8 @@ work nobody had shaped.
 passed check now costs a backlog item and its own plan, and the passed item merges sooner.
 
 ## FW-081: CI publishes the board to a branch anyone with repository access can open
+
+**Covers:** backlog board, publish-board.mjs, history, GitHub Actions, board branch
 
 **Date:** 2026-12-02 · **Status:** Accepted. Amends FW-017.
 
@@ -2747,6 +2935,8 @@ The history file gives later work, such as coverage over time, a place to append
 to.
 
 ## FW-082: The board shows coverage at each test level, read from what the project measures
+
+**Covers:** backlog board, LCOV, verification log, covers tags, stages
 
 **Date:** 2026-12-02 · **Status:** Accepted. Amends FW-081.
 
@@ -2790,6 +2980,8 @@ criteria: an idea has none, and a shaped item is not built.
 
 ## FW-083: The maintainer absorbs a flush through gh api, and merges a group outright
 
+**Covers:** absorb-flush, cloud session, merge token, REST API, pull requests
+
 **Date:** 2026-12-02 · **Status:** Accepted; built by the backlog item
 `absorb-flush-runs-in-a-cloud-session`. Amends FW-076.
 
@@ -2824,6 +3016,8 @@ A merge refused because the branch fell behind is rebased and pushed by the sess
 a prose batch is.
 
 ## FW-084: Line and branch coverage is the test tool's own report, kept on the run
+
+**Covers:** coverage, LCOV, artifacts, coverage-summary.mjs, stages, pipeline, backlog board
 
 **Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
 `coverage-report-comes-from-the-test-tool`. Amends FW-082.
@@ -2866,10 +3060,12 @@ unchanged.
 
 ## FW-085: The backlog board is a Markdown file on the main branch
 
-**Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
-`board-is-a-markdown-file-on-main`. Amends FW-017, FW-081 and FW-082.
+**Covers:** backlog board, BOARD.md, bands, generated documents, acceptance criteria
 
-**Decision:** The board build also writes `docs/backlog-board/BOARD.md`, a generated
+**Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
+`board-is-a-markdown-file-on-main`. Amends FW-017, FW-081 and FW-082. Amended by FW-129.
+
+**Decision:** The board build also writes docs/backlog-board/BOARD.md, a generated
 GitHub-flavoured Markdown file committed on the main branch: every open backlog item
 under its band, A to D, each expanding in place (`<details>`) to its verdict, its value
 and effort points with their reasons, what it is worth, and its acceptance criteria with
@@ -2900,6 +3096,8 @@ publisher and its workflow from a project that had not changed them; the branch
 
 ## FW-086: The merge token goes to the session that has waited longest
 
+**Covers:** merge token, waiting line, holds, background waits, cloud session
+
 **Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
 `merge-token-goes-to-the-longest-waiter`. Amends FW-063.
 
@@ -2926,6 +3124,8 @@ and at most every 10 minutes after, so the branch gains commits while the token 
 held. `/next` shows the line after the holder.
 
 ## FW-087: A branch's environment is swept when its pull request closed without a run
+
+**Covers:** branch environment, list.sh, pipeline.mjs, branch sweep, permanent.txt
 
 **Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
 `sweep-closed-pull-request-environments`. Amends FW-029.
@@ -2964,6 +3164,8 @@ as named by none.
 
 ## FW-088: A push starts the sweep only where the project lists its environments
 
+**Covers:** branch environment, branch sweep, list.sh, plan job, billed minutes
+
 **Date:** 2026-12-04 · **Status:** Accepted; built by the backlog item
 `sweep-starts-no-job-without-a-branch-slot`. Amends FW-087.
 
@@ -2988,6 +3190,8 @@ too, which cost one job a day or one asked for.
 project that adds `list.sh` sweeps from the first push that carries it.
 
 ## FW-089: A backlog item's move to shipped lands in its plan's own pull request
+
+**Covers:** backlog, review record, merge token, squash merge, modules
 
 **Date:** 2026-12-04 · **Status:** Accepted. Raised by first-adopter's upstream flush.
 
@@ -3017,6 +3221,8 @@ sprint status, see the item ship at the merge itself. The status-transition line
 catalogs rule says where the move is committed.
 
 ## FW-090: The plan job runs the framework checks, and a merge that already passed skips them
+
+**Covers:** pipeline, plan job, framework stage, npm cache, gate
 
 **Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
 deciding-and-framework-checks-share-one-job. Amends FW-048 and FW-078.
@@ -3071,6 +3277,8 @@ in real runs once a release is installed.
 
 ## FW-091: A holder waiting for the main branch's run on its merge is not stale
 
+**Covers:** merge token, stale token, GitHub, pipeline, main-status.mjs
+
 **Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
 `token-holder-waiting-for-main-is-not-stale`. Amends FW-049.
 
@@ -3097,6 +3305,8 @@ enough for a merge within the stale time. A run re-run by hand on the merge comm
 pending again while it runs.
 
 ## FW-092: Pipeline cost is measured per merged pull request by one command
+
+**Covers:** billed minutes, ci-minutes.mjs, GitHub Actions, pipeline, jobs
 
 **Date:** 2026-12-05 · **Status:** Accepted. Raised by first-adopter's upstream flush.
 
@@ -3137,6 +3347,8 @@ one, and the output says so. A window of many days with many runs asks GitHub on
 day and once per run, up to eight runs at a time.
 
 ## FW-093: The update check runs the project's own stages, and a release is tried on this repository first
+
+**Covers:** update, scratch clone, pipeline, release check, end-to-end
 
 **Date:** 2026-12-05 · **Status:** Accepted.
 
@@ -3180,6 +3392,8 @@ the candidate tried only by the notes and the verification log. Each try leaves 
 `v*-rc.N` tag that cannot be deleted here.
 
 ## FW-094: A push to a pull request cancels the run it replaces
+
+**Covers:** pipeline, concurrency, pipeline-caller.yml, GitHub Actions, billed minutes
 
 **Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
 a-superseded-pull-request-run-is-cancelled. Amends FW-079: a push also creates the
@@ -3239,6 +3453,8 @@ covers. Hosts other than GitHub get no cancel.
 
 ## FW-095: A job restores what pipeline/install.sh installed and skips the install
 
+**Covers:** pipeline, actions/cache, keep.txt, node_modules, GitHub Actions
+
 **Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
 `stage-jobs-restore-installed-packages`.
 
@@ -3272,6 +3488,8 @@ so a runner image upgrade installs once more.
 
 ## FW-096: On a pull request the review-record check exempts no plan
 
+**Covers:** review record, handover report, review-records.js, framework stage, executor
+
 **Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
 `review-record-check-fails-on-the-pull-request`. Amends FW-090's consequences.
 
@@ -3299,6 +3517,8 @@ A host other than GitHub Actions that does not set `GITHUB_EVENT_NAME` keeps the
 behaviour.
 
 ## FW-097: A draft pull request takes the merge token when it is marked ready
+
+**Covers:** merge token, drafts, ready_for_review, auto-merge, pipeline
 
 **Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
 `draft-pull-request-takes-the-token-when-ready`.
@@ -3331,6 +3551,8 @@ release notes say so. Until it does, marking a draft ready starts no run.
 
 ## FW-098: A stage that shares a resource takes turns under a lock on origin
 
+**Covers:** stage-lock.mjs, heartbeat, end-to-end, pipeline, cancelled jobs
+
 **Context:** A stage that uses something every run shares, one test account or one site,
 fails at random when two pull requests run at once. A job `concurrency` group does not
 serialize them: GitHub keeps one running and one pending job per group and cancels the
@@ -3358,6 +3580,8 @@ GitHub refuses, because the listed run is still in progress or the token lacks
 of the lock. A holder that dies leaves the lock for up to five minutes.
 
 ## FW-099: A test a plan edits is marked, and the check holds claimed plans
+
+**Covers:** test marks, File Structure, dispatch.mjs, plan-dispatchable, plan check
 
 **Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
 `a-changed-test-says-why`.
@@ -3387,6 +3611,8 @@ lists their globs under `testPatterns` in `.tropis/project.json`.
 
 ## FW-100: One end-to-end test runs by hand on a pull request's environment
 
+**Covers:** end-to-end, one-test.yml, branch environment, deployed.sh, pipeline.mjs
+
 **Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
 one-end-to-end-spec-runs-on-a-deployed-environment.
 
@@ -3415,6 +3641,8 @@ run; without `deployed.sh` the run refuses, naming the file. An end-to-end stage
 ignores the two variables runs its whole suite.
 
 ## FW-101: A project records what starts its own workflows, and its checks hold it to the record
+
+**Covers:** workflow-triggers.yaml, workflow triggers, billed minutes, GitHub Actions, guards
 
 **Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
 `a-workflow-starts-only-when-it-may-have-work`, raised by first-adopter's upstream
@@ -3461,6 +3689,8 @@ the tests rule says to measure that with `ci-minutes.mjs`.
 
 ## FW-102: A pull request is labelled before its environment is created, and only a labelled one starts the closing job
 
+**Covers:** branch environment, tropis-environment label, branch-remove, create.sh, pipeline
+
 **Context:** Every closing pull request started `branch-remove`, which checks out, installs
 Node, restores packages and plans, only to find in most cases nothing to remove: a prose
 pull request never got an environment, and a project with no `pipeline/branch/` has none
@@ -3494,6 +3724,8 @@ close only removes again, which `remove.sh` must already survive. Built by the b
 `closing-a-pull-request-without-an-environment-starts-no-job`.
 
 ## FW-103: A draft pull request starts no pipeline job, and marking it ready starts the run
+
+**Covers:** drafts, plan job, gate, ready_for_review, billed minutes, branch-remove, branch environment
 
 **Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
 `pipeline-runs-when-a-pull-request-is-ready`. Amends FW-097, whose draft proved a test
@@ -3554,6 +3786,8 @@ that reads it.
 
 ## FW-104: The plan job decides the gate when the plan starts no stage job
 
+**Covers:** gate, plan job, pipeline.mjs, billed minutes, prose
+
 **Context:** A run whose plan says `framework=run` or `skipped` and every other stage
 `skipped` or `empty` started two jobs, `plan` and `gate`, and the gate job did seconds of
 work: checkout, Node, one call of `pipeline.mjs gate`. GitHub bills each job rounded up to
@@ -3599,6 +3833,8 @@ Built by the backlog item `paperwork-pull-request-runs-one-job`, amending FW-090
 rejection of folding the gate into the plan job.
 
 ## FW-105: Paperwork waits in one queue on origin and lands about once a day, or at once when work waits on it
+
+**Covers:** paperwork queue, paperwork.mjs, prose, rebase merge, merge token, claims
 
 **Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
 `paperwork-lands-once-a-day-unless-work-waits`. Amends FW-076.
@@ -3646,6 +3882,8 @@ meet, since both land prose by rebase.
 
 ## FW-106: A repository variable chooses where the shipped workflows' jobs run
 
+**Covers:** runners, TROPIS_RUNS_ON, self-hosted runners, GitHub Actions, public projects
+
 **Context:** Every job in the four workflows Tropis ships named `ubuntu-latest`, and
 those files are replaced on update. A private project whose GitHub-hosted minutes
 cost money could move its jobs to a runner of its own only by owning the whole
@@ -3685,6 +3923,8 @@ never use a runner of their own annotate every job; recording the choice in
 
 ## FW-107: A job on a self-hosted runner installs its packages fresh instead of downloading GitHub's cache
 
+**Covers:** self-hosted runners, actions/cache, setup-node, install.sh, GitHub Actions
+
 **Context:** Every job of the shipped workflows restored setup-node's npm cache and
 the installed packages from GitHub's cache, which is fast on GitHub's machines. Since
 FW-106 a project can run its jobs on a runner of its own, where that cache is
@@ -3715,6 +3955,8 @@ self-hosted runner. Built by the backlog item
 `self-hosted-runners-install-packages-fresh`.
 
 ## FW-108: A project's user documentation is Markdown in docs/user/, built by VitePress into one folder per major.minor version
+
+**Covers:** user documentation, user-docs.mjs, versions.json, Vite, npm audit, skeleton
 
 **Context:** The backlog item `product-docs-are-published-per-release` asks that a
 product's users read the documentation of the version they have installed, with a
@@ -3752,6 +3994,8 @@ Built by the backlog item `product-docs-are-published-per-release`.
 
 ## FW-109: A release publishes the user documentation through a shipped workflow and the project's own upload script
 
+**Covers:** user documentation, tropis-docs.yml, publish.sh, promote pipeline, tags
+
 **Context:** FW-108 builds a project's user documentation into one folder per
 major.minor version, and leaves the upload to the project. The backlog item
 `product-docs-are-published-per-release` also asks that a release publish it once,
@@ -3778,6 +4022,8 @@ checkout is slower on a long one. Built by the backlog item
 `product-docs-are-published-per-release`.
 
 ## FW-110: Taking the release that brings user documentation adds its skeleton and files migration items once
+
+**Covers:** user documentation, update, take-version, backlog, userDocs.off
 
 **Context:** FW-108 has setup write the `docs/user/` skeleton, so a project set up before
 it has none, and may already deliver documentation for its users some other way: pages
@@ -3813,6 +4059,8 @@ its added list then includes `user-docs.mjs`. Built by the backlog item
 
 ## FW-111: The end-to-end stage's evidence is kept on every run, not only on a failing one
 
+**Covers:** end-to-end, artifacts, run summary, GitHub Actions, storage
+
 **Context:** FW-074 kept `end-to-end-evidence/` only when the deployed end-to-end
 job failed, and the runner-side end-to-end job did not keep it at all: evidence was
 for troubleshooting. A check of how a screen looks needs evidence exactly when the
@@ -3838,6 +4086,8 @@ has them kept on passing runs too, and pays their storage; it should write them 
 on failure. Built by the backlog item `end-to-end-evidence-on-every-run`.
 
 ## FW-112: A releasing project's tags are protected by a ruleset that blocks moving them, and the host step checks it
+
+**Covers:** release, tag ruleset, GitHub, bootstrap, update
 
 **Context:** The ruleset setup offers covers only the main branch, so in a set-up
 project anyone with write access, or a workflow run holding `contents: write`, can
@@ -3873,6 +4123,8 @@ by the backlog item `release-tags-cannot-move`.
 
 ## FW-113: A failing pipeline command annotates the run with what it said, and stages annotate their own findings
 
+**Covers:** annotations, pipeline.mjs, GitHub Actions, cloud session, stderr
+
 **Context:** A Claude Code cloud session may not read an Actions job's log, while a
 run's check runs and their annotations stay readable. `pipeline.mjs` wrote its own
 failures only to the log, said nothing when a stage script exited non-zero, and
@@ -3898,6 +4150,8 @@ stage's findings unstructured.
 project whose stage scripts do not annotate still gets which script failed and its
 status. Built by the backlog item `stage-failures-are-annotated`.
 ## FW-114: Shipping a backlog item closes the issues it names, and the pipeline refuses a pull request that does not
+
+**Covers:** issues, closing-issues.mjs, Closes lines, idea, feature, plan job
 
 **Context:** A backlog item raised from an issue on the project's host had nothing
 tying it to the issue, so the issue stayed open after the work shipped unless someone
@@ -3928,6 +4182,8 @@ edit starts none. A paperwork pull request that moves an item with issues to
 land` does not write the lines. Hosts other than GitHub get no check. Built by the
 backlog item `shipping-an-item-closes-its-issues`.
 ## FW-115: A production dependency's licence is checked against the product's own list, and a generated file credits each
+
+**Covers:** licences, dependency-licences.mjs, third-party notices, package-lock.json, guards
 
 **Date:** 2026-12-12 · **Status:** Accepted; built by the backlog item
 `dependency-licences-are-checked`, raised by first-adopter's upstream flush from its
@@ -3988,6 +4244,8 @@ regenerated with the dependencies installed. A lock file other than npm's is not
 
 ## FW-116: A command the developer asks for lists their words in when_to_use, and this repository probes them before each release
 
+**Covers:** commands, trigger probes, trigger-probe.mjs, release, skills
+
 **Date:** 2026-12-13 · **Status:** Accepted; built by the backlog item
 `plain-english-requests-reach-the-right-command`, asked for by the developer.
 
@@ -4017,6 +4275,8 @@ command they name.
   leave starting a command as its only move and overstate the hits.
 
 ## FW-117: A changed test is replayed against the new code, and a record whose old test passes is refused
+
+**Covers:** test marks, replay-tests.mjs, review record, worktree, plan
 
 **Date:** 2026-12-13 · **Status:** Accepted; built by the backlog item
 `a-changed-test-is-replayed`.
@@ -4073,7 +4333,26 @@ main branch holds the new test. Raised by an adopter taking v0.16.0 from v0.14.0
 the day from git history was rejected: a shallow clone gives the wrong day, and the
 self-check's export has none.
 
+**Amended 2026-12-20:** the replay runs through the unit stage only a test the unit
+stage runs. A project lists the tests of its sanity, integration and end-to-end stages
+in a pattern list per stage in its pipeline folder, named for the stage and ending
+`-tests.txt`, in the syntax of the prose list; a test no list matches is the unit
+stage's. For a `**changes**` test of another stage the replay runs nothing and prints
+`` replay `<path>`: not replayable here ``, and the review-record check accepts that
+line only for a test a list matches, and only beside `` run `<path>`: fails — `` and
+the address or id of a run of that stage in which the old test failed on the new code.
+A quoted replay that passed is refused for any test, as before, and a quoted replay
+that failed is accepted for any test, so records merged before this stand. Raised by an
+adopter whose unit runner never loads a browser test: the stage exited 0 without running
+the old test, the replay reported a pass, and the record could be accepted only by
+quoting a failure nobody had observed. Rejected: a fixed list of folders or file names,
+which is wrong for the next project; asking the unit stage's script whether it runs a
+file, which every project's script would have to answer; replaying through the
+end-to-end stage, which needs a deployed environment the replay cannot make.
+
 ## FW-118: A project keeps its repository on any git host; what needs GitHub is listed
+
+**Covers:** GitHub, GitLab, merge block, bootstrap, workflow, host support
 
 **Date:** 2026-12-13 · **Status:** Accepted; built by the backlog item
 `project-chooses-its-repository-host`, its criteria narrowed at claim to a host-neutral
@@ -4127,6 +4406,8 @@ listed with its reason before it can merge.
 
 ## FW-119: The user documentation is served from a path the project sets
 
+**Covers:** user documentation, project.json, userDocs, VitePress, settings
+
 **Date:** 2026-12-13 · **Status:** Accepted; built by the backlog item
 `tropis-releases-publish-its-user-docs`.
 
@@ -4156,6 +4437,8 @@ installed: its last step checks that the installed `user-docs.mjs` reads the con
 root, and otherwise says in the run's summary why the documentation was not built.
 
 ## FW-120: A project's test strategy is one page, and every plan names its test levels from it
+
+**Covers:** test strategy, test-strategy.md, planning rule, covers tags, stages
 
 **Date:** 2026-12-16 · **Status:** Accepted; built by the backlog item
 `test-strategy-page-is-drafted`.
@@ -4196,6 +4479,8 @@ comment and the operator guide say to change it in the same plan.
 
 ## FW-121: A missing review record holds the gate, and the code stages still run
 
+**Covers:** review record, gate, pipeline.mjs, framework stage, handover report
+
 **Date:** 2026-12-16 · **Status:** Accepted; built by the backlog item
 `code-stages-run-before-the-review-record`. Amends FW-096's consequences.
 
@@ -4220,6 +4505,8 @@ to a checkout and to the review-record logic.
 real results and a red gate naming the plan. The run held only for the record does not
 count as passed, so the push that adds the record runs the code stages again.
 ## FW-122: A verification entry is a file of its own
+
+**Covers:** verification log, manual check, docs/verification, slugs, merge conflicts
 
 **Date:** 2026-12-16 · **Status:** Accepted; built by the backlog item
 `verification-log-entries-do-not-collide`.
@@ -4253,6 +4540,8 @@ conflicts mechanically, kept only as the interim until the update moves it.
 until it installs a release carrying the move, and its candidate try writes the log until
 the folder exists.
 ## FW-123: A push run after a draft is marked ready creates its environment, and a head no run tests is reported
+
+**Covers:** drafts, branch environment, main-status.mjs, ready_for_review, pipeline
 
 **Date:** 2026-12-16 · **Status:** Accepted; built by the backlog item
 `ready-right-after-a-push-is-not-lost`. Amends FW-094's walk and FW-103's ready sequence.
@@ -4292,6 +4581,8 @@ more than ten pushes since the environment was created creates it again. The sta
 costs one `gh run list` call per poll, only in the stuck shape.
 
 ## FW-124: The user documentation takes a project stylesheet, a description and a link preview, and the notes start at the first release
+
+**Covers:** user documentation, theme.css, release notes, skeleton, sidebar, VitePress
 
 **Date:** 2026-12-17 · **Status:** Accepted; built by the backlog items
 `published-notes-drop-the-maintainer-intro`, `user-docs-list-install-before-getting-started`,
@@ -4334,6 +4625,8 @@ project may write them first. A `theme.css` is published only where a page or th
 imports it. Projects that never set the keys get one warning line per build.
 
 ## FW-125: A project's architecture page is prose for what lasts and generated regions for what exists, checked by an installed guard
+
+**Covers:** architecture document, doc closeout, modules, permissions, decision record
 
 **Date:** 2026-12-17 · **Status:** Accepted; built by the backlog item
 `architecture-page-stays-true` (plan `2026-12-17-architecture-page-stays-true`). Gives
@@ -4380,6 +4673,8 @@ when written in backticks.
 
 ## FW-126: A project's tests are listed against what its code exposes, and the build says when they part
 
+**Covers:** coverage, test-coverage.yaml, endpoints, screens, journeys, guards
+
 **Date:** 2026-12-17 · **Status:** Accepted; built by the backlog item
 `new-work-stays-on-the-test-strategy` (plan `2026-12-17-new-work-stays-on-the-test-strategy`).
 Extends FW-120 (a project's test strategy is one page).
@@ -4409,3 +4704,300 @@ empty file would fail on every tracked file of a new project. A reader is a shel
 command rather than a module so a project in any language can write one. A path
 marked `none` is the project's own claim; nothing checks that it really cannot affect
 the output.
+
+## FW-127: The workflow carries instructions and mechanisms, and its stories live with the decisions they justify
+
+**Covers:** workflow, context size, background page, incidents, provenance, guards
+
+**Date:** 2026-12-20 · **Status:** Accepted; built by the backlog item
+`workflow-keeps-only-instructions`.
+
+**Decision:** `framework/workflow.md`, which every session loads whole, keeps every
+instruction and the mechanism behind it: what goes wrong, and how, when the step is
+skipped. What happened once (a date, a project, a count from one incident, who found
+it), how a clause came to be written, and why the text is worded as it is, live
+elsewhere, word for word. A story that is the evidence for a decision of this record
+sits under that decision, in a paragraph that starts *From the workflow* and names the
+workflow section it left. A story that fits no decision is a section of
+`framework/workflow-background.md`, installed beside the workflow and loaded by no
+agent tool. The paragraph the story left ends `(Background: …)`, naming the decision or
+the section; where a whole paragraph moved, a paragraph beside it carries the pointer,
+and keeps in a sentence of its own whatever its neighbours leaned on. The
+test is FW-054's, sentence by sentence: a sentence stays when removing it would change
+what an agent does, in a case the workflow covers or in one it does not literally
+cover. The workflow-background guard holds pointers and stories together.
+
+**Evidence:** The move took 21 passages out of the workflow, about 3,500 of its 73,000
+characters. The rest is instruction and mechanism by the test above, so the stories were
+a smaller share than the backlog item expected. Source: none in particular; the shape
+follows FW-054.
+
+**Rejected:** Moving any instruction behind a pointer (FW-056 keeps every rule of a
+session delivering a backlog item in the workflow, and the first requirement of the
+rule-delivery document rules out delivery that depends on an agent choosing to read; an
+attempt of 2026-12-12 that moved the fresh-agent method was refuted on both). Deleting
+the stories (each is the only copy of its evidence). An incident record per workflow
+section, as FW-054 keeps for rules (FW-054 kept rule incidents out of this record
+because dozens of occasions that each produced a constraint would stop it being
+scannable; five of the workflow's passages are evidence for three decisions already
+here, and the developer chose this record for them on 2026-12-19). A ceiling on the workflow's
+size (it would refuse the next instruction as readily as the next story).
+
+**Consequences:** A session loads about a twentieth less workflow, and no story reaches
+it unless it follows a pointer, which nothing asks it to do. Whether a new sentence in
+the workflow is a story is judged at writing and at review; no guard can tell. A
+decision entry may now end with paragraphs that are evidence, not part of the decision,
+marked by how they start. A paragraph that moves whole can strand the one after it,
+which still says "the two" or "this row"; neither the guard nor a check that every
+sentence survived sees that, so whoever moves a story reads the paragraphs around it
+as a reader who never saw it.
+
+## FW-128: A decision is found by its title and a Covers line of topics, and a guard holds both
+
+**Covers:** decision record, finding a decision, entry file, load table, context size, titles, topics
+
+**Date:** 2026-12-20 · **Status:** Accepted; built by the backlog item
+`decisions-are-found-by-title` (plan `2026-12-20-decisions-are-found-by-title`).
+
+**Context:** The entry file told an agent to read this record before proposing a change
+to how the framework works. The record had grown to 126 decisions and about 285 KB,
+some 70,000 tokens, spent on every such proposal; an agent that skips it proposes what
+was already rejected.
+
+**Decision:** Every decision's heading says what was decided, and the first line under
+it, `**Covers:**`, names three to eight topics: what the decision governs that its
+title does not say, in the framework's own words for it, one name per thing across the
+record. The entry files give one command that lists every title and Covers line with
+its line number, about 30 KB, and say to read only the entries that bear on the change.
+A guard of this repository, decision-titles, fails on a heading of another form, a
+title under five words or thirty characters or opening with a word that names a kind of
+change (update, fix, improve and the like), and a Covers line that is missing, not
+directly under the heading, wrapped or over 160 characters, outside three to eight
+topics of one to four words, or that adds fewer than two topics with a word the title
+lacks. A superseded decision says so among its topics.
+
+**Alternatives considered:** searching the record for a topic or an id alone, which
+misses a decision that never uses the word: the one binding every agent to the
+developer's subscription never says "tier". Moving superseded decisions to an archive,
+which shrinks the record little and hides the entries that say why something was
+dropped. An index file beside the record, a second copy that drifts from it. One file
+per decision, which changes every citation of the record and what each project has
+installed.
+
+**Consequences:** The guard checks shape only. It cannot tell a telling title from a
+long vague one or a right topic from a wrong one, so a new decision's title and topics
+are read at review. The Covers line stays on one line whatever the wrap width. A
+project's own decision record is not checked: the capture command asks for the same
+shape there, and the project's entry file is its own to change.
+
+## FW-129: The backlog board is the page alone, and carries each criterion's test levels
+
+**Covers:** backlog board, BOARD.md, test coverage, git hooks, update, generated documents
+
+**Date:** 2026-12-20 · **Status:** Accepted; built by the backlog item
+`board-has-no-markdown-file`. Amends FW-085.
+
+**Context:** FW-085 made the board a generated Markdown file, docs/backlog-board/BOARD.md,
+committed on the main branch and rebuilt by a pre-commit hook. In this repository the file
+was 250 KB, changed by 33 commits on the main branch between 2026-12-12 and 2026-12-19,
+and conflicted on most rebases of plans built in parallel. The developer no longer wants
+a board readable on the host. The file was also the only place a criterion's test levels
+showed, and a shipped backlog item promises that a criterion nothing covers reads as a
+gap.
+
+**Decision:** The board is one page, docs/backlog-board/index.html, built on demand and
+never committed. The build writes the page and nothing else; it accepts `--page-only`
+and `--file-only` and ignores both, so a line a project added to a hook of its own keeps
+working. The Markdown renderer, its guards, the `board-file` guard and its defect fixture
+go. The page carries, for every backlog item, closed ones included, its acceptance
+criteria with the test levels covering each, read from the covers tags and the passed
+verification entries as the coverage figures are; a criterion nothing covers reads `gap`
+on a building or shipped item and `—` on any other; the masthead says how many criteria
+of building and shipped items are covered and how many are gaps; each closed item opens
+in place to its criteria. The install writes only the four hooks after a commit, merge,
+checkout and rebase, which rebuild the page; it deletes a `pre-commit` hook it wrote in
+an earlier release, and names a project's own one that still runs the old build line. An
+update deletes docs/backlog-board/BOARD.md from a project that has it and says so, its
+next steps no longer ask for a board build before the checks, and the version check no
+longer builds the file around the suite.
+
+**Rejected:** Keeping the file and resolving its conflicts mechanically, as FW-085 did:
+the cost is paid on every rebase of every plan. Dropping the coverage with the file: it
+withdraws a shipped promise.
+
+**Consequences:** The board is read where it is built, in a clone; nothing shows it on
+the host. Plans no longer list the board among the files every plan touches. A project
+that has not taken the release keeps its file and its check until it does.
+
+## FW-130: A rule file keeps to a word budget, checked where this repository's release is tagged
+
+**Covers:** rule files, word budget, context size, release job, tidy-up pass, rule trials, removing an instruction
+
+**Date:** 2026-12-20 · **Status:** Accepted
+
+**Decision:** Every file directly under rules/ has a word budget in
+.github/rule-budgets.json, set at first to its size rounded up to the next hundred
+words. The release job refuses to tag a commit in which a file is over its budget.
+Before a release, this repository's `/rule-prune` brings a file back within it: one
+fresh agent shortens the whole file without deleting or weakening an instruction, by
+removing repeats, moving stories to the incident record and rewording; a second fresh
+agent checks every change against the diff; changes it does not find sound are taken
+back; and the developer accepts or refuses the result as one pull request. An
+instruction is removed only when it repeats what is said elsewhere and three runs
+without it, beside three with it and scored blind, show no run tripping. A budget is
+raised only on the developer's word. Each pass is an entry in docs/rule-trials.md. This
+supersedes FW-046: the one-clause trial and `/rule-trial` are gone.
+
+**Evidence:** The rule files held 12,792 words on 2026-12-20 and had only grown, while
+the trial removed at most one clause per release and had removed none since it began.
+The spike rule-is-measured-with-and-without found that a comparison of three runs with
+a clause and four without could not tell the two apart, that single runs varied more on
+things the clause does not govern, and that one tidy-up pass over rules/planning.md
+took out 9% of its words in 33 changes, of which an independent check found 29 sound,
+one that lost something and three arguable, with two changes the pass had not listed.
+
+**Rejected:** Checking the budget on every pull request, which would make every plan
+that adds a sentence to a rule tidy the file itself, with no second agent checking.
+Keeping the one-clause trial beside the budget, since one run cannot be read against
+the variation the spike measured. Letting the pass remove instructions, since its own
+account of what it changed was neither complete nor wholly true. Removing the only
+place an instruction is given on three runs, which cannot rule out an effect that shows
+once in ten. Shipping the budget to projects, since the shipped rules are trimmed here
+and a project's own rules are its own.
+
+**Consequences:** A plan that adds a rule file adds its budget, or the self-check fails.
+A rule file may pass its budget between releases; the release then starts with a pass.
+The check of a pass by the second agent stands as that change's fresh-agent check.
+Whether the shortened rule instructs as well as the original is not measured.
+
+## FW-131: Tropis supports Claude Code only, and keeps the seams to add another tool later
+
+**Covers:** Cursor, generated rules, sprint launcher, projections, hook reply, update, entry file
+
+**Date:** 2026-12-20 · **Status:** Accepted
+
+**Decision:** Tropis is built, checked and documented for one agent tool, Claude Code.
+The rule generator writes `.claude/rules/<name>.md` for each shipped rule and nothing
+else: the Cursor projection of every rule, the always-applied Cursor copies of what the
+root `AGENTS.md` imports, and the refusal of a glob containing a comma, which existed
+for Cursor's comma-separated globs line, are removed, and the generator no longer reads
+`AGENTS.md`. A project's own rule in `.claude/rules/` is still checked for its `paths:`
+header, and nothing is written from it. The sprint's command-line launcher goes with
+its two ways: `sprint.mjs launch`, `run` and `watch`, the ways `claude` and `cursor`,
+and the script team-member-cli.mjs that ran a team member in either tool's command
+line. A sprint starts team members as sessions or in the sprint session itself. The
+seams stay: `AGENTS.md` is the entry file and `CLAUDE.md` imports it; the shipped rule
+texts carry no header and their areas live in `.claude/rule-areas.json`;
+`.tropis/scripts/projections.js` is the one place that says what the generator writes from a
+source; and `.tropis/hooks/hook-reply.sh` is the one place a hook's reply shape is written. A
+second tool is added by writing its files in the generator and naming them in
+`projections.js`, and by writing its reply shape in `hook-reply.sh` if it needs another.
+Taking the release deletes each `.mdc` file under a project's `.cursor/rules/` that
+ends in the generator's hash line, removes the folders that leaves empty, and leaves a
+rule file a person wrote there, and the project's own `.gitattributes` line for
+`/.cursor/`. A sprint record an earlier release wrote, with the way `claude` or
+`cursor` or a `launched` entry, still reads: every command treats it as a record of the
+way `here`, and carries `launched` along unread. This supersedes FW-050, FW-059, FW-062
+and FW-068. Plan: docs/superpowers/plans/2026-12-20-framework-supports-claude-code-only.md.
+
+**Evidence:** The developer uses one tool, and decided on 2026-12-19 to support only
+it. The second projection was maintained and tested for a tool whose documentation the
+model picks refresh could no longer read, and every rule, hook comment and user page
+carried a sentence for it; the launcher existed only to start a team member in the
+other tool's command line.
+
+**Rejected:** Keeping the Cursor files written but unchecked, which leaves a projection
+nobody verifies looking as supported as the one that is. Deleting every file under
+`.cursor/` on an update, which would take rules a person wrote there. Removing the
+seams with the second tool, which would make adding one later a redesign rather than an
+addition. Refusing an old sprint record, which would stop a sprint under way when the
+release is taken.
+
+**Consequences:** A plan listing a rule source must list the `.claude/rules/*.md` file
+written from it in every project, not only where `.cursor/rules` exists; a project's own
+rule asks for nothing. A project that used Cursor commits the deletion with the update.
+The model picks keep their Cursor columns until agents-choose-their-model-without-tiers
+removes the tiers.
+
+## FW-132: Agents choose their model by one sentence, from a list of included models the framework ships
+
+**Covers:** model choice, included models, subscriptions, dispatch, sprint team members, reviewers, tiers removed
+
+**Date:** 2026-12-20 · **Status:** Accepted; built by the backlog item
+`agents-choose-their-model-without-tiers`. Supersedes FW-018, FW-027, FW-057, FW-060,
+FW-062, FW-067, FW-069 and FW-070, and FW-064's naming of the included pick. FW-053
+stands whole.
+
+**Decision:** A session chooses the model and effort for every agent it starts — a
+plan's executor, a subagent, a reviewer, a probe, a sprint's team member — by one
+sentence in the workflow: a smaller, faster model for mechanical work that follows an
+explicit plan, the most capable one for open-ended judgement, review and planning, from
+the models the developer's subscriptions include. The framework ships the list of those
+models as framework/included-models.md, installed as .claude/framework/included-models.md
+and replaced by every update: each model, its command-line name in each tool, and the
+subscriptions that include it, most capable first. Its order is the only ranking; it
+lists only models of a tool whose pages could be read. `/dispatch` checks a model and
+does not choose one: `dispatch.mjs --model <name>` refuses a name the developer's
+subscriptions do not include, `--models` lists those they do, and `--tier` is gone. A
+plan carries no model; a plan that still has a Model tier dispatches and the field is
+ignored. `sprint.mjs start` takes `--model <id>=<model>` per team member and `add`
+takes `--model <model>`, kept in the sprint's record as `models`; a team member with
+none agreed starts on the most capable included model. The subscriptions record stays as it was, and an update deletes a
+project's docs/model-picks.md. The five tiers, the picks file and `/refresh-model-tiers`
+are gone.
+
+**Evidence:** Which subscription includes which model is a fact about the vendor, the
+same in every project, read from Claude Code's model-configuration page and Anthropic's
+pricing page on 2026-12-17. Cursor's pages could not be read that day or since. Every
+team member started on the same model, whatever its backlog item asked of it.
+
+**Rejected:** Choosing a team member's model from its points: tiers by another name, and
+a guess about work nobody has shaped yet. A list each project keeps: the same facts in
+every project, refreshed by nobody. Letting a project add a model to the list: no one
+needs it yet, and a release carries a new model.
+
+**Consequences:** A project taking this release loses its picks file and the research
+command, and names no model until a subscription is recorded on the machine; the
+scripts say how. A routine backlog item can get a cheaper team member when the developer
+agrees one with the sprint. A model a vendor adds or moves between subscriptions reaches
+projects only with a release of Tropis.
+
+## FW-133: One list, pipeline/prose.txt, decides what is prose and what may go straight to main
+
+**Covers:** commit hook, to-main lines, ungated main branch, project settings, operator guide, update carries a list, framework paths
+
+**Date:** 2026-12-20 · **Status:** Accepted
+
+**Context:** Two lists answered one question and disagreed. The commit hook held its
+own project-owned regular expression of the paths that may go straight to a main branch
+that is not gated, and the pipeline read `pipeline/prose.txt` to decide what is prose.
+In this repository the hook let `README.md`, `RELEASES.md` and `docs/` through while
+`pipeline/prose.txt` listed nothing.
+
+**Decision:** `pipeline/prose.txt` gains a third kind of line, `to-main: <pattern>`,
+naming a file a check reads, so not prose and run through every stage, that a commit
+may still take straight to a main branch that is not gated. `!` lines never take a path
+out of them, and they never make a path prose. `pipeline.mjs` answers through
+`mayGoStraightToMain`: never under `.claude/`; otherwise a framework path, prose, or a
+`to-main:` path; and `pipeline.mjs to-main` gives that answer for paths on standard
+input. The commit hook loses its block and asks that command on an ungated main,
+naming every path it asked about when the command cannot answer. A starter list ships
+as a template. Taking the release carries a project's old block into
+`pipeline/prose.txt` as `to-main:` lines, once, replaces the hook with no `.new`, and
+says what it carried, what it could not read and what the list newly lets through. The
+operator guide lists every file a project owns to tailor Tropis, what reads it and its
+format.
+
+**Rejected:** A second parser of the list in the hook, in shell or Python: two readers
+of one format drift, which is the defect being fixed. Keeping the block and checking it
+against the list with a guard: two lists still, and a regular expression cannot be
+compared with patterns in general. Counting the README and the release notes as prose:
+the stage that checks them would be skipped. A default built into the code for those
+two files: the list would not show it. An update that only reports the old list: every
+project on an ungated main would lose its reminders' exceptions until someone acted.
+
+**Consequences:** The hook starts `node` on an ungated main. On an ungated main,
+`AGENTS.md`, `CLAUDE.md` and files under `.tropis/` no longer draw the reminder, since
+the pipeline counts them as framework; the instruction layer and commands under
+`.claude/` still do, on every branch, and `.claude/settings.json` still does on main.
+Not breaking: an update carries the old list.

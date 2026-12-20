@@ -21,7 +21,14 @@ says none is under way, plan one.
 Run `node .tropis/scripts/sprint.mjs propose`, or `propose --points <n>` when the
 developer names a budget; 20 effort points is where it starts. Show the proposal as
 `propose` prints it, one entry per team member with a bundle's backlog items beneath it,
-and say how team members will start (below). The developer adds, drops, reorders and
+and say how team members will start (below). Propose a model for each team member, by
+the workflow's sentence (`workflow.md`, *Who does what*), from what
+`node .tropis/scripts/dispatch.mjs --models` lists: a team member shapes, plans and
+reviews, so the most capable included model unless its backlog item is routine enough
+for a smaller one. The developer agrees the models with the sprint. Where `--models`
+says no subscription is recorded, ask the developer which subscription they hold in each
+tool and record it with
+`node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>"`. The developer adds, drops, reorders and
 resizes it; run `propose` again for a new budget. A backlog item you find missing a
 `blockedBy` while looking is proposed to the developer like any backlog edit. What the developer agrees is
 what the team is approved to do: each backlog item, in that order, carried through the
@@ -41,7 +48,8 @@ leaves a session of this tool to archive.
 
 When the developer says to start, in that same turn run
 `node .tropis/scripts/sprint.mjs start <id> ... --points <n> --way <way>`, with the ids
-in the agreed order, and then start every team member at once: one per backlog item, or
+in the agreed order and `--model <id>=<model>` for each team member whose model the
+developer agreed (a bundle by its first backlog item's id), and then start every team member at once: one per backlog item, or
 per bundle (one brief, for the bundle's first backlog item, naming the others). Do not
 keep any for later — a later turn may not be one the developer typed, and some tools
 refuse to start a session on such a turn. A backlog item blocked by another starts too:
@@ -49,41 +57,25 @@ its team member waits by itself until that backlog item ships. Pass each team me
 brief `node .tropis/scripts/sprint.mjs brief <id>` prints, as it stands, and run
 `node .tropis/scripts/sprint.mjs mark <id> planning` for it. Where the tool lets you name a session, name each team
 member's after the backlog item it carries, so you can find it again from `status`. For `session`, start each
-team member on the model the last line of `start` names: the Large pick that costs least
-per task of those a subscription the developer holds includes, since a team member
-shapes, plans and reviews. Where that line names none, start it on the tool's default
-model.
+team member on the model its line of `start` names: the one agreed for it, else the most
+capable the developer's subscriptions include. Where `start` says no model can be named,
+start each on the tool's default model.
 
 | `--way` | How | Where |
 |---|---|---|
 | `session` | one session of this tool per team member, which the developer can open | a tool that starts sessions, such as the Claude desktop app |
 | `here` | this session delivers the backlog items itself, one at a time, in sprint order | every tool; the fallback |
-| `claude` | one Claude Code command-line run per team member, started with `sprint.mjs launch` | a sprint session in Cursor |
-| `cursor` | one Cursor command-line run per team member, started with `sprint.mjs launch` | a sprint session in Claude Code |
-
-For `claude` or `cursor`, start each team member with
-`node .tropis/scripts/sprint.mjs launch <id>` in place of a session and its brief,
-and `--tool <tool>` to start one backlog item in a tool other than the sprint's way.
-`launch` starts each team member on the Large pick that costs least per task of those
-the developer's subscription in that tool includes, by the name that tool's command line
-takes, or says why it starts on the tool's default model; pass `--model <model>` only to
-choose another. Each run starts at once, waits by itself for what its backlog item is
-blocked by, and works with nobody watching. Then run `node .tropis/scripts/sprint.mjs watch` as a background
-command where this tool runs them; each time it ends, tell the developer the line it
-printed unless it is `SHIPPED`, and run it again until it says none is running.
 
 Never start a team member of this tool that the developer cannot open, such as a
-subagent of this session or this tool's own command line run in the background. The
-other tool's command line is the exception: `status` names the command that opens
-each run's session. Every team member runs signed in to
-the plan the developer already pays for, never on a key billed per use. The sprint adds
+subagent of this session or this tool's own command line run in the background. Every
+team member runs signed in to the plan the developer already pays for, never on a key
+billed per use. The sprint adds
 no limit of its own to what a team member may run: that is the tool's permission
 settings, and a permission prompt is answered in that team member's session.
 
 A sprint session in a session whose processes may not outlast its idle time, such as a
 Claude Code cloud session, checks `status` on a wake it schedules for itself in the same
-way (workflow, *Waiting where a session may not last*), since command-line team members
-are not started there.
+way (workflow, *Waiting where a session may not last*).
 
 ## 3. Where are we?
 
@@ -135,7 +127,8 @@ shipped, named by the bundle's first.
 
 When `status` lists backlog items new in the backlog since the start, raise them, bugs
 first, and offer to slide each into the sprint. On the developer's word,
-`node .tropis/scripts/sprint.mjs add <id>` adds one and says which backlog items not yet
+`node .tropis/scripts/sprint.mjs add <id>` adds one, with `--model <model>` for a model
+agreed for its team member, and says which backlog items not yet
 started would then fall outside the budget; drop those with
 `node .tropis/scripts/sprint.mjs drop <id>` only on the developer's word. Start the new
 backlog item's team member in that same turn, as in step 2. Start it on the model the

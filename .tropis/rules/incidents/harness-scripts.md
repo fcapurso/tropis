@@ -11,8 +11,7 @@ while the guard written to prove the script worked passed against both of them.
 ## Where the hook reply table was measured
 
 The reply table was measured on 2026-10-09 in the project this framework came from, with
-the probe script the rule names, against the Claude Code and Cursor versions in its
-header.
+the probe script the rule names, against the Claude Code versions in its header.
 
 ## A hook change measured in a subagent
 
