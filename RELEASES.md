@@ -84,6 +84,15 @@ For the full development history, see the git log.
   names a run of the test's own stage in which the old test failed, as
   `` run `<path>`: fails — <address or id> ``. **By hand:** a project with tests its
   unit stage does not run adds the lists; without them nothing changes (FW-117).
+- **One list now decides what counts as prose and what may go straight to a main branch
+  that is not gated.** The commit hook no longer keeps its own list: it reads
+  `pipeline/prose.txt`, as the pipeline does, with the pipeline's framework paths outside
+  `.claude/`. A new kind of line, `to-main: <pattern>`, names a file a check reads, such
+  as the release notes, that the pipeline runs for yet a commit may still take straight
+  to main. Taking this release carries your hook's list into `pipeline/prose.txt` as
+  `to-main:` lines and says what it carried and what it could not. The operator guide's
+  new *The files you own* lists every file you own to tailor Tropis, what reads it and
+  its format (FW-133).
 
 ## [0.16.1] — 2026-12-18
 

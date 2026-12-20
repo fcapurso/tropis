@@ -584,3 +584,239 @@ work it prints the hook's two lines).
    session's). Commit, run step 1's two suites again on that commit, and
    `git push -u origin plan/project-settings-are-listed-and-held-once`. Do not open a
    pull request.
+
+## Handover report
+
+### Task completion
+
+- Task 0: done. The worktree from *Repositories*, `npm --prefix .tropis ci`; the
+  harness-scripts, tests and catalogs rules read.
+- Task 1: done. Cases committed first (`0ac7762`); `--guard pipeline` failed on the
+  missing export `matchesToMain`. `matchesToMain`, `mayGoStraightToMain` and the
+  `to-main` command added (`f393cfa`); the guard then passed, 368 tests.
+- Task 2: done. Cases committed first; `--guard rule-delivery` failed four new cases
+  (a docs file named with no list; AGENTS.md and `.claude/settings.json`; the pipeline
+  unable to answer; the hook holding no block). The three agreement cases passed on the
+  old hook too, since its regular expression and the test's list happen to agree for
+  those paths. The hook changed; the guard then passed, 210 tests. `templates/prose.txt`,
+  `scripts/set-up-project.sh` and the two lists of `guards/set-up-project.test.js`
+  changed; `--guard set-up-project` passed, 29 tests.
+- Task 3: done. Cases first; `--guard take-version` failed on the missing export
+  `compareHookList`. `scripts/take-version.mjs` changed; the guard passed, 85 tests.
+- Task 4: done. Both commands name `.tropis/templates/prose.txt`.
+- Task 5: done. `node .github/scripts/rule-budget.mjs check`: `rule-budgets: 7 rule
+  files within budget`. `--guard pipeline` (370), `decision-titles` (17),
+  `user-docs-repeats` (4) and `workflow-background` (7) passed.
+- Task 6: done, nothing to correct. The only parser of the list is `matchesProse`
+  (`readProse` feeds it); no other script reads `pipeline/prose.txt`. `may_go_to_main`
+  remains outside this plan and `guards/take-version.test.js` only in
+  `scripts/take-version.mjs` (which must read it), the installed release's
+  `.tropis/hooks/framework-commit-check.sh` (changes only by installing a release),
+  dated plans, and an old `RELEASES.md` entry: all history.
+- Task 7: done, below.
+
+### Verification results
+
+Git 2.43.0, node v22.23.5, Linux x86_64, a Claude Code cloud session.
+
+- `bash scripts/check-blueprint.sh` on `e92098a`, last line: `Self-check passed: every
+  guard caught its defect, the clean baseline passed, and the framework repository's own
+  guards passed.`
+- `npm --prefix .tropis test`: `Tests:       327 passed, 327 total`.
+- `node scripts/replay-tests.mjs docs/superpowers/plans/2026-12-20-project-settings-are-listed-and-held-once.md`:
+  - replay `guards/rule-delivery.test.js`: fails — its main-branch version fails on
+    this branch's code (exit 1); the failing cases are exactly the three silent cases
+    on an ungated main (a docs file, the release notes, the README).
+  - replay `guards/set-up-project.test.js`: fails — its main-branch version fails on
+    this branch's code (exit 1); the failing case is *ships project-owned blocks only
+    where a project fills something in*.
+- The hook by hand, in a scratch repository on `main` with `{"ungated": "a probe"}`
+  committed and the template as `pipeline/prose.txt`, `RELEASES.md`, `docs/a.md` and
+  `src/a.js` changed, a `git commit -m x` payload on standard input:
+  `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "You are on main, and this commit carries files the workflow says belong on a branch:\n  src/a.js\n\nWhat may go directly to main is what the pipeline counts as framework, outside .claude/,\nand what pipeline/prose.txt lists (workflow.md, Branching). Commit these on a branch."}}`
+- `git diff --stat origin/main...HEAD`: the 18 files of *File Structure* other than
+  this plan, and `docs/backlog-board/BOARD.md` (see *Scope*).
+- The suites ran again on the commit carrying this report; their results are in the
+  reply to the specifying session.
+
+### Scope
+
+Worked in `/home/user/tropis-settings-list` on
+`plan/project-settings-are-listed-and-held-once`, from `origin/main` at `f25e16f`.
+Every changed file is in *File Structure* except `docs/backlog-board/BOARD.md`, the
+generated board: the installed release's pre-commit hook rebuilds and stages it, and
+its `board-file` check fails unless it matches what the new `covers` tags count (233
+covered criteria on the base, 239 here). It is one of the files every plan touches,
+resolved on rebase by rebuilding it.
+
+### Judgment calls
+
+- **The old hook in `guards/take-version.test.js` is a fixture string inserted into
+  today's hook**: the block with the shipped `may_go_to_main` value, placed after
+  `set -u`, with the old second and third lines. The self-check's export has no git
+  history, so reading `origin/main`'s hook from git was not possible there. What the
+  take reads is the block and the fingerprint of the whole file, which this reproduces.
+- **`translateHookList` and `compareHookList`** are the exported pure functions. A
+  directory under a translated directory (`docs/sub/` under `docs/`) is not reported as
+  newly let through; a `*.md` prose line is, being under no translated directory.
+- **The decision uses `**Context:**`**, not `Why:`, because its neighbours (FW-129,
+  FW-130) use `Context:` or `Evidence:` and none uses `Why:`.
+- **`Needs a decision` line** for an untranslatable alternative reads
+  `pipeline/prose.txt — the commit hook's list held what could not be read as a pattern
+  (Paths that may go straight to main); write it there as a pattern`.
+- **The operator guide's table adds two files the plan's list lacked**, both owned by
+  a project and read by Tropis: `docs/readme/readme.yaml` (read by `/refresh-readme`
+  and `readme-freshness.js`, which `/next` and the board use) and `docs/architecture.md`
+  (the architecture page check). `pipeline/branch/permanent.txt` and
+  `docs/user/theme.css` are named inside their folders' rows.
+- **The `to-main` command's usage line** is `usage: pipeline.mjs to-main, with paths on
+  standard input, one per line`; a carriage return at a line's end is dropped. It is not
+  in `pipeline.mjs commands`, which lists CI commands.
+- **Tests sit in `guards/pipeline.test.js` and `guards/rule-delivery.test.js` at the
+  unit level** those files declare, tagged `covers unit:`; the take-version world cases
+  are tagged `covers integration:` as they run the update on a real project.
+- Source worked from: none beyond this repository's own code.
+
+### What the plan got wrong
+
+- **`framework/workflow-background.md`** still says "From Branching, *Where CI skips
+  some paths*", the bullet title this plan replaced. Not in *File Structure*, so left;
+  its guard passes. Listed under *Outstanding*.
+- **The plan's inventory names every file it lists as read by something**; none was
+  left out. `docs/model-picks.md` is listed as `origin/main` has it, though
+  agents-choose-their-model-without-tiers, which this plan merges after, may change it.
+- **`docs/backlog-board/BOARD.md` is missing from *File Structure*.** The installed
+  release's `board-file` check fails unless the committed board counts the new
+  `covers` tags, so the branch carries it rebuilt. A commit on the branch first put it
+  back as the base had it, which turned `npm --prefix .tropis test` red; the next
+  commit rebuilt it again.
+- The plan's line counts and line numbers were accurate on `f25e16f`.
+
+### Outstanding
+
+- The fresh-agent check of the changes to `framework/workflow.md`,
+  `rules/harness-scripts.md` and the two commands: the specifying session's, since an
+  executor dispatched as a subagent cannot start agents.
+- `framework/workflow-background.md`: point its *A path filter judged on the whole diff*
+  at the new bullet title, *What may skip a pull request and what CI may skip are one
+  list*.
+- The review record, the move to `shipped` and the merge: the specifying session's.
+
+## Review record
+
+Reviewed by the specifying session in a Claude Code cloud session: git 2.43.0, node
+v22.23.5, Linux x86_64. The executor was a Claude Code subagent on Claude Opus 5.5, the
+pick `dispatch.mjs` names for the Medium–large tier. The branch was reviewed at
+`601a064`, then rebased by this session on the main branch after the five backlog items
+it merges after had landed.
+
+### Checks re-run
+
+- The whole diff was read against *The design*: the functions and the command in
+  `scripts/pipeline.mjs`, the hook, the update's carry, the starter list, the two
+  commands, the workflow's two replaced sentences word for word, the rule's clause, the
+  operator guide's section and paragraph, the decision and the release note.
+- `bash scripts/check-blueprint.sh --guard <name>` for `pipeline`, `rule-delivery`,
+  `take-version` and `set-up-project`, at `601a064` and again after the rebase: each
+  ended `Guard <name> passed against a clean composed project.`; after the rebase 376,
+  210, 87 and 30 tests.
+- **Re-broken.** On a throwaway commit the line in `mayGoStraightToMain` that refuses
+  `.claude/` was removed and the hook was made to trust the pipeline's answer whatever
+  its exit. `--guard rule-delivery` then printed `Tests:       3 failed, 207 passed, 210
+  total` and `--guard pipeline` `Tests:       2 failed, 368 passed, 370 total`. The
+  commit was dropped.
+- `node scripts/replay-tests.mjs` on this plan, after the rebase: both `**changes**`
+  files fail, quoted under *Tests changed*.
+- `git diff --stat origin/main...HEAD` after the rebase: 21 files. Nineteen are in the
+  File Structure table; the other two are under *Found*.
+- The full self-check was run by the executor at `601a064` (`Self-check passed`); after
+  the rebase it is left to the pull request's required check, `pipeline / gate`, on the
+  commit that merges.
+- **Fresh-agent check** of the changes to `framework/workflow.md`, the operator guide
+  and the two commands: a Claude Code 2.1.353 subagent on Claude Fable 5.2, the Large
+  tier's pick, on Linux x86_64, with only a scratch project set up from this branch by
+  `scripts/set-up-project.sh`, its main branch recorded as ungated. Asked to make a
+  handbook prose, let a checked `CHANGELOG.md` go straight to main while the pipeline
+  still runs for it, and then say for three edited files whether each may be committed
+  on main. It found the *Branching* clause and the guide's paragraph, started from
+  `.tropis/templates/prose.txt`, wrote `handbook/` and `to-main: CHANGELOG.md`, and
+  asked `node .tropis/scripts/pipeline.mjs to-main`, which answered `yes
+  handbook/intro.md`, `yes CHANGELOG.md`, `no src/app.js`, `no pipeline/prose.txt`. It
+  proved both halves with `pipeline.mjs plan` on one-file commits (the handbook alone:
+  code stages `skipped`; the changelog alone: `unit=run`) and committed the list on a
+  branch, since the list itself is answered `no`. The session cannot read a subagent's
+  calls; the commands and outputs are those its report quoted.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and addresses:
+nothing. Fixture addresses end in `example.com`, and the handover names the worktree
+under the generic cloud home.
+
+- **Two files outside the File Structure table.** `docs/backlog-board/BOARD.md`, which
+  the installed release's check wants rebuilt when tests gain `covers` tags, is one of
+  the files every plan touches. `framework/workflow-background.md` named the *Branching*
+  bullet by its old opening; this session corrected the pointer on the branch, one line,
+  no instruction changed. The plan should have listed both.
+- **The decision is FW-133**, not FW-131 as the handover says: two decisions landed
+  first. The release note and the comment in `scripts/take-version.mjs` name the new
+  number.
+- **The rebase's conflicts, resolved by this session.** `RELEASES.md`,
+  `framework/DECISIONS.md` and the board: both sides kept. `guards/pipeline.test.js`:
+  both sides' describes kept, each closed. `scripts/pipeline.mjs`: the main branch had
+  moved the body of `matchesProse` into `matchesPatterns`, which the lists of other
+  stages' tests share, so `matchesProse` now drops the `to-main:` lines and hands the
+  rest to `matchesPatterns`; the guards above ran on that code. One row of the operator
+  guide's table lost its mention of a second tool, which the main branch no longer
+  supports, and the row for the model picks file went, with its name in the guide's
+  guard case, since the main branch now deletes that file from projects. These are
+  mechanical and declared here; the pull request's check runs on them.
+- **Three of the new agreement cases passed before the hook changed**, as the handover
+  says: the old expression happened to agree for those paths. The cases that hold the
+  new behaviour failed first, and the re-break above shows the guard goes red.
+- The probe noted that the hook and the command read the list from the working tree, so
+  a list edited and committed in one step answers for itself. The list is answered `no`,
+  so the hook names it in that commit; nothing more is owed.
+
+### Outstanding disposition
+
+- *The fresh-agent check* — run, above.
+- *The stale pointer in the background page* — fixed on the branch, above.
+- *The review record, the move to shipped and the merge* — done by this session, here
+  and in the shipping commit.
+- The probe's other remarks are about a project with no host (how a branch lands
+  there, the worktree command's `origin/main`) and an unfilled `AGENTS.md`: none comes
+  from this change, and a project with no host is not one Tropis is set up for today.
+  Dropped.
+
+### Learnings routed
+
+None to a rule. Two notes for the next plan of this kind are in the project's delivery
+notes: a plan whose tests gain `covers` tags lists the board, and a plan replacing a
+framework document's bullet greps the background page for its opening words.
+
+### Merged because
+
+All six acceptance criteria hold on the branch: the operator guide lists the files a
+project owns; the hook has no list of its own and asks the pipeline; an update carries
+the old list and says what it carried, could not read, and what is newly let through;
+one function answers for the hook and the pipeline; `to-main:` lines tell a checked file
+apart; and the guard holds the hook and the pipeline to one answer for a prose-only and
+a code-carrying change.
+
+### Tests changed
+
+- `guards/pipeline.test.js` — **adapts**. Its diff was read on its own: it only adds
+  cases and imports; no line is removed and no expectation moves.
+- `guards/take-version.test.js` — **adapts**. Its diff was read on its own: one import
+  line widened to bring in the two new functions, and new cases; no expectation moves.
+- `guards/rule-delivery.test.js` — **changes**. Stopped holding: on an ungated main with
+  no list, a docs file, the release notes and the README alone are silent; allowed by
+  criterion 2. The executor's replay named the failing cases as exactly those three.
+  This session's replay printed:
+  `` replay `guards/rule-delivery.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``
+- `guards/set-up-project.test.js` — **changes**. Stopped holding: the commit hook is
+  among the shipped files with a project-owned block; allowed by criterion 2.
+  The executor's replay named that list's case as the one failing. This session's
+  replay printed:
+  `` replay `guards/set-up-project.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``

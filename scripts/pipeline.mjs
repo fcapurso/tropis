@@ -16,8 +16,11 @@
  * says what a filled slot still lacks for the sweep. `branch ready`
  * deploys a pull request's environment only when it is missing or not on the
  * checked-out commit, for a run of one end-to-end test started by hand. `plan`
- * decides which stages run from the diff, and the block at the bottom runs
- * only when this file is the program.
+ * decides which stages run from the diff. `to-main` reads paths on standard
+ * input, one per line, and prints `yes <path>` or `no <path>` for each: whether
+ * a commit of it may go straight to a main branch that is not gated, from
+ * pipeline/prose.txt and the framework paths; the commit hook asks it. The
+ * block at the bottom runs only when this file is the program.
  * In GitHub Actions a failing command also ends with an error annotation carrying what it said.
  */
 import { spawnSync } from 'node:child_process';
@@ -214,13 +217,16 @@ function matchesPatterns(path, text) {
  * Whether `path` is prose under `proseText`. Blank lines and `#` lines are
  * ignored. A line ending in `/` is that directory and everything under it.
  * A line starting with `!` re-includes the path. The last matching line wins.
+ * A `to-main:` line is not read here: it never makes a path prose.
  * A missing file (`null`) means nothing is prose.
  * @param {string} path
  * @param {string | null} proseText
  * @returns {boolean}
  */
 export function matchesProse(path, proseText) {
-  return matchesPatterns(path, proseText);
+  if (proseText == null) return false;
+  const proseLines = proseText.split('\n').filter((raw) => !raw.trim().startsWith(TO_MAIN));
+  return matchesPatterns(path, proseLines.join('\n'));
 }
 
 /** The stages whose tests a project lists, in stage order; a test no list matches is the unit stage's. */
@@ -249,6 +255,41 @@ export function stageOfTest(root, path) {
     if (matchesPatterns(path, text)) return stage;
   }
   return 'unit';
+}
+
+const TO_MAIN = 'to-main:';
+
+/**
+ * Whether a `to-main:` line of `proseText` names `path`: a file a check reads, so
+ * not prose, that a commit may still take straight to a main branch that is not
+ * gated. The pattern after `to-main:` is trimmed and read as a prose pattern; a
+ * line with no pattern is ignored, and no `!` line takes a path back out.
+ * `null` matches nothing.
+ * @param {string} path
+ * @param {string | null} proseText
+ * @returns {boolean}
+ */
+export function matchesToMain(path, proseText) {
+  if (proseText == null) return false;
+  return proseText.split('\n').some((raw) => {
+    const line = raw.trim();
+    if (!line.startsWith(TO_MAIN)) return false;
+    const pattern = line.slice(TO_MAIN.length).trim();
+    return pattern !== '' && patternMatches(pattern, path);
+  });
+}
+
+/**
+ * Whether a commit of `path` may go straight to a main branch that is not gated:
+ * never under `.claude/`; otherwise when it is a framework path, prose, or named by
+ * a `to-main:` line. The commit hook asks this through `to-main`.
+ * @param {string} path
+ * @param {string | null} proseText
+ * @returns {boolean}
+ */
+export function mayGoStraightToMain(path, proseText) {
+  if (path === '.claude' || path.startsWith('.claude/')) return false;
+  return matchesFramework(path) || matchesProse(path, proseText) || matchesToMain(path, proseText);
 }
 
 /**
@@ -2743,6 +2784,14 @@ function commandList() {
   return `${lines.join('\n')}\n`;
 }
 
+function toMainCommand(root, input) {
+  const prose = readProse(root);
+  const lines = input.split('\n').map((line) => line.replace(/\r$/, '')).filter((line) => line !== '');
+  const answers = lines.map((path) => `${mayGoStraightToMain(path, prose) ? 'yes' : 'no'} ${path}`);
+  if (answers.length > 0) process.stdout.write(`${answers.join('\n')}\n`);
+  return 0;
+}
+
 function writePlan(outcome) {
   if (outcome.error) {
     process.stderr.write(`${outcome.error}\n`);
@@ -2933,6 +2982,19 @@ if (ranDirectly) (async () => {
       process.exitCode = 1;
     } else {
       process.exitCode = promoteCommand(root, args);
+    }
+  } else if (command === 'to-main') {
+    if (args.length > 0) {
+      process.stderr.write('usage: pipeline.mjs to-main, with paths on standard input, one per line\n');
+      process.exitCode = 2;
+    } else {
+      const root = projectRoot();
+      if (!root) {
+        process.stderr.write('pipeline: not a git repository\n');
+        process.exitCode = 1;
+      } else {
+        process.exitCode = toMainCommand(root, readFileSync(0, 'utf8'));
+      }
     }
   } else {
     process.stderr.write('pipeline: unknown command\n');

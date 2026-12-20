@@ -4416,10 +4416,10 @@
 # branch environment is removed, with its sentence in the value.
 # a-prose-pull-request-gets-no-environment does that work, and gives a pull request that
 # later gains code its environment without closing and reopening it.
-# Claimed 2026-12-20, in sprint 2026-12-20b.
+# Claimed and shipped 2026-12-20, in sprint 2026-12-20b.
 - id: project-settings-are-listed-and-held-once
   title: A project's settings are listed in one place, and one list decides what counts as prose everywhere
-  status: building
+  status: shipped
   value: An operator can see every file they own to tailor Tropis, and the two lists that
     decide whether a change needs a pull request can no longer disagree - which today
     leads to a commit warned about wrongly, or a pull request skipped wrongly.
@@ -4444,7 +4444,8 @@
   modules:
     - scripts/framework-commit-check.sh
     - scripts/pipeline.mjs
-    - templates/github/tropis-pipeline.yml
+    - scripts/take-version.mjs
+    - templates/prose.txt
     - templates/README.md
   refs:
     - docs/superpowers/plans/2026-12-20-project-settings-are-listed-and-held-once.md

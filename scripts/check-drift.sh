@@ -3,8 +3,7 @@
 #
 # Says whether a project's copies of this blueprint's scripts have drifted from the
 # shared machinery. A copy is supposed to differ only in the regions it marks
-# project-owned — like the blocks commands such as `release.md` mark;
-# framework-commit-check.sh has one, for the paths that may go straight to main.
+# project-owned — like the blocks commands such as `release.md` mark.
 # Anything else that differs is either a fix every project needs
 # or a change that belongs in a project-owned region, and the two look identical until
 # somebody looks.

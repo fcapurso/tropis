@@ -46,6 +46,15 @@
  * reported the same way: .claude/framework/included-models.md, which every update
  * replaces, lists the models each subscription includes.
  *
+ * A project whose `.tropis/hooks/framework-commit-check.sh` still holds the list of paths
+ * that may go straight to main, a `may_go_to_main='…'` line in a project-owned block, has
+ * that list carried once into `pipeline/prose.txt` (framework/DECISIONS.md, FW-133): each
+ * alternative naming a file or a directory becomes a `to-main:` line unless the list
+ * already lets it through, the hook is replaced with no `.new`, and the report says what
+ * was carried, what could not be read, and what the list lets through that the hook did
+ * not, under Paths that may go straight to main. A project whose hook holds no such
+ * block is told nothing.
+ *
  * Exit 0 with a report on stdout, or exit 1 with one `take-version:` line on stderr.
  *
  * Library callers use `takeVersion()`, and `appendMissingLines()`, for the ignore files.
@@ -69,6 +78,7 @@ import { SKELETON, adoptionFindings, settingsOf } from './user-docs.mjs';
 import {
   LEGACY_LOG, VERIFICATION_DIR, entryFileName, splitLog,
 } from './verification.js';
+import { mayGoStraightToMain } from './pipeline.mjs';
 
 const tropis = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -758,6 +768,115 @@ function deleteGeneratedCursorRules(project) {
 }
 const MODEL_PICKS = 'docs/model-picks.md';
 
+const COMMIT_HOOK = '.tropis/hooks/framework-commit-check.sh';
+const PROSE_LIST = 'pipeline/prose.txt';
+
+/** The value of the `may_go_to_main='…'` line inside a project-owned block of `text`, or null. */
+function hookListOf(text) {
+  for (const inner of blocks(text)) {
+    for (const line of inner) {
+      const found = /^\s*may_go_to_main='(.*)'\s*$/.exec(line);
+      if (found) return found[1];
+    }
+  }
+  return null;
+}
+
+/**
+ * The commit hook's old list as prose patterns. `value` has the shape `^(a|b|c)`; an
+ * alternative of letters, digits, `_`, `-`, `/` and escaped dots ending in `$` is that
+ * file, one ending in `/` that directory. Every other alternative is kept as written,
+ * and a value without the `^( … )` shape is kept whole.
+ * @param {string} value
+ * @returns {{ patterns: string[], kept: string[] }}
+ */
+export function translateHookList(value) {
+  const group = /^\^\((.*)\)$/.exec(value);
+  if (!group) return { patterns: [], kept: [value] };
+  const patterns = [];
+  const kept = [];
+  const plain = /^(?:[A-Za-z0-9_\-/]|\\\.)+$/;
+  for (const alternative of group[1].split('|')) {
+    if (alternative.endsWith('$') && plain.test(alternative.slice(0, -1)) && !alternative.slice(0, -1).endsWith('/')) {
+      patterns.push(alternative.slice(0, -1).replace(/\\\./g, '.'));
+    } else if (alternative.endsWith('/') && alternative.length > 1 && plain.test(alternative)) {
+      patterns.push(alternative.replace(/\\\./g, '.'));
+    } else {
+      kept.push(alternative);
+    }
+  }
+  return { patterns, kept };
+}
+
+/**
+ * Which translated `patterns` `proseText` does not already let straight to main (`carry`),
+ * and which prose lines of `proseText` are neither one of `patterns` nor under one of its
+ * directories (`newlyLetThrough`), in the order each was given.
+ * @param {string[]} patterns
+ * @param {string | null} proseText
+ * @returns {{ carry: string[], newlyLetThrough: string[] }}
+ */
+export function compareHookList(patterns, proseText) {
+  const carry = patterns.filter((p) => !mayGoStraightToMain(p.replace(/\/$/, ''), proseText));
+  const dirs = patterns.filter((p) => p.endsWith('/'));
+  const newlyLetThrough = [];
+  for (const raw of (proseText ?? '').split('\n')) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('#') || line.startsWith('!') || line.startsWith('to-main:')) continue;
+    if (patterns.includes(line) || dirs.some((d) => line.startsWith(d))) continue;
+    newlyLetThrough.push(line);
+  }
+  return { carry, newlyLetThrough };
+}
+
+/**
+ * Carries the commit hook's old list into pipeline/prose.txt. Returns the report's lines
+ * and whether something needs a decision; null when the project's hook holds no list or
+ * the release's hook still has a block.
+ */
+function carryHookList(project, hookText, nextHookText, version) {
+  if (hookText === null || nextHookText === null || blocks(nextHookText).length > 0) return null;
+  const value = hookListOf(hookText);
+  if (value === null) return null;
+  const { patterns, kept } = translateHookList(value);
+  const prosePath = join(project, PROSE_LIST);
+  const proseText = readText(prosePath);
+  const { carry, newlyLetThrough } = compareHookList(patterns, proseText);
+  if (carry.length > 0) {
+    const carried = [
+      `# Carried from the commit hook's own list by the update to ${version}.`,
+      ...carry.map((p) => `to-main: ${p}`),
+    ].join('\n');
+    if (proseText === null) {
+      mkdirSync(dirname(prosePath), { recursive: true });
+      writeFileSync(prosePath, [
+        '# The files this project counts as prose, one pattern per line.',
+        '# The operator guide, .tropis/README.md, says how each kind of line is read.',
+        '',
+        carried,
+        '',
+      ].join('\n'));
+    } else {
+      const lead = proseText === '' || proseText.endsWith('\n') ? '' : '\n';
+      writeFileSync(prosePath, `${proseText}${lead}\n${carried}\n`);
+    }
+  }
+  const lines = [
+    'The commit hook\'s own list is gone: the hook now reads pipeline/prose.txt and the pipeline\'s framework paths, and counts only on a main branch that is not gated.',
+    ...carry.map((p) => `carried into pipeline/prose.txt as to-main: ${p}`),
+    ...kept.map((k) => `could not be read as a pattern, and is not carried: ${k}`),
+    ...(kept.length > 0 ? ['write it in pipeline/prose.txt as a pattern'] : []),
+    ...newlyLetThrough.map((p) => `pipeline/prose.txt counts as prose, and the hook's list did not let through: ${p}`),
+  ];
+  if (carry.length === 0 && kept.length === 0 && newlyLetThrough.length === 0) {
+    lines.push('It let through nothing that pipeline/prose.txt and the framework paths do not.');
+  }
+  const decision = kept.length > 0
+    ? `${PROSE_LIST} — the commit hook's list held what could not be read as a pattern (Paths that may go straight to main); write it there as a pattern`
+    : null;
+  return { lines, decision };
+}
+
 function apply(input) {
   const {
     project, target, held, fromRecord, baseline, next, nextFiles, projectSettings,
@@ -775,6 +894,11 @@ function apply(input) {
   const alreadyNew = [];
   let packageChanged = false;
   let lockfileChanged = false;
+
+  // The commit hook's old list, read before the loop replaces the hook.
+  const hookList = COMMIT_HOOK in nextFiles
+    ? carryHookList(project, readText(abs(project, COMMIT_HOOK)), readFileSync(abs(next, COMMIT_HOOK), 'utf8'), target)
+    : null;
 
   // The project's text of each shipped rule the release drops, read before the loop deletes
   // any of them: a dropped rule the project edited or added to becomes its own rule below.
@@ -819,7 +943,9 @@ function apply(input) {
         // new version adding its first block and there is nothing of the project's to
         // carry. A file that already has blocks may hold a fill-in the fingerprint
         // cannot see, and a count change is written beside it.
-        if (carried.mismatch && blocks(projectText).length > 0) {
+        // The commit hook's list was carried into pipeline/prose.txt above, so its block
+        // needs no .new.
+        if (carried.mismatch && blocks(projectText).length > 0 && !(rel === COMMIT_HOOK && hookList !== null)) {
           writeNew(nextText);
           blockMismatch.push(rel);
         } else {
@@ -1024,6 +1150,7 @@ function apply(input) {
   list('Rule areas added', areasAdded);
   list('Rule areas removed', areasRemoved);
   list('Moved', moved);
+  list('Paths that may go straight to main', hookList?.lines ?? []);
   list('User documentation', userDocs);
   list('Fill-ins', fillInLines(fillIns));
   list('Needs a decision', [
@@ -1034,6 +1161,7 @@ function apply(input) {
     ...keptButGone.map((p) => `${p} — no longer shipped, kept because you changed it`),
     ...ownRules.map((name) => `.claude/rules/${name}.md — rule ${name} is no longer shipped; your text is kept as your own rule, with the area it had. Delete it if you no longer want it.`),
     ...(entry.decision ? [entry.decision] : []),
+    ...(hookList?.decision ? [hookList.decision] : []),
   ]);
   if (entry.reports.length > 0) lines.push(...entry.reports, '');
   if (input.replayDayNew) {

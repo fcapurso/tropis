@@ -188,6 +188,7 @@ describe('set-up-project.sh', () => {
         '.tropis/templates/architecture.md',
         '.tropis/templates/architecture-generator.mjs',
         '.tropis/templates/test-coverage.yaml',
+        '.tropis/templates/prose.txt',
         '.tropis/templates/main-branch-ruleset.json',
         '.tropis/templates/release-tag-ruleset.json',
         '.github/workflows/tropis-staging.yml',
@@ -446,7 +447,6 @@ describe('set-up-project.sh', () => {
         '.claude/commands/release.md',
         '.claude/framework/workflow.md',
         '.tropis/guards/rule-claims.test.js',
-        '.tropis/hooks/framework-commit-check.sh',
       ]);
     } finally {
       rmSync(parent, { recursive: true, force: true });
