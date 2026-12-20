@@ -10313,3 +10313,21 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by first-adopter's upstream flush of 2026-12-20, from its queue entry of
+# 2026-12-18. Its own licence check did this before it moved to Tropis's.
+- id: licence-exception-names-its-licence
+  title: A licence exception can name the licence it was granted for
+  status: shaped
+  type: feature
+  layer: product
+  value: A package let through as an exception is checked again when its licence
+    changes. Today an exception lets a package through whatever its licence, so a
+    package that relicenses under terms the developer never accepted passes unnoticed.
+  acceptanceCriteria:
+    - An exception may name a licence, as the SPDX expression the package declares.
+    - An exception that names a licence lets the package through only while it declares
+      exactly that expression; otherwise the check fails, naming the package, the
+      licence the exception named and the one it now declares.
+    - An exception without a licence behaves as today.
+    - The allowed-licences template's comment says what the new field does.
