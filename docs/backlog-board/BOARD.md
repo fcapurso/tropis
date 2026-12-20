@@ -56,7 +56,7 @@ The developer sees the backlog as merged, or as it will be once the paperwork qu
 | 2 | `--from queue` builds it the same way from the paperwork queue, origin's tropis/paperwork, which holds the main branch plus every step still waiting, and says how many steps that is; with no queue on origin it builds from the main branch and says the queue is empty. | — |
 | 3 | Without --from the board is built from the checkout as today, and the hooks that rebuild the page after a commit, merge, checkout or rebase are unchanged. | — |
 | 4 | --from with --stamp is refused, writing nothing, since a stamp edits the checkout's bands file; an unknown --from value is refused; when origin cannot be fetched the build says so, writes no page and exits 2. | — |
-| 5 | /refresh-board builds with --from queue when the developer asks only to see the board, and bands, prunes and stamps in a paperwork worktree as before. | — |
+| 5 | /refresh-board builds with --from queue when the developer asks only to see the board, and bands, prunes and stamps in a paperwork worktree started from the paperwork queue when origin has one, from the main branch otherwise, so a refresh judges every step still waiting as well as what has merged. | — |
 
 Refs: `docs/superpowers/plans/2026-12-20-board-shows-what-main-holds.md`
 

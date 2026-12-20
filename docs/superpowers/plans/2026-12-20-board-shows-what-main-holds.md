@@ -124,7 +124,7 @@ one line of text and the unit cases assert its words.
 | `scripts/build-backlog-board.mjs` | `--from main` and `--from queue`, the refusals, the source line |
 | `templates/backlog-board.html` | a `__SOURCE__` placeholder beside `built __ASOF__`, empty without `--from` |
 | `guards/backlog-board.test.js` | **adapts** — cases added; no existing expectation moves |
-| `commands/refresh-board.md` | step 1 builds with `--from queue` when the developer only asks to see the board; banding stays in a paperwork worktree |
+| `commands/refresh-board.md` | step 1 builds with `--from queue` when the developer only asks to see the board; banding happens in a paperwork worktree started from the queue when origin has one |
 | `templates/README.md` | one sentence on `--from` where it names `run board` |
 | `docs/user/reference.md` | the `run board` row names `--from main` and `--from queue` |
 | `RELEASES.md` | one line under `## [Unreleased]` |
@@ -160,7 +160,8 @@ checkout with a bare origin:
 3. Without `--from`, the page is built from the checkout and has no `Built from` line.
 4. `--from main --stamp` exits 1 and leaves `bands.yaml` byte for byte; `--from nightly`
    exits 1; an origin URL that does not exist exits 2 and writes no `index.html`.
-5. `commands/refresh-board.md` tells the reader to build with `--from queue` when the
+5. `commands/refresh-board.md` tells the reader to start the banding worktree from
+   `origin/tropis/paperwork` when it exists, and to build with `--from queue` when the
    developer asks only to see the board (a text assertion on the command file).
 
 Run them with the one-guard command: every new case fails, every existing case passes.
@@ -175,9 +176,14 @@ in `templates/backlog-board.html`. Run the guard until it is green. Commit.
 
 In `commands/refresh-board.md`, step 1: when the developer asks only to see the board,
 build with `npm --prefix .tropis run board -- --from queue` and go to step 5; for
-banding, grooming or `all`, build in a paperwork worktree as today, without `--from`,
-since steps 2 to 4 edit that worktree's `bands.yaml`. Step 5 says the page names what it
-was built from. Commit.
+banding, grooming or `all`, work in a paperwork worktree started from
+`origin/tropis/paperwork` when origin has that branch, and from `origin/main` otherwise,
+and build there without `--from`, since steps 2 to 4 edit that worktree's `bands.yaml`.
+Starting from the queue is what lets a refresh judge steps still waiting; `paperwork.mjs
+add` puts on the queue only the commits it does not already hold, and the workflow's
+*A step that conflicts with the queue is made again on it* already starts a worktree
+there. Step 6 then adds the bands commit from that worktree. Step 5 says the page names
+what it was built from. Commit.
 
 ### Task 4 — The documents
 
