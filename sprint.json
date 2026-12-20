@@ -304,6 +304,13 @@
     "backlog-file-holds-open-work",
     "sprint-launcher-is-removed"
   ],
-  "marks": {},
-  "notes": {}
+  "marks": {
+    "workflow-keeps-only-instructions": {
+      "state": "planning"
+    }
+  },
+  "notes": {},
+  "moved": {
+    "workflow-keeps-only-instructions": "2026-12-20T10:52:47Z"
+  }
 }
