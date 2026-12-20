@@ -69,10 +69,10 @@ specifying session what something means, the plan was underwritten.
   the work twice. Where the result can be stated only by producing it — prose whose
   wording is the deliverable, output nobody can predict before it is generated — choose
   one of two shapes while writing the plan, never both. **Describe it for an executor**:
-  state what the result must satisfy as checks, and give the judgment it needs a higher
-  model tier. Or **build it yourself and send it to a fresh reviewer**: an agent with
-  only the repository, run on the model `node .tropis/scripts/dispatch.mjs --tier Large`
-  names, reviews it as a reviewing session reviews a plan's work and writes
+  state what the result must satisfy as checks, and give the judgment it needs a more
+  capable model. Or **build it yourself and send it to a fresh reviewer**: an agent with
+  only the repository, run on the most capable model `node .tropis/scripts/dispatch.mjs
+  --models` lists, reviews it as a reviewing session reviews a plan's work and writes
   the review record, and the plan, or the pull request where there is no plan, says this
   shape was chosen and why. The sign that the choice is due is an expected output you can
   fill in only by making the change. (Incident:
@@ -352,17 +352,16 @@ again. One that also fails elsewhere shows a change the plan did not declare. Th
 executor runs it once the work is committed and puts its output in the handover's
 Verification results; the reviewer runs it again.
 
-## Decide two things per plan, independently
+## Decide the merge authority per plan
 
-- **Model tier** — how much judgment does *executing* it need? Choose one of the five
-  tiers against what `.claude/framework/model-tiers.md`, *What the tiers mean*, says
-  each can be trusted with, and write its name in the plan's **Model tier** field:
-  Small, Small–medium, Medium, Medium–large or Large. `/dispatch` refuses any other
-  name, and a plan that names none. Content specified verbatim can run on a small
-  model however much thought went into writing it.
 - **Merge authority** — self-merge when the criteria are mechanically checkable; parent
   review when correctness depends on context this session holds, or when the change is
   hard to reverse.
+
+A plan carries no model. The dispatcher chooses it by the workflow's sentence
+(`.claude/framework/workflow.md`, *Who does what*) and passes it to `/dispatch`.
+Content specified verbatim can run on a smaller model however much thought went into
+writing it.
 
 ## Every plan ends with a handover report
 

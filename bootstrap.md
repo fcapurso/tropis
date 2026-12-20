@@ -108,10 +108,6 @@ though someone decided it applied. From the project root:
 - `.claude/commands/feature.md`, `idea.md`, `.claude/rules/catalogs.md` — the setup
   includes the backlog; keep these. Prune all three together only if you are
   deliberately not using a backlog.
-- `.claude/framework/model-tiers.md`, `.claude/commands/refresh-model-tiers.md` — keep
-  only if plans get dispatched to different models. The framework ships the tier
-  definitions and no picks; `/refresh-model-tiers` writes this project's own to
-  `docs/model-picks.md`.
 
 Verify:
 
@@ -350,10 +346,15 @@ decision or portable learning. Empty ceremony is not a setup.
 
 ## Step 7 — Install and verify
 
-**Model picks come later.** The setup ships the tier definitions and no picks, so
-nothing here is dated on the day it is copied. Before dispatching the first plan, run
-`/refresh-model-tiers`: it writes `docs/model-picks.md`, and `/dispatch` says to run it
-until that file exists.
+**Record which subscription the developer holds.** Ask the developer which subscription
+they hold in each agent tool they use, or none, and once the install below has run,
+record the answer with
+`node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>"`. It is kept
+on this machine only and never committed; a session in a fresh clone, such as a cloud
+session, is told through `TROPIS_SUBSCRIPTIONS`, set in that environment's settings.
+`.claude/framework/included-models.md`, which the setup ships, lists the models each
+subscription includes, and `/dispatch` and `/sprint` refuse a model that would cost
+extra (FW-053).
 
 From the project root:
 

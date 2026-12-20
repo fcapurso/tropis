@@ -14,7 +14,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
-import { todayIn } from '../scripts/today.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const blueprint = resolve(here, '..');
@@ -32,40 +31,27 @@ const envWith = (subscriptions) => {
   return env;
 };
 
-const TODAY = todayIn();
 // Invented models and an invented subscription: nothing here is anyone's real plan.
-const PICKS = `**Last verified: ${TODAY}.**
-
-| Tier | Models |
-|---|---|
-| **Large** | Alder 3 *(all)* |
-| **Medium–large** | Any pick from a higher tier |
-| **Medium** | Any pick from a higher tier |
-| **Small–medium** | Any pick from a higher tier |
-| **Small** | Any pick from a higher tier |
-
-| Model | Usage per task | Included on |
+const LIST = `| Model | Command-line name | Included on |
 |---|---|---|
-| Alder 3 | $9 per task (Example Index v1, high) | Claude Code: Gold |
+| Alder 3 | Claude Code: alder-3 | Claude Code: Gold |
 `;
 
 const parents = [];
 afterAll(() => parents.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-/** A repository shaped as a set-up project, with picks and, when given, a local record. */
+/** A repository shaped as a set-up project, with the list and, when given, a local record. */
 function project(record) {
   const parent = mkdtempSync(join(tmpdir(), 'subscriptions-'));
   parents.push(parent);
   const root = join(parent, 'example-project');
   const scripts = join(root, '.tropis/scripts');
   mkdirSync(scripts, { recursive: true });
-  mkdirSync(join(root, 'docs'), { recursive: true });
   mkdirSync(join(root, '.claude/framework'), { recursive: true });
   const installed = readFileSync(join(blueprint, 'scripts/installed-scripts.txt'), 'utf8').split('\n').filter(Boolean);
   for (const f of installed) copyFileSync(join(blueprint, 'scripts', f), join(scripts, f));
   writeFileSync(join(root, '.tropis/package.json'), '{"type":"module"}\n');
-  copyFileSync(join(blueprint, 'framework/model-tiers.md'), join(root, '.claude/framework/model-tiers.md'));
-  writeFileSync(join(root, 'docs/model-picks.md'), PICKS);
+  writeFileSync(join(root, '.claude/framework/included-models.md'), LIST);
   git(root, 'init', '-q', '-b', 'main');
   git(root, 'config', 'user.email', 't@t');
   git(root, 'config', 'user.name', 't');
@@ -79,8 +65,8 @@ function project(record) {
 }
 
 const readerIn = async (root) => (await import(join(root, '.tropis/scripts/subscriptions.js'))).readSubscriptions;
-const tier = (root, subscriptions) => spawnSync(
-  'node', ['.tropis/scripts/dispatch.mjs', '--tier', 'Large'],
+const listed = (root, subscriptions) => spawnSync(
+  'node', ['.tropis/scripts/dispatch.mjs', '--models'],
   { cwd: root, encoding: 'utf8', env: envWith(subscriptions) },
 ).stdout;
 
@@ -100,11 +86,15 @@ describe('the subscriptions record', () => {
     expect(read(root, { TROPIS_SUBSCRIPTIONS: 'Claude Code: Gold' })).toBe('# mine\nClaude Code: Silver\n');
   });
 
-  test('† dispatch names the included pick from the variable', () => {
+  test('† dispatch names the included models from the variable, and from the local record', () => {
     const root = project();
-    expect(tier(root, 'Claude Code: Gold')).toContain('**Use:** Alder 3, in Claude Code');
-    expect(tier(root)).toContain(
-      '**Use:** not chosen — which subscriptions you have is not recorded on this machine. Run /refresh-model-tiers, or set TROPIS_SUBSCRIPTIONS.',
+    expect(listed(root, 'Claude Code: Gold')).toBe(
+      "Models the developer's subscriptions include, most capable first:\n- Alder 3 (alder-3), in Claude Code\n",
     );
+    expect(listed(root)).toContain(
+      'No model can be named: which subscriptions the developer holds is not recorded on this machine.',
+    );
+    const recorded = project('Claude Code: Gold\n');
+    expect(listed(recorded, 'Claude Code: Silver')).toContain('- Alder 3 (alder-3), in Claude Code');
   });
 });

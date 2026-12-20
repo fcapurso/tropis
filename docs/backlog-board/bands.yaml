@@ -36,7 +36,7 @@ agents-choose-their-model-without-tiers:
   evidence: "2026-12-19: scripts/dispatch.mjs and scripts/plan-binding.js read a plan's
     Tier."
   seen:
-    status: building
+    status: shipped
     blockers: []
 author-builds-fresh-reviewer-checks-pilot:
   band: B

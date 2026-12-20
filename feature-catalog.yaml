@@ -3276,6 +3276,7 @@
 # from" - so the plan rewrites that paragraph and records the reversal in DECISIONS.md.
 # Nothing blocks without picks - dispatch already prints the prompt with no roster
 # (scripts/dispatch.mjs), naming /refresh-model-tiers in place of picks.
+# 2026-12-20: what this built was withdrawn by agents-choose-their-model-without-tiers (FW-132), which removed the tiers, the picks file and /refresh-model-tiers.
 - id: tier-picks-are-project-data
   title: A project's model tier picks are its own data, refreshed in a file it owns
   status: shipped
@@ -3300,8 +3301,6 @@
   modules:
     - scripts/dispatch.mjs
     - scripts/plan-binding.js
-    - framework/model-tiers.md
-    - commands/refresh-model-tiers.md
   refs:
     - docs/superpowers/plans/2026-10-19-tier-picks-are-project-data.md
 
@@ -3795,6 +3794,7 @@
 # command writes are backed by fresh-agent checks, not tests; the last of three is recorded
 # with its tool, version and machine in the Review record of
 # docs/superpowers/plans/2026-10-21-model-picks-compare-like-with-like.md.
+# 2026-12-20: what this built was withdrawn by agents-choose-their-model-without-tiers (FW-132), which removed the tiers, the picks file and /refresh-model-tiers.
 - id: model-picks-compare-like-with-like
   title: Model picks rest only on figures that can be compared
   status: shipped
@@ -3839,7 +3839,6 @@
   type: bug
   layer: framework
   modules:
-    - commands/refresh-model-tiers.md
     - guards/dispatch.test.js
   refs:
     - docs/superpowers/plans/2026-10-21-model-picks-compare-like-with-like.md
@@ -5749,6 +5748,7 @@
 # some Claude subscriptions, and that Cursor bills every third-party model at its API
 # price outside the included pool. Team members and reviewers, which need the sprint
 # command first, are team-members-and-reviewers-run-on-a-tier.
+# 2026-12-20: what this built was withdrawn by agents-choose-their-model-without-tiers (FW-132), which removed the tiers, the picks file and /refresh-model-tiers.
 - id: agents-run-on-the-most-efficient-model
   title: /dispatch names the cheapest pick the developer's subscriptions include
   status: shipped
@@ -5781,7 +5781,6 @@
   modules:
     - scripts/plan-binding.js
     - scripts/dispatch.mjs
-    - commands/refresh-model-tiers.md
     - guards/dispatch.test.js
   refs:
     - docs/superpowers/specs/2026-11-01-sprint-design.md
@@ -6419,6 +6418,7 @@
 # review defects did not separate the tiers, so Large is anchored on the best pick by
 # policy. Applied to the 2026-11-02 figures it leaves Claude Opus 5.5 alone in Large.
 # Shipped by docs/superpowers/plans/2026-11-03-large-tier-anchors-on-the-best-pick.md.
+# 2026-12-20: what this built was withdrawn by agents-choose-their-model-without-tiers (FW-132), which removed the tiers, the picks file and /refresh-model-tiers.
 - id: large-tier-anchors-on-the-best-pick
   title: Large admits only models level with the best selectable pick
   status: shipped
@@ -6450,7 +6450,6 @@
   type: feature
   layer: product
   modules:
-    - commands/refresh-model-tiers.md
     - docs/model-picks.md
   refs:
     - docs/superpowers/specs/2026-11-03-large-tier-evidence-finding.md
@@ -6470,6 +6469,7 @@
 # docs/model-picks.md, and the fresh-agent check recorded in the merge commit.
 # Criterion 3: the medium-effort CursorBench 4.0 figures read from cursor.com/cursorbench on
 # 2026-11-04, listed in the plan's verification notes and the picks file's sources.
+# 2026-12-20: what this built was withdrawn by agents-choose-their-model-without-tiers (FW-132), which removed the tiers, the picks file and /refresh-model-tiers.
 - id: picks-are-judged-at-the-default-effort
   title: The model picks are judged at the effort each tool starts a model at
   status: shipped
@@ -6491,11 +6491,9 @@
   type: improvement
   layer: product
   modules:
-    - commands/refresh-model-tiers.md
     - docs/model-picks.md
   refs:
     - docs/model-picks.md
-    - commands/refresh-model-tiers.md
     - docs/superpowers/plans/2026-11-04-picks-are-judged-at-the-default-effort.md
 # Raised 2026-11-04 by the picks-are-judged-at-the-default-effort team member and taken
 # up by the developer: once picks are judged at their default effort, Claude Code has no
@@ -9270,6 +9268,7 @@
 # when_to_use, and the probe is this repository's own, run by its /release (FW-116).
 # Criteria 1-2: guards/trigger-probe.test.js; criterion 3: guards/trigger-probe.test.js and
 # guards/release.test.js (this repository's /release).
+# 2026-12-20: what this built was withdrawn by agents-choose-their-model-without-tiers (FW-132), which removed the tiers, the picks file and /refresh-model-tiers.
 - id: plain-english-requests-reach-the-right-command
   title: What the developer says in plain words starts the right Tropis command, and a probe
     measures it
@@ -9306,7 +9305,6 @@
     - commands/idea.md
     - commands/next.md
     - commands/refresh-board.md
-    - commands/refresh-model-tiers.md
     - commands/refresh-readme.md
     - commands/release.md
     - commands/scope.md
@@ -10002,9 +10000,14 @@
 # dispatch refuses one outside the list, and that the sprint agrees a model per team
 # member, the most capable included one where none was agreed. An update deletes a
 # project's picks file.
+# Shipped by docs/superpowers/plans/2026-12-20-agents-choose-their-model-without-tiers.md (FW-132).
+# Criterion 1 by guards/dispatch.test.js, --tier is refused and a plan with a Model tier, any or none, dispatches; and guards/take-version.test.js, an update deletes a project's model picks once.
+# Criterion 2 by guards/dispatch.test.js, the shipped list parses, --models lists what a record includes and --model refuses a model that would cost extra.
+# Criterion 3 by guards/dispatch.test.js, the workflow carries the sentence and names no model of the list.
+# Criterion 4 by guards/sprint.test.js, start names one line per team member, the agreed model or the most capable included, and start and add refuse a model outside the list.
 - id: agents-choose-their-model-without-tiers
   title: Agents run on a model the developer's plan includes, without tiers or a benchmark roster
-  status: building
+  status: shipped
   value: Nobody has to rerun a multi-source benchmark research job every six weeks to
     keep model picks fresh, and no plan has to carry a tier. Agents still never run on a
     model that costs extra on the developer's plan, and still get told to use a smaller
@@ -10023,7 +10026,11 @@
       refuses a model outside the list.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - framework/included-models.md
+    - scripts/included-models.js
+    - scripts/dispatch.mjs
+    - scripts/sprint.mjs
   refs:
     - docs/superpowers/plans/2026-12-20-agents-choose-their-model-without-tiers.md
 # 2026-12-19, decided by the developer. BOARD.md was kept so a readable backlog was

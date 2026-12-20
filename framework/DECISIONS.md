@@ -712,15 +712,15 @@ its fonts from Google Fonts, so offline it falls back to system fonts.
 
 **Covers:** model tiers, picks, refresh-model-tiers, dispatch, fingerprints
 
-**Date:** 2026-10-19 · **Status:** Accepted
+**Date:** 2026-10-19 · **Status:** Superseded by FW-132
 
 **Decision:** The framework ships the tier definitions, the rule for which models may be
 listed, and `/refresh-model-tiers`, and no picks. `/refresh-model-tiers` writes a
-project's picks to `docs/model-picks.md`, outside the fingerprinted roots, and
+project's picks to docs/model-picks.md, outside the fingerprinted roots, and
 `/dispatch` reads the picks and their `Last verified` date from there. A project with no
 picks file is told by `/dispatch` to run `/refresh-model-tiers`.
 
-**Evidence:** The picks shipped inside `.claude/framework/model-tiers.md`, which is
+**Evidence:** The picks shipped inside .claude/framework/model-tiers.md, which is
 fingerprinted and has no project-owned block, so refreshing them turned the
 installed-files check red, the next update wrote its own snapshot beside them, and every
 project dispatched with the framework's picks as of its last release. Raised by
@@ -733,7 +733,7 @@ still sit in a file the framework replaces.
 
 **Consequences:** A project taking this release names no models when it dispatches until
 it runs `/refresh-model-tiers`. One that had refreshed `model-tiers.md` itself moves its
-pick table, date and notes to `docs/model-picks.md` and takes the new file.
+pick table, date and notes to docs/model-picks.md and takes the new file.
 
 ## FW-019: The maintainer takes in a flush a group at a time, one commit per contribution
 
@@ -950,7 +950,7 @@ nothing in a set-up project's suite reads its README.
 
 **Covers:** model tiers, refresh-model-tiers, benchmarks, harness, primary sources, cost per task
 
-**Date:** 2026-10-21 · **Status:** Accepted; its exclusion of cost now covers placement only (FW-057), and Large is placed by FW-067.
+**Date:** 2026-10-21 · **Status:** Superseded by FW-132
 
 **Decision:** `/refresh-model-tiers` ranks one model above another only on scores that
 share the benchmark and its version, the harness, the effort setting, and a period in
@@ -2032,7 +2032,7 @@ arm64, 2026-11-02); this was seen once, in that one tool. Source: the sprint des
 
 **Covers:** model tiers, refresh-model-tiers, cost per task, subscriptions, dispatch
 
-**Date:** 2026-11-02 · **Status:** Accepted.
+**Date:** 2026-11-02 · **Status:** Superseded by FW-132
 
 **Decision:** `/refresh-model-tiers` still places each model in a tier on fitness alone,
 and now lists a tier's models least usage per task first, measured as cost per task on
@@ -2126,7 +2126,7 @@ a run.
 
 **Covers:** model tiers, picks, fresh-agent check, subscriptions, sprint, dispatch
 
-**Date:** 2026-11-02 · **Status:** Accepted.
+**Date:** 2026-11-02 · **Status:** Superseded by FW-132
 
 **Decision:** An agent Tropis starts that runs no plan is given a model as an executor
 is, from a tier. A sprint's team member, the probe of a fresh-agent check and a fresh
@@ -2183,7 +2183,7 @@ Source: the backlog item `backlog-speaks-in-epics-stories-and-points`.
 
 **Covers:** sprint, sprint.mjs, model tiers, picks, subscriptions, command-line name
 
-**Date:** 2026-11-02 · **Status:** Superseded by FW-131
+**Date:** 2026-11-02 · **Status:** Superseded by FW-131 and FW-132
 
 **Decision:** `sprint.mjs launch` without `--model` starts the team member on the first
 Large pick that the developer's recorded subscription in that tool includes, passed by
@@ -2249,7 +2249,8 @@ their update.
 **Covers:** subscriptions, cloud session, TROPIS_SUBSCRIPTIONS, dispatch, assigned branch, worktree
 
 **Date:** 2026-11-03 · **Status:** Accepted; built by the backlog items
-`cloud-session-knows-the-subscriptions` and `cloud-session-works-on-a-plan-branch`.
+`cloud-session-knows-the-subscriptions` and `cloud-session-works-on-a-plan-branch`. Its
+naming of the included pick is superseded by FW-132.
 
 **Decision:** Where a machine has no local subscriptions record, as in any fresh clone
 and so in a Claude Code cloud session, `TROPIS_SUBSCRIPTIONS` holds the same
@@ -2344,9 +2345,7 @@ background command and its limits.
 
 **Covers:** model tiers, refresh-model-tiers, benchmarks, effort, uncertainty
 
-**Date:** 2026-11-03 · **Status:** Accepted; built by the backlog item
-`large-tier-anchors-on-the-best-pick`. Amends FW-027's placement rule for Large. Its
-reading of each model at its best score is replaced by FW-069.
+**Date:** 2026-11-03 · **Status:** Superseded by FW-132
 
 **Decision:** `/refresh-model-tiers` places a model in Large only when, on every board
 scored from 0 to 100 that scores it, it is within 1 point of the highest score any
@@ -2418,9 +2417,7 @@ on it. The fallback paragraph stays for projects not yet updated. A project rule
 
 **Covers:** model tiers, refresh-model-tiers, effort, Cursor, Claude Code, benchmarks
 
-**Date:** 2026-11-04 · **Status:** Accepted; built by the backlog item
-`picks-are-judged-at-the-default-effort`. Replaces FW-067's reading of each model at its
-best score.
+**Date:** 2026-11-04 · **Status:** Superseded by FW-132
 
 **Decision:** `/refresh-model-tiers` judges each pick at the lowest effort a supported
 tool starts it at: Claude Code's documented default for the model; Cursor's documented
@@ -2461,8 +2458,7 @@ on Opus 5.5 on Pro and Team Standard.
 
 **Covers:** model tiers, picks, dispatch, sprint.mjs, subscriptions, cost per task
 
-**Date:** 2026-11-04 · **Status:** Accepted; built by the backlog item
-`tier-falls-through-to-the-cheapest-included-pick`.
+**Date:** 2026-11-04 · **Status:** Superseded by FW-132
 
 **Decision:** `/dispatch`, `dispatch.mjs --tier`, and `sprint.mjs start`, `add` and
 `launch` name, of the picks for the tier and every tier above it that a subscription the
@@ -4922,3 +4918,46 @@ written from it in every project, not only where `.cursor/rules` exists; a proje
 rule asks for nothing. A project that used Cursor commits the deletion with the update.
 The model picks keep their Cursor columns until agents-choose-their-model-without-tiers
 removes the tiers.
+
+## FW-132: Agents choose their model by one sentence, from a list of included models the framework ships
+
+**Covers:** model choice, included models, subscriptions, dispatch, sprint team members, reviewers, tiers removed
+
+**Date:** 2026-12-20 · **Status:** Accepted; built by the backlog item
+`agents-choose-their-model-without-tiers`. Supersedes FW-018, FW-027, FW-057, FW-060,
+FW-062, FW-067, FW-069 and FW-070, and FW-064's naming of the included pick. FW-053
+stands whole.
+
+**Decision:** A session chooses the model and effort for every agent it starts — a
+plan's executor, a subagent, a reviewer, a probe, a sprint's team member — by one
+sentence in the workflow: a smaller, faster model for mechanical work that follows an
+explicit plan, the most capable one for open-ended judgement, review and planning, from
+the models the developer's subscriptions include. The framework ships the list of those
+models as framework/included-models.md, installed as .claude/framework/included-models.md
+and replaced by every update: each model, its command-line name in each tool, and the
+subscriptions that include it, most capable first. Its order is the only ranking; it
+lists only models of a tool whose pages could be read. `/dispatch` checks a model and
+does not choose one: `dispatch.mjs --model <name>` refuses a name the developer's
+subscriptions do not include, `--models` lists those they do, and `--tier` is gone. A
+plan carries no model; a plan that still has a Model tier dispatches and the field is
+ignored. `sprint.mjs start` takes `--model <id>=<model>` per team member and `add`
+takes `--model <model>`, kept in the sprint's record as `models`; a team member with
+none agreed starts on the most capable included model. The subscriptions record stays as it was, and an update deletes a
+project's docs/model-picks.md. The five tiers, the picks file and `/refresh-model-tiers`
+are gone.
+
+**Evidence:** Which subscription includes which model is a fact about the vendor, the
+same in every project, read from Claude Code's model-configuration page and Anthropic's
+pricing page on 2026-12-17. Cursor's pages could not be read that day or since. Every
+team member started on the same model, whatever its backlog item asked of it.
+
+**Rejected:** Choosing a team member's model from its points: tiers by another name, and
+a guess about work nobody has shaped yet. A list each project keeps: the same facts in
+every project, refreshed by nobody. Letting a project add a model to the list: no one
+needs it yet, and a release carries a new model.
+
+**Consequences:** A project taking this release loses its picks file and the research
+command, and names no model until a subscription is recorded on the machine; the
+scripts say how. A routine backlog item can get a cheaper team member when the developer
+agrees one with the sprint. A model a vendor adds or moves between subscriptions reaches
+projects only with a release of Tropis.

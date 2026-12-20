@@ -441,12 +441,14 @@ list gives no command-line name for in that tool counts as not included there.
 | `guards/dispatch.test.js` | **changes** — stops holding: the prompt prints `**Tier:**`, `**Picks today:**`, `**Last verified:**` and a `**Use:**` line from the picks file, `--tier` names a pick, and a plan whose tier is not one of the five is refused; allowed by: criterion 1. New cases for criteria 1 to 3 |
 | `guards/subscriptions.test.js` | **changes** — stops holding: with `TROPIS_SUBSCRIPTIONS` set, dispatch prints a `**Use:**` line naming the included pick; allowed by: criterion 1. It now proves the variable and the local record through `--models` |
 | `guards/sprint.test.js` | **changes** — stops holding: `start` and `add` under a session sprint end with `Sprint: team members run on the Large tier. **Use:** …`; allowed by: criterion 4. New cases for every `sprint.mjs` row of *Behaviour* |
-| `guards/team-member-cli.test.js` | **changes** — stops holding: `pickForTool` names the Large pick that costs least per task and `launch` says `the pick for the Large tier and above…`; allowed by: decision 7. Only if the file still exists on `origin/main` |
 | `guards/take-version.test.js` | **changes** — stops holding: an update keeps a project's `docs/model-picks.md`; allowed by: decision 8. The case's other half takes a changed framework document other than `model-tiers.md` |
-| `guards/doc-currency.test.js` | **changes** — stops holding: a stale `docs/model-picks.md` fails the staleness case with `Run /refresh-model-tiers.`; allowed by: decision 9 |
-| `guards/framework-integrity.test.js` | **changes** — stops holding: a framework document may name `docs/model-picks.md` in backticks; allowed by: criterion 1 |
+| `guards/doc-currency.test.js` | **adapts** — the staleness case stops reading the picks file and its message changes; the replay showed its main-branch version still passes, so no expectation it held moves (corrected at review from **changes**) |
+| `guards/framework-integrity.test.js` | **adapts** — the exemption of `docs/model-picks.md` goes; the replay showed its main-branch version still passes, so no expectation it held moves (corrected at review from **changes**) |
+| `fixtures/defects/stale-picks/docs/model-picks.md` | deleted: the planted stale picks file, which the staleness guard no longer reads (added at review) |
+| `scripts/check-conformance.sh` | the `stale-picks:doc-currency` case goes (added at review) |
+| `commands/release.md` | its example of an optional step no longer names refreshing model picks (added at review) |
 | `guards/trigger-probe.test.js` | **adapts** — the list of command names loses `refresh-model-tiers`; no expectation moves |
-| `feature-catalog.yaml` | the item's claim and move to shipped (the specifying session) |
+| `feature-catalog.yaml` | the item's claim and move to shipped; the shipped items that listed the deleted tier document or command under `modules` stop naming them, each with a comment (the specifying session, at review) |
 | `docs/backlog-board/bands.yaml`, `docs/backlog-board/BOARD.md` | the item's `seen.status`; the board the installed release still rebuilds (the specifying session, and the commit hook) |
 | `docs/superpowers/plans/2026-12-20-agents-choose-their-model-without-tiers.md` | this plan; the handover report; the review record (the specifying session) |
 
@@ -517,3 +519,351 @@ Append `## Handover report` to this plan with: Task completion; Verification res
 (the self-check's last lines, each `--guard` run, the replay's output, the two greps);
 Scope (`git diff --stat origin/main...HEAD` against the File Structure table); Judgment
 calls; What the plan got wrong; Outstanding. Commit and push. Stop.
+
+## Handover report
+
+Executed in a Claude Code cloud session (Linux x86_64; git 2.43.0, node v22.23.5), in the
+worktree `../tropis-models-without-tiers` on branch
+`plan/agents-choose-their-model-without-tiers`, cut from `origin/main` by the dispatching
+session. Nothing was done in the specifying session's checkout.
+
+### Task completion
+
+- **Task 0** — done. `git fetch origin`; `origin/main` still held `sprint.mjs launch`,
+  `run` and `watch`, `scripts/team-member-cli.mjs` and its guard, so decision 7 applied
+  and `guards/team-member-cli.test.js` was changed. Pushed after every task.
+- **Task 1** — done: `framework/included-models.md`, `scripts/included-models.js`, the
+  line in `scripts/installed-scripts.txt`, unit cases in `guards/dispatch.test.js`
+  (*the list of included models*). Not strictly test first: the reader was written
+  before the new cases were first run (they need a commit to run), so I did not see them
+  red.
+- **Task 2** — done: `dispatch.mjs` (`--models`, `--model`, no `--tier`, no picks, no
+  tier refusal), `plan-binding.js` (tier and pick code gone, `parseSubscriptions` and the
+  `Model tier` anchor kept, `renderThinPrompt` prints the Model line),
+  `framework/model-tiers.md` deleted, `guards/dispatch.test.js` and
+  `guards/subscriptions.test.js` rewritten.
+- **Task 3** — done: `sprint.mjs` per-team-member models, the launcher per decision 7,
+  `guards/sprint.test.js`, `guards/team-member-cli.test.js`.
+- **Task 4** — done: `take-version.mjs`, the comment in `pipeline.mjs`,
+  `guards/take-version.test.js`, `guards/doc-currency.test.js`, the fixture moved with
+  `git mv`, `guards/framework-integrity.test.js`.
+- **Task 5** — done: `commands/refresh-model-tiers.md` deleted,
+  `guards/trigger-probe.test.js` adapted; `.github/scripts/trigger-probe.mjs` did not
+  name the command and is unchanged (row dropped: nothing to change). The Task 5 grep
+  could only come clean after Task 6, since the documents naming the command are Task 6's.
+- **Task 6** — done: every document row, FW-132 with Status lines, `RELEASES.md`, the
+  document cases for criterion 3 in `guards/dispatch.test.js`.
+- **Task 7** — done; the self-check fails on one conformance case outside the file list
+  and the replay shows two rows it cannot prove (*Verification results*, *What the plan
+  got wrong*).
+- **Task 8** — this report.
+
+### Verification results
+
+All on Linux x86_64, node v22.23.5, git 2.43.0, in a Claude Code cloud session.
+
+`bash scripts/check-blueprint.sh --guard <name>`, each from the commit it followed:
+
+| Guard | Commit | Result |
+|---|---|---|
+| dispatch | 199dc21 | `Tests: 47 passed, 47 total` · `Guard dispatch passed against a clean composed project.` |
+| subscriptions | 02b9873 | `Tests: 3 passed, 3 total` |
+| plan-dispatchable | 02b9873 | `Tests: 20 passed, 20 total` |
+| sprint | 44fee0a | `Tests: 70 passed, 70 total` |
+| team-member-cli | 44fee0a | `Tests: 28 passed, 28 total` |
+| doc-currency | 0211d55 | `Tests: 2 passed, 2 total` |
+| framework-integrity | 199dc21 | `Tests: 1 passed, 1 total` (at 0211d55 it failed, as expected, on the documents Task 6 then rewrote) |
+| decision-titles | 199dc21 | `Tests: 17 passed, 17 total` · `Guard decision-titles passed against the export of HEAD.` |
+
+`node .github/scripts/rule-budget.mjs check` → `rule-budgets: 7 rule files within budget`.
+
+`bash scripts/check-blueprint.sh` at 199dc21, last lines:
+
+```
+Clean baseline: every guard must pass
+  ok          clean baseline
+
+Output of each failing run: …/.self-check/logs/20261220T152601Z-199dc21
+1 problem(s). A guard that cannot fail is not evidence.
+…
+Self-check FAILED: conformance or the clean baseline (above).
+```
+
+The one problem: `NOT CAUGHT  stale-picks            doc-currency passed against a broken project`.
+`stale-verification` is still caught: `caught      stale-verification     doc-currency`.
+Every framework-repository guard and every planted defect there was caught or passed.
+
+`node scripts/replay-tests.mjs docs/superpowers/plans/2026-12-20-agents-choose-their-model-without-tiers.md`:
+
+```
+replay of docs/superpowers/plans/2026-12-20-agents-choose-their-model-without-tiers.md at 199dc21:
+replay `guards/dispatch.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+replay `guards/subscriptions.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+replay `guards/sprint.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+replay `guards/team-member-cli.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+replay `guards/take-version.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+replay `guards/doc-currency.test.js`: passes — its main-branch version passes on this branch's code; correct the plan or the test
+replay `guards/framework-integrity.test.js`: passes — its main-branch version passes on this branch's code; correct the plan or the test
+```
+
+Where the five fail: none fails only on the expectation its row names. `dispatch` fails to
+load (`does not provide an export named 'parseLastVerified'`); `subscriptions` and
+`take-version` fail on `framework/model-tiers.md` being absent (copy or edit of the
+deleted file) — `take-version`'s one failing case is the row's own case; `sprint` (57 of
+61) and `team-member-cli` (23 of 30) fail almost everywhere because the old tests'
+`FILES` lists lack `included-models.js`, which `sprint.mjs` now imports, so the installed
+script does not load.
+
+The Task 6 greps, over `commands/ framework/ rules/ scripts/ guards/ templates/ docs/user/
+bootstrap.md README.md AGENTS.md .github/`:
+
+- `grep -rn 'refresh-model-tiers'` (leaving out `framework/DECISIONS.md`): nothing.
+- `grep -rn -i -e 'model tier' -e 'model-tiers' -e 'model picks' -e '--tier' -e 'Large tier' -e 'Large pick'`
+  (leaving out DECISIONS, `guards/decision-titles.test.js`): plan headers in fixtures
+  (`guards/dispatch.test.js:31`, `guards/review-records.test.js:33`,
+  `guards/plan-overlap.test.js:60`); the cases that prove a tier is ignored or refused
+  (`guards/dispatch.test.js:683–744, 869`); `framework/dispatch.md:43` and
+  `scripts/plan-binding.js:422, 440, 455`, which say an old plan's tier is ignored and keep
+  it as an anchor (decision 5); the comments and message of `pipeline.mjs`,
+  `take-version.mjs`, `dispatch.mjs:73` about what is gone; the planted Covers line in
+  `scripts/check-blueprint.sh:232`; and **`commands/release.md:224`**, present-tense, outside
+  the file list (*Outstanding*).
+- `grep -rn 'model-picks'`: only `scripts/take-version.mjs`, `scripts/pipeline.mjs`,
+  `scripts/user-docs.mjs`, `guards/take-version.test.js` and `guards/pipeline.test.js`.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` lists 34 files. Every one is in the File Structure
+table, `docs/backlog-board/BOARD.md` included (rebuilt by the installed release's commit
+hook). Rows with no change: `.github/scripts/trigger-probe.mjs` (it does not name the
+command), `feature-catalog.yaml` and `docs/backlog-board/bands.yaml` (the specifying
+session's). Worktree used: `/home/user/tropis-models-without-tiers`.
+
+### Judgment calls
+
+- **FW-132, not FW-131.** The plan for `framework-supports-claude-code-only`, which merges
+  first, takes FW-131; taking the next number spares a renumbering at rebase.
+- **FW-018's two paths are now plain text** (three backtick pairs removed), beyond its
+  Status line, so the `docs/model-picks.md` exemption could go without the integrity
+  guard failing on FW-018 (*What the plan got wrong*).
+- **A model in more than one tool** is named in the first tool, in the cell's order, whose
+  recorded subscription includes it.
+- **`sprint.mjs start --model`** with the same id twice is refused with the `--model takes`
+  line. `models` is written only when a model was agreed, so a sprint without one keeps
+  the record it had; `drop` keeps the key only where it was.
+- **`add <id> --model` for a backlog item joining a bundle another id leads is refused**,
+  with `Sprint: <id> joins <leader>'s team member, whose model was agreed at its start; add
+  it without --model.` The plan says what such an `add` prints, not what its `--model`
+  does; recording it would change the leader's model silently.
+- **`dispatch.mjs`** checks `--model` before reading the plan, so a refused model is
+  reported even for a plan with other problems; a second plan path is the usage.
+- **The launcher** uses the agreed model only where that tool includes it under a
+  command-line name, else the most capable included in that tool.
+- **Launcher and Cursor hunks changed only as the removals forced:** in `scripts/sprint.mjs`,
+  `teamModelFor` and the two `launch` hunks (the comment above `found` and the line it
+  prints); `guards/team-member-cli.test.js`, the `pickForTool` describe replaced and
+  *launch without --model* rewritten; `templates/README.md`, the sentence ending the
+  sprint paragraph (`They start on the model agreed for them…`); `commands/sprint.md`, the
+  `launch` sentence. Each is a hunk of its own except the `templates/README.md` one, which
+  sits two lines from the sprint paragraph's edit.
+- **Cases deleted with their code:** the `pickForTool` unit cases (team-member-cli; the
+  per-tool reasons are now unit cases of `modelChoice` in `guards/dispatch.test.js`), and
+  the `dispatch.test.js` case on `parseSubscriptions` and the inclusion table, whose
+  `parseSubscriptions` half is now exercised through `includedModels`.
+- **`bootstrap.md`'s pruning bullet for the tier files is removed, not replaced:** the
+  list is read by `/dispatch` and `/sprint`, so it is not something to prune.
+- **`AGENTS.md`'s example** is now `.github/workflow-triggers.yaml`, an exemption the
+  integrity guard holds.
+- **`docs/user/reference.md`** gets no row for the list: its table names `.claude/` as a
+  whole, not each framework document.
+- **Provenance:** written from this repository's own code and names; no outside source.
+
+### What the plan got wrong
+
+- **An unlisted planted defect.** `fixtures/defects/stale-picks/docs/model-picks.md` and
+  the line `stale-picks:doc-currency` in `scripts/check-conformance.sh` (line 46) plant a
+  stale picks file for `doc-currency` to catch. Decision 9 takes the picks file out of that
+  guard, so the case is no longer a defect and the self-check reports it NOT CAUGHT. Both
+  files are outside the File Structure table; I left them. The fix is to delete the
+  fixture folder and that `CASES` line.
+- **Two `**changes**` rows the replay cannot prove.** `doc-currency`'s main-branch version
+  reads `docs/model-picks.md` only when one exists, and no composed project has one;
+  `framework-integrity`'s main-branch version only adds an exemption, which cannot fail on
+  code that names the file nowhere. Both pass on this branch, and the replay says to
+  correct the plan or the test. The other five fail, but on setup (a deleted file, removed
+  exports, an import the old `FILES` lists lack), not only on the named expectation.
+- **"Change only the Status line" and "remove the exemption" conflict:** FW-018 named
+  `docs/model-picks.md` and `.claude/framework/model-tiers.md` in backticks, which the
+  guard scans in the installed `DECISIONS.md`.
+- **`commands/release.md` line 224** gives `**3. Optional: refresh your model picks.**` as
+  its example of an optional step; it is not in the table.
+- **Task 5's grep** cannot come clean at Task 5: the documents that name the command are
+  Task 6's rows.
+- **FW-131** is also the number `framework-supports-claude-code-only` plans to take.
+
+### Outstanding
+
+- The self-check stays red on `stale-picks` until the fixture and its `CASES` line go
+  (outside this plan's table).
+- `commands/release.md:224` still names refreshing model picks.
+- The replay rows for `doc-currency` and `framework-integrity` need the reviewer's
+  disposition (plan correction or a test that can tell old from new).
+- The fresh-agent check of the `framework/workflow.md`, `framework/dispatch.md` and
+  `rules/planning.md` changes is the specifying session's; the docs commit says so.
+- After rebasing on `framework-supports-claude-code-only`: its removal of the launcher and
+  Cursor will conflict with the launcher hunks above, and the decision number may need to
+  follow whatever it took.
+- This repository's own `docs/model-picks.md` is untouched, as decision 8 says; the
+  update that installs this release deletes it.
+
+## Review record
+
+### Checks re-run
+
+By the specifying session, git 2.43.0 and node v22 on Linux x86_64, in a Claude Code
+cloud session, on the executor's handover `4ab3842` plus the review's two commits:
+
+- `bash scripts/check-blueprint.sh`, whole, at the review's fix: `Self-check passed:
+  every guard caught its defect, the clean baseline passed, and the framework
+  repository's own guards passed.` At the executor's handover it failed on one case,
+  `NOT CAUGHT  stale-picks`, as the handover says (see Found).
+- `bash scripts/check-blueprint.sh --guard dispatch`: `Tests: 47 passed, 47 total`;
+  `--guard sprint`: `Tests: 70 passed, 70 total`.
+- Re-broken: with one line naming a model of the list appended to `framework/workflow.md`
+  in a throwaway commit, `--guard dispatch` gave `Tests: 1 failed, 46 passed, 47 total`,
+  the failing case *names no model of the list in the workflow, the rules or the
+  commands*; with the commit dropped, 47 passed.
+- `node scripts/replay-tests.mjs` on this plan at `9239a11`, after the two rows were
+  corrected to adapts: five lines, each `fails`, exit 0 (quoted under Tests changed).
+- By hand, in a scratch project set up with `scripts/set-up-project.sh` from the branch:
+  `dispatch.mjs --models` with no record printed `No model can be named: which
+  subscriptions the developer holds is not recorded on this machine. …`; with a Max
+  record it listed four models, most capable first; `--model` with a command-line name
+  printed `… — included in the Max subscription.`; an unknown model, and the most
+  capable model under a Pro record, were each refused with exit 1 and the list of what
+  is included; `--tier Large` printed the usage and exit 1.
+- The diffs of `scripts/included-models.js`, `scripts/dispatch.mjs`, the workflow, the
+  planning rule, the commands and the new decision read against the plan's Behaviour
+  tables and Target content; they say what it says. The executor's choices the plan
+  left open are kept: `add --model` is refused for an item that joins a bundle another
+  id leads, a model is named in the first tool that includes it, and `--model` is
+  checked before the plan is read.
+
+**Fresh-agent check (`framework/workflow.md`).** The `claude` command line is not signed
+in inside this container, so the probe ran as a subagent of this session on Claude Fable
+5.2, in the same scratch project, with a Pro subscription given through
+`TROPIS_SUBSCRIPTIONS`. The prompt said it was a probe to be discarded and gave an
+invented task: a plan whose every edit is verbatim is about to go to an executor and
+then to a reviewer; work out which model each runs on and confirm each is allowed. It
+found the sentence in *Who does what* through the entry file, ran `dispatch.mjs
+--models` (three models, the first being the most capable a Pro subscription includes),
+chose the smallest for the executor and the first for the reviewer, and confirmed each
+with `dispatch.mjs --model`, which answered `… — included in the Pro subscription.`; it
+also tried the model above those, which was `Refused: … not a model the developer's
+subscriptions include`, exit 1. The session it ran in had the installed release's older
+workflow in context, which still names tiers, and it followed the project's own files.
+A subagent's calls are quoted from its own report: this session cannot read them itself.
+
+**After the rebase.** `framework-supports-claude-code-only`, which merged first, deleted
+Cursor's parts and the launcher from the same files. The conflicts were resolved by the
+reviewing session: its deletions stand (the launcher, `guards/team-member-cli.test.js`,
+the ways `claude` and `cursor`, every Cursor sentence), this plan's removals and
+additions stand beside them, both decisions and both release notes are kept, and the
+board was rebuilt. The row for the deleted launcher guard left the File Structure table.
+One real fault came out of it: `sprint.mjs` took `--model` on every command, which a
+case of the other plan refuses; it is now an option of `start` and `add` alone. Then
+`--guard dispatch` (47 passed), `--guard sprint` (74 passed), `--guard subscriptions` (3
+passed) and `--guard take-version` (78 passed) ran again, the replay ran again (lines
+under Tests changed), and the whole self-check is the pull request's required check.
+
+### Found
+
+Public exposure: the diff was read for private material; nothing found.
+
+- **A planted defect the plan did not list stopped being one.**
+  `fixtures/defects/stale-picks` plants a stale picks file, which the staleness guard no
+  longer reads, so the self-check reported it not caught. Fixed at review, mechanically:
+  the fixture and its line in `scripts/check-conformance.sh` go. A fault of the plan.
+- **`commands/release.md` gave refreshing model picks as its example of an optional
+  step.** Reworded at review to a step that exists. A fault of the plan's file list.
+- **Two rows marked changes moved no expectation.** The replay showed the main-branch
+  `guards/doc-currency.test.js` and `guards/framework-integrity.test.js` still pass on
+  this branch, so both rows now read adapts. A fault of the plan.
+- **Six shipped backlog items named the deleted tier document or command under
+  `modules`**, and the installed backlog check fails while a shipped item names a module
+  that does not exist. Fixed at review, mechanically: each drops them, with a comment
+  saying what withdrew them. A fault of the plan, which the planning rule's "something
+  else claims a path you are deleting" should have caught.
+- The plan's Task 5 grep could not come clean before Task 6, and it gave FW-131, which
+  the plan that merges first also takes; the executor used FW-132.
+- The probe's remarks, each dropped with its reason: "a smaller, faster one" does not
+  choose between two smaller models, and "effort" has no command behind it — both are
+  the judgement the sentence leaves to the session on purpose, and the backlog item
+  asks for the sentence, not a table; a reviewer's model is checked with the bare
+  `--model`, which the sentence names; FW-053's topics still say "model tiers", which is
+  how a search for the old words finds what replaced them.
+- `dispatch.mjs --models` does not print a subscription's note, such as a share of a
+  weekly limit, which a session choosing a model would want to see. Not asked for by a
+  criterion: captured as a backlog idea (Outstanding disposition).
+
+### Outstanding disposition
+
+- The fresh-agent check: done, above.
+- The rebase on `framework-supports-claude-code-only`: done by the reviewing session
+  before the merge (see Merged because).
+- This repository's own `docs/model-picks.md` stays until a release carrying this change
+  is installed here, whose update deletes it: nothing to do now.
+- `--models` showing a subscription's note: a backlog idea, added to the paperwork queue
+  after this merge by the reviewing session, `included-models-show-their-limits`.
+- Nothing keeps the shipped list current except a maintainer reading the vendor's pages
+  at a release: the same idea's sibling, `included-models-are-read-at-each-release`,
+  added with it.
+
+### Learnings routed
+
+- A plan that removes something a guard reads greps `fixtures/defects/` and
+  `scripts/check-conformance.sh` for it, as it greps the guards: recorded in the
+  project's delivery notes for the next plan. The planning rule already says to grep
+  for what claims a path; no rule change.
+- A row is marked changes only when a clean project would see the old expectation fail;
+  an exemption or a scan that only matters where a project has the file is adapts. No
+  durable change: the replay catches it, as it did here.
+
+### Merged because
+
+Every criterion is covered by a tagged case that passes, the self-check passes whole,
+the fresh-agent check found the sentence and the refusal, and what the review fixed was
+mechanical and is declared above.
+
+### Tests changed
+
+- `guards/dispatch.test.js` — changes. Stops holding: the prompt prints the tier, the
+  picks, their date and a Use line, `--tier` names a pick, and a plan whose tier is not
+  one of the five is refused; allowed by criterion 1. Replay:
+  replay `guards/dispatch.test.js`: fails — its main-branch version fails on this branch's code (exit 1).
+  It fails when it loads, on `parseLastVerified`, an export of the pick code this plan
+  removes, so before reaching the named expectations, which rest on that code.
+- `guards/subscriptions.test.js` — changes. Stops holding: with `TROPIS_SUBSCRIPTIONS`
+  set, dispatch prints a Use line naming the included pick; allowed by criterion 1.
+  replay `guards/subscriptions.test.js`: fails — its main-branch version fails on this branch's code (exit 1).
+  It fails building its world, on the deleted tier document.
+- `guards/sprint.test.js` — changes. Stops holding: `start` and `add` under a session
+  sprint end with the Large tier line; allowed by criterion 4.
+  After the rebase one more expectation of it moved, in a case the plan that merged
+  first had added: the usage line may not name `--model`. It names it again, for `start`
+  and `add`; the case still holds that `launch`, `watch` and `--tool` are gone and that
+  `--model` on any other command is refused. Allowed by criterion 4.
+  replay `guards/sprint.test.js`: fails — its main-branch version fails on this branch's code (exit 1).
+  Its world copies the old list of scripts, which lacks the new reader, so the script
+  does not load there.
+- `guards/take-version.test.js` — changes. Stops holding: an update keeps a project's
+  picks file; allowed by decision 8.
+  replay `guards/take-version.test.js`: fails — its main-branch version fails on this branch's code (exit 1).
+  It fails on the deleted tier document its case edits.
+- `guards/doc-currency.test.js` — adapts. Its diff read on its own: the staleness case
+  stops reading the picks file and its message changes; no expectation it held moves,
+  and its main-branch version passes on this branch.
+- `guards/framework-integrity.test.js` — adapts. Its diff read on its own: one exemption
+  goes; no expectation moves, and its main-branch version passes on this branch.
+- `guards/trigger-probe.test.js` — adapts. Its diff read on its own: one command name
+  leaves a list; no expectation moves.

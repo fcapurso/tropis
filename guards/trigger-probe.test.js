@@ -21,7 +21,7 @@ const SCRIPT = join(HERE, '../.github/scripts/trigger-probe.mjs');
 const COMMANDS = join(HERE, '../commands');
 const ASKED_FOR = [
   'idea', 'next', 'refresh-board', 'sprint', 'release', 'update', 'capture-learning',
-  'flush-upstream', 'scope', 'refresh-readme', 'refresh-model-tiers',
+  'flush-upstream', 'scope', 'refresh-readme',
 ];
 
 const temps = [];

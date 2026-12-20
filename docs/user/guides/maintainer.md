@@ -95,10 +95,11 @@ describes. Now and then:
 
 - `/refresh-readme` brings the README up to date as a whole page, at the level of
   involvement you chose at setup: it writes, it suggests, or you write it yourself.
-- `/refresh-model-tiers` refreshes which model each tier of work runs on, from
-  independent sources, and records it in `docs/model-picks.md`. A cloud session learns
-  which subscriptions you hold from the `TROPIS_SUBSCRIPTIONS` setting of its
-  environment.
+- When your subscription changes, record it with
+  `node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>"`, kept on
+  your machine only. Agents run only on models your subscriptions include, which each
+  release lists. A cloud session learns which subscriptions you hold from the
+  `TROPIS_SUBSCRIPTIONS` setting of its environment, such as `Claude Code: Max`.
 - `/refresh-board` bands and ranks the ideas that arrived since the last time.
 - `/flush-upstream` sends what your project learnt to Tropis, as the
   [contributor's guide](contributor.md) describes. `/next` says when the queue is due.
