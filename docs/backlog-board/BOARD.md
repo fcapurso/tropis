@@ -4,10 +4,11 @@
 
 24 open, 233 shipped. Next: A project's settings are listed in one place, and one list decides what counts as prose everywhere (`project-settings-are-listed-and-held-once`).
 
-219 of 1055 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 836 are gaps.
+219 of 1058 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 839 are gaps.
 
 ## In flight
 
+- The always-loaded workflow carries what to do, and its stories live with the decisions they justify (`workflow-keeps-only-instructions`)
 - Temporary notes that no longer apply are gone from the entry file and the guards (`stale-temporary-text-is-removed`)
 
 ## A — Do now
@@ -137,6 +138,27 @@ Refs: `docs/superpowers/plans/2026-12-20-stale-temporary-text-is-removed.md`
 </details>
 
 <details>
+<summary><b>The always-loaded workflow carries what to do, and its stories live with the decisions they justify</b> · <code>workflow-keeps-only-instructions</code> · building · product · 4/4</summary>
+
+Decided by the developer on 2026-12-19. Do next, in a sprint the developer's computer is available to, since its last criterion runs there.
+
+Value 4: Every session and subagent loads the whole workflow, so a shorter one gives the steps it must act on more of its attention. Effort 4: Moves the stories of a 73 KB document into the decisions they justify, then a fresh-thread comparison in a cloud session and on the developer's own computer.
+
+Every session and subagent loads a shorter workflow, so the steps it must act on are a larger share of what it reads. Today workflow.md is about 73,000 characters, and much of it is dated stories and explanations of why a rule exists.
+
+Evidence: 2026-12-19: framework/workflow.md is 73,014 bytes.
+
+| # | Acceptance criterion | Covered by |
+|---|---|---|
+| 1 | Each story or explanation moves into the DECISIONS.md entry it justifies, leaving a one-line pointer behind; one that fits no decision goes on a single background page. | gap |
+| 2 | Nothing is deleted, and every instruction an agent must act on - each "at this moment, run this command" step - stays in the workflow (FW-056, FW-068). | gap |
+| 3 | It ships only after a fresh-thread comparison of the workflow before and after passes both in a cloud session (new project threads on a test branch) and on the developer's own computer. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-20-workflow-keeps-only-instructions.md`
+
+</details>
+
+<details>
 <summary><b>Agents find a decision by scanning titles and topics, not by reading the whole record</b> · <code>decisions-are-found-by-title</code> · idea · product · 3/3</summary>
 
 Decided by the developer on 2026-12-19. Do next; the backfill is long but mechanical.
@@ -180,25 +202,6 @@ Blocked by `rule-is-measured-with-and-without`.
 Every sentence in a rule file is read by every session working in its area, and the files only grow, while the trial before each release removes at most one sentence on one run's evidence. Here each rule file gets a word budget a release cannot exceed. When a file is over it, a fresh agent proposes deletions and merges across the whole file, such as repeated sentences, stories that belong in the incident records and wordy passages, which the developer accepts or refuses as one pull request. A deletion that changes what an agent is told, rather than removing a repeat, is tested first with a fresh agent where no plugins load, three times.
 
 No acceptance criteria yet.
-
-</details>
-
-<details>
-<summary><b>The always-loaded workflow carries what to do, and its stories live with the decisions they justify</b> · <code>workflow-keeps-only-instructions</code> · idea · product · 4/4</summary>
-
-Decided by the developer on 2026-12-19. Do next, in a sprint the developer's computer is available to, since its last criterion runs there.
-
-Value 4: Every session and subagent loads the whole workflow, so a shorter one gives the steps it must act on more of its attention. Effort 4: Moves the stories of a 73 KB document into the decisions they justify, then a fresh-thread comparison in a cloud session and on the developer's own computer.
-
-Every session and subagent loads a shorter workflow, so the steps it must act on are a larger share of what it reads. Today workflow.md is about 73,000 characters, and much of it is dated stories and explanations of why a rule exists.
-
-Evidence: 2026-12-19: framework/workflow.md is 73,014 bytes.
-
-| # | Acceptance criterion | Covered by |
-|---|---|---|
-| 1 | Each story or explanation moves into the DECISIONS.md entry it justifies, leaving a one-line pointer behind; one that fits no decision goes on a single background page. | — |
-| 2 | Nothing is deleted, and every instruction an agent must act on - each "at this moment, run this command" step - stays in the workflow (FW-056, FW-068). | — |
-| 3 | It ships only after a fresh-thread comparison of the workflow before and after passes both in a cloud session (new project threads on a test branch) and on the developer's own computer. | — |
 
 </details>
 
