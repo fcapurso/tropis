@@ -17,82 +17,96 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.17.0] — 2026-12-20
+
+This release makes every session lighter to start and cheaper to run. Tropis now
+supports Claude Code only, agents run on a model chosen for the work from the models
+your subscriptions include, the workflow every session reads is shorter, and the backlog
+board is one page that shows which tests cover each acceptance criterion.
+
+### What to do by hand
+
+**1. Move to Claude Code if you still work in Cursor.** Tropis now generates its rules
+for Claude Code alone, and taking this release deletes the rule files it generated under
+`.cursor/rules/` (and the folder, when that empties it); a rule you wrote there yourself
+stays. Commit the deletion with the update, and open the project in Claude Code from
+then on.
+
+**2. Restart a sprint's remaining team members if a sprint is under way.** The sprint's
+command-line launcher is gone: `sprint.mjs launch`, `run` and `watch` are no longer
+commands, and `start` no longer takes the ways `claude` and `cursor`. A sprint started
+before the update still reads; start each team member not yet finished as a session
+(`--way session`) or deliver it in the sprint session itself (`--way here`).
+
+**3. Record your subscription if none was ever recorded on your machine.** Agents now
+choose from the models your subscriptions include, so they need to know which those are.
+Run `node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>"` once, or
+in a cloud environment set `TROPIS_SUBSCRIPTIONS` in its settings. If
+`node .tropis/scripts/dispatch.mjs --models` already lists your models, skip this.
+
+**4. Optional: list the tests your unit stage does not run.** So the test replay stops
+treating a changed browser or end-to-end test as checked when it never ran, add
+`pipeline/sanity-tests.txt`, `pipeline/integration-tests.txt` and
+`pipeline/end-to-end-tests.txt`, one pattern per line as in `pipeline/prose.txt`.
+Without them nothing changes.
+
+**5. Optional: have your entry file list the framework decisions before reading any.**
+A project set up from this release is told to scan the decisions' titles and topics
+first, and your own `AGENTS.md` is not rewritten. To get the same, open `AGENTS.md` and
+replace the description in its row for `.claude/framework/DECISIONS.md` with: "The same,
+for the framework itself. Before changing how it works, do not read it whole: run
+`grep -n -e '^## FW-' -e '^\*\*Covers:' .claude/framework/DECISIONS.md` to list each
+decision's title and topics, then read only the entries that bear on the change."
+
+**6. Optional: repoint anything of yours that quotes the workflow's stories.** The
+accounts of how the workflow's rules were learned moved, word for word, out of
+`.claude/framework/workflow.md` into the decision each one justifies in
+`.claude/framework/DECISIONS.md`, or onto `.claude/framework/workflow-background.md`, and
+each paragraph a story left ends `(Background: …)` naming where it went. If your
+`AGENTS.md` or your own rules quote one of those stories, point them at its new place.
+
+**7. Optional: delete the board line from a pre-commit hook of your own.** The Markdown
+board is no longer built, so a line you added to a hook of your own to rebuild
+`docs/backlog-board/BOARD.md` does nothing now; the update names that line when it finds
+one, and you can delete it.
+
 ### What you can now do
 
-- **Every session reads a slightly shorter workflow.** The stories of how its rules were
-  learned (what happened once, in which project, and how a clause came to be written)
-  moved, word for word, out of the workflow every session loads: into the decision that
-  each one justifies in `.claude/framework/DECISIONS.md`, or onto a new page,
-  `.claude/framework/workflow-background.md`. A paragraph a story left ends
-  `(Background: …)` and names where it went. No instruction changed, and nothing was
-  deleted. The workflow is about a twentieth shorter. If your own `AGENTS.md` or rules
-  quote one of those stories as part of the workflow, point them at its new place
-  (FW-127).
-- **Find the framework decisions that bear on a change without reading the whole record.** Every decision in `.claude/framework/DECISIONS.md` now carries a `**Covers:**` line of its topics under its title, and `grep -n -e '^## FW-' -e '^\*\*Covers:' .claude/framework/DECISIONS.md` lists both. A project set up from this release is told to scan that list first. Your own `AGENTS.md` is not rewritten: to get the same, add that command to its row for `.claude/framework/DECISIONS.md`.
-- **See which tests cover each acceptance criterion, on one backlog board.** The board
-  is the page `npm --prefix .tropis run board` builds and names: every item, shipped ones
-  included, opens to its acceptance criteria with the test levels that cover each, a
-  criterion of an item being built or shipped that nothing covers is marked as a gap,
-  and the top of the page says how many are covered. No generated file changes with
-  every commit any more, so plans built at the same time no longer conflict on the
-  board. Taking this release deletes `docs/backlog-board/BOARD.md`, and your next
-  `npm --prefix .tropis ci` removes the pre-commit hook that rebuilt it; commit the
-  deletion with the update. If you had added the board's line to a pre-commit hook of
-  your own, the install says that line can now be deleted.
-- The backlog board can be built from what the main branch or the paperwork queue holds,
-  from any checkout: `npm --prefix .tropis run board -- --from main`, or `--from queue`.
-- **An exception in `allowed-licences.yaml` can name the licence it was granted for.**
-  Add `licence` to an exception, with the SPDX expression the package declares, and the
-  exception stops covering the package once it declares another: the check fails,
-  naming the package, the licence you accepted and the one it has now. An exception
-  without `licence` still lets its package through whatever its licence. Nothing to do
-  unless you want the stricter check: then add the field to the exceptions you have.
-- **Breaking. Tropis supports Claude Code only.** The rules are generated for Claude Code
-  alone, and nothing Tropis gives a project names Cursor as supported. Taking this
-  release deletes the rule files Tropis generated under `.cursor/rules/`, and the folder
-  when that empties it; commit the deletion with the update. A rule you wrote there
-  yourself stays where it is. The sprint's command-line launcher is gone:
-  `sprint.mjs launch`, `run` and `watch` are no longer commands, and `start` no longer
-  takes the ways `claude` and `cursor`. A sprint starts its team members as sessions
-  (`--way session`) or delivers them in the sprint session itself (`--way here`). A
-  sprint started before the update still reads; start each remaining team member one
-  of those two ways (FW-131).
 - **Agents run on a model chosen for the work, from the models your subscriptions
-  include.** One sentence in the workflow says how a session chooses: a smaller, faster
-  model for mechanical work that follows an explicit plan, the most capable one for
-  judgement, review and planning. Tropis now ships the list of the models each
-  subscription includes, `.claude/framework/included-models.md`, most capable first.
-  `node .tropis/scripts/dispatch.mjs --models` lists the ones yours include, and
-  `/dispatch` takes `--model <name>` and refuses one that would cost extra. `/sprint`
-  proposes a model for each team member, so a routine backlog item can get a cheaper
-  one; a team member with none agreed starts on the most capable included model. The
-  five model tiers, a plan's Model tier field, `/refresh-model-tiers` and
-  `docs/model-picks.md` are gone: taking this release deletes the picks file, and a plan
-  that still names a tier dispatches as before. By hand: nothing, unless no subscription
-  was ever recorded on your machine; then record it once with
-  `node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>"`, or set
-  `TROPIS_SUBSCRIPTIONS` in a cloud environment's settings (FW-132).
+  include.** A smaller model takes mechanical work that follows a plan and the most
+  capable one takes judgement and review; `/sprint` proposes a model for each team
+  member, so a routine item can run cheaper. The model tiers, `/refresh-model-tiers`
+  and `docs/model-picks.md` are gone, and the update deletes the picks file.
+- **Every session starts from a shorter workflow.** The stories behind its rules now sit
+  one link away, and no instruction changed or was removed.
+- **Find the framework decisions that bear on a change without reading the whole
+  record.** Every decision now carries a line of the topics it covers under its title,
+  and `/capture-learning` writes your own decisions the same way.
+- **See which tests cover each acceptance criterion, on one backlog board.** The page
+  `npm --prefix .tropis run board` builds opens each item to its criteria and the test
+  levels that cover them, and marks a criterion nothing covers. It is never committed,
+  so plans built at the same time no longer conflict on it: taking this release deletes
+  `docs/backlog-board/BOARD.md` and the hook that rebuilt it.
+- **Build the board from what the main branch or the paperwork queue holds,** from any
+  checkout: `npm --prefix .tropis run board -- --from main`, or `--from queue`.
+- **Pin a licence exception to the licence you accepted.** Add `licence` to an exception
+  in `allowed-licences.yaml`, and the check fails, naming both licences, if the package
+  later declares another one.
+- **One list says what counts as prose and what may go straight to main.** The commit
+  hook now reads `pipeline/prose.txt` as the pipeline does, the update carries your
+  hook's own list into it, and the operator guide's new *The files you own* section lists
+  every file you tailor.
 
-### Fixed
+### Smaller corrections
 
-- The test replay no longer reports that a changed browser test passes when the unit
-  stage never ran it. List the tests of your sanity, integration and end-to-end stages
-  in `pipeline/sanity-tests.txt`, `pipeline/integration-tests.txt` and
-  `pipeline/end-to-end-tests.txt`, one pattern per line as in `pipeline/prose.txt`. For
-  a changed test one of them matches, the replay runs nothing and prints
-  `` replay `<path>`: not replayable here ``; the review record quotes that line and
-  names a run of the test's own stage in which the old test failed, as
-  `` run `<path>`: fails — <address or id> ``. **By hand:** a project with tests its
-  unit stage does not run adds the lists; without them nothing changes (FW-117).
-- **One list now decides what counts as prose and what may go straight to a main branch
-  that is not gated.** The commit hook no longer keeps its own list: it reads
-  `pipeline/prose.txt`, as the pipeline does, with the pipeline's framework paths outside
-  `.claude/`. A new kind of line, `to-main: <pattern>`, names a file a check reads, such
-  as the release notes, that the pipeline runs for yet a commit may still take straight
-  to main. Taking this release carries your hook's list into `pipeline/prose.txt` as
-  `to-main:` lines and says what it carried and what it could not. The operator guide's
-  new *The files you own* lists every file you own to tailor Tropis, what reads it and
-  its format (FW-133).
+- The test replay no longer reports that a changed test passed when the unit stage never
+  ran it; it says the test is not replayable there, and the review record names a run of
+  its own stage.
+
+Tried on this repository: v0.17.0-rc.3, passed
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.16.1] — 2026-12-18
 
