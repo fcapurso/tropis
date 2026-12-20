@@ -107,7 +107,7 @@ decisions-are-found-by-title:
     mechanical."
   evidence: "2026-12-19: framework/DECISIONS.md is 284,634 bytes with 126 FW entries."
   seen:
-    status: building
+    status: shipped
     blockers: []
 document-rule-reaches-a-new-document:
   band: C

@@ -28,6 +28,7 @@ For the full development history, see the git log.
   deleted. The workflow is about a twentieth shorter. If your own `AGENTS.md` or rules
   quote one of those stories as part of the workflow, point them at its new place
   (FW-127).
+- **Find the framework decisions that bear on a change without reading the whole record.** Every decision in `.claude/framework/DECISIONS.md` now carries a `**Covers:**` line of its topics under its title, and `grep -n -e '^## FW-' -e '^\*\*Covers:' .claude/framework/DECISIONS.md` lists both. A project set up from this release is told to scan that list first. Your own `AGENTS.md` is not rewritten: to get the same, add that command to its row for `.claude/framework/DECISIONS.md`.
 
 ## [0.16.1] — 2026-12-18
 

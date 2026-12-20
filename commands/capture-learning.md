@@ -20,6 +20,10 @@ Stop at the first branch that fits.
 **Branch 1 — Was an alternative evaluated and a choice made?**
 → `DECISIONS.md`. Include what was rejected and why; that is the part that stops a
 future session from rediscovering the same dead end.
+Give the entry a title that says what was decided, and directly under the title a line
+`**Covers:** <topics>` naming three to eight things it governs that the title does not
+say, so a later session finds it by scanning titles and topics instead of reading the
+whole record.
 
 **Branch 2 — Is this a fact about how an external engine, API, or platform behaves?**
 → The relevant `.claude/rules/<area>.md`, stated as verified behaviour **with how it was

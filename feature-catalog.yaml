@@ -10167,7 +10167,7 @@
 # /capture-learning and is not checked.
 - id: decisions-are-found-by-title
   title: Agents find a decision by scanning titles and topics, not by reading the whole record
-  status: building
+  status: shipped
   value: An agent about to change how the framework works finds the decisions that bear
     on it without reading a 285 KB record, about 70,000 tokens. A topic grep alone misses
     entries (FW-053 never says "tier"), so every decision carries a descriptive title and
@@ -10182,7 +10182,11 @@
       title, or a title too short or generic to say what was decided.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - guards/decision-titles.test.js
+    - framework/DECISIONS.md
+    - templates/AGENTS.md
+    - commands/capture-learning.md
   refs:
     - docs/superpowers/plans/2026-12-20-decisions-are-found-by-title.md
 # 2026-12-19, decided by the developer with these risk notes for the executor. About 28
