@@ -74,7 +74,10 @@ document-rule-reaches-a-new-document:
   effort: 2
   effortWhy: A shipped area rule whose area each project names, generated for both
     tools like the others.
-  verdict: "Decide first: should a shipped rule name documentation folders that each project chooses for itself? Once that is answered it is small."
+  verdict: "Decided by the developer on 2026-12-20: a document describing the current
+    state is allowed only when something keeps it refreshed, and an agent may not add an
+    unrefreshed one by hand, so the rule allows refreshed pages. Still to decide: should
+    a shipped rule name documentation folders that each project chooses for itself?"
   seen:
     status: idea
     blockers: []
@@ -166,7 +169,10 @@ living-documents-stay-current:
   valueWhy: Every living document other than the README drifts unless someone remembers.
   effort: 4
   effortWhy: A refresh mechanism per document kind, after deciding which documents count.
-  verdict: "The second half of the README arc, but still an idea with no criteria: which documents count as living, and what refreshes each, are undecided. Shape it before anyone builds; product-docs-are-published-per-release already covers the product's user documentation, so its shaping can leave that out, and architecture-page-stays-true gives the architecture page its shape."
+  verdict: "Decided by the developer on 2026-12-20: a document describing the current
+    state is allowed only when something keeps it refreshed, so every such document
+    counts as living. Still an idea with no criteria: what refreshes each kind is
+    undecided. Shape it before anyone builds; product-docs-are-published-per-release already covers the product's user documentation, so its shaping can leave that out, and architecture-page-stays-true gives the architecture page its shape."
   seen:
     status: idea
     blockers: []
