@@ -10454,15 +10454,18 @@
     A local practice better than what Tropis offers reaches the framework as a proposal
     rather than being overwritten or quietly kept apart.
   acceptanceCriteria:
-    - For each feature a release brings that a project adopts by choice, the update looks
-      for what the project already has that does the same job and says what it found.
+    - The update offers every optional feature the project has no recorded choice for,
+      each one added by any release after the one the project runs, also when the update
+      skips several releases, and any older one still undecided.
+    - For each feature offered, the update looks for what the project already has that
+      does the same job and says what it found.
     - It offers, per feature, to adopt it fresh, to move the project's existing practice
       into Tropis's structure, to keep a hybrid, to decline it, or to file an improvement
       upstream when the project's own practice does not fit Tropis's structure.
     - The choice is recorded in the project, so a later update does not ask again and the
       developer can revisit a declined feature.
-    - Features already brought by an earlier release, the test strategy page among them,
-      are offered on the next update to a project that never chose.
+    - A project that took an earlier release without choosing, as with the test strategy
+      page, is offered that feature on its next update.
     - The existing one-off offers in the update command go through the same choice.
   type: improvement
   layer: product
