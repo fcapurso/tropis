@@ -16,8 +16,11 @@
  * says what a filled slot still lacks for the sweep. `branch ready`
  * deploys a pull request's environment only when it is missing or not on the
  * checked-out commit, for a run of one end-to-end test started by hand. `plan`
- * decides which stages run from the diff, and the block at the bottom runs
- * only when this file is the program.
+ * decides which stages run from the diff. `to-main` reads paths on standard
+ * input, one per line, and prints `yes <path>` or `no <path>` for each: whether
+ * a commit of it may go straight to a main branch that is not gated, from
+ * pipeline/prose.txt and the framework paths; the commit hook asks it. The
+ * block at the bottom runs only when this file is the program.
  * In GitHub Actions a failing command also ends with an error annotation carrying what it said.
  */
 import { spawnSync } from 'node:child_process';
@@ -116,11 +119,12 @@ export function sweepDecisions({ listed, permanent, open, closed, now, graceMinu
 /**
  * Paths that count as framework. The directory entries are the `for p in`
  * loop in set-up-project.sh that writes export-ignore. The last two are not
- * in that loop: a project's model picks, and its own framework-stage script.
+ * in that loop: a project's model picks, which no release keeps and an update deletes
+ * (so the update that deletes them still counts as a framework change), and its own
+ * framework-stage script.
  */
 export const FRAMEWORK_PATHS = Object.freeze([
   '.claude/',
-  '.cursor/',
   '.tropis/',
   'CLAUDE.md',
   'AGENTS.md',
@@ -187,9 +191,33 @@ function matchesFramework(path) {
 }
 
 /**
+ * Whether `path` matches the pattern list `text`. Blank lines and `#` lines are
+ * ignored. A line ending in `/` is that directory and everything under it.
+ * A line starting with `!` re-includes the path. The last matching line wins.
+ * A missing list (`null`) matches nothing.
+ * @param {string} path
+ * @param {string | null} text
+ * @returns {boolean}
+ */
+function matchesPatterns(path, text) {
+  if (text == null) return false;
+  let matched = false;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('#')) continue;
+    const negated = line.startsWith('!');
+    const pattern = (negated ? line.slice(1) : line).trim();
+    if (pattern === '' || !patternMatches(pattern, path)) continue;
+    matched = !negated;
+  }
+  return matched;
+}
+
+/**
  * Whether `path` is prose under `proseText`. Blank lines and `#` lines are
  * ignored. A line ending in `/` is that directory and everything under it.
  * A line starting with `!` re-includes the path. The last matching line wins.
+ * A `to-main:` line is not read here: it never makes a path prose.
  * A missing file (`null`) means nothing is prose.
  * @param {string} path
  * @param {string | null} proseText
@@ -197,16 +225,71 @@ function matchesFramework(path) {
  */
 export function matchesProse(path, proseText) {
   if (proseText == null) return false;
-  let prose = false;
-  for (const raw of proseText.split('\n')) {
-    const line = raw.trim();
-    if (line === '' || line.startsWith('#')) continue;
-    const negated = line.startsWith('!');
-    const pattern = (negated ? line.slice(1) : line).trim();
-    if (pattern === '' || !patternMatches(pattern, path)) continue;
-    prose = !negated;
+  const proseLines = proseText.split('\n').filter((raw) => !raw.trim().startsWith(TO_MAIN));
+  return matchesPatterns(path, proseLines.join('\n'));
+}
+
+/** The stages whose tests a project lists, in stage order; a test no list matches is the unit stage's. */
+export const TEST_LIST_STAGES = Object.freeze(['sanity', 'integration', 'end-to-end']);
+
+/**
+ * The stage that runs the test at `path`, from the project's lists in the working tree
+ * at `root`: `pipeline/<stage>-tests.txt` for each stage of TEST_LIST_STAGES, one
+ * pattern per line in the syntax of matchesProse. The first list in stage order that
+ * matches names the stage; a test no list matches, or a project with no list, is the
+ * unit stage's. A missing or unreadable list is no list, and `pipeline/unit-tests.txt`
+ * is never read. replay-tests.mjs and review-records.js both ask it, so the replay and
+ * the review-record check cannot disagree (FW-117).
+ * @param {string} root
+ * @param {string} path
+ * @returns {'sanity' | 'integration' | 'end-to-end' | 'unit'}
+ */
+export function stageOfTest(root, path) {
+  for (const stage of TEST_LIST_STAGES) {
+    let text;
+    try {
+      text = readFileSync(join(root, 'pipeline', `${stage}-tests.txt`), 'utf8');
+    } catch {
+      continue;
+    }
+    if (matchesPatterns(path, text)) return stage;
   }
-  return prose;
+  return 'unit';
+}
+
+const TO_MAIN = 'to-main:';
+
+/**
+ * Whether a `to-main:` line of `proseText` names `path`: a file a check reads, so
+ * not prose, that a commit may still take straight to a main branch that is not
+ * gated. The pattern after `to-main:` is trimmed and read as a prose pattern; a
+ * line with no pattern is ignored, and no `!` line takes a path back out.
+ * `null` matches nothing.
+ * @param {string} path
+ * @param {string | null} proseText
+ * @returns {boolean}
+ */
+export function matchesToMain(path, proseText) {
+  if (proseText == null) return false;
+  return proseText.split('\n').some((raw) => {
+    const line = raw.trim();
+    if (!line.startsWith(TO_MAIN)) return false;
+    const pattern = line.slice(TO_MAIN.length).trim();
+    return pattern !== '' && patternMatches(pattern, path);
+  });
+}
+
+/**
+ * Whether a commit of `path` may go straight to a main branch that is not gated:
+ * never under `.claude/`; otherwise when it is a framework path, prose, or named by
+ * a `to-main:` line. The commit hook asks this through `to-main`.
+ * @param {string} path
+ * @param {string | null} proseText
+ * @returns {boolean}
+ */
+export function mayGoStraightToMain(path, proseText) {
+  if (path === '.claude' || path.startsWith('.claude/')) return false;
+  return matchesFramework(path) || matchesProse(path, proseText) || matchesToMain(path, proseText);
 }
 
 /**
@@ -2701,6 +2784,14 @@ function commandList() {
   return `${lines.join('\n')}\n`;
 }
 
+function toMainCommand(root, input) {
+  const prose = readProse(root);
+  const lines = input.split('\n').map((line) => line.replace(/\r$/, '')).filter((line) => line !== '');
+  const answers = lines.map((path) => `${mayGoStraightToMain(path, prose) ? 'yes' : 'no'} ${path}`);
+  if (answers.length > 0) process.stdout.write(`${answers.join('\n')}\n`);
+  return 0;
+}
+
 function writePlan(outcome) {
   if (outcome.error) {
     process.stderr.write(`${outcome.error}\n`);
@@ -2730,7 +2821,10 @@ const ranDirectly = (() => {
   }
 })();
 
-if (ranDirectly) {
+// An async function, not top-level await: review-records.js imports this file, and
+// `run framework` imports review-records.js while this module would still be evaluating,
+// so with top-level await the two would wait on each other and Node exits 13.
+if (ranDirectly) (async () => {
   const [command, ...args] = process.argv.slice(2);
   // In GitHub Actions, what this script writes to stderr itself is kept, and a failing
   // command ends with one annotation carrying it: a session that may not read a job's
@@ -2889,10 +2983,23 @@ if (ranDirectly) {
     } else {
       process.exitCode = promoteCommand(root, args);
     }
+  } else if (command === 'to-main') {
+    if (args.length > 0) {
+      process.stderr.write('usage: pipeline.mjs to-main, with paths on standard input, one per line\n');
+      process.exitCode = 2;
+    } else {
+      const root = projectRoot();
+      if (!root) {
+        process.stderr.write('pipeline: not a git repository\n');
+        process.exitCode = 1;
+      } else {
+        process.exitCode = toMainCommand(root, readFileSync(0, 'utf8'));
+      }
+    }
   } else {
     process.stderr.write('pipeline: unknown command\n');
     process.exitCode = 2;
   }
   const status = Number(process.exitCode ?? 0);
   if (annotate && status !== 0) process.stderr.write(failureAnnotation(command, args, status, said.join('')));
-}
+})();

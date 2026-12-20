@@ -1,0 +1,13 @@
+# The files this project counts as prose, one pattern per line. A change to prose and
+# framework files alone skips the code stages, and a commit of it may go straight to a
+# main branch that is not gated. A line ending in / is a directory and everything
+# under it; * stays inside one folder and ** crosses folders; a line starting with !
+# takes a path back out, and the last matching line wins.
+README.md
+docs/
+
+# A file a check reads is not prose: the pipeline must run for it. Where a commit of
+# it may still go straight to a main branch that is not gated, as the release notes
+# /release commits there, name it with to-main: instead. Move README.md here too once
+# a check of yours reads it.
+to-main: RELEASES.md

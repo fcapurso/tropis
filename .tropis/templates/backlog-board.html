@@ -58,6 +58,7 @@ body{background:var(--ground);color:var(--ink);font-family:var(--sans);line-heig
   color:var(--ink-3);line-height:1.7;letter-spacing:.02em}
 .mast .meta b{color:var(--ink-2);font-weight:500}
 #readme:empty{display:none}
+#source:empty{display:none}
 
 /* ---- tallies ---- */
 .tallies{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));
@@ -175,6 +176,12 @@ button.link{background:none;border:none;padding:0;font-family:var(--sans);font-s
 .dsec p{margin:0;font-size:13.5px;color:var(--ink-2);line-height:1.6}
 .dsec ul{margin:0;padding-left:17px;font-size:13.5px;color:var(--ink-2);line-height:1.6}
 .dsec li{margin-bottom:3px}
+.dsec ol{margin:0;padding-left:21px;font-size:13.5px;color:var(--ink-2);line-height:1.6}
+.acs li{margin-bottom:4px}
+.lv{display:inline-block;font-family:var(--mono);font-size:10.5px;padding:0 6px;margin-left:6px;
+  border-radius:3px;background:var(--go-soft);color:var(--go);white-space:nowrap;vertical-align:1px}
+.lv-gap{background:var(--crit-soft);color:var(--crit)}
+.lv-none{background:none;color:var(--ink-3)}
 .evid{background:var(--surface);border-left:3px solid var(--go);padding:10px 13px;
   font-size:12.5px;line-height:1.6;color:var(--ink-2)}
 .evid code,.mono{font-family:var(--mono);font-size:.94em;color:var(--ink)}
@@ -186,6 +193,12 @@ button.link{background:none;border:none;padding:0;font-family:var(--sans);font-s
 .closed summary{cursor:pointer;padding:10px 14px;font-size:10.5px;text-transform:uppercase;
   letter-spacing:.09em;font-weight:600;color:var(--ink-2)}
 .closed summary .c{font-family:var(--mono);margin-left:6px;color:var(--ink-3)}
+.cdet{border-top:1px solid var(--rule-2)}
+.cdet > summary{list-style:none;padding:0;text-transform:none;letter-spacing:0;font-weight:400;color:inherit;font-size:inherit}
+.cdet > summary::-webkit-details-marker{display:none}
+.cdet[open] > summary .rid{color:var(--accent)}
+.cdet .detail{padding:0 14px 14px 14px}
+.cdet .crow2{border-top:none}
 .crow2{display:grid;grid-template-columns:minmax(0,1.4fr) 150px minmax(0,2fr);gap:0 14px;
   padding:6px 14px;border-top:1px solid var(--rule-2);font-size:12.5px;align-items:baseline}
 .crow2 .rid{font-size:12px}
@@ -214,7 +227,9 @@ button.link{background:none;border:none;padding:0;font-family:var(--sans);font-s
     <div class="meta">
       <div><b>__OPEN__</b> open &middot; <b>__SHIPPED__</b> shipped</div>
       <div>product <b>__PRODUCT__</b> &middot; framework <b>__FRAMEWORK__</b></div>
+      <div id="coverage" title="Acceptance criteria of building and shipped backlog items covered by a test or a check by hand"></div>
       <div id="asof">built __ASOF__</div>
+      <div id="source">__SOURCE__</div>
       <div id="readme">__README__</div>
     </div>
   </header>
@@ -281,6 +296,7 @@ const ENTRIES = __ENTRIES__;
 const ANNO = __ANNO__;
 const ARCS = __ARCS__;
 const NEXT = __NEXT__;
+const COVERAGE = __COVERAGE__;
 
 const BANDS = {
   A:{t:"Do now",       n:"high value, and urgent or blocking other work"},
@@ -370,6 +386,22 @@ document.getElementById("nextup").innerHTML =
       : '<span class="sp">nothing is suggested</span>')+
     '</div><div></div><div class="af">'+(NEXT && NEXT.b ? esc(NEXT.b) : "")+'</div></div>';
 
+document.getElementById("coverage").innerHTML =
+  '<b>'+COVERAGE.covered+'</b> of <b>'+COVERAGE.criteria+'</b> criteria covered &middot; <b>'+COVERAGE.gaps+'</b> gap'+(COVERAGE.gaps===1?'':'s');
+
+// A criterion nothing covers is a gap where the item is building or shipped, as the
+// coverage figures count it; on any other item it is not yet owed a test.
+function noneMark(e){ return (e.s==="building" || (e.cl && e.cl.k==="shipped")) ? "gap" : "—"; }
+function criteriaList(e){
+  const none = noneMark(e);
+  return '<ol class="acs">'+e.ac.map((a,i) => {
+    const lv = e.cv[i] || [];
+    return '<li>'+esc(a)+(lv.length
+      ? lv.map(l=>'<span class="lv">'+esc(l)+'</span>').join("")
+      : '<span class="lv '+(none==="gap"?"lv-gap":"lv-none")+'">'+none+'</span>')+'</li>';
+  }).join("")+'</ol>';
+}
+
 document.getElementById("tallies").innerHTML = BAND_LETTERS.map(k =>
   '<div class="tally t-'+k+'"><div class="n">'+count(e=>e.band===k)+'</div>'+
   '<div class="k">'+esc(BANDS[k].t)+'</div></div>').join("");
@@ -378,8 +410,10 @@ document.getElementById("closed").innerHTML =
   '<summary>Closed<span class="c">'+CLOSED.length+'</span></summary>'+
   CLOSED.map(e => {
     const how = e.cl.k==="replaced" ? "replaced by "+e.cl.by.join(", ") : e.cl.k;
-    return '<div class="crow2"><span class="rid">'+esc(e.id)+'</span><span class="how">'+esc(how)+
-      '</span><span class="rtitle">'+esc(e.t)+'</span></div>';
+    return '<details class="cdet"><summary><div class="crow2"><span class="rid">'+esc(e.id)+'</span><span class="how">'+esc(how)+
+      '</span><span class="rtitle">'+esc(e.t)+'</span></div></summary><div class="detail"><div class="dsec">'+
+      (e.ac.length ? '<h4>Acceptance criteria</h4>'+criteriaList(e) : '<p>No acceptance criteria.</p>')+
+      '</div></div></details>';
   }).join("");
 
 function matches(e){
@@ -457,8 +491,7 @@ function detail(e){
     : '<p>not scored</p>')+'</div>';
   if(e.evidence) h+='<div class="dsec"><h4>Checked against the code</h4>'+
     '<div class="evid">'+esc(e.evidence)+"</div></div>";
-  if(e.ac.length) h+='<div class="dsec"><h4>Acceptance criteria</h4><ul>'+
-    e.ac.map(a=>"<li>"+esc(a)+"</li>").join("")+"</ul></div>";
+  if(e.ac.length) h+='<div class="dsec"><h4>Acceptance criteria</h4>'+criteriaList(e)+"</div>";
   const deps=[];
   if(e.bb.length) deps.push("blockedBy → "+e.bb.join(", "));
   if(e.af.length) deps.push("after → "+e.af.join(", "));

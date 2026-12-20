@@ -1,3 +1,8 @@
 # Nothing here is prose. The self-check guards README.md and most of docs/
 # (readme-usable, readme-level, doc-currency, framework-integrity), so a change
 # to them must still run the unit stage.
+
+# Carried from the commit hook's own list by the update to v0.17.0.
+to-main: RELEASES.md
+to-main: README.md
+to-main: docs/

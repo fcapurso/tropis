@@ -12,8 +12,8 @@ what the plan cannot.
 
 ## Prompts are vendor-agnostic
 
-**State the capability a plan needs, never the vendor.** Model tier, tool access, and
-whether a human must be available are legitimate requirements. "Use Claude" is not,
+**State the capability a plan needs, never the vendor.** Tool access and whether a human
+must be available are legitimate requirements. "Use Claude" is not,
 except in the one case below.
 
 You will not always know which tool ends up running a prompt, and the mechanisms that
@@ -28,22 +28,19 @@ belongs with the parent session. It is never a constraint on the executor.
 
 ## What the prompt carries
 
-- **The dispatch header:** the plan's model tier, what it requires, and its merge
-  authority; today's picks for that tier from the project's `docs/model-picks.md`, and
-  the date they were last verified — with a warning when they are older than ~45 days,
-  because picks change and the tier does not. Each field is read to the end of its
-  paragraph, and a field that is there but reads empty stops the dispatch, naming its
-  line. A model tier that is not one of the five, or none, stops it too, and the
-  refusal prints the five tiers with what each can be trusted with, from `model-tiers.md`.
-  A plan's `Merges after` field is read and refused the same way; the prompt does
-  not carry it, since the executor does not merge. A project with no picks file is told
-  to run `/refresh-model-tiers`; the prompt never invents picks. Beneath the picks, the
-  pick to use: of the picks for the plan's tier and every tier above it that a
-  subscription recorded on this machine includes, the one that costs least per task
-  (FW-070), with the tool to run it in. Where no included pick has a usage figure, the
-  first included one going up, and the line says so. Where no subscription is
-  recorded, the picks do not say which subscriptions include each model, or none is
-  included, the line says so and names no pick.
+- **The dispatch header:** what the plan requires and its merge authority, then a Model
+  line. Each field is read to the end of its paragraph, and a field that is there but
+  reads empty stops the dispatch, naming its line. A plan's `Merges after` field is read
+  and refused the same way; the prompt does not carry it, since the executor does not
+  merge. A plan carries no model: the dispatching session chooses one by the workflow's
+  sentence (`workflow.md`, *Who does what*) and passes it with `--model <name>`, by its
+  name in `.claude/framework/included-models.md` or its command-line name. The Model
+  line then names it, the tool to run it in and the subscription that includes it. A
+  model no subscription recorded on this machine includes is refused, and nothing is
+  printed to paste (FW-053). Without `--model` the line lists the included models, most
+  capable first; where none can be named — no list, no subscription recorded, or none
+  included — it says to start on the tool's default model, and why. A plan written
+  while plans named a model tier still dispatches; the field is not read.
 - **The plan and its checkouts:** which plan, and which checkouts it may edit.
 - **Attaching the other checkouts:** when the plan isolates in more than one checkout, a
   step before isolating tells an executor whose session started with only this one — a
@@ -68,17 +65,15 @@ under its headings, and is not repeated.
 
 ## Handing over in chat
 
-From the project root, run `npm --prefix .tropis run dispatch -- <plan-path>` and paste
-what it prints into a **new** session.
+From the project root, run `npm --prefix .tropis run dispatch -- <plan-path> --model <name>`
+and paste what it prints into a **new** session.
 
 **If it exits non-zero, the plan is not dispatchable.** It prints nothing to paste and
 names each problem — a missing heading, a header field that reads empty, no checkout
 anyone may edit, or isolation that is not a sibling worktree. Fix the plan; do not write a prompt by hand instead. The rules it
 applies live in one module, `plan-binding.js`, which the plan-dispatchable guard reads
-too, so a plan the guard accepts is a plan the command accepts.
-
-If the picks are stale or missing the prompt says so.
-`/refresh-model-tiers` is a separate step.
+too, so a plan the guard accepts is a plan the command accepts. A model the developer's
+subscriptions do not include exits non-zero too, its refusal naming those they do.
 
 ## Rules
 

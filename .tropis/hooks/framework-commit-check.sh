@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# One part of this file is project-owned: the block naming the paths that may go straight to main.
-# Shared machinery: everything outside that block.
+# Shared machinery: no part of this file is project-owned.
 # framework-commit-check.sh — PreToolUse hook for Bash.
 #
 # Fires when a commit is about to carry a change the workflow says belongs on
 # a branch. The instruction layer (.claude/rules/, .claude/rule-additions/,
 # .claude/framework/) and commands are named on every branch. On main, every
 # other path is named too: all of them where .tropis/project.json records no
-# "ungated", since a gated main takes nothing but pull requests, and those
-# outside the project-owned list where it records a reason. Those files are
-# executed by every later session, so workflow.md requires the instruction
-# layer to arrive on a branch and to state what its fresh-agent check found.
+# "ungated", since a gated main takes nothing but pull requests, and where it
+# records a reason, those `pipeline.mjs to-main` answers no for: what
+# pipeline/prose.txt and the pipeline's framework paths do not let through,
+# and anything under .claude/. When the pipeline cannot answer, every one is
+# named. The instruction layer and commands are executed by every later
+# session, so workflow.md requires the instruction layer to arrive on a branch
+# and to state what its fresh-agent check found.
 #
 # Both halves were written as text first, and neither reached a fresh agent
 # under test. Two probes, one of them asked outright to enumerate every
@@ -24,23 +26,13 @@
 
 set -u
 
-# project-owned: begin — the paths that may go straight to main (workflow.md, Branching).
-# One extended regular expression, matched against each changed path. As shipped: the
-# backlog, the release notes /release commits on main, the README /refresh-readme commits,
-# and everything under docs/
-# (plans, specs, generated documentation, prose). Add your own generated documentation
-# here if it lives elsewhere, and your notes file if it is not RELEASES.md.
-may_go_to_main='^(feature-catalog\.yaml$|RELEASES\.md$|README\.md$|docs/)'
-# project-owned: end
-
 payload=$(cat)
 . "$(dirname "${BASH_SOURCE[0]}")/hook-reply.sh"
 reply_on_exit
 
-# The reply goes through hook-reply.sh, measured to reach Claude Code and not
-# refused by Cursor — see .claude/rules/harness-scripts.md. No tool gate: this
-# hook used to say nothing outside Claude Code because Cursor refused its plain
-# stdout; the JSON reply is accepted by both, so the same reply goes to both.
+# The reply goes through hook-reply.sh, measured to reach Claude Code — see
+# .claude/rules/harness-scripts.md. No tool gate: the one reply is sent whatever
+# runs this.
 
 command=$(printf '%s' "$payload" | python3 -c "
 import sys, json
@@ -66,7 +58,8 @@ changed=$(git status --porcelain -uall 2>/dev/null | sed 's/^...//; s/.* -> //')
 
 instruction=$(printf '%s\n' "$changed" | grep -E '^\.claude/(rules|rule-additions|framework)/' || true)
 commands=$(printf '%s\n' "$changed" | grep -E '^\.claude/commands/' || true)
-elsewhere=$(printf '%s\n' "$changed" | grep -E -v '^\.claude/(rules|rule-additions|framework|commands)/' | grep -E -v "$may_go_to_main" || true)
+asked=$(printf '%s\n' "$changed" | grep -E -v '^\.claude/(rules|rule-additions|framework|commands)/' | grep -E -v '^$' || true)
+elsewhere=
 
 # --show-current, not `rev-parse --abbrev-ref HEAD`: the latter fails outright on
 # a repository with no commits yet, which is exactly the state a project freshly
@@ -90,10 +83,20 @@ except Exception:
 " "$top/.tropis/project.json" 2>/dev/null || echo no)
 fi
 
-if [ "$branch" != "main" ]; then
-  elsewhere=
-elif [ "$ungated" != yes ]; then
-  elsewhere=$(printf '%s\n' "$changed" | grep -E -v '^\.claude/(rules|rule-additions|framework|commands)/' | grep -E -v '^$' || true)
+if [ "$branch" = "main" ] && [ -n "$asked" ]; then
+  elsewhere=$asked
+  if [ "$ungated" = yes ]; then
+    # pipeline.mjs sits in .tropis/scripts/ beside a project's .tropis/hooks/, and
+    # beside this file in the framework's own scripts/.
+    here=$(dirname "${BASH_SOURCE[0]}")
+    pipeline="$here/../scripts/pipeline.mjs"
+    [ -f "$pipeline" ] || pipeline="$here/pipeline.mjs"
+    answers=$(printf '%s\n' "$asked" | node "$pipeline" to-main 2>/dev/null)
+    answered=$?
+    if [ "$answered" -eq 0 ]; then
+      elsewhere=$(printf '%s\n' "$answers" | sed -n 's/^no //p')
+    fi
+  fi
 fi
 if [ -z "$instruction" ] && [ -z "$commands" ] && [ -z "$elsewhere" ]; then
   exit 0
@@ -160,9 +163,8 @@ with an explicit subject and body (workflow.md, Merge and clean up).
 EOF
   else
     cat <<'EOF'
-What may go directly to main is the backlog, generated documentation, plan and spec
-files, the release notes, the README, and prose under docs/ (workflow.md, Branching). Commit these
-on a branch.
+What may go directly to main is what the pipeline counts as framework, outside .claude/,
+and what pipeline/prose.txt lists (workflow.md, Branching). Commit these on a branch.
 EOF
   fi
 fi

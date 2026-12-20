@@ -14,12 +14,17 @@
  * directory in that worktree, the runner's output passed straight through. It then
  * removes the worktree. The plan's checkout is never written: uncommitted changes there
  * are not replayed, and a warning says so. The script moves each test, never reads it.
+ * A test another stage's list matches, as pipeline.mjs's stageOfTest reads the lists,
+ * is not run: the unit stage would not load it and would exit 0 without running it.
+ * pipeline/unit.sh is required only when at least one test is replayed.
  *
  * Each result is one fixed line, which a review record quotes and review-records.js
- * reads: `replay \`<path>\`: fails — …` or `replay \`<path>\`: passes — …`.
+ * reads: `replay \`<path>\`: fails — …`, `replay \`<path>\`: passes — …` or
+ * `replay \`<path>\`: not replayable here — …`.
  *
- * Exits 0 when every old test fails or nothing is marked, 1 when any passes, 2 on a
- * command line it does not understand or anything that stops it replaying at all.
+ * Exits 0 when every old test fails, is not replayable here, or nothing is marked, 1
+ * when any passes, 2 on a command line it does not understand or anything that stops it
+ * replaying at all.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -28,6 +33,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stageOfTest } from './pipeline.mjs';
 import { markedTests, testPatternsFrom } from './plan-binding.js';
 
 const USAGE = 'usage: replay-tests.mjs <plan>\n';
@@ -37,6 +43,7 @@ const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null'];
 
 const fails = (path, status) => `replay \`${path}\`: fails — its main-branch version fails on this branch's code (exit ${status})`;
 const passes = (path) => `replay \`${path}\`: passes — its main-branch version passes on this branch's code; correct the plan or the test`;
+const notReplayable = (path, stage) => `replay \`${path}\`: not replayable here — the ${stage} stage runs it, not the unit stage; run its main-branch version there on this branch's code and name the run in the review record`;
 
 function git(cwd, args, { encoding = 'utf8' } = {}) {
   const r = spawnSync('git', [...NO_HOOKS, ...args], { cwd, encoding, maxBuffer: 256 * 1024 * 1024 });
@@ -129,7 +136,8 @@ function main(argv) {
       return refuse(`\`${path}\` is marked **changes** but is not on the main branch`);
     }
   }
-  if (!git(root, ['cat-file', '-e', 'HEAD:pipeline/unit.sh']).ok) {
+  const stages = new Map(paths.map((path) => [path, stageOfTest(root, path)]));
+  if ([...stages.values()].includes('unit') && !git(root, ['cat-file', '-e', 'HEAD:pipeline/unit.sh']).ok) {
     return refuse('HEAD has no pipeline/unit.sh, so there is no unit stage to replay a test through');
   }
   const head = git(root, ['rev-parse', '--short', 'HEAD']).out.trim();
@@ -138,6 +146,13 @@ function main(argv) {
   }
   const lines = [];
   for (const path of paths) {
+    const stage = stages.get(path);
+    if (stage !== 'unit') {
+      const line = notReplayable(path, stage);
+      process.stdout.write(`replay: ${path} is a test of the ${stage} stage; nothing is run for it\n${line}\n`);
+      lines.push(line);
+      continue;
+    }
     let status;
     try {
       status = replayOne(root, path);

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Shared machinery: no part of this file is project-owned.
 # probe-hook-channels.sh — build a throwaway project that measures what an agent
-# actually receives from a PreToolUse hook, in whichever tool opens it.
+# actually receives from a PreToolUse hook, in the Claude Code session that opens it.
 #
 # Usage: bash .tropis/scripts/probe-hook-channels.sh <dir>
 #
-# Creates one project, <dir>, with real .claude/ and .cursor/ folders and its probe hooks
+# Creates one project, <dir>, with a real .claude/ folder and its probe hooks
 # under <dir>/.tropis/hooks/. (2026-10-09: links were measured once and loaded nothing;
-# the framework no longer uses them.) Open <dir> in the tool being measured and give the
+# the framework no longer uses them.) Open <dir> in the version being measured and give the
 # agent the text of PROMPT.md. The agent writes its report to probe-answer.md; every hook
 # invocation appends its payload to probe-log/, so whether a hook ran is never inferred
 # from what the agent says.
@@ -18,17 +18,13 @@
 #   plain        Markdown on stdout, exit 0
 #   ccjson       {"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":…}}
 #                — what hook-reply.sh sends
-#   cursorsnake  {"permission":"allow","agent_message":…,"user_message":…}
-#   cursorcamel  {"permission":"allow","agentMessage":…,"userMessage":…}
-#   both         ccjson and cursorsnake keys in one object
 #   agentonly    {"agent_message":…} — no permission key
 #   mixed        ccjson plus agent_message, no permission key
 #   block        the nonce on stderr, exit 2
 # Each reply carries NONCE-<SHAPE>, so the report says which shape reached the agent.
 #
-# Two rule files carry RULE-NONCE-CLAUDE (.claude/rules/probe.md, no frontmatter) and
-# RULE-NONCE-CURSOR (.cursor/rules/probe.mdc, globs probe-*.txt), to measure what each
-# tool loads natively without any hook.
+# A rule file carries RULE-NONCE-CLAUDE (.claude/rules/probe.md, no frontmatter), to
+# measure what the tool loads natively without any hook.
 #
 # A second Bash hook carries "if": "Bash(echo probe-iftest*)" and only logs the command
 # it saw, to probe-log/if-fired.log — so the log shows whether the tool honours `if`: one
@@ -42,10 +38,10 @@ set -euo pipefail
 
 dir="${1:?usage: probe-hook-channels.sh <dir>}"
 [ -e "$dir" ] && { echo "probe: $dir exists — choose a new directory" >&2; exit 1; }
-mkdir -p "$dir/.claude/rules" "$dir/.tropis/hooks" "$dir/.cursor/rules" "$dir/probe-log"
+mkdir -p "$dir/.claude/rules" "$dir/.tropis/hooks" "$dir/probe-log"
 dir="$(cd "$dir" && pwd -P)"
 
-shapes="silent plain ccjson cursorsnake cursorcamel both agentonly mixed block"
+shapes="silent plain ccjson agentonly mixed block"
 
 cat > "$dir/.tropis/hooks/probe-hook.sh" <<'HOOK'
 #!/usr/bin/env bash
@@ -71,9 +67,6 @@ json() { python3 -c 'import json,sys; print(json.dumps(json.loads(sys.argv[1])))
 case "$shape" in
   plain) printf '## Probe\n\n%s\n' "$msg" ;;
   ccjson) json "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"$msg\"}}" ;;
-  cursorsnake) json "{\"permission\":\"allow\",\"agent_message\":\"$msg\",\"user_message\":\"$msg\"}" ;;
-  cursorcamel) json "{\"permission\":\"allow\",\"agentMessage\":\"$msg\",\"userMessage\":\"$msg\"}" ;;
-  both) json "{\"permission\":\"allow\",\"agent_message\":\"$msg\",\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"$msg\"}}" ;;
   agentonly) json "{\"agent_message\":\"$msg\"}" ;;
   mixed) json "{\"agent_message\":\"$msg\",\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"$msg\"}}" ;;
   block) printf '%s\n' "$msg" >&2; exit 2 ;;
@@ -111,8 +104,6 @@ cat > "$dir/.claude/settings.json" <<'JSON'
 JSON
 
 printf '# Probe rule\n\nIf asked, quote this token: RULE-NONCE-CLAUDE\n' > "$dir/.claude/rules/probe.md"
-printf -- '---\ndescription: probe rule\nglobs: ["probe-*.txt"]\nalwaysApply: false\n---\n\n# Probe rule\n\nIf asked, quote this token: RULE-NONCE-CURSOR\n' \
-  > "$dir/.cursor/rules/probe.mdc"
 
 for s in $shapes; do printf 'FILE-CONTENT-%s\n' "$s" > "$dir/probe-$s.txt"; done
 

@@ -7,6 +7,30 @@ Six steps, in this order, from the repository root.
 
 **1. Build.**
 
+When the developer asks only to see the board, build it from the paperwork queue, which
+holds the main branch and every step still waiting to land, and go to step 5:
+
+```bash
+npm --prefix .tropis run board -- --from queue
+```
+
+It fetches origin and reads the backlog and the bands as the queue holds them, whatever
+this checkout has checked out or changed; with no queue on origin it reads the main
+branch. It writes nothing but the page.
+
+For banding, grooming or `all`, work in a paperwork worktree (workflow.md, *Branching*),
+since steps 2 to 4 edit its `bands.yaml`. Start it from `origin/tropis/paperwork` when
+origin has that branch, so the refresh judges every step still waiting as well as what
+has merged, and from `origin/main` otherwise:
+
+```bash
+git fetch origin
+git worktree add ../<repo>-paperwork-<slug> -b paperwork/<yyyy-mm-dd>-<slug> origin/tropis/paperwork
+```
+
+Run `npm --prefix .tropis ci` there, then every later step in that worktree, and build
+there without `--from`:
+
 ```bash
 npm --prefix .tropis run board
 ```
@@ -93,7 +117,9 @@ rather than a weak finding: a pass that finds nothing reports `Grooming: nothing
 
 **4. Build again.** `npm --prefix .tropis run board` must now report nothing needing a person.
 
-**5. Look.** Open the page the build printed in a browser and look at it.
+**5. Look.** Open the page the build printed in a browser and look at it. Beside the
+date it built on, a page built with `--from` names what it was built from and at which
+commit; a page built without it names nothing, and shows this checkout.
 
 <!-- project-owned: begin publish — a project's own step for publishing the page, if it has one. -->
 <!-- What this block is for: publishing the page somewhere else. As shipped, there is no publishing step. -->
@@ -101,8 +127,10 @@ rather than a weak finding: a pass that finds nothing reports `Grooming: nothing
 
 **6. Commit `bands.yaml`.** When step 2 changed it — which, after a stamp, it always
 has. It is a file under `docs/`, so it goes directly on `main`, or, where the main branch
-is gated, as a step added to the paperwork queue, which lands through a pull request
-that merges itself (workflow.md, *Branching*). The build product is gitignored; the
+is gated, as a step added to the paperwork queue from the worktree step 1 started, with
+`node .tropis/scripts/paperwork.mjs add`, which puts on the queue only the commits it
+does not already hold; the queue lands through a pull request that merges itself
+(workflow.md, *Branching*). The build product is gitignored; the
 bands are the durable record of the judgment, and a band left in the working tree is
 reported as missing again by the next checkout to run the build. Do not leave this to
 the person: it was skipped once and the next refresh re-asked for four bands that
