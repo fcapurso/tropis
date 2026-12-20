@@ -4815,6 +4815,7 @@ withdraws a shipped promise.
 **Consequences:** The board is read where it is built, in a clone; nothing shows it on
 the host. Plans no longer list the board among the files every plan touches. A project
 that has not taken the release keeps its file and its check until it does.
+
 ## FW-130: A rule file keeps to a word budget, checked where this repository's release is tagged
 
 **Covers:** rule files, word budget, context size, release job, tidy-up pass, rule trials, removing an instruction

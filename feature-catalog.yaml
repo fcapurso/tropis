@@ -340,10 +340,13 @@
       not a second door into the rule files.
   type: improvement
   layer: product
+  # 2026-12-20: the trial gave way to the word budget of rule-pruning-keeps-pace (FW-130).
+  # Its script and guard were renamed and its command removed; what is left of it is the
+  # record and the checker of the record's trial entries.
   modules:
-    - .github/scripts/rule-trial.mjs
-    - guards/rule-trial.test.js
-    - .claude/commands/rule-trial.md
+    - .github/scripts/rule-budget.mjs
+    - guards/rule-budget.test.js
+    - docs/rule-trials.md
     - .claude/commands/release.md
   refs:
     - docs/superpowers/plans/2026-11-01-rules-are-retired-on-evidence.md
@@ -1587,13 +1590,20 @@
 # each budget starts at the file's size rounded up to the next hundred words; the
 # one-clause trial (FW-046) gives way to it; it stays this repository's own, as the trial
 # was.
+# Shipped 2026-12-20 (FW-130). Criteria to tests, all at the unit level: 1 and 2 by
+# guards/rule-budget.test.js (budgetProblems, overBudget, the committed budgets, the
+# command line) and 2 also by the release job case of guards/release.test.js; 3 to 6 by
+# the cases of guards/release.test.js that read this repository's /release and
+# /rule-prune, which the self-check runs on its full copy, and 5 also by the pass
+# entries cases of guards/rule-budget.test.js. What an agent does with /rule-prune was
+# tried once by a fresh agent on a scratch copy, recorded in the plan's review record.
 # Raised by the developer on 2026-11-03, after the trial before the release after v0.8.0
 # came out inconclusive. Would replace the one-clause trial of rules-are-retired-on-evidence
 # (FW-046) and reverse that decision's rejection of a sweep. Blocked on the spike, whose
 # two experiments decide whether the design holds.
 - id: rule-pruning-keeps-pace
   title: Rule files are trimmed as fast as they grow
-  status: building
+  status: shipped
   # Learnt from the rule trial before v0.11.0 (docs/rule-trials.md, Since v0.10.0): a
   # run that deletes a clause in a scratch copy of this repository must delete it from
   # the source rules/ as well as from the installed rule files. The first run deleted it
@@ -1631,9 +1641,15 @@
       the new command before its pre-flight.
   type: improvement
   layer: product
-  blockedBy:
-    - rule-is-measured-with-and-without
-  modules: []
+  modules:
+    - .github/rule-budgets.json
+    - .github/scripts/rule-budget.mjs
+    - guards/rule-budget.test.js
+    - guards/release.test.js
+    - .github/workflows/ci.yml
+    - .claude/commands/rule-prune.md
+    - .claude/commands/release.md
+    - docs/rule-trials.md
   refs:
     - docs/superpowers/specs/2026-12-20-rule-with-and-without-finding.md
     - docs/superpowers/plans/2026-12-20-rule-pruning-keeps-pace.md

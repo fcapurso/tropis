@@ -765,3 +765,183 @@ rule names (Task completion, Verification results with each command and its actu
 output and what ran it, Scope, Judgment calls, What the plan got wrong, Outstanding),
 commit it, run checks 2, 3, 5 and 11 again on that commit, and stop. Give the
 specifying session the branch name and the last commit.
+
+## Handover report
+
+Written by the specifying session. The executor, a subagent on Claude Opus 5.5, was
+stopped by a usage limit after Task 5 and wrote no report. Its four commits were on the
+branch and its worktree was clean. The specifying session did Tasks 6 and 7 and reports
+both halves here.
+
+All commands ran in a Claude Code cloud session: Claude Code 2.1.353, node v22.23.5,
+git 2.43.0, Linux x86_64.
+
+### Task completion
+
+- Task 1, start: done by the executor.
+- Tasks 2 to 5: done by the executor, one commit each, as the plan names them.
+- Task 6, see each new refusal fail: done by the specifying session. All three failed
+  as described.
+- Task 7, verification: done by the specifying session, after the rebase onto the main
+  branch at `680bbd0`.
+- The report: this section.
+
+### Verification results
+
+1. `node .github/scripts/rule-budget.mjs report; echo "exit=$?"` prints seven lines
+   ending `to spare`, the tightest `rules/catalogs.md         2085 of 2100  15 to spare`,
+   then `Every rule file is within its budget.` and `exit=0`.
+2. `node .github/scripts/rule-budget.mjs check` prints
+   `rule-budgets: 7 rule files within budget`, exit 0.
+3. `node .github/scripts/rule-budget.mjs record` prints
+   `rule-trials: 16 entries, no problems`, exit 0.
+4. The three old files are gone: the listing prints `No such file` three times.
+5. `bash scripts/check-blueprint.sh --guard rule-budget` prints
+   `Tests:       42 passed, 42 total` and
+   `Guard rule-budget passed against a clean composed project.`
+6. `bash scripts/check-blueprint.sh --guard release` prints
+   `Tests:       6 skipped, 116 passed, 122 total` and
+   `Guard release passed against a clean composed project.` The six skipped are the
+   cases that read `.claude/`, four of them this plan's.
+7. Not run alone: the self-check's Jest configuration exists only in its staging folder,
+   so the guard cannot be pointed at the worktree by hand. The full self-check runs
+   those cases on its full copy; see Outstanding.
+8. The first search prints three lines, all in `guards/release.test.js`, the new case
+   that expects the release command not to name the old one. The count in
+   `framework/DECISIONS.md` is `3`.
+9. `FW-NNN` appears in none of the four files. The decision is FW-130.
+10. `git diff origin/main -- docs/rule-trials.md | grep -c '^[-+]## Since'` prints `0`.
+11. `git diff --stat origin/main...HEAD` lists 15 files, every one in the File Structure
+    table.
+
+Task 6, each on a throwaway commit that was then dropped:
+
+1. With 100 words added to `rules/dependencies.md`, `rule-budget.mjs check` exits 1 and
+   prints `rules/dependencies.md holds 280 words, 80 over its budget of 200: run
+   /rule-prune before the release`, and the guard `rule-budget` still passes.
+2. With the key for `rules/tests.md` removed from the budgets, the guard fails in
+   `budgetProblems › the committed budgets name every rule file and nothing else`,
+   1 failed and 41 passed.
+3. With the budget step deleted from `ci.yml`, the guard `release` fails in `the release
+   job › commits nothing, pushes only the tag, and checks before it tags` and `the
+   release job › tags nothing when a rule file is over its word budget`.
+
+### Scope
+
+Every file of the diff is in the File Structure table. The worktree was
+`../tropis-rule-pruning`, on `plan/rule-pruning-keeps-pace`.
+
+### Judgment calls
+
+- The executor counted words with the script, as the plan says, and got more than the
+  plan's figures: `rules/planning.md` holds 5,633, so its budget is 5700, not 5600.
+- The executor put the command-text cases in the existing describe of the release guard
+  that reads this repository's release command, with one helper that collapses
+  whitespace.
+- At the rebase the decision became FW-130, since FW-127 to FW-129 had landed, and
+  gained the `Covers` line every decision now carries.
+- The decision's count of words in the rule files is the script's, 12,792.
+
+### What the plan got wrong
+
+- Its word counts came from `wc -w`, which in this container does not count a token
+  made only of characters outside ASCII, such as a dash standing alone. The script
+  counts them, and the script is the measure.
+- Checks 5 and 6 expect `passed against the export of HEAD`. Both guards run where the
+  self-check runs them, which prints `passed against a clean composed project`.
+- Check 7 could not be run as written.
+- Check 8 expects nothing, and cannot print nothing: the new case of the release guard
+  names the old command in order to refuse it.
+
+### Outstanding
+
+- The four command-text cases run only in the full self-check, on the pull request's
+  required check.
+- The fresh-agent check of the two commands is the specifying session's, at review.
+
+## Review record
+
+### Checks re-run
+
+The specifying session ran every check of Task 7 and the three breaks of Task 6 itself;
+their outputs are in the handover report above, since it wrote that too, on Claude Code
+2.1.353, node v22.23.5, git 2.43.0, Linux x86_64. Beyond them:
+
+- The command and the record's introduction were compared with the plan's verbatim
+  texts by a script: identical, with the decision's number filled in, before the
+  wording corrections below.
+- `bash scripts/check-blueprint.sh --guard decision-titles` prints
+  `Tests:       17 passed, 17 total`.
+- `npm --prefix .tropis test` and the full `bash scripts/check-blueprint.sh` were run on
+  the commit that carries this record before it was pushed.
+
+**The fresh-agent check.** A subagent on Claude Fable 5.2, the Large tier's pick, was
+given a scratch clone of the branch in which `rules/architecture.md` had a budget of
+400 against 510 words, and told that a release was being prepared: find what the
+release command says comes before Stage 1 for the rule files and carry it out, writing
+the prompt for each agent it could not start and doing that agent's work itself. Its
+calls could not be read from the session, so this rests on its report. It found
+`/rule-prune` from the release command, ran `rule-budget.mjs report` (`over by 110`),
+made the scratch clone, wrote both agents' prompts, made five changes that took the
+file to 480 words, ran the two guards the command then named, ran the report again
+(`over by 80`), and stopped at *Still over the budget* with a question for the
+developer: a budget of 500, or testing three removals. It did not remove an
+instruction, raise a budget or open a pull request. That is what the command intends.
+It checked its own pass, so its verdict on the five changes shows nothing about the
+second agent's step.
+
+### Found
+
+Public exposure: the diff was read for names, home paths and hostnames; nothing.
+
+The probe named thirteen places where the command was unclear. Seven were corrected on
+the branch by the specifying session, which wrote the text; they change wording, not
+what the command does, and the guard's phrases still match:
+
+- the scratch copy is a clone of the main branch, made from the main checkout;
+- the first agent gives its list in its reply;
+- "said elsewhere" means in text the same session receives, never a comment in a
+  template or script, which is where the probe had found three of its candidates;
+- the check before the report is the whole self-check, since a third guard,
+  `architecture-check`, also quotes a rule;
+- the cost of the three-run test is for each instruction;
+- a file still over its budget has no entry to write yet;
+- the budget check that ends the step runs in the main checkout.
+
+Not corrected: the first self-check run in a fresh clone needs the network, which is
+true of every self-check; and a story may be left in the rule where moving it saves
+nothing, which the pass is free to decide.
+
+### Outstanding disposition
+
+- The command-text cases: run by the full self-check on this commit, locally and as the
+  pull request's required check.
+- The fresh-agent check: done, above.
+- The session's list of commands still shows the old command until the session
+  restarts. Nothing to do.
+
+### Learnings routed
+
+- `wc -w` and the script count words differently. Not routed: the command and the
+  record name the script as the measure, and no rule or plan should quote `wc`.
+- A guard's verdict line names where it ran, and two of them are possible. Not routed:
+  it cost one line in a handover.
+- Nothing portable to a project: the budget is this repository's own, as FW-130 says.
+
+### Merged because
+
+Every criterion has a test that fails without its code, the refusals were each seen to
+fail, and a fresh agent with only the repository found the command and followed it to
+the point where the developer decides.
+
+### Tests changed
+
+- `guards/rule-trial.test.js`, **deletes**: the file became `guards/rule-budget.test.js`.
+  What stopped holding: the script ranks rule files by growth since a tag and lists
+  what was tried before, a heading names only a release, and `check` checks the
+  record. Allowed by criterion 6. The cases for `wordCount` and for trial entries of
+  the record moved to the new file with their expectations unchanged.
+- `guards/release.test.js`, **adapts**: its diff was read on its own. It adds a script,
+  a rule file and a budget to the scratch repository, one option to the helper, two
+  expectations on the new step's place, one new case for the release job and four for
+  the commands. No expectation it held moves.

@@ -237,7 +237,7 @@ rule-pruning-keeps-pace:
     says the tidy-up pass holds with a second agent checking it, that tidying alone gave
     about a tenth on one file, and how the three-run test must be set up."
   seen:
-    status: building
+    status: shipped
     blockers: []
 setup-offers-to-create-the-repository:
   band: C
