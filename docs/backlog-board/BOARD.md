@@ -4,10 +4,11 @@
 
 24 open, 233 shipped. Next: A project's settings are listed in one place, and one list decides what counts as prose everywhere (`project-settings-are-listed-and-held-once`).
 
-219 of 1061 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 842 are gaps.
+219 of 1065 acceptance criteria of building and shipped backlog items are covered by a test or a check by hand; 846 are gaps.
 
 ## In flight
 
+- The HTML board is the only view of the backlog, and no Markdown board is generated (`board-has-no-markdown-file`)
 - The always-loaded workflow carries what to do, and its stories live with the decisions they justify (`workflow-keeps-only-instructions`)
 - Temporary notes that no longer apply are gone from the entry file and the guards (`stale-temporary-text-is-removed`)
 - Agents find a decision by scanning titles and topics, not by reading the whole record (`decisions-are-found-by-title`)
@@ -17,7 +18,7 @@
 High value, and urgent or blocking other work.
 
 <details>
-<summary><b>The HTML board is the only view of the backlog, and no Markdown board is generated</b> · <code>board-has-no-markdown-file</code> · idea · product · 4/2</summary>
+<summary><b>The HTML board is the only view of the backlog, and no Markdown board is generated</b> · <code>board-has-no-markdown-file</code> · building · product · 4/2</summary>
 
 Do now: decided by the developer on 2026-12-19, small, and it removes a conflict every parallel sprint meets.
 
@@ -29,9 +30,12 @@ Evidence: 2026-12-19: 33 commits on main changed docs/backlog-board/BOARD.md sin
 
 | # | Acceptance criterion | Covered by |
 |---|---|---|
-| 1 | docs/backlog-board/BOARD.md is neither generated nor committed, in this repository or in any project, and an update removes it from a project that has it. | — |
-| 2 | The generator, its guard (board-file) and every instruction to rebuild or commit the Markdown board go; the HTML board and bands.yaml stay. | — |
-| 3 | The README line saying a board is kept in the repository by every commit changes with it. | — |
+| 1 | docs/backlog-board/BOARD.md is neither generated nor committed, in this repository or in any project, and an update removes it from a project that has it. | gap |
+| 2 | The generator, its guard (board-file) and every instruction to rebuild or commit the Markdown board go; the HTML board and bands.yaml stay. | gap |
+| 3 | The README line saying a board is kept in the repository by every commit changes with it. | gap |
+| 4 | The page shows, for each acceptance criterion, the test levels that cover it, and marks a criterion of a building or shipped item that nothing covers as a gap. | gap |
+
+Refs: `docs/superpowers/plans/2026-12-20-board-has-no-markdown-file.md`
 
 </details>
 
