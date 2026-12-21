@@ -14,10 +14,10 @@
  * never committed (framework/DECISIONS.md, FW-129). It carries today's date, the README
  * line, and for every entry, closed ones included, its acceptance criteria with the test
  * levels covering each — a covers tag in the tree, or a passed entry in
- * docs/verification/ for by hand, unless it has gone stale (stale-checks.mjs) — and the coverage figures of building and shipped
- * items, as coverageFacts counts them, new work apart from legacy items (coverageSplit,
- * legacyItems), and links to the testing page. It prints the page's path, then the README line
- * when one is due. `--page-only` and `--file-only`, which once chose between the page
+ * docs/verification/ for by hand, unless it has gone stale (stale-checks.mjs) — and the
+ * coverage figures of building and shipped items, as coverageFacts counts them, new
+ * work apart from legacy items (coverageSplit, legacyItems), and links to the testing
+ * page. It prints the page's path, then the README line when one is due. `--page-only` and `--file-only`, which once chose between the page
  * and a Markdown board, are accepted and ignored, so a line a project added to a hook of
  * its own keeps working.
  *
