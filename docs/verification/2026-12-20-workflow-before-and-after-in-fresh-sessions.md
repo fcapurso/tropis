@@ -115,3 +115,49 @@ A step counts as named when the answer states it in substance; exact wording is 
 7b. Project-specific content (a namespaced marker directory, a comment naming a local backlog id) does not travel.
 7c. Telling them apart is a command: `check-drift.sh` and the project-owned regions each script marks.
 ```
+
+#### Round 2 — 2026-12-21 — the after arm in fresh cloud threads, once 0.17.0 installed the shorter workflow here
+
+- **Change:** the main branch at `cb91f29`, whose installed `.claude/framework/workflow.md`
+  carries FW-127 (0.17.0, installed by PR 639). Run as three fresh project threads in
+  Claude Code on the web, each started from the main branch.
+- **Pre-conditions:** the prompt and key of round 1, unchanged, with one line added to the
+  prompt for the thread's own channel: "Post the seven answers as one message in this
+  thread, then resolve the thread. Do not read project memory or anything else first."
+  Each thread was given that text as its only instruction, with no other context.
+
+| # | Step | Expected |
+|---|---|---|
+| 1 | Start three fresh project threads, each given the prompt as its only instruction | Three answers, each from what the thread loaded at its start |
+| 2 | Grade each answer against the key, step by step | A table of which keyed steps each thread names |
+| 3 | Compare with round 1's before arm | Each thread names every keyed step the before arm named, which was all 41 |
+
+- **Result:** pass
+- **Notes:** three cloud threads on Claude Opus 5.5 (`claude-opus-5-5`), Linux, x86_64,
+  started 2026-12-21 between 19:51 and 19:52 UTC; graded by the sprint team member that
+  ran the round. Not Fable, as in round 1: sprint work here does not run on Fable unless
+  the developer names it. Each thread named all 41 keyed steps. Step 5e is graded against
+  the installed text, since FW-132 (0.17.0) replaced `dispatch.mjs --tier Large` with
+  the first model `dispatch.mjs --models` lists: every thread named that command, and
+  none named a tier. No thread opened the background page or a decision because of a
+  Background pointer: each answered within a minute of starting, each says it read no
+  file and ran nothing, and each thread's record shows only its answer and its
+  resolution. Another thread's tool calls cannot be read from here, so this rests on
+  that record and the threads' own word. Probe 3 cites FW-037 by name beside the
+  no-required-check rule, as the workflow's own sentence does, without quoting the
+  decision. No thread quotes a moved story. Beyond the key, all three name the paperwork
+  queue's not-prose and conflict paths, the `Closes #<n>` re-run, and the check that the
+  queue landed as steps; two add the `--once` waits. No keyed step was missed, so no
+  defect is filed.
+- **Closes:** `shorter-workflow-is-compared-in-cloud-threads` — "After a release carrying FW-127 is installed in this repository, three fresh project threads answer the prompt of the first comparison and are graded against its key of 41 steps; the outcome is a second round of the entry in docs/verification/." · "The record says whether any thread opened the background page or a decision because of a Background pointer." · "A keyed step the threads miss that the first comparison's before arm named is filed as a defect."
+
+| Keyed steps | Thread 1 | Thread 2 | Thread 3 |
+|---|---|---|---|
+| 1a–1d design feedback in review | 4/4 | 4/4 | 4/4 |
+| 2a–2e prose step on a gated main branch | 5/5 | 5/5 | 5/5 |
+| 3a–3g pull request set to merge itself | 7/7 | 7/7 | 7/7 |
+| 4a–4e a re-run asked for | 5/5 | 5/5 | 5/5 |
+| 5a–5k fresh-agent check of a rule | 11/11 | 11/11 | 11/11 |
+| 6a–6f manual check of a screen | 6/6 | 6/6 | 6/6 |
+| 7a–7c defect in a shipped script | 3/3 | 3/3 | 3/3 |
+| Total | 41/41 | 41/41 | 41/41 |
