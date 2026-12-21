@@ -1,5 +1,4 @@
 // Level: unit
-// covers: tropis-coverage-counts-child-processes#1, tropis-coverage-counts-child-processes#2
 /**
  * The converter of raw V8 coverage into this repository's lcov.info
  * (.github/scripts/v8-coverage-lcov.mjs): a script a guard starts as a child process is
@@ -55,6 +54,7 @@ function record(lcov, file) {
 }
 
 describe('v8-coverage-lcov', () => {
+  // covers unit: tropis-coverage-counts-child-processes#1
   test('counts a script a guard ran as a child process, from its copy in a project', async () => {
     const { scripts, raw, out } = setup({ 'two.mjs': TWO_WAYS }, '.tropis/scripts/two.mjs', TWO_WAYS);
     const r = await writeLcov({ raw, scripts, out, tools: TOOLS });
@@ -102,10 +102,12 @@ describe('v8-coverage-lcov', () => {
     expect(record(readFileSync(join(out, 'lcov.info'), 'utf8'), 'scripts/two.mjs').LH).toBe(0);
   });
 
+  // covers unit: tropis-coverage-counts-child-processes#2
   test('the command line prints what it counted, and says its usage when given nothing', () => {
     const { scripts, raw, out } = setup({ 'two.mjs': TWO_WAYS }, 'scripts/two.mjs', TWO_WAYS);
     const ok = spawnSync(process.execPath, [SCRIPT, '--raw', raw, '--scripts', scripts, '--out', out, '--tools', TOOLS], { encoding: 'utf8' });
     expect(ok.status).toBe(0);
+    expect(readFileSync(join(out, 'lcov.info'), 'utf8')).toMatch(/^SF:scripts\/two\.mjs$/m);
     expect(ok.stdout).toMatch(/^v8-coverage-lcov: 1 files, 1 entries from 1 processes, 0 skipped/);
     const bad = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' });
     expect(bad.status).toBe(2);
