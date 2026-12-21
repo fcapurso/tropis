@@ -4,7 +4,7 @@
 //
 // Node writes one raw V8 coverage file per process into the folder NODE_V8_COVERAGE names,
 // the Jest workers' and every script a guard starts as a child included. This reads that
-// folder and writes coverage.json-free LCOV, `lcov.info`, with the libraries Jest's own
+// folder and writes LCOV, `lcov.info`, with the libraries Jest's own
 // coverage uses (v8-to-istanbul, istanbul-lib-coverage, istanbul-reports), taken from the
 // test tools the self-check installs.
 //
