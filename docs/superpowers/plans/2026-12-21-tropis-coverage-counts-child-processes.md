@@ -133,3 +133,40 @@ Doc closeout: the decision record and the test strategy page change in this plan
 operator guide, the user documentation and the release notes do not: no project is told
 anything new. No rule, framework document or command changes, so no fresh-agent check of
 instructions is owed; the fresh reviewer reads the code.
+
+## Handover report
+
+Built by the specifying session; there was no executor.
+
+Tools: git 2.43.0, node v22.23.5, Linux x86_64.
+
+### Task completion
+
+Converter, its guard, the baseline's change, the coverage file, decision FW-134 and one
+paragraph in the test strategy page, each as the File Structure table lists.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh --guard v8-coverage-lcov`: 8 tests passed.
+- `COVERAGE=$PWD/coverage/unit bash pipeline/unit.sh`: the whole self-check passed and the
+  converter printed `44 files, 8453 entries from 2237 processes, 25 skipped` (before the
+  shebang fix; the number skipped falls by the shebang scripts).
+- `node .tropis/scripts/test-coverage.mjs`: `Test coverage: every listed entry matches what
+  the readers find.`; with an untested script and a top-level file added, it names both.
+
+### Scope
+
+The files of the File Structure table.
+
+### Judgment calls
+
+See *Decided by the specifying session*, 1 to 6, and the review's changes below.
+
+### What the plan got wrong
+
+The plan said the coverage file's folder patterns would catch a new script; they did not.
+Scripts, guards and top-level files are now listed by name.
+
+### Outstanding
+
+Nothing.
