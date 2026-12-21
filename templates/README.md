@@ -331,6 +331,20 @@ for instance a script that reads your router's table — and name it in
 named, that list is not compared, and the checks say so once.
 `node .tropis/scripts/test-coverage.mjs` lists the differences.
 
+**A check by hand that goes stale.** A screen in `docs/playbooks/test-coverage.yaml` may
+list its `sources`, patterns naming the tracked files behind it, and each entry
+`/manual-check` writes names the screens its steps look at on a `- **Screens:**` line.
+A passed check goes stale once one of those files changes after the newest passed check
+of that screen: the board and the testing page stop counting it as covering its
+criterion, and the testing page marks it stale with the files that changed. A later
+passed check naming the screen makes it current again. `/release` runs
+`node .tropis/scripts/stale-checks.mjs`, which lists the stale checks (`--all` lists
+every one), puts their steps into the check on staging, and names each step that asks
+more than how a screen looks as one to turn into an end-to-end test. A screen without
+`sources`, a check that names no screen, and an entry in a verification log an update
+has not yet moved into `docs/verification/` never go stale. Your test strategy page
+says whether the project tunes this.
+
 ## Your architecture page
 
 `docs/architecture.md` shows how your project is built: hand-written prose for what

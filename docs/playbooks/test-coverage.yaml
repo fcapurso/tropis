@@ -123,6 +123,8 @@ paths:
     automated: guards/sprint.test.js
   - path: scripts/stage-lock.mjs
     automated: guards/stage-lock.test.js
+  - path: scripts/stale-checks.mjs
+    automated: guards/stale-checks.test.js
   - path: scripts/submit-upstream.sh
     automated: guards/submit-upstream.test.js
   - path: scripts/subscriptions.js
@@ -266,6 +268,8 @@ paths:
   - path: guards/sprint.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/stage-lock.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/stale-checks.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/submit-upstream.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy

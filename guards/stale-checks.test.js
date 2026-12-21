@@ -322,3 +322,55 @@ describe('the command line', () => {
     expect(run(outside, ['--every'])).toEqual(['', 'usage: stale-checks.mjs [--all]\n', 2]);
   });
 });
+
+describe('what an agent is told', () => {
+  const section = (text, heading) => {
+    const lines = text.split('\n');
+    const at = lines.findIndex((l) => l.startsWith(heading));
+    const end = lines.findIndex((l, i) => i > at && /^## /.test(l));
+    return at < 0 ? '' : lines.slice(at, end < 0 ? undefined : end).join('\n');
+  };
+  const flat = (s) => s.replace(/\s+/g, ' ');
+
+  // covers unit: checks-by-hand-are-repeated-when-their-screen-changes#4
+  it('the test strategy template says by hand passes go stale and are repeated at release, and where a project tunes it', () => {
+    const principles = flat(section(read('templates/test-strategy.md'), '## Principles'));
+    for (const s of [
+      '**A check by hand goes stale when its screen changes, and the release repeats it.**',
+      "the screen's `sources` in `docs/playbooks/test-coverage.yaml`",
+      '`/release` puts its steps into the check on staging',
+      'every screen re-checked at each release',
+      'screenshots compared in the end-to-end stage instead of by hand',
+      '`/release` reads this line.',
+    ]) expect([s, principles.includes(s)]).toEqual([s, true]);
+    expect(read('templates/test-strategy.md')).toContain('a recorded pass | `docs/verification/` |');
+  });
+
+  // covers unit: checks-by-hand-are-repeated-when-their-screen-changes#2
+  // covers unit: checks-by-hand-are-repeated-when-their-screen-changes#3
+  it('/release runs the script before the check on staging, repeats the stale steps there and names the ones to automate', () => {
+    const release = read('commands/release.md');
+    const stage6 = flat(section(release, '## Stage 6 — The check on staging'));
+    for (const s of [
+      'node .tropis/scripts/stale-checks.mjs',
+      'with `--all` where the project\'s test strategy page',
+      "**Each stale check's steps go into the check on staging**, after the *By hand* list",
+      "The staging entry's `- **Screens:**` line names every screen they named, so its pass makes them current again.",
+      'reported to the developer as one to turn into an end-to-end test',
+      '`/idea`',
+      'screenshots are compared in the end-to-end stage',
+      'On `fail`, the entry records it; stop as for a failed run. On `pass`, go to Stage 7.',
+    ]) expect([s, stage6.includes(s)]).toEqual([s, true]);
+    const emptySlot = flat(section(release, '## Stage 5 — Commit the notes'));
+    expect(emptySlot).toContain('the stale checks stay stale, and say so');
+  });
+
+  // covers unit: checks-by-hand-are-repeated-when-their-screen-changes#1
+  it('/manual-check and the entry template carry the Screens line', () => {
+    const manual = flat(read('commands/manual-check.md'));
+    expect(manual).toContain("Fill its `- **Screens:**` line, after *Pre-conditions*");
+    expect(manual).toContain('`docs/playbooks/test-coverage.yaml` where the project keeps that file, and `none` otherwise');
+    const template = read('templates/verification/README.md');
+    expect(template).toContain('- **Pre-conditions:** <what must exist before step 1>\n- **Screens:** `<screen id>`, … · or none\n');
+  });
+});
