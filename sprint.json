@@ -344,6 +344,9 @@
     },
     "testing-page-shows-all-of-testing": {
       "state": "planning"
+    },
+    "item-ships-only-with-every-criterion-covered": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -357,6 +360,7 @@
   },
   "moved": {
     "shorter-workflow-is-compared-in-cloud-threads": "2026-12-21T19:48:39Z",
-    "testing-page-shows-all-of-testing": "2026-12-21T19:48:42Z"
+    "testing-page-shows-all-of-testing": "2026-12-21T19:48:42Z",
+    "item-ships-only-with-every-criterion-covered": "2026-12-21T19:48:46Z"
   }
 }
