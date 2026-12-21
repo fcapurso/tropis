@@ -10733,3 +10733,31 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-21). A new shipped rule area.
+- id: user-docs-writing-reaches-every-agent
+  title: Every agent writing user documentation gets the project's writing style
+  status: shaped
+  value: What the developer agrees about customer-facing text reaches every agent that
+    writes it, not only the plan where it was agreed. Today the framework ships the user
+    documentation but no rule area for it, so an agreed style lives in a plan or a backlog
+    comment, the next agent to write a page never sees it, and the developer finds the
+    same faults again. One adopter's developer found them twice, in the manual and in a
+    product video's narration.
+  acceptanceCriteria:
+    - A shipped rule area for the user documentation covers docs/user/** and is delivered
+      as every rule area is.
+    - Its shipped text is the framework's baseline for writing to a product's users (short
+      task pages, the host platform's own register, nothing addressed to the product's
+      makers), within the rule word budget.
+    - The rule says that the project's own style goes in its rule addition for that area,
+      which wins where the two differ, and setup and the update offer to write that
+      addition.
+    - A project can add other paths that carry customer-facing text, such as a video's
+      narration or email templates, to the area, and the operator guide says how.
+    - A fresh-agent probe that writes a page under docs/user/ receives the rule and the
+      project's addition.
+  type: feature
+  layer: product
+  modules: []
+  refs: []
