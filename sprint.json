@@ -3,7 +3,9 @@
   "budget": 22,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "tropis-coverage-counts-child-processes"
+  ],
   "entries": [
     {
       "id": "shorter-workflow-is-compared-in-cloud-threads",
