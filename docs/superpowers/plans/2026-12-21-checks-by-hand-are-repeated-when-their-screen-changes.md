@@ -602,3 +602,87 @@ moved: `guards/test-coverage-check.test.js` (a new describe), `guards/coverage.t
   record: the reviewing session's.
 - **Whether an update should add the new principle** to a project's own test strategy
   page, as `take-version.mjs` does for FW-136's: a possible follow-up backlog item.
+
+## Review record
+
+Pilot: dispatched
+First review at: d786b18
+Findings at first review: 3
+- The strategy template's `by hand` row still said a check runs once per change, while the new principle says it runs again at release once stale — fixed: the row says so.
+- The board builder's docstring had two lines run past its width after the edit — fixed: rewrapped.
+- Nothing takes the new principle into a project's own strategy page on update, as FW-136's line was — kept: the criterion names the template only, and `/release` applies the default (repeat stale checks) when a page has no such line; a project that tunes it writes its own line.
+Subagent tokens: 361861
+
+Reviewed by the specifying session, which wrote the plan, after an executor subagent
+(Claude Code, Opus 5.5) built it. Claude Code cloud session: git 2.43.0, node v22.23.5,
+Linux x86_64. Subagent tokens are the executor (273,619) and the fresh-agent check of
+`/release` and `/manual-check` (88,242).
+
+### Checks re-run
+
+- Each new guard seen red with its code undone, on a throwaway commit through `--guard`:
+  `manualCovers` ignoring `skip` and no screen ever current in `stale-checks.mjs` →
+  coverage `Tests: 1 failed, 18 passed, 19 total`; stale-checks `5 failed, 13 passed,
+  18 total`; testing-page `2 failed, 20 passed, 22 total`; backlog-board `1 failed, 59
+  passed, 60 total`. Reset, then at `783e662`: coverage `19 passed`, stale-checks `18
+  passed`, testing-page `22 passed`, backlog-board `60 passed`, test-strategy `10
+  passed`, test-coverage-check `22 passed`, board-hooks `14 passed`.
+- The full self-check and `npm --prefix .tropis test` ran green at `d786b18` (handover);
+  the required check `pipeline / gate` runs the self-check again on this pull request's
+  head before it merges.
+- `git diff --stat origin/main...HEAD`: every file is in the File Structure table.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and addresses:
+nothing. Fixtures use invented screens and paths; the scratch project in the look check
+and the probe is invented.
+
+The three findings above; two fixed on the branch, each mechanical and declared here,
+one kept with its reason.
+
+The fresh-agent check of `/release` and `/manual-check`: a subagent (Claude Code, Fable
+5.2, the most capable included model; Linux x86_64) given only a scratch project
+composed from this branch with `scripts/set-up-project.sh` — a `booking` screen with
+`sources`, a passed check naming it whose step 3 signs in as a second account, then a
+later commit changing `src/booking/page.js` — and asked to continue `/release` at Stage
+6. It ran `node .tropis/scripts/stale-checks.mjs`, which printed `stale:
+docs/verification/2026-12-10-booking-page-reads-clearly.md — Booking page reads clearly
+(screen) — screens booking — changed since 4249bf4: src/booking/page.js` and `step 3
+asks more than how a screen looks (…): turn it into an end-to-end test`; it wrote the
+staging entry with `- **Screens:** `booking``, copied steps 1–2 under a line naming the
+stale entry, left step 3 out and offered it as an `/idea`. With that entry's result set
+to pass and committed, `stale-checks.mjs --all` printed both checks `current:` and `No
+check by hand has gone stale.` It found what the change intended.
+
+### Outstanding disposition
+
+- *The look check* — `docs/verification/2026-12-21-stale-check-on-the-testing-page.md`:
+  `pass`, observed by the developer on 2026-12-21.
+- *The fresh-agent check* — run, above.
+- *The strategy principle on update* — dropped: see the kept finding; nothing breaks
+  without it.
+
+### Learnings routed
+
+- A command that names a project's own optional file in backticks fails
+  `framework-integrity` in a composed project that lacks it (the executor's first full
+  run): the AGENTS.md gotcha already says so; no new rule.
+- The pilot's measures are in the lines above, for the spike's finding.
+
+### Merged because
+
+Every criterion has a tagged case that fails without its code, the look check passed,
+the fresh-agent check found the clause, and the self-check passes on the branch.
+
+### Tests changed
+
+- `guards/test-coverage-check.test.js` — **adapts**: one new describe; read on its own,
+  no existing case changed.
+- `guards/coverage.test.js` — **adapts**: one new case; no expectation moved.
+- `guards/backlog-board.test.js` — **adapts**: two scripts added to the copied list and
+  one new case; no expectation moved.
+- `guards/board-hooks.test.js` — **adapts**: two scripts added to the copied list; no
+  expectation moved.
+- `guards/testing-page.test.js` — **adapts**: one new describe; no existing case
+  changed.
