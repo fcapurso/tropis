@@ -253,10 +253,11 @@ it proves.
 | `.gitignore` | `docs/testing/` |
 | `guards/coverage.test.js` | **adapts** — cases added for `coverageSplit` and `lcovRows`; no existing expectation moves |
 | `guards/backlog-board.test.js` | **adapts** — cases added for the split, the legacy mark and the link; no existing expectation moves |
+| `guards/board-hooks.test.js` | **adapts** — its staged copy of the board's scripts gains `criteria-history.mjs`, which the board now imports; no expectation moves |
 | `guards/host-neutral.test.js` | **adapts** — `scripts/coverage-reports.mjs` on the GitHub-only list |
 | `guards/criteria-history.test.js` | new |
 | `guards/testing-page.test.js` | new |
-| `framework/DECISIONS.md` | FW-134: the legacy rule and where the code coverage comes from |
+| `framework/DECISIONS.md` | FW-135: the legacy rule and where the code coverage comes from |
 | `templates/README.md` | the operator guide: `run testing`, what the page shows, the legacy rule |
 | `docs/user/reference.md` | a `run testing` row; `docs/testing/` in the files table |
 | `RELEASES.md` | lines under `## [Unreleased]` |
@@ -311,7 +312,7 @@ package script, installed list, `.gitignore` lines, `host-neutral` list.
 
 ### Task 5 — Documents
 
-FW-134 with its `**Covers:**` line, the operator guide, the user reference, the release
+FW-135 with its `**Covers:**` line, the operator guide, the user reference, the release
 note's lines.
 
 ### Task 6 — Checks and handover

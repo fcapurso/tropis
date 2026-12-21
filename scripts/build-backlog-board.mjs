@@ -15,7 +15,8 @@
  * line, and for every entry, closed ones included, its acceptance criteria with the test
  * levels covering each — a covers tag in the tree, or a passed entry in
  * docs/verification/ for by hand — and the coverage figures of building and shipped
- * items, as coverageFacts counts them. It prints the page's path, then the README line
+ * items, as coverageFacts counts them, new work apart from legacy items (coverageSplit,
+ * legacyItems), and links to the testing page. It prints the page's path, then the README line
  * when one is due. `--page-only` and `--file-only`, which once chose between the page
  * and a Markdown board, are accepted and ignored, so a line a project added to a hook of
  * its own keeps working.
@@ -40,7 +41,8 @@ import YAML from './load-yaml.mjs';
 import { bandBundles, bandLetters, bandScores, movedBands, stampBands } from './board-bands.js';
 import { arcs, bandOf, hasBandRows, nextStep } from './next-work.js';
 import { readmeFreshnessAt } from './readme-freshness.js';
-import { LEVELS, coverageFacts, levelName, manualCovers, scanTags } from './coverage.js';
+import { LEVELS, coverageFacts, coverageSplit, levelName, manualCovers, scanTags } from './coverage.js';
+import { legacyItems } from './criteria-history.mjs';
 import { verificationText } from './verification.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -168,6 +170,13 @@ const manual = manualCovers(verificationText(root), catalog);
 const tags = scanTags(root);
 const facts = coverageFacts({ catalog, tags, manual });
 const tagged = new Set(tags.map((t) => `${t.level} ${t.id}#${t.n}`));
+// New work apart from legacy items, by the rule criteria-history.mjs writes down; read
+// from the checkout's history, also with --from.
+const legacy = legacyItems(root);
+const split = legacy.state === 'known'
+  ? coverageSplit(facts, legacy.ids)
+  : { unknown: `Legacy cannot be told: ${legacy.why}.` };
+const isLegacy = (id) => legacy.state === 'known' && legacy.ids.has(id);
 const levelsOf = (id, n) => LEVELS
   .filter((level) => (level === 'by-hand' ? manual.has(`${id}#${n}`) : tagged.has(`${level} ${id}#${n}`)))
   .map(levelName);
@@ -178,7 +187,7 @@ const criteria = (e) => {
 const bandable = active.filter((e) => !e.shelved);
 const entries = catalog.map((e) => {
   const cl = closedHow(e);
-  if (cl) return { id: e.id, t: e.title, cl, ...criteria(e) };
+  if (cl) return { id: e.id, t: e.title, cl, ...(isLegacy(e.id) ? { lg: true } : {}), ...criteria(e) };
   return {
     id: e.id,
     t: e.title,
@@ -267,6 +276,7 @@ mkdirSync(dir, { recursive: true });
     .replace('__ARCS__', JSON.stringify(arcData))
     .replace('__NEXT__', JSON.stringify(nextUp))
     .replace('__COVERAGE__', JSON.stringify({ covered: facts.covered, criteria: facts.criteria, gaps: facts.gaps }))
+    .replace('__SPLIT__', JSON.stringify(split))
     .replace('__OPEN__', String(active.length))
     .replace('__SHIPPED__', String(catalog.filter((e) => e.status === 'shipped').length))
     .replace('__PRODUCT__', String(count((e) => e.layer === 'product')))

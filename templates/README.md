@@ -77,6 +77,27 @@ shows each file's lines and branches on the run's summary page. After a local ru
 `node .tropis/scripts/coverage-summary.mjs <stage>` prints the same table, and the folder
 holds the report to open. `coverage/` is ignored by git.
 
+Items that shipped before tests could name criteria are **legacy**: an item already
+shipped just before the first commit, on the checkout's first-parent history, that added
+a covers tag. Their uncovered criteria are not gaps owed, and a criterion of theirs that
+gains a tag counts as covered at once. The board shows new work's coverage and legacy's
+apart, and marks a legacy item's uncovered criterion `legacy` instead of `gap`. In a
+shallow clone, where that commit's parent is missing, it says legacy cannot be told
+until `git fetch --unshallow`.
+
+**The testing page.** `npm --prefix .tropis run testing` builds one more page,
+`docs/testing/index.html`, and prints its path to open in a browser: everything about
+testing apart from the backlog board, which it links to and which links to it. It shows
+every criterion of building and shipped items with the levels and the tests covering it,
+filtered by gaps owed, building, shipped and legacy; new work's covered share over time,
+one point per day from git history; each code stage's lines and branches per file, as
+its test tool reported them, from the newest `tropis-coverage-<stage>` report whose run's
+code is the main branch's (only prose and framework files differ), downloaded once with
+`gh` into `docs/testing/reports/` (a stage with none reads not measured, and nothing is
+added up); your `docs/playbooks/test-coverage.yaml`, your test strategy's levels, and the
+latest checks in `docs/verification/`. `-- --offline` asks GitHub nothing. `docs/testing/`
+is ignored by git: the page is never committed or published.
+
 `/refresh-board` walks through banding and refreshing it; `/next` shows product work
 and framework work as two streams, each with its next step: dispatching the plan that is
 waiting, or writing one. With bands written it suggests by band, and by value over effort

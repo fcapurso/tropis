@@ -228,7 +228,7 @@ button.link{background:none;border:none;padding:0;font-family:var(--sans);font-s
       <div><b>__OPEN__</b> open &middot; <b>__SHIPPED__</b> shipped</div>
       <div>product <b>__PRODUCT__</b> &middot; framework <b>__FRAMEWORK__</b></div>
       <div id="coverage" title="Acceptance criteria of building and shipped backlog items covered by a test or a check by hand"></div>
-      <div id="asof">built __ASOF__</div>
+      <div id="asof">built __ASOF__ &middot; <a href="../testing/index.html" title="Build it with npm --prefix .tropis run testing">Testing</a></div>
       <div id="source">__SOURCE__</div>
       <div id="readme">__README__</div>
     </div>
@@ -297,6 +297,7 @@ const ANNO = __ANNO__;
 const ARCS = __ARCS__;
 const NEXT = __NEXT__;
 const COVERAGE = __COVERAGE__;
+const SPLIT = __SPLIT__;
 
 const BANDS = {
   A:{t:"Do now",       n:"high value, and urgent or blocking other work"},
@@ -387,11 +388,14 @@ document.getElementById("nextup").innerHTML =
     '</div><div></div><div class="af">'+(NEXT && NEXT.b ? esc(NEXT.b) : "")+'</div></div>';
 
 document.getElementById("coverage").innerHTML =
-  '<b>'+COVERAGE.covered+'</b> of <b>'+COVERAGE.criteria+'</b> criteria covered &middot; <b>'+COVERAGE.gaps+'</b> gap'+(COVERAGE.gaps===1?'':'s');
+  (SPLIT.newWork
+    ? 'New work: <b>'+SPLIT.newWork.covered+'</b> of <b>'+SPLIT.newWork.criteria+'</b> criteria covered &middot; <b>'+SPLIT.newWork.gaps+'</b> gap'+(SPLIT.newWork.gaps===1?'':'s')+' owed &middot; Legacy: <b>'+SPLIT.legacy.covered+'</b> of <b>'+SPLIT.legacy.criteria+'</b> covered'
+    : '<b>'+COVERAGE.covered+'</b> of <b>'+COVERAGE.criteria+'</b> criteria covered &middot; <b>'+COVERAGE.gaps+'</b> gap'+(COVERAGE.gaps===1?'':'s')+(SPLIT.unknown ? ' &middot; '+esc(SPLIT.unknown) : ''));
 
 // A criterion nothing covers is a gap where the item is building or shipped, as the
-// coverage figures count it; on any other item it is not yet owed a test.
-function noneMark(e){ return (e.s==="building" || (e.cl && e.cl.k==="shipped")) ? "gap" : "—"; }
+// coverage figures count it; on a legacy item it is legacy, owed no test; on any other
+// item it is not yet owed a test.
+function noneMark(e){ return e.lg ? "legacy" : (e.s==="building" || (e.cl && e.cl.k==="shipped")) ? "gap" : "—"; }
 function criteriaList(e){
   const none = noneMark(e);
   return '<ol class="acs">'+e.ac.map((a,i) => {

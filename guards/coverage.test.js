@@ -233,6 +233,60 @@ describe('the figures', () => {
   });
 });
 
+describe('new work apart from legacy', () => {
+  const FACTS = {
+    items: [
+      { id: 'beta', criteria: [{ levels: [] }] },
+      { id: 'alpha', criteria: [{ levels: ['unit'] }, { levels: [] }] },
+      { id: 'gamma', criteria: [{ levels: ['by-hand'] }, { levels: [] }, { levels: [] }] },
+    ],
+  };
+
+  // covers unit: criteria-gaps-split-new-from-legacy#1
+  it('counts a legacy item\'s uncovered criteria apart, never as gaps owed', async () => {
+    const { coverageSplit } = await load();
+    expect(coverageSplit(FACTS, new Set(['gamma']))).toEqual({
+      newWork: { criteria: 3, covered: 1, gaps: 2 },
+      legacy: { criteria: 3, covered: 1 },
+    });
+  });
+
+  // covers unit: criteria-gaps-split-new-from-legacy#1
+  it('counts everything as new work when nothing is legacy', async () => {
+    const { coverageSplit } = await load();
+    expect(coverageSplit(FACTS, new Set())).toEqual({
+      newWork: { criteria: 6, covered: 2, gaps: 4 },
+      legacy: { criteria: 0, covered: 0 },
+    });
+  });
+
+  // covers unit: criteria-gaps-split-new-from-legacy#3
+  it('counts a legacy criterion as covered as soon as something covers it', async () => {
+    const { coverageSplit } = await load();
+    const before = coverageSplit(FACTS, new Set(['alpha', 'gamma']));
+    const tagged = { items: FACTS.items.map((i) => (i.id === 'alpha' ? { ...i, criteria: [{ levels: ['unit'] }, { levels: ['unit'] }] } : i)) };
+    const after = coverageSplit(tagged, new Set(['alpha', 'gamma']));
+    expect(after.legacy.covered).toBe(before.legacy.covered + 1);
+    expect(after.newWork).toEqual(before.newWork);
+  });
+});
+
+describe('reading a test tool\'s lcov report', () => {
+  // covers unit: testing-page-shows-all-of-testing#3
+  it('gives each record\'s own figures, least covered first, with no total', async () => {
+    const { lcovRows } = await load();
+    const rows = lcovRows([
+      'SF:/w/p/src/a.js', 'DA:1,1', 'DA:2,0', 'LF:4', 'LH:3', 'BRF:2', 'BRH:1', 'end_of_record',
+      'SF:/w/p/src/lib/b.js', 'LF:10', 'LH:1', 'end_of_record',
+      'SF:/w/p/src/c.js', 'end_of_record',
+    ].join('\n'));
+    expect(rows.map((r) => r.path)).toEqual(['lib/b.js', 'a.js', 'c.js']);
+    expect(rows[1]).toMatchObject({ LF: 4, LH: 3, BRF: 2, BRH: 1, lines: 0.75, branches: 0.5 });
+    expect(rows[0].branches).toBeNull();
+    expect(rows[2].lines).toBeNull();
+  });
+});
+
 describe('the shipped workflows', () => {
   const read = (name) => YAML.parse(readFileSync(resolve(here, `../templates/github/${name}`), 'utf8'));
 

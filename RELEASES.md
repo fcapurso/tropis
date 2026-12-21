@@ -17,7 +17,15 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+### What you can now do
+
+- See everything about testing on one local page: `npm --prefix .tropis run testing`
+  builds `docs/testing/index.html` with every acceptance criterion and the tests that
+  cover it, covered criteria over time, each stage's code coverage per file from the
+  newest report for the code on your main branch, your coverage file, your test
+  strategy's levels and the latest checks by hand. It is never committed.
+- Read new work's criteria coverage apart from legacy: items shipped before tests could
+  name criteria no longer count as gaps owed, on the board and on the testing page.
 
 ## [0.17.0] — 2026-12-20
 

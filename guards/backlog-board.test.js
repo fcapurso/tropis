@@ -75,7 +75,7 @@ function stage(catalog, bands) {
   mkdirSync(join(fw, 'templates'), { recursive: true });
   for (const file of [
     'build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'coverage.js',
-    'pipeline.mjs', 'verification.js', 'paperwork.mjs', 'auto-merge.mjs', 'main-status.mjs',
+    'pipeline.mjs', 'verification.js', 'paperwork.mjs', 'auto-merge.mjs', 'main-status.mjs', 'criteria-history.mjs',
   ]) {
     copyFileSync(join(shipped, file), join(fw, 'scripts', file));
   }
@@ -658,6 +658,76 @@ describe('the page carries each criterion\'s test levels', () => {
     const template = readFileSync(resolve(shipped, '../templates/backlog-board.html'), 'utf8');
     expect(template).toContain('const COVERAGE = __COVERAGE__;');
     expect(template).toMatch(/function noneMark\(e\)\{[^}]*"gap"[^}]*"—"/);
+  });
+});
+
+describe('the board splits new work from legacy, and links to the testing page', () => {
+  const GIT_ENV = {
+    ...process.env,
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_AUTHOR_NAME: 'Test',
+    GIT_AUTHOR_EMAIL: 'test@example.com',
+    GIT_COMMITTER_NAME: 'Test',
+    GIT_COMMITTER_EMAIL: 'test@example.com',
+  };
+  const git = (dir, args) => {
+    const r = spawnSync('git', args, { cwd: dir, env: GIT_ENV, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(r.stderr);
+  };
+  const commitAll = (dir, message) => {
+    git(dir, ['add', '-A']);
+    git(dir, ['commit', '-q', '--no-verify', '-m', message]);
+  };
+  // Assembled, so this file's own source holds no tag for the project's guard to read.
+  const tagLine = (refs) => `// cov${'ers'} unit: ${refs}\n`;
+
+  // covers integration: criteria-gaps-split-new-from-legacy#2, criteria-gaps-split-new-from-legacy#3
+  it('counts an item shipped before the first tag as legacy, and its tagged criterion as covered', () => {
+    const dir = stage(CLOSED_CATALOG, BANDS);
+    try {
+      git(dir, ['init', '-q', '-b', 'main']);
+      commitAll(dir, 'start');
+      mkdirSync(join(dir, 'src'), { recursive: true });
+      writeFileSync(join(dir, 'src/a.test.js'), tagLine('open-a#1'));
+      commitAll(dir, 'first tag');
+      expect(build(dir).status).toBe(0);
+      let html = page(dir);
+      const split = grab(html, 'SPLIT');
+      expect(split.legacy.criteria).toBeGreaterThan(0);
+      expect(split.legacy.covered).toBe(0);
+      expect(split.newWork).toEqual({ criteria: 0, covered: 0, gaps: 0 });
+      const done = grab(html, 'ENTRIES').find((e) => e.id === 'done');
+      expect(done.lg).toBe(true);
+      writeFileSync(join(dir, 'src/b.test.js'), tagLine('done#1'));
+      commitAll(dir, 'legacy tagged');
+      expect(build(dir).status).toBe(0);
+      html = page(dir);
+      expect(grab(html, 'SPLIT').legacy.covered).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // covers unit: criteria-gaps-split-new-from-legacy#2
+  it('says why legacy cannot be told outside git, and the template draws both lines', () => {
+    const dir = stage(CLOSED_CATALOG, BANDS);
+    try {
+      expect(build(dir).status).toBe(0);
+      expect(grab(page(dir), 'SPLIT')).toEqual({ unknown: 'Legacy cannot be told: not a git checkout.' });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    const template = readFileSync(resolve(shipped, '../templates/backlog-board.html'), 'utf8');
+    expect(template).toContain("'New work: <b>'+SPLIT.newWork.covered+'</b> of <b>'+SPLIT.newWork.criteria+'</b> criteria covered");
+    expect(template).toContain("' owed &middot; Legacy: <b>'+SPLIT.legacy.covered+'</b> of <b>'+SPLIT.legacy.criteria+'</b> covered'");
+    expect(template).toMatch(/function noneMark\(e\)\{ return e\.lg \? "legacy"/);
+  });
+
+  // covers unit: testing-page-shows-all-of-testing#6
+  it('links to the testing page', () => {
+    const template = readFileSync(resolve(shipped, '../templates/backlog-board.html'), 'utf8');
+    expect(template).toContain('<a href="../testing/index.html" title="Build it with npm --prefix .tropis run testing">Testing</a>');
   });
 });
 

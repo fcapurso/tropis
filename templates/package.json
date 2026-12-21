@@ -7,6 +7,7 @@
     "test": "node --experimental-vm-modules node_modules/.bin/jest",
     "next": "node ./scripts/next.mjs",
     "board": "node ./scripts/build-backlog-board.mjs",
+    "testing": "node ./scripts/build-testing-page.mjs",
     "dispatch": "node ./scripts/dispatch.mjs",
     "sprint": "node ./scripts/sprint.mjs",
     "rules": "node ./scripts/generate-rules.mjs",
