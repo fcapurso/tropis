@@ -152,6 +152,40 @@ describe('the coverage file\'s shape', () => {
   });
 });
 
+describe('a screen\'s sources', () => {
+  const screen = (sources) => [
+    'screens:',
+    '  - id: settings',
+    ...(sources === undefined ? [] : [`    sources: ${sources}`]),
+    '    journeys: [{ journey: read it, manual: by eye }]',
+  ].join('\n');
+
+  // covers unit: checks-by-hand-are-repeated-when-their-screen-changes#1
+  it('names sources that are not a list of path patterns', () => {
+    const bad = `${F}: screen settings: sources must be a list of path patterns`;
+    expect([check(screen('src/')), check(screen('[src/, 3]')), check(screen("[src/, '']")), check(screen('[src/, [a]]'))])
+      .toEqual([[bad], [bad], [bad], [bad]]);
+  });
+
+  // covers unit: checks-by-hand-are-repeated-when-their-screen-changes#1
+  it('names a pattern that matches no tracked file, where the tracked files were read', () => {
+    const paths = ['src/settings/a.ts', 'src/shared/form.ts', 'README.md'];
+    expect(check(screen('[src/settings/, src/gone/, src/shared/form.ts]'), { found: { endpoints: null, screens: null, paths } })
+      .filter((f) => f.includes('sources'))).toEqual([
+      `${F}: screen settings: sources pattern src/gone/ matches no tracked file`,
+    ]);
+    expect(check(screen('[src/gone/]'))).toEqual([]);
+  });
+
+  // covers unit: checks-by-hand-are-repeated-when-their-screen-changes#1
+  it('passes a good list and an absent one', () => {
+    const found = { endpoints: null, screens: null, paths: ['src/settings/a.ts'] };
+    const tail = '\npaths:\n  - path: src/\n    manual: by eye\n';
+    expect(check(screen('[src/settings/, "src/**/*.ts"]') + tail, { found })).toEqual([]);
+    expect(check(screen() + tail, { found })).toEqual([]);
+  });
+});
+
 describe('the marks\' values', () => {
   // covers unit: new-work-stays-on-the-test-strategy#1
   it('name a test that does not exist, a backlog item that is unknown, shipped or dropped, and an empty reason', () => {
