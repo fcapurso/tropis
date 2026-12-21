@@ -10457,7 +10457,7 @@
 # coverage reads lower than what its guards exercise.
 - id: tropis-coverage-counts-child-processes
   title: Tropis's own code coverage counts the scripts its guards start
-  status: idea
+  status: building
   value: The line and branch coverage of this repository's unit stage shows what the
     guards really exercise, so a low figure points at code that is truly untested.
   acceptanceCriteria:
@@ -10468,13 +10468,14 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-21-tropis-coverage-counts-child-processes.md
 # Same brainstorm. Tropis ships the coverage file to projects (built by
 # new-work-stays-on-the-test-strategy) but keeps none itself. Its test strategy page
 # landed the same day, after Filippo confirmed its rows.
 - id: tropis-keeps-its-own-coverage-file
   title: Tropis lists its own source paths in a coverage file
-  status: idea
+  status: building
   value: Tropis uses on itself the coverage file it gives projects, so a new script or
     guard that nothing tests is caught in this repository the way it would be in an
     adopter's.
@@ -10485,7 +10486,8 @@
   type: chore
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-21-tropis-coverage-counts-child-processes.md
 # 2026-12-20, raised by the developer: both adopters said they did nothing with the test
 # strategy template an update offered them. Today /update makes one yes-or-no offer per
 # new feature (its steps 8 to 14, each written by hand), only on the take that first
