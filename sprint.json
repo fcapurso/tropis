@@ -350,6 +350,9 @@
     },
     "checks-by-hand-are-repeated-when-their-screen-changes": {
       "state": "planning"
+    },
+    "tropis-coverage-counts-child-processes": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -365,6 +368,7 @@
     "shorter-workflow-is-compared-in-cloud-threads": "2026-12-21T19:48:39Z",
     "testing-page-shows-all-of-testing": "2026-12-21T19:48:42Z",
     "item-ships-only-with-every-criterion-covered": "2026-12-21T19:48:46Z",
-    "checks-by-hand-are-repeated-when-their-screen-changes": "2026-12-21T19:48:49Z"
+    "checks-by-hand-are-repeated-when-their-screen-changes": "2026-12-21T19:48:49Z",
+    "tropis-coverage-counts-child-processes": "2026-12-21T19:48:53Z"
   }
 }
