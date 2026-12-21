@@ -263,6 +263,7 @@ it proves.
 | `RELEASES.md` | lines under `## [Unreleased]` |
 | `feature-catalog.yaml` | the bundle's claim and move to shipped, with `modules` |
 | `docs/backlog-board/bands.yaml` | the two bands' `seen.status`; deleted at ship |
+| `docs/playbooks/test-coverage.yaml` | marks the three new scripts and two new guards (added at rebase: the file reached main meanwhile, and lists every script and guard by name) |
 | `docs/verification/2026-12-21-testing-page.md` | the check by hand, through `/manual-check` |
 | `docs/superpowers/plans/2026-12-21-testing-page-shows-all-of-testing.md` | this plan, handover report, review record |
 
@@ -341,7 +342,7 @@ session.
   `insteadOf` route could not make a local origin read as GitHub) and a fake `gh`.
 - **Task 4** — done: builder, template, board split and link, package script, installed
   list, `.gitignore` lines, host-neutral entry.
-- **Task 5** — done: FW-134, the operator guide, the user reference, the release note.
+- **Task 5** — done: FW-135, the operator guide, the user reference, the release note.
 - **Task 6** — done: checks below. The look check is drafted as
   `docs/verification/2026-12-21-testing-page.md`, `pending`: it is the developer's.
 
@@ -350,7 +351,7 @@ session.
 - `bash scripts/check-blueprint.sh` (with `COVERAGE` set, as the unit stage runs it):
   `Self-check passed: every guard caught its defect, the clean baseline passed, and the
   framework repository's own guards passed.` The first run failed three guards on the
-  clean project — `framework-integrity` (FW-134 named two absent paths in backticks),
+  clean project — `framework-integrity` (FW-135 named two absent paths in backticks),
   `set-up-project` (`written down here` is a forbidden phrase outside a block) and
   `check-version` (the project checks failing on the first) — fixed, then this pass.
 - `bash scripts/check-blueprint.sh --guard <name>`: `coverage` 15 passed,
@@ -401,7 +402,7 @@ Worktree: `../tropis-testing-page`.
 - Task 3's `url.<bare>.insteadOf` cannot make a local origin read as GitHub:
   `git remote get-url` expands `insteadOf`. A git shim on `PATH` was used instead.
 - The File Structure table missed `guards/board-hooks.test.js` (now listed, **adapts**).
-- FW-134 could not name shipped paths in backticks: in a composed project the scripts
+- FW-135 could not name shipped paths in backticks: in a composed project the scripts
   are under `.tropis/scripts/` and `docs/testing/` does not exist.
 
 ### Outstanding
@@ -464,6 +465,13 @@ two kept with their reasons.
 
 Every criterion of both items has a tagged case that fails without its code, the look
 check passed, and the self-check passes on the rebased branch.
+
+### At the rebase
+
+`main` gained Tropis's own coverage file and FW-134 meanwhile. This plan's decision became
+FW-135, and `docs/playbooks/test-coverage.yaml` gained entries for the three new scripts
+and two new guards, added to the File Structure table; the installed `test-coverage-file`
+guard passes on it. `bands.yaml` conflicted only where both sides deleted entries.
 
 ### Tests changed
 
