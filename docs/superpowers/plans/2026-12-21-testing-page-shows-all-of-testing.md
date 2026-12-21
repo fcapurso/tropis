@@ -321,3 +321,92 @@ note's lines.
 `npm --prefix .tropis test`, both green; build the page from this repository with a copy
 of the source scripts (`.tropis/scripts/*-next` copies, deleted after) and check it by
 eye; then `## Handover report` here.
+
+## Handover report
+
+Written by the specifying session, which built the plan itself (pilot: author-built).
+Every measurement here: git 2.43.0, node v22.23.5, Linux x86_64, in a Claude Code cloud
+session.
+
+### Task completion
+
+- **Task 0** — done, in `../tropis-testing-page`.
+- **Task 1** — done: `coverageSplit`, `lcovRows` and `tagsInLine` in `scripts/coverage.js`;
+  `coverage-summary.mjs` prints through `lcovRows`, its own cases unchanged and passing.
+- **Task 2** — done: `scripts/criteria-history.mjs` (`legacyItems`, `coverageTrend`,
+  `tagsAt`, `verificationAt`, `filesAt`), `guards/criteria-history.test.js`.
+- **Task 3** — done: `scripts/coverage-reports.mjs` (`newestReports`), cases in
+  `guards/testing-page.test.js` with a git shim answering `remote get-url origin` with a
+  github.com address (git expands `insteadOf` in `get-url`, so the plan's
+  `insteadOf` route could not make a local origin read as GitHub) and a fake `gh`.
+- **Task 4** — done: builder, template, board split and link, package script, installed
+  list, `.gitignore` lines, host-neutral entry.
+- **Task 5** — done: FW-134, the operator guide, the user reference, the release note.
+- **Task 6** — done: checks below. The look check is drafted as
+  `docs/verification/2026-12-21-testing-page.md`, `pending`: it is the developer's.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh` (with `COVERAGE` set, as the unit stage runs it):
+  `Self-check passed: every guard caught its defect, the clean baseline passed, and the
+  framework repository's own guards passed.` The first run failed three guards on the
+  clean project — `framework-integrity` (FW-134 named two absent paths in backticks),
+  `set-up-project` (`written down here` is a forbidden phrase outside a block) and
+  `check-version` (the project checks failing on the first) — fixed, then this pass.
+- `bash scripts/check-blueprint.sh --guard <name>`: `coverage` 15 passed,
+  `criteria-history` 7 passed, `testing-page` 11 passed, `backlog-board` 57 passed,
+  `board-hooks` 14 passed, `framework-integrity` 1 passed, `set-up-project` 30 passed.
+- `npm --prefix .tropis test`: `Tests: 322 passed, 322 total`.
+- Each new case fails without the code it covers: with the prose-and-framework test in
+  `coverage-reports.mjs` forced true and the `</` escape removed from the builder,
+  `testing-page` gave `Tests: 3 failed, 7 passed`; with the `docs` pathspec and the
+  nested-project filter removed from `criteria-history.mjs`, `criteria-history` failed
+  `does not count a tag under docs/ or in a folder starting with a dot` and `are those
+  scanTags finds in a checkout of it`.
+- Built over this repository from a scratch copy of the source scripts: legacy is 170
+  items, from the first tag commit `c6d8e3d` (2026-12-03); new work 253 of 332 criteria
+  covered, 79 gaps owed; legacy 10 of 780 covered; 16 trend points; `legacyItems` took
+  0.9 s and the trend 4.9 s; the whole build about 10 s. The report search found run
+  50665295452 on `2bf5a9c` for `tropis-coverage-unit`, whose code is main's; the real
+  `gh run download` was refused by the cloud network (artifact host), so the screenshots
+  use a local run's lcov under that run.
+- Screenshots and the built page: `/mnt/project-files/sprint-2026-12-21/work/testing-page/`
+  (outside the repository; attached for the look check).
+
+### Scope
+
+`git diff --stat origin/main...HEAD`: 24 files, every one in the File Structure table
+(`guards/board-hooks.test.js` was added to the table during the build: the board now
+imports `criteria-history.mjs`, and that guard stages a list of the board's scripts).
+Worktree: `../tropis-testing-page`.
+
+### Judgment calls
+
+- "Opens it in the browser, as the backlog board does": the board prints the page's path
+  and `Open it in a browser.` and opens nothing; the testing page does the same.
+- The page lives in `docs/testing/`, ignored whole, so the downloaded reports sit beside
+  it under `docs/testing/reports/`.
+- The criteria list opens on *Gaps owed*: the full list of 245 items made a page 25,000
+  pixels tall. Consecutive criteria with the same mark share one chip (`1–4 gap`).
+- The coverage file and the strategy each take the full width; side by side, the
+  strategy's five-column table was cramped.
+- The legacy rule picks the first commit that adds a tag `tagsAt` counts, not just the
+  first `git log -G` hit: on this repository `8e226e7` matches `-G` but holds only
+  invented ids in a nested project's folder.
+- The look check closes criterion 2 by hand as well; every criterion of both items also
+  has a tagged test.
+
+### What the plan got wrong
+
+- Task 3's `url.<bare>.insteadOf` cannot make a local origin read as GitHub:
+  `git remote get-url` expands `insteadOf`. A git shim on `PATH` was used instead.
+- The File Structure table missed `guards/board-hooks.test.js` (now listed, **adapts**).
+- FW-134 could not name shipped paths in backticks: in a composed project the scripts
+  are under `.tropis/scripts/` and `docs/testing/` does not exist.
+
+### Outstanding
+
+- The look check, `docs/verification/2026-12-21-testing-page.md`, waits for the
+  developer.
+- A real `gh run download` was not run here; on the developer's machine the first build
+  of the page after a release is the first.
