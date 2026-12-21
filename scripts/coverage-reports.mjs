@@ -45,7 +45,10 @@ function askGh(root, args, { env, timeoutMs, raw = false }) {
   }
 }
 
-const git = (root, args, env) => spawnSync('git', args, { cwd: root, env, encoding: 'utf8', maxBuffer: BUFFER });
+// A fetch reaches the network, so it is bounded as gh is: a hung fetch must not hang the build.
+const git = (root, args, env, timeoutMs) => spawnSync('git', args, {
+  cwd: root, env, encoding: 'utf8', maxBuffer: BUFFER, ...(timeoutMs ? { timeout: timeoutMs } : {}),
+});
 
 /** The first file named lcov.info under `dir`, depth first; null when none. */
 function findLcov(dir) {
@@ -65,12 +68,13 @@ function findLcov(dir) {
 }
 
 /** Whether `sha`'s code is the main branch's: no difference, or prose and framework alone. */
-function sameCode(root, sha, main, proseText, env) {
+function sameCode(root, sha, main, proseText, env, timeoutMs) {
   if (git(root, ['cat-file', '-e', `${sha}^{commit}`], env).status !== 0) {
-    git(root, ['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', 'origin', sha], env);
+    git(root, ['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', 'origin', sha], env, timeoutMs);
     if (git(root, ['cat-file', '-e', `${sha}^{commit}`], env).status !== 0) return false;
   }
-  const diff = git(root, ['diff', '--name-only', sha, main], env);
+  // --no-renames, as the pipeline's own test: a code file moved onto a prose path is code.
+  const diff = git(root, ['diff', '--no-renames', '--name-only', sha, main], env);
   if (diff.status !== 0) return false;
   const paths = diff.stdout.split('\n').filter(Boolean);
   return paths.length === 0 || isProseAndFramework(paths, proseText);
@@ -117,7 +121,8 @@ export function newestReports(root, { env = process.env, offline = false, timeou
   const branch = repo.value?.default_branch;
   if (typeof branch !== 'string' || branch === '') return all('GitHub named no default branch');
   const fetched = git(root, ['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', 'origin',
-    `+refs/heads/${branch}:refs/remotes/origin/${branch}`], env);
+    `+refs/heads/${branch}:refs/remotes/origin/${branch}`], env, timeoutMs);
+  if (fetched.error?.code === 'ETIMEDOUT') return all(`git fetch did not answer within ${timeoutMs / 1000} seconds`);
   if (fetched.status !== 0) return all(`could not fetch origin's ${branch}: ${firstLine(fetched.stderr) ?? `exit ${fetched.status}`}`);
   const main = git(root, ['rev-parse', `refs/remotes/origin/${branch}`], env).stdout.trim();
   const listed = askGh(root, ['api', `repos/{owner}/{repo}/actions/artifacts?per_page=${ARTIFACTS}`], options);
@@ -131,7 +136,7 @@ export function newestReports(root, { env = process.env, offline = false, timeou
       .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
       .slice(0, TRIES);
     if (candidates.length === 0) return notMeasured(stage, `no tropis-coverage-${stage} report among the newest ${ARTIFACTS} artifacts`);
-    const found = candidates.find((a) => sameCode(root, a.workflow_run.head_sha, main, proseText, env));
+    const found = candidates.find((a) => sameCode(root, a.workflow_run.head_sha, main, proseText, env, timeoutMs));
     if (!found) return notMeasured(stage, `none of the newest ${candidates.length} tropis-coverage-${stage} reports is for the code on ${branch}`);
     return readReport(root, stage, found, main, options);
   });

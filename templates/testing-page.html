@@ -129,7 +129,7 @@ function shown(item) {
   if (on.has("gaps") && gaps(item) === 0) return false;
   const kinds = ["building", "shipped", "legacy"].filter((k) => on.has(k));
   if (!kinds.length) return true;
-  return kinds.some((k) => (k === "legacy" ? item.lg : item.s === k && !item.lg));
+  return kinds.some((k) => (k === "legacy" ? item.lg : item.s === k));
 }
 // Consecutive criteria with the same mark share one chip, as "1–4 gap".
 function runs(item) {

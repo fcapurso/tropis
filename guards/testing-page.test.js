@@ -156,6 +156,48 @@ describe('the page, built offline', () => {
   });
 });
 
+describe('the criteria list on the page', () => {
+  /** The page's own filter and chip code, run here as the browser runs it. */
+  const page = () => {
+    const html = readFileSync(resolve(here, '../templates/testing-page.html'), 'utf8');
+    const cls = html.match(/^const cls = .*$/m)[0];
+    const from = html.indexOf('const FILTERS');
+    const to = html.indexOf('return out.map(', from);
+    const code = `${cls}\n${html.slice(from, html.indexOf('\n}\n', to) + 3)}\nreturn { on, shown, runs };`;
+    return new Function(code)();
+  };
+  const items = [
+    { id: 'owes', s: 'building', lg: false, c: [{ lv: ['unit'] }, { lv: [] }, { lv: [] }] },
+    { id: 'done', s: 'shipped', lg: false, c: [{ lv: ['unit'] }] },
+    { id: 'old', s: 'shipped', lg: true, c: [{ lv: [] }, { lv: [] }] },
+  ];
+
+  // covers unit: testing-page-shows-all-of-testing#2
+  it('opens on gaps owed, and any combination of filters narrows it', () => {
+    const { on, shown } = page();
+    const ids = () => items.filter(shown).map((i) => i.id);
+    expect(ids()).toEqual(['owes']);
+    on.clear();
+    expect(ids()).toEqual(['owes', 'done', 'old']);
+    on.add('shipped');
+    expect(ids()).toEqual(['done', 'old']);
+    on.clear();
+    on.add('legacy');
+    expect(ids()).toEqual(['old']);
+    on.add('building');
+    expect(ids()).toEqual(['owes', 'old']);
+    on.add('gaps');
+    expect(ids()).toEqual(['owes']);
+  });
+
+  // covers unit: testing-page-shows-all-of-testing#2, criteria-gaps-split-new-from-legacy#2
+  it('marks each criterion with its levels, a gap, or legacy, consecutive ones sharing a chip', () => {
+    const { runs } = page();
+    expect(runs(items[0]).map((r) => [r.label, r.mark, r.cls])).toEqual([['1', 'unit', 'unit'], ['2\u20133', 'gap', 'gap']]);
+    expect(runs(items[2]).map((r) => [r.label, r.mark, r.cls])).toEqual([['1\u20132', 'legacy', '']]);
+  });
+});
+
 describe('the page shows the coverage file, the strategy and the checks by hand', () => {
   // covers integration: testing-page-shows-all-of-testing#4, testing-page-shows-all-of-testing#5
   it('as the project keeps them', () => {
@@ -195,6 +237,22 @@ describe('the page shows the coverage file, the strategy and the checks by hand'
       { date: '2026-11-02', subject: 'Waiting (page look)', result: 'pending' },
       { date: '2026-11-01', subject: 'Older (page look)', result: 'pass' },
     ]);
+  });
+
+  // covers integration: testing-page-shows-all-of-testing#4, testing-page-shows-all-of-testing#5
+  it('says when the strategy has no Test levels table, and shows the newest 15 checks', () => {
+    const dir = project();
+    put(dir, 'docs/playbooks/test-strategy.md', '# Strategy\n\nNo table yet.\n');
+    for (let d = 1; d <= 17; d += 1) {
+      const day = `2026-10-${String(d).padStart(2, '0')}`;
+      put(dir, `docs/verification/${day}-c.md`, `### ${day} — Check ${d} (page look)\n\n- **Result:** pass\n`);
+    }
+    expect(build(dir, ['--offline']).status).toBe(0);
+    const data = dataOf(dir);
+    expect(data.strategy).toEqual({ why: 'Not set up yet: docs/playbooks/test-strategy.md has no Test levels table.' });
+    expect(data.checks).toHaveLength(15);
+    expect(data.checks[0].date).toBe('2026-10-17');
+    expect(data.checks[14].date).toBe('2026-10-03');
   });
 });
 
@@ -292,6 +350,18 @@ process.stderr.write('unexpected gh ' + args.join(' ') + '\\n'); process.exit(1)
     expect(dataOf(dir).reports[1]).toEqual({
       stage: 'unit', state: 'not measured', why: 'none of the newest 1 tropis-coverage-unit reports is for the code on main',
     });
+  });
+
+  // covers integration: testing-page-shows-all-of-testing#3
+  it('counts code moved onto a prose path as a code change, as the pipeline does', () => {
+    const { dir, env } = hosted([
+      { id: 3, name: 'tropis-coverage-unit', expired: false, created_at: '2026-11-03T14:00:00Z', run: 30, on: 'c3' },
+    ], { 30: LCOV('a.js', 10, 1) });
+    git(dir, ['mv', 'src/x.js', 'notes/x.js']);
+    commit(dir, '2026-11-04', 'C4');
+    git(dir, ['push', '-q', 'origin', 'main']);
+    expect(build(dir, [], env).status).toBe(0);
+    expect(dataOf(dir).reports[1].state).toBe('not measured');
   });
 
   // covers integration: testing-page-shows-all-of-testing#3
