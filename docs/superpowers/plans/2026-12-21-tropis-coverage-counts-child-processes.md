@@ -170,3 +170,57 @@ Scripts, guards and top-level files are now listed by name.
 ### Outstanding
 
 Nothing.
+
+## Review record
+
+Pilot: dispatched
+First review at: none; no executor pushed anything. The specifying session built the
+change itself, as the plan's header says, because the approach had to be measured on the
+guards to be written down, and a fresh agent reviewed it at `1253d7a`.
+Findings at first review: 6, one line each below.
+Subagent tokens: 116217 (one reviewer, Claude Code subagent on Opus)
+
+Reviewed by a fresh subagent, then fixed and re-checked by the specifying session, in a
+Claude Code cloud session: git 2.43.0, node v22.23.5, Linux x86_64.
+
+### Checks re-run
+
+- `bash scripts/check-blueprint.sh`, whole, at the fixed commit: `Self-check passed:
+  every guard caught its defect, the clean baseline passed, and the framework repository's
+  own guards passed.`
+- `bash scripts/check-blueprint.sh --guard v8-coverage-lcov`: 8 tests passed, including the
+  shebang case and the nothing-counted case the review asked for.
+- `COVERAGE=$PWD/coverage/unit bash pipeline/unit.sh` at the first commit: the report held
+  44 files and `merge-token.mjs` read 580 of 599 lines, against 421 from Jest alone.
+- `node .tropis/scripts/test-coverage.mjs`: passes; with an untested script and a new
+  top-level file added it names both.
+- Public exposure: the diff was read for private material; nothing found.
+
+### Found
+
+1. Defect, fixed: FW-134 named paths in backticks that do not exist in a composed project,
+   so `framework-integrity` failed on the clean baseline. Named in plain text now.
+2. Defect, fixed: guards' own in-process coverage of scripts with a shebang line was skipped
+   as differing, because Jest strips the line. The converter now accepts an entry short by
+   that line and moves its offsets; a guard case feeds it one.
+3. Defect, fixed: the coverage file's folder patterns and `**` meant a new script or guard
+   was never refused. Scripts, guards and top-level files are listed by name and `**` is
+   gone; checked by adding an untested script and file.
+4. Worth fixing, fixed: marks that named a test which did not watch the path (the catalog,
+   the test strategy page, user docs, `pipeline/`, the README folder) now name the one that
+   does or say `manual` with the reason.
+5. Worth fixing, fixed: a run that collected nothing read as an all-zero report. The command
+   exits 1 when it counts nothing, and the baseline counts a failed `mktemp`.
+6. Nit, not fixed: a copy of the same length as the source with other text is counted. No
+   guard changes a copy that way; FW-134 says only length is compared.
+
+### Tests changed
+
+None. No existing test was edited; `guards/v8-coverage-lcov.test.js` is new.
+
+### Learnings routed
+
+None to a rule. For the delivery notes: a guard that reads a framework document's paths
+(`framework-integrity`) only shows its failure in the whole self-check, since `--guard` runs
+it against the composed project's installed copy; run the whole check when a decision names
+a path.
