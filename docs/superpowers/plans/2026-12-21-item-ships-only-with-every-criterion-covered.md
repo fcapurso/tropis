@@ -272,6 +272,7 @@ it proves.
 | `templates/backlog-board.html` | the `untested` mark, reason and count |
 | `scripts/build-testing-page.mjs` | `ut` per criterion |
 | `templates/testing-page.html` | the `untested` chip, reason, gap count and figure |
+| `scripts/set-up-project.sh` | installs `templates/testing-page.html`, which no project got (added in build: see Handover) |
 | `scripts/take-version.mjs` | `addShipLine` and its report lines |
 | `templates/test-strategy.md` | the principle |
 | `templates/catalog.yaml` | `untested` described |
@@ -281,7 +282,7 @@ it proves.
 | `guards/coverage.test.js` | **adapts** — cases for `untestedProblems`, `untestedReason`, the `untested` field and gaps; no existing expectation moves |
 | `guards/catalog-entries.test.js` | **adapts** — a case running `untestedProblems` on the catalog |
 | `guards/backlog-board.test.js` | **adapts** — a case for `ut`, the mark and the count; no existing expectation moves |
-| `guards/testing-page.test.js` | **adapts** — a case for `ut`, the chip and the gap count; no existing expectation moves |
+| `guards/testing-page.test.js` | **adapts** — cases for `ut`, the chip and the gap count, and one building the page in a project set up from the release; no existing expectation moves |
 | `guards/pipeline.test.js` | **changes** — stops holding: the plan job's steps are exactly `[..., 'framework', 'issues', 'gate', ...]`, and `framework-result`, the gate's `if` and its `FRAMEWORK` env count only the issues step's failure; allowed by: criterion 1. A new case pins the `criteria` step |
 | `guards/take-version.test.js` | **adapts** — cases for the line added once, kept when present, and reported without a Principles section |
 | `framework/DECISIONS.md` | FW-136 |
@@ -350,3 +351,165 @@ developer looks). A fresh agent with only a scratch project composed from this b
 asked to ship an invented item one of whose criteria nothing tests, using only `/feature`
 and the files: it should write a reason under `untested` and run the check; record what
 it did. Then `## Handover report` here.
+
+## Handover report
+
+Written by the specifying session, which built the plan itself (pilot: author-built).
+Every measurement: git 2.43.0, node v22.23.5, Linux x86_64, in a Claude Code cloud
+session.
+
+### Task completion
+
+- Task 0 — done.
+- Task 1 — done: `untestedReason`, `untestedProblems`, the facts' `untested` field and
+  gaps, the split's gaps; the catalog guard's case.
+- Task 2 — done: `scripts/criteria-covered.mjs`, `legacyItems(root, at)`, seven cases
+  on throwaway repositories (nine after review).
+- Task 3 — done: the `criteria` step and its three counts; the pinned list and
+  expressions changed, a case pins the step.
+- Task 4 — done: board and testing page, each with data and drawing cases (the board's
+  drawing runs the template's own `criteriaList` and `untestedCount`).
+- Task 5 — done: `addShipLine`, four take cases, the template line, `/feature`, the
+  catalog template, the operator guide, FW-136, the release note, the user reference,
+  the coverage file.
+- Task 6 — done but the look check: it is written as pending in
+  `docs/verification/2026-12-21-untested-mark.md` and put to the developer with two
+  screenshots. The check that it has been done: that entry's Result line reads `pass`.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh` at the feature commit (before the rebase): `Self-check
+  passed: every guard caught its defect, the clean baseline passed, and the framework
+  repository's own guards passed.`
+- `npm --prefix .tropis test`: `Tests: 324 passed, 324 total`.
+- `bash scripts/check-blueprint.sh --guard <name>`, after the rebase: criteria-covered
+  `Tests: 7 passed, 7 total`; coverage `18 passed`; backlog-board `59 passed`;
+  testing-page `18 passed`; pipeline `377 passed`; take-version `91 passed`;
+  framework-checks-workflow `11 passed`; host-neutral `8 passed`.
+- Each new case fails with its code undone alone (throwaway commit, `--guard`, reset):
+  no reason check in `uncovered` → criteria-covered `1 failed`; no passed-check check →
+  `1 failed`; legacy not skipped → `1 failed`; facts' gaps counting reasons → coverage
+  `1 failed`; split's gaps counting reasons → `1 failed`; a criterion number above k
+  accepted → `1 failed`; the board template ignoring `ut` → backlog-board `1 failed`;
+  the board builder without `ut` → `1 failed`; the page's `gaps()` counting reasons →
+  testing-page `1 failed`; the page builder without `ut` → `1 failed`; the gate's `if`
+  without the criteria step → pipeline `1 failed`; the take without `addShipLine` →
+  take-version `2 failed`; `set-up-project.sh` without the template → testing-page
+  `1 failed`.
+- `node .tropis/scripts/replay-tests.mjs docs/superpowers/plans/2026-12-21-item-ships-only-with-every-criterion-covered.md`:
+  replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  — the two failing cases are `runs the framework checks in the plan job, between the
+  plan and host steps` (the step list and `framework-result`) and `decides the gate in
+  the plan job when the plan starts no stage job` (`FRAMEWORK`), the expectations the
+  row names.
+- The fresh-agent check of `/feature`: an Opus subagent in a scratch project composed
+  from this branch (`set-up-project.sh`), asked to ship an invented item whose second
+  criterion nothing backed, read `.claude/commands/feature.md`, ran
+  `node .tropis/scripts/criteria-covered.mjs check` (on the branch: `this change ships
+  no backlog item`; on a scratch copy with the promotion: the `::error::` line naming
+  criterion 2, exit 1), and declined to ship or to write an `untested` reason for a
+  criterion a test or check could cover. 79,595 subagent tokens.
+
+### Scope
+
+`git diff --stat origin/main...HEAD`: 28 files, each in the File Structure table.
+Worktree: `../tropis-criteria-covered`.
+
+### Judgment calls
+
+- The board's coverage line puts `· <u> untested by choice` after `criteria covered`,
+  not after `gaps owed`, so the existing assertion on `' owed &middot; Legacy: …'` keeps
+  holding.
+- A reason on a criterion that is also covered is allowed and not shown: covered wins.
+- `--base`/`--head` values starting with `-` are refused, so a forgotten value cannot
+  swallow the next flag.
+
+### What the plan got wrong
+
+- It did not know that `scripts/set-up-project.sh` never installed
+  `templates/testing-page.html` (PR 649), so `npm --prefix .tropis run testing` crashed
+  in every set-up project; found building the page for the look check. Fixed here (one
+  line) with a case that builds the page in a project set up from the release; the row
+  was added to File Structure.
+
+### Outstanding
+
+- The look check, by the developer: `docs/verification/2026-12-21-untested-mark.md`.
+
+## Review record
+
+Pilot: author-built
+First review at: 75d5cd9
+Findings at first review: 9
+- The release note had no by-hand line, which the plan asked for — fixed: `### What to do by hand` under `## [Unreleased]`.
+- `/feature`, the operator guide and the user reference said the bare check answers for the branch, while it reads committed content only — fixed: each says to commit the move first.
+- The `criteria` step is skipped when the issues step fails, so its refusals show only after a re-run — kept: it is the issues step's own condition, which the plan chose, and a failed issues step already fails the run.
+- No case for a legacy item re-shipped in a history with tags, an absent base catalog, or a catalog that does not parse — fixed: two cases (seven became nine).
+- A take-version case's name promised a no-page case it did not hold — fixed: renamed; the no-page case is the next one.
+- The take's Needs a decision wording differs slightly from the plan's — kept: the code's wording is pinned by its test and says more.
+- The board shows `untested` on an idea or shaped item that carries a reason, which its figures do not count — kept: the reason is recorded and true, and the board marks such items' other criteria `—`, not as gaps, so nothing contradicts.
+- A reason that is not text reads as no reason, and the check then asks for one — kept: the catalog guard names it first ("gives criterion 3 no reason").
+- The look check's expected figures did not say where the fourth criterion came from — fixed: its pre-conditions name the shipped item.
+Subagent tokens: 207400
+
+Reviewed by the specifying session, which built the plan (pilot), after one fresh Claude
+Code subagent on Opus reviewed the plan and `git diff origin/main...HEAD` at `75d5cd9`
+with no other context. Claude Code cloud session: git 2.43.0, node v22.23.5, Linux x86_64.
+Subagent tokens are the fresh-agent check of `/feature` (79,595) and the reviewer
+(127,805).
+
+### Checks re-run
+
+- After the fixes, `bash scripts/check-blueprint.sh --guard criteria-covered`: `Tests: 9
+  passed, 9 total`.
+- The full self-check and `npm --prefix .tropis test` are re-run after the rebase,
+  before the pull request opens.
+- `git diff --stat origin/main...HEAD`: every file is in the File Structure table.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and addresses, and
+the reviewer read it too: nothing. Fixtures use `example.com`; the scratch project in
+the look check is invented.
+
+The nine findings above; five fixed on the branch, each mechanical and declared here,
+four kept with their reasons.
+
+### Outstanding disposition
+
+- *The look check* — `docs/verification/2026-12-21-untested-mark.md`: `pass`, observed
+  by the developer on 2026-12-21.
+
+### Learnings routed
+
+- A shipped script that reads a template needs that template installed by
+  `scripts/set-up-project.sh`, and a guard that copies the template itself cannot see
+  it missing: fixed here with a case that builds the page in a project set up from the
+  release. One occurrence; no rule.
+- The pilot's measure is in the lines above, for the spike's finding.
+
+### Merged because
+
+Every criterion has a tagged case that fails without its code, the fresh-agent check
+found the clause, and the self-check passes on the rebased branch.
+
+### Tests changed
+
+- `guards/pipeline.test.js` — **changes**: the plan job's step list gains `criteria`,
+  and `framework-result` and the gate's `FRAMEWORK` count its failure; allowed by
+  criterion 1. My replay:
+  replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  — on `runs the framework checks in the plan job, between the plan and host steps` and
+  `decides the gate in the plan job when the plan starts no stage job`, the expectations
+  the row names.
+- `guards/coverage.test.js` — **adapts**: one new describe; read on its own, no
+  existing case changed.
+- `guards/catalog-entries.test.js` — **adapts**: an import and one new case; no
+  expectation moved.
+- `guards/backlog-board.test.js` — **adapts**: one new describe; no existing case
+  changed.
+- `guards/testing-page.test.js` — **adapts**: two new describes; no existing case
+  changed.
+- `guards/take-version.test.js` — **adapts**: helpers and one new describe appended; no
+  existing case changed.
+

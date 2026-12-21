@@ -41,7 +41,7 @@ import YAML from './load-yaml.mjs';
 import { bandBundles, bandLetters, bandScores, movedBands, stampBands } from './board-bands.js';
 import { arcs, bandOf, hasBandRows, nextStep } from './next-work.js';
 import { readmeFreshnessAt } from './readme-freshness.js';
-import { LEVELS, coverageFacts, coverageSplit, levelName, manualCovers, scanTags } from './coverage.js';
+import { LEVELS, coverageFacts, coverageSplit, levelName, manualCovers, scanTags, untestedReason } from './coverage.js';
 import { legacyItems } from './criteria-history.mjs';
 import { verificationText } from './verification.js';
 
@@ -180,9 +180,12 @@ const isLegacy = (id) => legacy.state === 'known' && legacy.ids.has(id);
 const levelsOf = (id, n) => LEVELS
   .filter((level) => (level === 'by-hand' ? manual.has(`${id}#${n}`) : tagged.has(`${level} ${id}#${n}`)))
   .map(levelName);
+// ut, only where the item says why a criterion is not tested: the reason, or null, per
+// criterion (FW-136).
 const criteria = (e) => {
   const ac = Array.isArray(e.acceptanceCriteria) ? e.acceptanceCriteria : [];
-  return { ac, cv: ac.map((_, i) => levelsOf(e.id, i + 1)) };
+  const ut = ac.map((_, i) => untestedReason(e, i + 1));
+  return { ac, cv: ac.map((_, i) => levelsOf(e.id, i + 1)), ...(ut.some((r) => r !== null) ? { ut } : {}) };
 };
 const bandable = active.filter((e) => !e.shelved);
 const entries = catalog.map((e) => {

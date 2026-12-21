@@ -144,7 +144,8 @@ cp "$BP"/templates/pipeline-caller.yml "$BP"/templates/staging-caller.yml "$BP"/
    "$BP"/templates/test-coverage.yaml "$BP"/templates/prose.txt \
    "$BP"/templates/github/main-branch-ruleset.json "$BP"/templates/github/release-tag-ruleset.json \
    "$PROJECT/.tropis/templates/"
-cp "$BP"/templates/backlog-board.html "$BP"/templates/backlog-bands.yaml "$PROJECT/.tropis/templates/"
+cp "$BP"/templates/backlog-board.html "$BP"/templates/backlog-bands.yaml "$BP"/templates/testing-page.html \
+   "$PROJECT/.tropis/templates/"
 # The site generator for the product's user documentation, installed only when it is
 # built or previewed, and the documentation's skeleton, unless the project has its own.
 mkdir -p "$PROJECT/.tropis/docs-site"

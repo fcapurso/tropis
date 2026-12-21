@@ -26,6 +26,23 @@ For the full development history, see the git log.
   strategy's levels and the latest checks by hand. It is never committed.
 - Read new work's criteria coverage apart from legacy: items shipped before tests could
   name criteria no longer count as gaps owed, on the board and on the testing page.
+- Ship an item only with every acceptance criterion covered or explained: the pipeline
+  now refuses a pull request that moves an item to shipped while one of its criteria has
+  no test naming it, no passed check by hand and no reason under the item's new
+  `untested` field, and names each. `node .tropis/scripts/criteria-covered.mjs check`
+  says the same on your branch first. The board and the testing page show a criterion
+  with a reason as untested by choice, not as a gap. Items shipped before your first
+  covers tag are not checked, and taking this release adds the principle to your own
+  test strategy page, `docs/playbooks/test-strategy.md`, where you have one.
+
+### What to do by hand
+
+**Before shipping your next item, back or explain each of its criteria.** Once your
+project has a test with a covers tag, the pipeline refuses a pull request that moves an
+item to shipped, items already building included, while a criterion has no tag, no
+passed check by hand and no reason under `untested`. Commit the move to shipped, run
+`node .tropis/scripts/criteria-covered.mjs check`, and tag a test, record a check with
+`/manual-check`, or write the reason for each criterion it names.
 
 ## [0.17.0] — 2026-12-20
 

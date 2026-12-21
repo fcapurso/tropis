@@ -85,6 +85,17 @@ apart, and marks a legacy item's uncovered criterion `legacy` instead of `gap`. 
 shallow clone, where that commit's parent is missing, it says legacy cannot be told
 until `git fetch --unshallow`.
 
+**An item ships only with every criterion covered or explained.** When a criterion is
+deliberately not tested, the item says why under `untested`, by criterion number:
+`untested:` then `3: Only the release notes say it.`, and the project's checks refuse a
+number the item has no criterion for. The board and the testing page mark such a
+criterion `untested`, with its reason, and count it neither as covered nor as a gap. The
+pipeline refuses a pull request that moves an item to shipped while one of its criteria
+has no covers tag, no passed check in `docs/verification/` and no reason, naming each;
+`node .tropis/scripts/criteria-covered.mjs check` gives the same answer for your
+branch's committed move against `origin/main` before you open it. Legacy items are never refused, so neither is
+anything a project ships before its first covers tag.
+
 **The testing page.** `npm --prefix .tropis run testing` builds one more page,
 `docs/testing/index.html`, and prints its path to open in a browser: everything about
 testing apart from the backlog board, which it links to and which links to it. It shows

@@ -731,6 +731,68 @@ describe('the board splits new work from legacy, and links to the testing page',
   });
 });
 
+describe('a criterion that says why it is not tested', () => {
+  const UNTESTED_CATALOG = CATALOG.replace(`  acceptanceCriteria:
+    - Done.
+`, `  acceptanceCriteria:
+    - Done.
+    - Said only in the notes.
+  untested:
+    2: Only the release notes <say> it.
+`);
+  const template = () => readFileSync(resolve(shipped, '../templates/backlog-board.html'), 'utf8');
+  // One top-level function of the template, by its braces.
+  const fnSource = (text, name) => {
+    const start = text.indexOf(`function ${name}(`);
+    let depth = 0;
+    for (let i = text.indexOf('{', start); i < text.length; i += 1) {
+      if (text[i] === '{') depth += 1;
+      if (text[i] === '}') depth -= 1;
+      if (depth === 0) return text.slice(start, i + 1);
+    }
+    throw new Error(`no ${name}`);
+  };
+  const drawn = () => {
+    const text = template();
+    const esc = text.split('\n').find((l) => l.startsWith('const esc = '));
+    const src = [esc, ...['noneMark', 'criteriaList', 'untestedCount'].map((n) => fnSource(text, n))].join('\n');
+    // eslint-disable-next-line no-new-func
+    return new Function(`${src}\nreturn { criteriaList, untestedCount };`)();
+  };
+
+  // covers unit: item-ships-only-with-every-criterion-covered#2
+  it('gives the entry its reasons and leaves the criterion out of the gaps', () => {
+    const dir = stage(UNTESTED_CATALOG, BANDS);
+    try {
+      expect(build(dir).status).toBe(0);
+      const html = page(dir);
+      const done = grab(html, 'ENTRIES').find((e) => e.id === 'done');
+      expect(done.ut).toEqual([null, 'Only the release notes <say> it.']);
+      expect(done.cv).toEqual([[], []]);
+      expect(grab(html, 'ENTRIES').find((e) => e.id === 'open-a').ut).toBeUndefined();
+      expect(grab(html, 'COVERAGE')).toEqual({ covered: 0, criteria: 2, gaps: 1 });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // covers unit: item-ships-only-with-every-criterion-covered#2
+  it('draws it as untested with its reason, and counts it apart from gaps', () => {
+    const { criteriaList, untestedCount } = drawn();
+    const html = criteriaList({
+      cl: { k: 'shipped' }, ac: ['Done.', 'Said only in the notes.', 'Tested.'], cv: [[], [], ['unit']],
+      ut: [null, 'Only the release notes <say> it.', null],
+    });
+    expect(html).toBe('<ol class="acs"><li>Done.<span class="lv lv-gap">gap</span></li>'
+      + '<li>Said only in the notes.<span class="lv lv-none">untested</span> <span class="lv-why">Only the release notes &lt;say&gt; it.</span></li>'
+      + '<li>Tested.<span class="lv">unit</span></li></ol>');
+    expect(untestedCount({ criteria: 5, covered: 2, gaps: 1 })).toBe(' &middot; <b>2</b> untested by choice');
+    expect(untestedCount({ criteria: 3, covered: 2, gaps: 1 })).toBe('');
+    expect(template()).toContain("criteria covered'+untestedCount(SPLIT.newWork)+' &middot; <b>'+SPLIT.newWork.gaps");
+    expect(template()).toContain("criteria covered'+untestedCount(COVERAGE)+' &middot; <b>'+COVERAGE.gaps");
+  });
+});
+
 describe('the build writes the page alone', () => {
   const pagePath = (dir) => join(dir, 'docs/backlog-board/index.html');
   const filePath = (dir) => join(dir, 'docs/backlog-board/BOARD.md');

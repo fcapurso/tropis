@@ -77,6 +77,7 @@ const items = facts.items.map((item) => ({
   c: item.criteria.map((c, i) => ({
     text: c.text,
     lv: c.levels.map(levelName),
+    ...(c.untested === undefined ? {} : { ut: c.untested }),
     at: [
       ...(where.get(`${item.id}#${i + 1}`) ?? []),
       ...(c.levels.includes('by-hand') ? ['a passed check in docs/verification/'] : []),

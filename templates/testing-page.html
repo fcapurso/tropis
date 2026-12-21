@@ -46,6 +46,7 @@ details.item>summary .id{display:block;font-size:11px;color:var(--faint)}
 details.item ol{margin:0 0 12px;padding-left:28px;font-size:13px}
 details.item li{margin:6px 0}
 .at{display:block;font-size:11px;color:var(--faint)}
+.why{font-size:12px;color:var(--soft)}
 .split{display:flex;flex-wrap:wrap;gap:24px;margin-bottom:18px}
 .split>div{flex:1 1 280px}
 .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin-bottom:4px}
@@ -110,33 +111,38 @@ const bar = (share, colour) => '<div class="bar"><div style="width:' + (share ==
 
 document.getElementById("built").textContent = DATA.built;
 
-// The figures: new work apart from legacy, or the plain figures and why not.
+// The figures: new work apart from legacy, or the plain figures and why not. Criteria
+// whose item says why they are not tested are neither covered nor gaps.
 const F = DATA.facts, S = DATA.split;
 const fig = (v, k, colour) => '<div class="fig"><div class="v n"' + (colour ? ' style="color:' + colour + '"' : "") + '>' + esc(v) + '</div><div class="k">' + k + '</div></div>';
+const untestedFig = (f) => (f.criteria - f.covered - f.gaps > 0 ? fig(f.criteria - f.covered - f.gaps, "untested by choice<br>each says why", "var(--grey)") : "");
 document.getElementById("figs").innerHTML = S
   ? fig(pct(S.newWork.covered, S.newWork.criteria), "criteria covered, new work<br><span class=\"n\">" + S.newWork.covered + " of " + S.newWork.criteria + "</span>")
     + fig(S.newWork.gaps, "gaps owed<br>new work, nothing covers", "var(--red)")
+    + untestedFig(S.newWork)
     + fig(S.legacy.criteria, "legacy criteria<br><span class=\"n\">" + S.legacy.covered + "</span> covered", "var(--grey)")
   : fig(pct(F.covered, F.criteria), "criteria covered<br><span class=\"n\">" + F.covered + " of " + F.criteria + "</span>")
     + fig(F.gaps, "criteria nothing covers", "var(--red)")
+    + untestedFig(F)
     + fig("?", esc(DATA.legacy.why));
 
 // The criteria, with filters any combination of which may be on.
 const FILTERS = [["gaps", "Gaps owed"], ["building", "Building"], ["shipped", "Shipped"], ["legacy", "Legacy"]];
 const on = new Set(["gaps"]);
-const gaps = (item) => item.lg ? 0 : item.c.filter((c) => !c.lv.length).length;
+const gaps = (item) => item.lg ? 0 : item.c.filter((c) => !c.lv.length && !c.ut).length;
 function shown(item) {
   if (on.has("gaps") && gaps(item) === 0) return false;
   const kinds = ["building", "shipped", "legacy"].filter((k) => on.has(k));
   if (!kinds.length) return true;
   return kinds.some((k) => (k === "legacy" ? item.lg : item.s === k));
 }
-// Consecutive criteria with the same mark share one chip, as "1–4 gap".
+// Consecutive criteria with the same mark share one chip, as "1–4 gap". A criterion
+// nothing covers is untested where its item says why.
 function runs(item) {
   const out = [];
   item.c.forEach((c, i) => {
-    const mark = c.lv.length ? c.lv.join(", ") : (item.lg ? "legacy" : "gap");
-    const k = c.lv.length ? cls(c.lv[0]) : (item.lg ? "" : "gap");
+    const mark = c.lv.length ? c.lv.join(", ") : c.ut ? "untested" : (item.lg ? "legacy" : "gap");
+    const k = c.lv.length ? cls(c.lv[0]) : (c.ut || item.lg ? "" : "gap");
     const last = out[out.length - 1];
     if (last && last.mark === mark && last.to === i) last.to = i + 1;
     else out.push({ mark, cls: k, from: i + 1, to: i + 1 });
@@ -158,7 +164,7 @@ function drawCriteria() {
         return '<details class="item"><summary><span><span class="t">' + esc(item.t) + '</span><span class="id mono">' + esc(item.id) + '</span><span>' + marks + '</span></span>' +
           '<span>' + chip(item.s, item.s === "building" ? "building" : "") + (item.lg ? chip("legacy") : "") + '</span>' +
           '<span class="n">' + covered + ' / ' + item.c.length + '</span></summary><ol>' +
-          item.c.map((c) => '<li>' + esc(c.text) + ' ' + (c.lv.length ? c.lv.map((l) => chip(l, cls(l))).join("") : chip(item.lg ? "legacy" : "gap", item.lg ? "" : "gap")) +
+          item.c.map((c) => '<li>' + esc(c.text) + ' ' + (c.lv.length ? c.lv.map((l) => chip(l, cls(l))).join("") : c.ut ? chip("untested") + '<span class="why">' + esc(c.ut) + '</span>' : chip(item.lg ? "legacy" : "gap", item.lg ? "" : "gap")) +
             c.at.map((a) => '<span class="at mono">' + esc(a) + '</span>').join("") + '</li>').join("") +
           '</ol></details>';
       }).join("")
