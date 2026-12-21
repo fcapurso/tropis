@@ -10446,23 +10446,29 @@
 # what stops work, so they gain a line for this.
 - id: item-ships-only-with-every-criterion-covered
   title: A backlog item ships only when every criterion is covered or says why not
-  status: idea
+  status: building
   value: Gaps stop growing. A pull request that moves an item to shipped is refused
     while a criterion has neither a test naming it nor a passed check by hand, unless
     the item says why that criterion is not tested.
   acceptanceCriteria:
     - The pipeline refuses a pull request that moves an item to shipped while one of its
-      criteria has no covers tag and no passed verification entry, naming each such
-      criterion.
-    - An item can record, per criterion, why it is not tested, and such a criterion
-      passes and reads as deliberately untested on the board and the testing page.
-    - Legacy items are not refused.
+      criteria has no covers tag, no passed check by hand in docs/verification/ and no
+      recorded reason, naming the item and each such criterion; the same check gives
+      the same answer on the developer's machine before the pull request opens.
+    - An item can record, per criterion, why it is not tested, and the catalog check
+      refuses a reason for a criterion the item does not have; such a criterion passes,
+      is not counted as a gap owed, and reads as deliberately untested, with its
+      reason, on the board and the testing page.
+    - Legacy items, as the legacy rule defines them, are not refused, so a project whose
+      history has no covers tag yet is not refused either.
     - The test strategy template says that an item ships only with every criterion
-      covered or explained, and a project's update brings the line into its own page.
+      covered or explained, and the take that brings the check adds that line to a
+      project's own test strategy page, saying so in its report.
   type: feature
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-21-item-ships-only-with-every-criterion-covered.md
   after:
     - criteria-gaps-split-new-from-legacy
 # Same brainstorm. FW-084 noted that guards running scripts as child processes do not
