@@ -338,7 +338,11 @@
     "user-docs-are-found-by-search",
     "update-lists-references-to-what-it-deleted"
   ],
-  "marks": {},
+  "marks": {
+    "shorter-workflow-is-compared-in-cloud-threads": {
+      "state": "planning"
+    }
+  },
   "notes": {},
   "models": {
     "shorter-workflow-is-compared-in-cloud-threads": "Claude Opus 5.5",
@@ -347,5 +351,8 @@
     "checks-by-hand-are-repeated-when-their-screen-changes": "Claude Opus 5.5",
     "tropis-coverage-counts-child-processes": "Claude Sonnet 5.5",
     "author-builds-fresh-reviewer-checks-pilot": "Claude Opus 5.5"
+  },
+  "moved": {
+    "shorter-workflow-is-compared-in-cloud-threads": "2026-12-21T19:48:39Z"
   }
 }
