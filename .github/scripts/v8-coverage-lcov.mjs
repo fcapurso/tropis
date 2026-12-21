@@ -21,7 +21,8 @@
 // `.tropis/hooks/` of a temporary project. A raw entry is counted for a source file when
 // its path ends `scripts/<name>` or `hooks/<name>` and the module's whole-file range is as
 // long as the source: a copy that differs (a planted defect) is skipped, never mapped onto
-// source it does not match. Prints what it counted and skipped on stdout.
+// source it does not match. Prints what it counted and skipped on stdout, and exits 1
+// when it counted nothing, so a run that collected no coverage cannot read as a report.
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -39,10 +40,26 @@ export function sourceOf(url, names) {
   return COPY_DIRS.has(dir) && names.has(name) ? name : null;
 }
 
-/** Whether a raw entry describes a file as long as `source`: its first function is the whole module. */
-function matches(entry, source) {
+/**
+ * How far a raw entry's offsets sit from `source`'s, or null when it describes another text:
+ * its first function is the whole module. Jest strips a `#!` line before it compiles a
+ * module, so an entry from a guard's own process is that line's length short.
+ */
+function shiftOf(entry, source) {
   const whole = entry.functions[0]?.ranges?.[0];
-  return Boolean(whole) && whole.startOffset === 0 && whole.endOffset === source.length;
+  if (!whole || whole.startOffset !== 0) return null;
+  if (whole.endOffset === source.length) return 0;
+  const line = source.startsWith('#!') ? source.indexOf('\n') : -1;
+  return line > 0 && whole.endOffset === source.length - line ? line : null;
+}
+
+/** The entry with every range moved `by` characters on, to the source's own offsets. */
+function shifted(entry, by) {
+  if (!by) return entry;
+  const move = (r) => ({ ...r, startOffset: r.startOffset + by, endOffset: r.endOffset + by });
+  const functions = entry.functions.map((f) => ({ ...f, ranges: f.ranges.map(move) }));
+  functions[0].ranges[0].startOffset = 0;
+  return { ...entry, functions };
 }
 
 /**
@@ -77,12 +94,13 @@ export async function writeLcov({ raw, scripts, out, tools = path.join(process.c
     for (const entry of result) {
       const name = sourceOf(entry.url, names);
       if (!name) continue;
-      if (!matches(entry, sources.get(name))) {
+      const by = shiftOf(entry, sources.get(name));
+      if (by === null) {
         skipped.push(`${f}: ${name} differs from the source`);
         continue;
       }
       entries += 1;
-      kept.push({ ...entry, url: pathToFileURL(path.resolve(scripts, name)).href });
+      kept.push({ ...shifted(entry, by), url: pathToFileURL(path.resolve(scripts, name)).href });
     }
     if (kept.length) processes.push({ result: kept });
   }
@@ -125,6 +143,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(2);
   }
   const r = await writeLcov(opts);
+  if (!r.entries) {
+    console.error(`v8-coverage-lcov: no coverage of ${opts.scripts} found in ${opts.raw}; nothing was run with NODE_V8_COVERAGE, or no process loaded a script`);
+    process.exit(1);
+  }
   console.log(`v8-coverage-lcov: ${r.files} files, ${r.entries} entries from ${r.processes} processes, ${r.skipped.length} skipped`);
   for (const s of r.skipped.slice(0, 10)) console.log(`  skipped ${s}`);
 }

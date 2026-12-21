@@ -103,6 +103,35 @@ describe('v8-coverage-lcov', () => {
   });
 
   // covers unit: tropis-coverage-counts-child-processes#2
+  test('counts a script that starts with a shebang line from a process that never saw the line', async () => {
+    const text = `#!/usr/bin/env node\n${TWO_WAYS}`;
+    const scripts = join(dir, 'source/scripts');
+    mkdirSync(scripts, { recursive: true });
+    writeFileSync(join(scripts, 'bang.mjs'), text);
+    const raw = join(dir, 'raw');
+    mkdirSync(raw);
+    const line = '#!/usr/bin/env node'.length;
+    const at = text.indexOf('console.log("yes")') - line;
+    const url = `file://${join(dir, 'project/scripts/bang.mjs')}`;
+    const functions = [{ functionName: '', isBlockCoverage: true, ranges: [
+      { startOffset: 0, endOffset: text.length - line, count: 1 },
+      { startOffset: at + 'console.log("yes");'.length + 1, endOffset: text.length - line, count: 0 },
+    ] }];
+    writeFileSync(join(raw, 'coverage-1.json'), JSON.stringify({ result: [{ scriptId: '1', url, functions }] }));
+    const r = await writeLcov({ raw, scripts, out: join(dir, 'out'), tools: TOOLS });
+    expect(r.skipped).toEqual([]);
+    expect(r.entries).toBe(1);
+    const rec = record(readFileSync(join(dir, 'out/lcov.info'), 'utf8'), 'scripts/bang.mjs');
+    expect(rec.LH).toBeGreaterThan(0);
+  });
+
+  test('the command line exits 1 when nothing was counted', () => {
+    const { scripts, out } = setup({ 'two.mjs': TWO_WAYS }, 'other/two.mjs', TWO_WAYS);
+    const none = spawnSync(process.execPath, [SCRIPT, '--raw', join(dir, 'raw'), '--scripts', scripts, '--out', out, '--tools', TOOLS], { encoding: 'utf8' });
+    expect(none.status).toBe(1);
+    expect(none.stderr).toMatch(/no coverage of .* found/);
+  });
+
   test('the command line prints what it counted, and says its usage when given nothing', () => {
     const { scripts, raw, out } = setup({ 'two.mjs': TWO_WAYS }, 'scripts/two.mjs', TWO_WAYS);
     const ok = spawnSync(process.execPath, [SCRIPT, '--raw', raw, '--scripts', scripts, '--out', out, '--tools', TOOLS], { encoding: 'utf8' });

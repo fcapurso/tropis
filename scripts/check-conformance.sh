@@ -197,8 +197,13 @@ compose ""
 RAW=""
 COVERAGE_ENV=()
 if [ -n "$COVERAGE" ]; then
-  RAW="$(mktemp -d "${TMPDIR:-/tmp}/conformance-v8-XXXXXX")"
-  COVERAGE_ENV=(NODE_V8_COVERAGE="$RAW")
+  if RAW="$(mktemp -d "${TMPDIR:-/tmp}/conformance-v8-XXXXXX")"; then
+    COVERAGE_ENV=(NODE_V8_COVERAGE="$RAW")
+  else
+    RAW=""
+    echo "  FAILED      no folder for the coverage run: no report is written"
+    fail=$((fail + 1))
+  fi
 fi
 # The ${a[@]+...} form: bash before 4.4 calls an empty array unbound under set -u.
 if env ${COVERAGE_ENV[@]+"${COVERAGE_ENV[@]}"} FRAMEWORK_ROOT="$WORK" $TEST_CMD >"$RUNLOG" 2>&1; then
