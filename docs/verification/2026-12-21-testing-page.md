@@ -17,5 +17,6 @@
 | 3 | Read *Covered criteria over time* and *Code coverage* | The line and its first and last day read well; each stage says measured or why not; the table's files run least covered first, with no total |
 | 4 | Read *Coverage file*, *Test strategy* and *Checks by hand*, then follow *Backlog board* | Each reads well, or says plainly that it is not set up; the link opens the board, whose top right reads `New work: … · Legacy: …` and links back with *Testing* |
 
-- **Result:** pending
+- **Result:** pass
+- **Notes:** observed by the developer on the attached page and screenshots, 2026-12-21: "Looks good".
 - **Closes:** `testing-page-shows-all-of-testing` — "It shows each acceptance criterion of building and shipped items with the levels that cover it, gaps highlighted, with filters for gaps, building, shipped and legacy, and a trend of covered criteria read from git history."

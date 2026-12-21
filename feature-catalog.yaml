@@ -10382,7 +10382,7 @@
 # decision. Mockup approved by Filippo: https://claude.ai/artifact/NV98SFpWYWRddcybExuhn4
 - id: testing-page-shows-all-of-testing
   title: One local page shows everything about testing, apart from the backlog board
-  status: building
+  status: shipped
   value: A developer opens one page on their own machine and sees what is tested, at
     which level, and what is not, without opening pipeline runs one by one. Today code
     coverage is only on each run's summary page and artifact, criteria coverage only on
@@ -10404,7 +10404,13 @@
     - The backlog board links to the page and the page to the board.
   type: feature
   layer: product
-  modules: []
+  modules:
+    - scripts/build-testing-page.mjs
+    - scripts/coverage-reports.mjs
+    - scripts/criteria-history.mjs
+    - templates/testing-page.html
+    - scripts/build-backlog-board.mjs
+    - templates/backlog-board.html
   refs:
     - docs/superpowers/plans/2026-12-21-testing-page-shows-all-of-testing.md
 # Same brainstorm. 169 shipped items carry no covers tag because tags began on
@@ -10412,7 +10418,7 @@
 # gaps that matter are hidden among old ones.
 - id: criteria-gaps-split-new-from-legacy
   title: Criteria gaps in new work are counted apart from work shipped before tags
-  status: building
+  status: shipped
   value: Whoever reads criteria coverage sees whether new work is fully covered, instead
     of a low total dominated by items shipped before tests could name their criteria.
   acceptanceCriteria:
@@ -10423,7 +10429,11 @@
     - A legacy item that gains a covers tag counts as covered at once.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/coverage.js
+    - scripts/criteria-history.mjs
+    - scripts/build-backlog-board.mjs
+    - templates/backlog-board.html
   refs:
     - docs/superpowers/plans/2026-12-21-testing-page-shows-all-of-testing.md
   after:

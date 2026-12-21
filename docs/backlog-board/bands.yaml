@@ -83,20 +83,6 @@ checks-by-hand-are-repeated-when-their-screen-changes:
   seen:
     status: idea
     blockers: []
-criteria-gaps-split-new-from-legacy:
-  band: B
-  value: 3
-  valueWhy: Shows whether new work is fully covered, which today's total, dominated by
-    items shipped before covers tags, hides.
-  effort: 2
-  effortWhy: One written rule for legacy items and a split figure on the board and the
-    testing page.
-  bundle: testing-overview
-  verdict: "Do next, after or with testing-page-shows-all-of-testing, whose page shows
-    the split; it is also what item-ships-only-with-every-criterion-covered stands on."
-  seen:
-    status: building
-    blockers: []
 document-rule-reaches-a-new-document:
   band: C
   value: 3
@@ -270,20 +256,6 @@ subagent-probe-calls-can-be-read:
     workflow change its plan can choose."
   seen:
     status: idea
-    blockers: []
-testing-page-shows-all-of-testing:
-  band: B
-  value: 4
-  valueWhy: Puts criteria, line and branch coverage, the coverage file, the strategy's
-    levels and the checks by hand on one local page instead of four places.
-  effort: 4
-  effortWhy: A new page and command beside the board, reading coverage reports, the
-    coverage file, verification records and git history for a trend.
-  bundle: testing-overview
-  verdict: "Do next: decided by the developer on 2026-12-20, local only with the mockup
-    approved; nothing breaks without it."
-  seen:
-    status: building
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D

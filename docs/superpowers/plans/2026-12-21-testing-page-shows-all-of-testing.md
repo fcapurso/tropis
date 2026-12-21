@@ -410,3 +410,69 @@ Worktree: `../tropis-testing-page`.
   developer.
 - A real `gh run download` was not run here; on the developer's machine the first build
   of the page after a release is the first.
+
+## Review record
+
+Pilot: author-built
+First review at: 878c861
+Findings at first review: 7
+- `coverage-reports.mjs` detected renames, unlike the pipeline's own prose test, so code moved onto a prose path read as main's code — fixed (`--no-renames`, new case).
+- The *Shipped* filter hid legacy items, which are shipped too — fixed, and the filter logic now runs in a test.
+- The filter test only read strings from the template — fixed: the page's own `shown()` and `runs()` run in two new cases.
+- No case for a strategy page without a Test levels table, or for the 15-check cap — fixed, one new case.
+- `criteria-history.mjs` reads the catalog at the repository's top level, so a project in a subfolder of a larger repository reads no legacy — kept: Tropis sets a project up at its repository's root.
+- The git fetches had no time limit — fixed: bounded like `gh`, with its own message.
+- A failed download empties the stage's cached report — kept: the plan's step 4 asks for it, and a stale report under a newer run would mislead more.
+Subagent tokens: 140069
+
+Reviewed by the specifying session, which built the plan (pilot), after one fresh Claude
+Code subagent on Opus reviewed the plan and `git diff origin/main...HEAD` at `878c861`
+with no other context. Claude Code cloud session: git 2.43.0, node v22.23.5, Linux x86_64.
+
+### Checks re-run
+
+- After the fixes, `bash scripts/check-blueprint.sh --guard testing-page`: `Tests: 15
+  passed, 15 total`. With `--no-renames` removed and the old *Shipped* filter put back,
+  the same guard gave `Tests: 2 failed, 13 passed`.
+- The full self-check is re-run after the rebase, before the pull request opens.
+- `git diff --stat origin/main...HEAD`: every file is in the File Structure table.
+
+### Found
+
+Public exposure: the diff was read for names, home paths, hostnames and addresses, and
+the reviewer grepped it too: nothing. Fixtures use `example.com` and `acme/widgets`; the
+handover names a public run id and a container path that names nobody.
+
+The seven findings above; five fixed on the branch, each mechanical and declared here,
+two kept with their reasons.
+
+### Outstanding disposition
+
+- *The look check* — passed: `docs/verification/2026-12-21-testing-page.md`.
+- *A real `gh run download`* — dropped, no backlog item: the cloud network refuses the
+  artifact host; the first build on a developer's machine after the release is the
+  first, and the page says plainly when a download fails.
+
+### Learnings routed
+
+- `git diff` detects renames by default, so a path test on its names must pass
+  `--no-renames`, as `pipeline.mjs` does: into the code here and its new case; one
+  occurrence, no rule.
+- The pilot's measure is in the lines above, for the spike's finding.
+
+### Merged because
+
+Every criterion of both items has a tagged case that fails without its code, the look
+check passed, and the self-check passes on the rebased branch.
+
+### Tests changed
+
+- `guards/coverage.test.js` — **adapts**: new cases for `coverageSplit` and `lcovRows`;
+  no existing case changed.
+- `guards/backlog-board.test.js` — **adapts**: `criteria-history.mjs` added to the
+  scripts the board's throwaway project gets, and a new describe for the split, the
+  legacy mark and the link; no existing assertion changed.
+- `guards/board-hooks.test.js` — **adapts**: `criteria-history.mjs` added to the scripts
+  it stages, since the board now imports it; no assertion changed.
+- `guards/host-neutral.test.js` — **adapts**: one entry allowing
+  `scripts/coverage-reports.mjs` to name `gh`, with its reason.
