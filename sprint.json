@@ -358,7 +358,11 @@
       "state": "planning"
     }
   },
-  "notes": {},
+  "notes": {
+    "tropis-coverage-counts-child-processes": [
+      "Pilot data: built by the team member itself while measuring the approach, reviewed by a fresh Opus subagent (3 defects: 2 worth fixing, 1 nit; 116,217 subagent tokens); review record says Pilot: dispatched but had no executor and no first-review sha."
+    ]
+  },
   "models": {
     "shorter-workflow-is-compared-in-cloud-threads": "Claude Opus 5.5",
     "testing-page-shows-all-of-testing": "Claude Opus 5.5",
