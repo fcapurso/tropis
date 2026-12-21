@@ -341,6 +341,9 @@
   "marks": {
     "shorter-workflow-is-compared-in-cloud-threads": {
       "state": "planning"
+    },
+    "testing-page-shows-all-of-testing": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -353,6 +356,7 @@
     "author-builds-fresh-reviewer-checks-pilot": "Claude Opus 5.5"
   },
   "moved": {
-    "shorter-workflow-is-compared-in-cloud-threads": "2026-12-21T19:48:39Z"
+    "shorter-workflow-is-compared-in-cloud-threads": "2026-12-21T19:48:39Z",
+    "testing-page-shows-all-of-testing": "2026-12-21T19:48:42Z"
   }
 }
