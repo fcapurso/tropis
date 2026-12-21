@@ -31,6 +31,11 @@
 - **No test makes a paid call.**
 - **A fixed defect gets a test at the lowest level that would have caught it**, written
   before the fix and seen to fail without it.
+- **An item ships only with every acceptance criterion covered or explained.** Each
+  criterion has a test whose `covers` tag names it, a passed check by hand in
+  `docs/verification/`, or a reason under the item's `untested` saying why no level
+  tests it. The pipeline refuses a pull request that ships an item otherwise. Items
+  shipped before the first `covers` tag are legacy and are not refused.
 
 ## Test levels
 

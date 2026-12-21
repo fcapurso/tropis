@@ -156,6 +156,22 @@ describe('the page, built offline', () => {
   });
 });
 
+describe('the page in a project set up from this release', () => {
+  // covers integration: testing-page-shows-all-of-testing#1
+  it('builds, its template installed beside the board\'s', () => {
+    const dir = scratch('testing-page-setup-');
+    git(dir, ['init', '-q', '-b', 'main']);
+    const setup = spawnSync('bash', [resolve(here, '../scripts/set-up-project.sh'), dir], { encoding: 'utf8', timeout: TIMEOUT });
+    expect(setup.status).toBe(0);
+    expect(existsSync(join(dir, '.tropis/templates/testing-page.html'))).toBe(true);
+    symlinkSync(resolve(here, '../node_modules'), join(dir, '.tropis/node_modules'));
+    const run = build(dir, ['--offline']);
+    expect(run.stderr).toBe('');
+    expect(run.status).toBe(0);
+    expect(existsSync(pagePath(dir))).toBe(true);
+  });
+});
+
 describe('the criteria list on the page', () => {
   /** The page's own filter and chip code, run here as the browser runs it. */
   const page = () => {
@@ -195,6 +211,42 @@ describe('the criteria list on the page', () => {
     const { runs } = page();
     expect(runs(items[0]).map((r) => [r.label, r.mark, r.cls])).toEqual([['1', 'unit', 'unit'], ['2\u20133', 'gap', 'gap']]);
     expect(runs(items[2]).map((r) => [r.label, r.mark, r.cls])).toEqual([['1\u20132', 'legacy', '']]);
+  });
+});
+
+describe('a criterion that says why it is not tested', () => {
+  const page = () => {
+    const html = readFileSync(resolve(here, '../templates/testing-page.html'), 'utf8');
+    const cls = html.match(/^const cls = .*$/m)[0];
+    const from = html.indexOf('const FILTERS');
+    const to = html.indexOf('return out.map(', from);
+    const code = `${cls}\n${html.slice(from, html.indexOf('\n}\n', to) + 3)}\nreturn { on, shown, runs };`;
+    return new Function(code)();
+  };
+
+  // covers unit: item-ships-only-with-every-criterion-covered#2
+  it('is marked untested, owes no gap, and shows its reason', () => {
+    const { shown, runs } = page();
+    const item = { id: 'said', s: 'shipped', lg: false, c: [{ lv: ['unit'] }, { lv: [], ut: 'Only the notes say it.' }, { lv: [], ut: 'Nor this.' }] };
+    expect(shown(item)).toBe(false);
+    expect(runs(item).map((r) => [r.label, r.mark, r.cls])).toEqual([['1', 'unit', 'unit'], ['2\u20133', 'untested', '']]);
+    const owes = { ...item, c: [...item.c, { lv: [] }] };
+    expect(shown(owes)).toBe(true);
+    expect(runs(owes).at(-1)).toMatchObject({ label: '4', mark: 'gap', cls: 'gap' });
+    const template = readFileSync(resolve(here, '../templates/testing-page.html'), 'utf8');
+    expect(template).toContain(`c.ut ? chip("untested") + '<span class="why">' + esc(c.ut) + '</span>'`);
+    expect(template).toContain('+ untestedFig(S.newWork)');
+  });
+
+  // covers integration: item-ships-only-with-every-criterion-covered#2
+  it('carries its reason into the page and out of the gaps owed', () => {
+    const dir = project();
+    put(dir, 'feature-catalog.yaml', CATALOG.replace('    - Fresh two.\n', '    - Fresh two.\n  untested:\n    2: Only the release notes say it.\n'));
+    commit(dir, '2026-11-03', 'reason');
+    expect(build(dir, ['--offline']).status).toBe(0);
+    const data = dataOf(dir);
+    expect(data.items[0].c[1]).toEqual({ text: 'Fresh two.', lv: [], ut: 'Only the release notes say it.', at: [] });
+    expect(data.split.newWork).toEqual({ criteria: 2, covered: 1, gaps: 0 });
   });
 });
 

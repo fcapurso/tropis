@@ -4487,7 +4487,7 @@ describe('GitHub workflow', () => {
 
   const OPEN_ACTIONS = ['opened', 'synchronize', 'reopened', 'ready_for_review'];
 
-  // covers unit: deciding-and-framework-checks-share-one-job#1, paperwork-pull-request-runs-one-job#1, shipping-an-item-closes-its-issues#4
+  // covers unit: deciding-and-framework-checks-share-one-job#1, paperwork-pull-request-runs-one-job#1, shipping-an-item-closes-its-issues#4, item-ships-only-with-every-criterion-covered#1
   it('runs the framework checks in the plan job, between the plan and host steps', () => {
     const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
     expect(jobs.framework).toBeUndefined();
@@ -4496,7 +4496,7 @@ describe('GitHub workflow', () => {
     // keep, kept and the unnamed TROPIS_PACKAGES_READY step restore installed packages:
     // framework-checks-workflow.test.js holds them.
     // runner warns when TROPIS_RUNS_ON is ignored: runner-choice.test.js holds it.
-    expect(kinds).toEqual(['actions/checkout', 'sweep', 'actions/setup-node', 'plan', 'keep', 'kept', 'undefined', 'framework', 'issues', 'gate', 'runner', 'host']);
+    expect(kinds).toEqual(['actions/checkout', 'sweep', 'actions/setup-node', 'plan', 'keep', 'kept', 'undefined', 'framework', 'issues', 'criteria', 'gate', 'runner', 'host']);
     expect(steps[0].with['fetch-depth']).toBe(0);
     const framework = steps.find((step) => step.id === 'framework');
     expect(framework.if).toBe("${{ steps.plan.outputs.framework == 'run' }}");
@@ -4506,7 +4506,7 @@ describe('GitHub workflow', () => {
     expect(env.TROPIS_SECRETS).toBeUndefined();
     expect(env.GH_TOKEN).toBeUndefined();
     expect(jobs.plan.outputs.framework).toBe('${{ steps.plan.outputs.framework }}');
-    expect(jobs.plan.outputs['framework-result']).toBe("${{ steps.issues.outcome == 'failure' && 'failure' || steps.framework.outcome }}");
+    expect(jobs.plan.outputs['framework-result']).toBe("${{ (steps.issues.outcome == 'failure' || steps.criteria.outcome == 'failure') && 'failure' || steps.framework.outcome }}");
     const host = steps.at(-1);
     expect(host.name).toBe('host');
     expect(host.if).toBe('${{ !cancelled() }}');
@@ -4532,11 +4532,12 @@ describe('GitHub workflow', () => {
     expect(step.name).toBe('gate');
     expect(step.if).toContain("steps.framework.outcome != 'failure'");
     expect(step.if).toContain("steps.issues.outcome != 'failure'");
+    expect(step.if).toContain("steps.criteria.outcome != 'failure'");
     for (const stage of ['sanity', 'unit', 'integration', 'end-to-end']) {
       expect(step.if).toContain(`steps.plan.outputs.${stage} != 'run'`);
     }
     expect(step.if).toContain("steps.plan.outputs.end-to-end-on != 'environment'");
-    expect(step.env.FRAMEWORK).toBe("${{ steps.issues.outcome == 'failure' && 'failure' || steps.framework.outcome }}");
+    expect(step.env.FRAMEWORK).toBe("${{ (steps.issues.outcome == 'failure' || steps.criteria.outcome == 'failure') && 'failure' || steps.framework.outcome }}");
     const run = String(step.run);
     expect(run).toContain('"framework=$FRAMEWORK"');
     for (const stage of ['sanity', 'unit', 'integration', 'end-to-end', 'end-to-end-deployed']) {
@@ -4547,6 +4548,19 @@ describe('GitHub workflow', () => {
     expect(run.indexOf('deploy=run')).toBeLessThan(run.indexOf('gated=yes'));
     expect(run).toMatch(/if \[ "\$decision" != "deploy=run" \]; then\n\s+echo "gated=yes" >> "\$GITHUB_OUTPUT"\n\s*fi/);
     expect(jobs.plan.outputs.gated).toBe('${{ steps.gate.outputs.gated }}');
+  });
+
+  // covers unit: item-ships-only-with-every-criterion-covered#1
+  it('checks the criteria of the items a pull request ships after the framework checks, on a pull request only', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+    const step = jobs.plan.steps.find((s) => s.id === 'criteria');
+    expect(step.if).toBe("${{ github.event_name == 'pull_request' && steps.framework.outcome == 'success' }}");
+    expect(step.run).toBe('node .tropis/scripts/criteria-covered.mjs check --base "$PR_BASE" --head "$PR_HEAD"');
+    expect(step.env).toEqual({
+      PR_BASE: '${{ github.event.pull_request.base.sha }}',
+      PR_HEAD: '${{ github.event.pull_request.head.sha }}',
+    });
+    expect(step['continue-on-error']).toBeUndefined();
   });
 
   // covers unit: shipping-an-item-closes-its-issues#4

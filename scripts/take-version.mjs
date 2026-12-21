@@ -55,6 +55,12 @@
  * not, under Paths that may go straight to main. A project whose hook holds no such
  * block is told nothing.
  *
+ * The take that first brings `.tropis/scripts/criteria-covered.mjs` adds the template's
+ * principle that an item ships only with every criterion covered or explained to the
+ * project's docs/playbooks/test-strategy.md, at the end of its Principles section, unless
+ * the page says it already (framework/DECISIONS.md, FW-136), and says so under Test
+ * strategy; a page with no Principles section is named under Needs a decision instead.
+ *
  * Exit 0 with a report on stdout, or exit 1 with one `take-version:` line on stderr.
  *
  * Library callers use `takeVersion()`, and `appendMissingLines()`, for the ignore files.
@@ -731,6 +737,45 @@ function pointLogAtFolder(project) {
   return lines;
 }
 
+const STRATEGY_PAGE = 'docs/playbooks/test-strategy.md';
+const SHIP_LINE_START = '- **An item ships only';
+const SHIP_LINE_MARK = 'An item ships only with every acceptance criterion';
+
+/**
+ * The take that brings criteria-covered.mjs adds the strategy template's principle that
+ * an item ships only with every criterion covered or explained to the project's own test
+ * strategy page (FW-136): after the last line of its `## Principles` section, unless the
+ * page already says it. Once only, so a developer who removes it is not overruled.
+ * Returns `{ lines, decision }` for the report.
+ */
+function addShipLine(project, next) {
+  const page = readText(join(project, STRATEGY_PAGE));
+  if (page === null || page.includes(SHIP_LINE_MARK)) return { lines: [], decision: null };
+  const template = readText(join(next, '.tropis/templates/test-strategy.md')) ?? '';
+  const tLines = template.split('\n');
+  const at = tLines.findIndex((l) => l.startsWith(SHIP_LINE_START));
+  if (at < 0) return { lines: [], decision: null };
+  let end = at + 1;
+  while (end < tLines.length && tLines[end].startsWith('  ')) end += 1;
+  const bullet = tLines.slice(at, end);
+  const title = /\*\*(.+?)\*\*/.exec(bullet[0])?.[1] ?? SHIP_LINE_MARK;
+  const lines = page.split('\n');
+  const heading = lines.findIndex((l) => l.trim() === '## Principles');
+  if (heading < 0) {
+    return {
+      lines: [],
+      decision: `${STRATEGY_PAGE} has no Principles section: add the line "${title}" where your principles are, as .tropis/templates/test-strategy.md words it`,
+    };
+  }
+  let nextHeading = lines.findIndex((l, i) => i > heading && l.startsWith('## '));
+  if (nextHeading < 0) nextHeading = lines.length;
+  let last = nextHeading - 1;
+  while (last > heading && lines[last].trim() === '') last -= 1;
+  lines.splice(last + 1, 0, ...bullet);
+  writeFileSync(join(project, STRATEGY_PAGE), lines.join('\n'));
+  return { lines: [`added "${title}" to ${STRATEGY_PAGE}, under Principles`], decision: null };
+}
+
 /** `record` with `replayFrom` between `source` (or `version`) and `files`; unchanged for no day. */
 function withReplayFrom(record, day) {
   if (day === null) return record;
@@ -1102,6 +1147,9 @@ function apply(input) {
   const userDocs = added.includes('.tropis/scripts/user-docs.mjs')
     ? adoptUserDocs(project, input.userDocsOff ?? [])
     : [];
+  const shipLine = added.includes('.tropis/scripts/criteria-covered.mjs')
+    ? addShipLine(project, next)
+    : { lines: [], decision: null };
 
   const entry = entryFiles(project);
 
@@ -1152,6 +1200,7 @@ function apply(input) {
   list('Moved', moved);
   list('Paths that may go straight to main', hookList?.lines ?? []);
   list('User documentation', userDocs);
+  list('Test strategy', shipLine.lines);
   list('Fill-ins', fillInLines(fillIns));
   list('Needs a decision', [
     ...removedByProject.map((p) => `${p} — removed by the project, not restored`),
@@ -1162,6 +1211,7 @@ function apply(input) {
     ...ownRules.map((name) => `.claude/rules/${name}.md — rule ${name} is no longer shipped; your text is kept as your own rule, with the area it had. Delete it if you no longer want it.`),
     ...(entry.decision ? [entry.decision] : []),
     ...(hookList?.decision ? [hookList.decision] : []),
+    ...(shipLine.decision ? [shipLine.decision] : []),
   ]);
   if (entry.reports.length > 0) lines.push(...entry.reports, '');
   if (input.replayDayNew) {

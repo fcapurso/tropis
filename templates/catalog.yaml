@@ -55,6 +55,10 @@
 #               answers, as a list: [12, 40]. The pull request that ships the item
 #               closes them, and the pipeline refuses one whose description leaves
 #               any out. Omit when there are none; never write an empty list.
+# untested      Why a criterion is not tested, by its number from 1: a mapping such as
+#               `3: Only the release notes say it.` A criterion with no covers tag and
+#               no passed check by hand needs one before the item ships: the pipeline
+#               refuses the pull request otherwise. Omit when every criterion is tested.
 #
 # Comments are part of the record. Put the reasoning for a re-pointing, a shelving, a
 # drop or an unusual decision in a `#` comment above the key it explains — that is why

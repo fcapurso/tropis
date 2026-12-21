@@ -14,6 +14,10 @@
  * placeholders. The project's catalog guard refuses a tag that names nothing
  * (`tagProblems`).
  *
+ * An item may say why a criterion is not tested: `untested`, a mapping from a criterion's
+ * number to one line of reason (framework/DECISIONS.md, FW-136). Such a criterion, when
+ * nothing covers it, is deliberately untested: not covered, and not a gap owed.
+ *
  * Pure functions, but for `scanTags`, which reads the tree without git: the self-check's
  * exports have no `.git`.
  */
@@ -128,6 +132,44 @@ export function tagProblems(tags, catalog) {
   return problems;
 }
 
+const isMapping = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/**
+ * Why criterion `n` (from 1) of `item` is not tested, trimmed, or null when the item
+ * gives no reason for it.
+ * @returns {string | null}
+ */
+export function untestedReason(item, n) {
+  if (!isMapping(item?.untested)) return null;
+  const reason = item.untested[String(n)];
+  return typeof reason === 'string' && reason.trim() !== '' ? reason.trim() : null;
+}
+
+/**
+ * One line per entry whose `untested` is not a mapping from its criteria's numbers to
+ * reasons: not a mapping or empty, a key that is not one of its criteria, or a reason
+ * that is not a line of text.
+ * @returns {string[]}
+ */
+export function untestedProblems(catalog) {
+  const problems = [];
+  for (const e of itemsOf(catalog).filter((x) => 'untested' in x)) {
+    if (!isMapping(e.untested) || Object.keys(e.untested).length === 0) {
+      problems.push(`${e.id}: untested must map criterion numbers to reasons`);
+      continue;
+    }
+    const k = criteriaOf(e).length;
+    for (const [key, reason] of Object.entries(e.untested)) {
+      if (!/^[1-9]\d*$/.test(key) || Number(key) > k) {
+        problems.push(`${e.id}: untested names criterion ${key}, but ${e.id} has ${k} acceptance criteria`);
+      } else if (typeof reason !== 'string' || reason.trim() === '') {
+        problems.push(`${e.id}: untested gives criterion ${key} no reason`);
+      }
+    }
+  }
+  return problems;
+}
+
 /**
  * The criteria the verification log's passed entries close, as `<id>#<n>`. An entry is a
  * `### ` heading and the lines up to the next; it counts when its last Result line reads
@@ -181,7 +223,8 @@ export function manualCovers(logText, catalog) {
 /**
  * The figures the publisher writes. Counted items are building and shipped ones with at
  * least one criterion, building first, each group in catalog order. Each level, code or
- * by hand, is the number of those criteria it covers.
+ * by hand, is the number of those criteria it covers. A criterion nothing covers whose
+ * item says why carries `untested: <reason>` and is not a gap.
  * @param {{ catalog: object[], tags: object[], manual: Set<string> }} input
  */
 export function coverageFacts({ catalog, tags, manual }) {
@@ -193,10 +236,11 @@ export function coverageFacts({ catalog, tags, manual }) {
     id: e.id,
     title: e.title,
     status: e.status,
-    criteria: criteriaOf(e).map((text, i) => ({
-      text,
-      levels: LEVELS.filter((level) => coversAt(level, `${e.id}#${i + 1}`)),
-    })),
+    criteria: criteriaOf(e).map((text, i) => {
+      const levels = LEVELS.filter((level) => coversAt(level, `${e.id}#${i + 1}`));
+      const reason = levels.length === 0 ? untestedReason(e, i + 1) : null;
+      return { text, levels, ...(reason === null ? {} : { untested: reason }) };
+    }),
   }));
   const all = items.flatMap((item) => item.criteria);
   const levels = {};
@@ -204,27 +248,31 @@ export function coverageFacts({ catalog, tags, manual }) {
     levels[level] = { criteria: all.filter((c) => c.levels.includes(level)).length };
   }
   const covered = all.filter((c) => c.levels.length > 0).length;
-  return { levels, criteria: all.length, covered, gaps: all.length - covered, items };
+  const untested = all.filter((c) => c.untested !== undefined).length;
+  return { levels, criteria: all.length, covered, gaps: all.length - covered - untested, items };
 }
 
 /**
  * The figures of `coverageFacts` split between new work and legacy items
  * (framework/DECISIONS.md, FW-135): a legacy item's uncovered criteria are not gaps owed,
- * and its covered ones count as covered. `legacy` is a Set of item ids.
- * @param {{ items: { id: string, criteria: { levels: string[] }[] }[] }} facts
+ * and its covered ones count as covered. A criterion carrying `untested` is not a gap
+ * either (FW-136), so new work's deliberately untested criteria are criteria − covered −
+ * gaps. `legacy` is a Set of item ids.
+ * @param {{ items: { id: string, criteria: { levels: string[], untested?: string }[] }[] }} facts
  * @param {Set<string>} legacy
  * @returns {{ newWork: { criteria: number, covered: number, gaps: number }, legacy: { criteria: number, covered: number } }}
  */
 export function coverageSplit(facts, legacy) {
   const split = { newWork: { criteria: 0, covered: 0, gaps: 0 }, legacy: { criteria: 0, covered: 0 } };
   for (const item of facts?.items ?? []) {
-    const side = legacy.has(item.id) ? split.legacy : split.newWork;
+    const isLegacy = legacy.has(item.id);
+    const side = isLegacy ? split.legacy : split.newWork;
     for (const c of item.criteria) {
       side.criteria += 1;
       if (c.levels.length > 0) side.covered += 1;
+      else if (!isLegacy && c.untested === undefined) split.newWork.gaps += 1;
     }
   }
-  split.newWork.gaps = split.newWork.criteria - split.newWork.covered;
   return split;
 }
 

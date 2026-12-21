@@ -182,6 +182,7 @@ button.link{background:none;border:none;padding:0;font-family:var(--sans);font-s
   border-radius:3px;background:var(--go-soft);color:var(--go);white-space:nowrap;vertical-align:1px}
 .lv-gap{background:var(--crit-soft);color:var(--crit)}
 .lv-none{background:none;color:var(--ink-3)}
+.lv-why{font-size:12px;color:var(--ink-3)}
 .evid{background:var(--surface);border-left:3px solid var(--go);padding:10px 13px;
   font-size:12.5px;line-height:1.6;color:var(--ink-2)}
 .evid code,.mono{font-family:var(--mono);font-size:.94em;color:var(--ink)}
@@ -387,22 +388,27 @@ document.getElementById("nextup").innerHTML =
       : '<span class="sp">nothing is suggested</span>')+
     '</div><div></div><div class="af">'+(NEXT && NEXT.b ? esc(NEXT.b) : "")+'</div></div>';
 
+// Criteria whose item says why they are not tested: neither covered nor gaps.
+function untestedCount(f){ const u = f.criteria - f.covered - f.gaps; return u > 0 ? ' &middot; <b>'+u+'</b> untested by choice' : ''; }
 document.getElementById("coverage").innerHTML =
   (SPLIT.newWork
-    ? 'New work: <b>'+SPLIT.newWork.covered+'</b> of <b>'+SPLIT.newWork.criteria+'</b> criteria covered &middot; <b>'+SPLIT.newWork.gaps+'</b> gap'+(SPLIT.newWork.gaps===1?'':'s')+' owed &middot; Legacy: <b>'+SPLIT.legacy.covered+'</b> of <b>'+SPLIT.legacy.criteria+'</b> covered'
-    : '<b>'+COVERAGE.covered+'</b> of <b>'+COVERAGE.criteria+'</b> criteria covered &middot; <b>'+COVERAGE.gaps+'</b> gap'+(COVERAGE.gaps===1?'':'s')+(SPLIT.unknown ? ' &middot; '+esc(SPLIT.unknown) : ''));
+    ? 'New work: <b>'+SPLIT.newWork.covered+'</b> of <b>'+SPLIT.newWork.criteria+'</b> criteria covered'+untestedCount(SPLIT.newWork)+' &middot; <b>'+SPLIT.newWork.gaps+'</b> gap'+(SPLIT.newWork.gaps===1?'':'s')+' owed &middot; Legacy: <b>'+SPLIT.legacy.covered+'</b> of <b>'+SPLIT.legacy.criteria+'</b> covered'
+    : '<b>'+COVERAGE.covered+'</b> of <b>'+COVERAGE.criteria+'</b> criteria covered'+untestedCount(COVERAGE)+' &middot; <b>'+COVERAGE.gaps+'</b> gap'+(COVERAGE.gaps===1?'':'s')+(SPLIT.unknown ? ' &middot; '+esc(SPLIT.unknown) : ''));
 
-// A criterion nothing covers is a gap where the item is building or shipped, as the
-// coverage figures count it; on a legacy item it is legacy, owed no test; on any other
-// item it is not yet owed a test.
+// A criterion nothing covers is untested, with its reason, where the item says why; else
+// a gap where the item is building or shipped, as the coverage figures count it; on a
+// legacy item it is legacy, owed no test; on any other item it is not yet owed a test.
 function noneMark(e){ return e.lg ? "legacy" : (e.s==="building" || (e.cl && e.cl.k==="shipped")) ? "gap" : "—"; }
 function criteriaList(e){
   const none = noneMark(e);
   return '<ol class="acs">'+e.ac.map((a,i) => {
     const lv = e.cv[i] || [];
+    const why = (e.ut || [])[i];
     return '<li>'+esc(a)+(lv.length
       ? lv.map(l=>'<span class="lv">'+esc(l)+'</span>').join("")
-      : '<span class="lv '+(none==="gap"?"lv-gap":"lv-none")+'">'+none+'</span>')+'</li>';
+      : why
+        ? '<span class="lv lv-none">untested</span> <span class="lv-why">'+esc(why)+'</span>'
+        : '<span class="lv '+(none==="gap"?"lv-gap":"lv-none")+'">'+none+'</span>')+'</li>';
   }).join("")+'</ol>';
 }
 

@@ -271,6 +271,71 @@ describe('new work apart from legacy', () => {
   });
 });
 
+describe('criteria that say why they are not tested', () => {
+  const ITEM = {
+    id: 'delta',
+    title: 'Delta',
+    status: 'shipped',
+    acceptanceCriteria: ['First of delta.', 'Second of delta.', 'Third of delta.'],
+    untested: { 2: '  Only the notes say it.  ', 3: 'Nothing can check it.' },
+  };
+
+  // covers unit: item-ships-only-with-every-criterion-covered#2
+  it('reads a reason per criterion number, trimmed', async () => {
+    const { untestedReason } = await load();
+    expect(untestedReason(ITEM, 2)).toBe('Only the notes say it.');
+    expect(untestedReason(ITEM, 1)).toBeNull();
+    expect(untestedReason({ id: 'x', untested: ['a'] }, 1)).toBeNull();
+    expect(untestedReason({ id: 'x', untested: { 1: '  ' } }, 1)).toBeNull();
+    expect(untestedReason({ id: 'x' }, 1)).toBeNull();
+  });
+
+  // covers unit: item-ships-only-with-every-criterion-covered#2
+  it('refuses a reason for a criterion the item does not have, or no reason', async () => {
+    const { untestedProblems } = await load();
+    const two = ['One.', 'Two.'];
+    expect(untestedProblems([ITEM, { id: 'plain', acceptanceCriteria: two }])).toEqual([]);
+    expect(untestedProblems([
+      { id: 'a', acceptanceCriteria: two, untested: ['why'] },
+      { id: 'b', acceptanceCriteria: two, untested: {} },
+      { id: 'c', acceptanceCriteria: two, untested: 'why' },
+      { id: 'd', acceptanceCriteria: two, untested: { 0: 'why', 3: 'why', x: 'why', '01': 'why' } },
+      { id: 'e', acceptanceCriteria: two, untested: { 1: '', 2: 7 } },
+    ])).toEqual([
+      'a: untested must map criterion numbers to reasons',
+      'b: untested must map criterion numbers to reasons',
+      'c: untested must map criterion numbers to reasons',
+      'd: untested names criterion 0, but d has 2 acceptance criteria',
+      'd: untested names criterion 3, but d has 2 acceptance criteria',
+      'd: untested names criterion x, but d has 2 acceptance criteria',
+      'd: untested names criterion 01, but d has 2 acceptance criteria',
+      'e: untested gives criterion 1 no reason',
+      'e: untested gives criterion 2 no reason',
+    ]);
+  });
+
+  // covers unit: item-ships-only-with-every-criterion-covered#2
+  it('marks an uncovered criterion with a reason as untested, never as a gap', async () => {
+    const { coverageFacts, coverageSplit } = await load();
+    const tags = [{ file: 'a', line: 1, level: 'unit', id: 'delta', n: 3 }];
+    const facts = coverageFacts({ catalog: [ITEM], tags, manual: new Set() });
+    expect(facts.items[0].criteria).toEqual([
+      { text: 'First of delta.', levels: [] },
+      { text: 'Second of delta.', levels: [], untested: 'Only the notes say it.' },
+      { text: 'Third of delta.', levels: ['unit'] },
+    ]);
+    expect([facts.criteria, facts.covered, facts.gaps]).toEqual([3, 1, 1]);
+    expect(coverageSplit(facts, new Set())).toEqual({
+      newWork: { criteria: 3, covered: 1, gaps: 1 },
+      legacy: { criteria: 0, covered: 0 },
+    });
+    expect(coverageSplit(facts, new Set(['delta']))).toEqual({
+      newWork: { criteria: 0, covered: 0, gaps: 0 },
+      legacy: { criteria: 3, covered: 1 },
+    });
+  });
+});
+
 describe('reading a test tool\'s lcov report', () => {
   // covers unit: testing-page-shows-all-of-testing#3
   it('gives each record\'s own figures, least covered first, with no total', async () => {

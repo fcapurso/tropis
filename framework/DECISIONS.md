@@ -5079,3 +5079,45 @@ testing details are not.
 about a second on 700 commits; its commit hook does too. The page needs `gh` for code
 coverage and reads not measured without it. Projects whose first tag came late in their
 history count more as legacy than strictly shipped before tags could exist.
+
+## FW-136: An item ships only when each criterion has a tag, a passed check or a stated reason, checked on its pull request
+
+**Covers:** shipping, acceptance criteria, untested reasons, pull request check, criteria-covered.mjs, legacy items, test strategy principle
+
+**Date:** 2026-12-21 · **Status:** Accepted
+
+**Context:** The board shows criteria gaps, and FW-135 split new work's gaps from
+legacy's, but nothing stopped a new gap: an item could move to shipped with a criterion
+no test names and no check by hand closes, and `/feature`'s rule against it was read by
+the agent that wanted to ship. Some criteria are honestly untestable (only release notes
+say it, only a person on another account could see it), and a rule with no room for them
+would be met by tags on tests that do not run what the criterion says.
+
+**Decision:** An item may say, per criterion number, why the criterion is not tested:
+`untested`, a mapping from number to one line. The catalog check refuses a number the
+item has no criterion for, or an empty reason. Such a criterion, when nothing covers it,
+is neither covered nor a gap; the board and the testing page mark it `untested` with its
+reason. The shipped script criteria-covered.mjs reads, at a pull request's head commit,
+the items it moves to shipped, and fails naming each criterion with no covers tag at any
+level, no passed check in docs/verification/ and no reason. The pipeline's plan job runs
+it as a step after the issues step, on pull requests only, and its failure counts as the
+framework checks'. Run bare, it compares the branch with origin/main, so an agent sees
+the refusal before opening the pull request. Legacy items, by FW-135's one rule applied
+to the head's history, are not checked: a project whose history has no covers tag yet
+is never refused. Spikes are checked like any item, giving reasons. The take that first
+brings the script adds the strategy template's principle to the project's own test
+strategy page, docs/playbooks/test-strategy.md, at the end of its Principles, unless it
+says so already, and names a page with no Principles section for the developer.
+
+**Rejected:** A guard comparing the checkout with origin/main: guards run in exports and
+composed projects with no such branch, and on every push rather than on the change that
+ships. Exempting spikes: a spike's criteria would then show as gaps on the board forever,
+or the board and the check would disagree. Adding the principle on every take: a
+developer who removed or reworded it would get it back each update. A list of ids or a
+date to exempt: FW-135's rule already says which items predate tags.
+
+**Consequences:** Every project that tags tests is refused a ship with an uncovered,
+unexplained criterion once it takes the release, including items already building.
+Reasons are the escape hatch and are visible on both pages, so a reviewer sees each one.
+The check reads the whole history at the head, which the plan job's full fetch gives.
+

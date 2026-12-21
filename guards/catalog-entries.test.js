@@ -5,7 +5,8 @@
  * rule states: ids are unique; blockedBy, after and supersededBy name entries in this
  * catalog and form no cycle; a shipped entry records no blocker and is not superseded;
  * shelved is true or absent, and only on an idea or shaped entry; a spike has no
- * modules; issues, when present, is a non-empty list of issue numbers; and a shipped
+ * modules; issues, when present, is a non-empty list of issue numbers; untested, when
+ * present, maps the item's own criterion numbers to reasons (FW-136); and a shipped
  * entry's modules exist. And every covers tag in the project's
  * files names a backlog item and one of its acceptance criteria (FW-082).
  *
@@ -18,7 +19,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import YAML from 'yaml';
-import { scanTags, tagProblems } from '../scripts/coverage.js';
+import { scanTags, tagProblems, untestedProblems } from '../scripts/coverage.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // In a set-up project this file is .tropis/guards/, two levels below the root.
@@ -157,6 +158,11 @@ describe('catalog invariants', () => {
       { id: 'c', issues: [] }, { id: 'd', issues: ['12'] }, { id: 'e', issues: 12 }, { id: 'f', issues: [0] },
     ])).toEqual(['c', 'd', 'e', 'f'].map((id) => `${id}: issues must be a non-empty list of issue numbers`));
     expect(issueProblems(catalog)).toEqual([]);
+  });
+
+  // covers unit: item-ships-only-with-every-criterion-covered#2
+  it('gives reasons under untested only for the item\'s own criteria', () => {
+    expect(untestedProblems(catalog)).toEqual([]);
   });
 
   it('gives a spike no modules', () => {

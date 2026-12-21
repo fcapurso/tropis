@@ -1893,3 +1893,95 @@ describe('the day a project took the test replay', () => {
       .toEqual({ missing: [], unrouted: [], tests: [] });
   }), SLOW);
 });
+
+/** Makes the committed project predate the criteria check: no criteria-covered.mjs, no record of it. */
+function predateCriteriaCheck(w, page) {
+  rmSync(join(w.project, '.tropis/scripts/criteria-covered.mjs'));
+  const record = recordOfProject(w.project);
+  delete record.files['.tropis/scripts/criteria-covered.mjs'];
+  write(w.project, '.tropis/installed.json', `${JSON.stringify(record, null, 2)}\n`);
+  if (page !== undefined) write(w.project, 'docs/playbooks/test-strategy.md', page);
+  w.commit('before the criteria check');
+}
+
+/** The report's `Test strategy:` section, or null when it has none. */
+const strategySection = (stdout) => /^Test strategy:\n((?: {2}.*\n)*)/m.exec(stdout)?.[1] ?? null;
+
+const STRATEGY = [
+  '# Test strategy', '',
+  '## Principles', '',
+  '- **Nothing is retried.** Our own words,',
+  '  on two lines.', '', '',
+  '## Test levels', '',
+  'A table.', '',
+].join('\n');
+
+/** The principle as the release's template words it, every line. */
+const shipBullet = () => {
+  const lines = readFileSync(join(blueprint, 'templates/test-strategy.md'), 'utf8').split('\n');
+  const at = lines.findIndex((l) => l.startsWith('- **An item ships only with every acceptance criterion covered or explained.**'));
+  expect(at).toBeGreaterThan(0);
+  let end = at + 1;
+  while (lines[end].startsWith('  ')) end += 1;
+  return lines.slice(at, end);
+};
+
+describe('taking the release that brings the criteria check', () => {
+  // covers integration: item-ships-only-with-every-criterion-covered#4
+  it('adds the principle to the end of the project\'s Principles once, and says so', () => inWorld({}, (w) => {
+    predateCriteriaCheck(w, STRATEGY);
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    const page = read(w.project, 'docs/playbooks/test-strategy.md');
+    expect(page).toBe(STRATEGY.replace('  on two lines.\n', `  on two lines.\n${shipBullet().join('\n')}\n`));
+    expect(strategySection(r.stdout)).toBe(
+      '  added "An item ships only with every acceptance criterion covered or explained." to docs/playbooks/test-strategy.md, under Principles\n',
+    );
+
+    w.commit('taken');
+    write(w.project, 'docs/playbooks/test-strategy.md', STRATEGY);
+    w.commit('the developer took the line out');
+    w.release('v0.2.2', (root) => edit(root, 'commands/next.md', (t) => `${t}\nAnother line.\n`));
+    const again = w.take('v0.2.2');
+    expect(again.status).toBe(0);
+    expect(read(w.project, 'docs/playbooks/test-strategy.md')).toBe(STRATEGY);
+    expect(strategySection(again.stdout)).toBeNull();
+  }), SLOW * 2);
+
+  // covers integration: item-ships-only-with-every-criterion-covered#4
+  it('leaves a page that says it already as it is', () => inWorld({}, (w) => {
+    const said = STRATEGY.replace('## Test levels', '- An item ships only with every acceptance criterion covered, in our words.\n\n## Test levels');
+    predateCriteriaCheck(w, said);
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    expect(read(w.project, 'docs/playbooks/test-strategy.md')).toBe(said);
+    expect(strategySection(r.stdout)).toBeNull();
+  }), SLOW);
+
+  // covers integration: item-ships-only-with-every-criterion-covered#4
+  it('names a page with no Principles section under Needs a decision', () => inWorld({}, (w) => {
+    const bare = '# Test strategy\n\n## Test levels\n\nA table.\n';
+    predateCriteriaCheck(w, bare);
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    expect(read(w.project, 'docs/playbooks/test-strategy.md')).toBe(bare);
+    expect(strategySection(r.stdout)).toBeNull();
+    expect(r.stdout).toContain('  docs/playbooks/test-strategy.md has no Principles section: add the line '
+      + '"An item ships only with every acceptance criterion covered or explained." where your principles are, '
+      + 'as .tropis/templates/test-strategy.md words it\n');
+  }), SLOW);
+
+  // covers integration: item-ships-only-with-every-criterion-covered#4
+  it('writes no page for a project without one', () => inWorld({}, (w) => {
+    predateCriteriaCheck(w);
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    expect(existsSync(join(w.project, 'docs/playbooks/test-strategy.md'))).toBe(false);
+    expect(strategySection(r.stdout)).toBeNull();
+  }), SLOW);
+});

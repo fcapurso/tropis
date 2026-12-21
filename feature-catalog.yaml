@@ -10446,7 +10446,7 @@
 # what stops work, so they gain a line for this.
 - id: item-ships-only-with-every-criterion-covered
   title: A backlog item ships only when every criterion is covered or says why not
-  status: building
+  status: shipped
   value: Gaps stop growing. A pull request that moves an item to shipped is refused
     while a criterion has neither a test naming it nor a passed check by hand, unless
     the item says why that criterion is not tested.
@@ -10466,7 +10466,19 @@
       project's own test strategy page, saying so in its report.
   type: feature
   layer: product
-  modules: []
+  modules:
+    - scripts/criteria-covered.mjs
+    - scripts/coverage.js
+    - scripts/criteria-history.mjs
+    - templates/github/tropis-pipeline.yml
+    - scripts/build-backlog-board.mjs
+    - templates/backlog-board.html
+    - scripts/build-testing-page.mjs
+    - templates/testing-page.html
+    - scripts/take-version.mjs
+    - templates/test-strategy.md
+    - scripts/set-up-project.sh
+    - guards/criteria-covered.test.js
   refs:
     - docs/superpowers/plans/2026-12-21-item-ships-only-with-every-criterion-covered.md
   after:

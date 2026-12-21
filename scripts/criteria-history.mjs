@@ -38,9 +38,9 @@ const git = (root, args, input) => spawnSync('git', args, {
 const lines = (text) => String(text ?? '').split('\n').filter((l) => l !== '');
 const unknown = (why) => ({ state: 'unknown', why });
 
-/** Whether `root` is inside a git checkout with at least one commit. */
-function hasHistory(root) {
-  return git(root, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']).status === 0;
+/** Whether `root` is inside a git checkout in which `at` names a commit. */
+function hasHistory(root, at) {
+  return git(root, ['rev-parse', '--verify', '--quiet', `${at}^{commit}`]).status === 0;
 }
 
 /**
@@ -125,29 +125,30 @@ function catalogAt(root, commit) {
 }
 
 /**
- * The oldest first-parent commit of HEAD that added a covers tag, or null when none did.
+ * The oldest first-parent commit of `at` that added a covers tag, or null when none did.
  * `git log -G` alone also matches a tag added inside another project's folder, so the
  * commit must hold a tag `tagsAt` counts.
  */
-function firstTagCommit(root) {
+function firstTagCommit(root, at) {
   const r = git(root, ['log', '--first-parent', '--diff-merges=first-parent', '--no-patch', '--format=%H',
-    '-G', TAG_PATTERN, 'HEAD', '--', ...PATHSPECS]);
+    '-G', TAG_PATTERN, at, '--', ...PATHSPECS]);
   if (r.status !== 0) return { error: (lines(r.stderr)[0] ?? `git log exited ${r.status}`) };
   const found = lines(r.stdout).reverse().find((c) => tagsAt(root, c).length > 0);
   return { commit: found ?? null };
 }
 
 /**
- * Which items are legacy, by the rule above.
+ * Which items are legacy, by the rule above, in the history of `at` (HEAD unless named).
  * @param {string} root
+ * @param {string} [at]
  * @returns {{ state: 'known', ids: Set<string>, since: { commit: string, date: string } | null } | { state: 'unknown', why: string }}
  */
-export function legacyItems(root) {
-  if (!hasHistory(root)) return unknown('not a git checkout');
-  const first = firstTagCommit(root);
+export function legacyItems(root, at = 'HEAD') {
+  if (!hasHistory(root, at)) return unknown(at === 'HEAD' ? 'not a git checkout' : `git cannot find ${at}`);
+  const first = firstTagCommit(root, at);
   if (first.error) return unknown(`git could not read the history: ${first.error}`);
   if (first.commit === null) {
-    const catalog = catalogAt(root, 'HEAD') ?? [];
+    const catalog = catalogAt(root, at) ?? [];
     return { state: 'known', ids: new Set(catalog.filter((e) => e?.status === 'shipped').map((e) => e.id)), since: null };
   }
   const date = lines(git(root, ['show', '-s', '--format=%cI', first.commit]).stdout)[0] ?? '';
