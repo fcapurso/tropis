@@ -10709,3 +10709,39 @@
   refs: []
   after:
     - item-ships-only-with-every-criterion-covered
+
+# Raised by adopter-053214's upstream flush (2026-12-21). Builds on FW-108 and FW-124.
+- id: user-docs-are-found-by-search
+  title: A project's user documentation is written and checked to be found by search
+  status: shaped
+  value: The published documentation is how many people first find a product. Today
+    nothing reviews a page's title, description, address, headings, link text or alt
+    text, nothing handles several languages for search, and nothing checks again when a
+    page changes; the build only sets one description and the link preview. One
+    adopter's developer asked for every search aspect to be reviewed across the whole
+    manual at every change, with the guidance drafted by an SEO expert.
+  acceptanceCriteria:
+    - Guidance on search for user documentation, drafted by an agent briefed as an SEO
+      expert and reviewed by the maintainer, ships in the user documentation rule, for
+      page titles, descriptions, addresses, headings, link text, alt text for pictures
+      and drawings, and pages in several languages.
+    - Each page can have its own description in its front matter, falling back to the
+      project's description.
+    - Every page carries a canonical link to the same page in the newest version, so older
+      versions do not compete with it in search, and the build writes a sitemap of the
+      newest version.
+    - Where the site has several languages, each page links its other-language versions as
+      alternates, and the sitemap lists them.
+    - The build warns, naming the page, when a page has no title or own description, a
+      picture has no alt text, or a link's text is a bare address or the word here; what
+      no check can judge is a review step, and the review record of a plan that changes
+      docs/user/ says the guidance was checked.
+    - A project taking this release gets one backlog item, filed once, to review its whole
+      documentation against the guidance.
+  type: feature
+  layer: product
+  modules: []
+  refs: []
+  after:
+    - user-docs-writing-reaches-every-agent
+    - user-docs-in-several-languages
