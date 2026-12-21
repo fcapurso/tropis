@@ -369,7 +369,7 @@ describe('what an agent is told', () => {
   it('/manual-check and the entry template carry the Screens line', () => {
     const manual = flat(read('commands/manual-check.md'));
     expect(manual).toContain("Fill its `- **Screens:**` line, after *Pre-conditions*");
-    expect(manual).toContain('`docs/playbooks/test-coverage.yaml` where the project keeps that file, and `none` otherwise');
+    expect(manual).toContain('docs/playbooks/test-coverage.yaml where the project keeps that file, and `none` otherwise');
     const template = read('templates/verification/README.md');
     expect(template).toContain('- **Pre-conditions:** <what must exist before step 1>\n- **Screens:** `<screen id>`, … · or none\n');
   });

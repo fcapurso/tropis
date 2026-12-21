@@ -66,7 +66,7 @@ grep -l "plan/<branch>" docs/verification/*.md docs/verification-log.md 2>/dev/n
 
   Fill its `- **Screens:**` line, after *Pre-conditions*, with the ids, each in
   backticks, of the screens the steps look at, taken from the `screens` of
-  `docs/playbooks/test-coverage.yaml` where the project keeps that file, and `none`
+  docs/playbooks/test-coverage.yaml where the project keeps that file, and `none`
   otherwise. A passed check that names a screen goes stale once a file behind it (the
   screen's `sources`) changes, stops counting as covering its criterion, and `/release`
   repeats its steps on staging; a check that names none never goes stale.

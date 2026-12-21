@@ -312,7 +312,7 @@ describe('a check by hand whose screen changed since', () => {
   const SCREENS = [
     'screens:',
     '  - id: home',
-    '    sources: [src/home/]',
+    '    sources: [src/start/]',
     '    journeys: [{ journey: read it, manual: by eye }]',
     '',
   ].join('\n');
@@ -320,7 +320,7 @@ describe('a check by hand whose screen changed since', () => {
   const staged = () => {
     const dir = project();
     put(dir, 'docs/playbooks/test-coverage.yaml', SCREENS);
-    put(dir, 'src/home/page.ts', 'one\n');
+    put(dir, 'src/start/page.ts', 'one\n');
     put(dir, ENTRY, [
       '### 2026-11-02 — Home reads well (page look)', '',
       '- **Screens:** `home`', '- **Result:** pass', '- **Closes:** `fresh` — "Fresh two."', '',
@@ -347,8 +347,8 @@ describe('a check by hand whose screen changed since', () => {
   it('stops counting it once a file behind its screen changes, and marks it stale with the files', () => {
     const dir = staged();
     const at = git(dir, ['rev-parse', '--short=7', 'HEAD']);
-    for (const f of ['a', 'b', 'c', 'd', 'e']) put(dir, `src/home/${f}.ts`, 'new\n');
-    put(dir, 'src/home/page.ts', 'two\n');
+    for (const f of ['a', 'b', 'c', 'd', 'e']) put(dir, `src/start/${f}.ts`, 'new\n');
+    put(dir, 'src/start/page.ts', 'two\n');
     commit(dir, '2026-11-04', 'home changed');
     expect(build(dir, ['--offline']).status).toBe(0);
     const data = dataOf(dir);
@@ -356,7 +356,7 @@ describe('a check by hand whose screen changed since', () => {
     expect(data.checks).toEqual([
       {
         date: '2026-11-02', subject: 'Home reads well (page look)', result: 'pass',
-        stale: { since: at, changed: ['src/home/a.ts', 'src/home/b.ts', 'src/home/c.ts', 'src/home/d.ts', 'src/home/e.ts', 'src/home/page.ts'] },
+        stale: { since: at, changed: ['src/start/a.ts', 'src/start/b.ts', 'src/start/c.ts', 'src/start/d.ts', 'src/start/e.ts', 'src/start/page.ts'] },
       },
       { date: '2026-11-01', subject: 'Unrelated (page look)', result: 'pass' },
     ]);
@@ -379,7 +379,7 @@ describe('a check by hand whose screen changed since', () => {
   it('says when it cannot tell which checks are stale, and leaves every passed check counted', () => {
     const dir = staged();
     put(dir, 'docs/playbooks/test-coverage.yaml', 'screens: [\n');
-    put(dir, 'src/home/page.ts', 'two\n');
+    put(dir, 'src/start/page.ts', 'two\n');
     commit(dir, '2026-11-04', 'broken coverage file');
     expect(build(dir, ['--offline']).status).toBe(0);
     const data = dataOf(dir);

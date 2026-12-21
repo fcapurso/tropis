@@ -5124,7 +5124,7 @@ The check reads the whole history at the head, which the plan job's full fetch g
 
 ## FW-137: A passed check by hand goes stale when a file behind its screen changes after the newest pass of that screen, and the release repeats it
 
-**Covers:** checks by hand, stale checks, screens, sources, verification entries, stale-checks.mjs, release, check on staging, testing page, test strategy principle
+**Covers:** checks by hand, stale checks, screen sources, Screens line, stale-checks.mjs, check on staging, testing page, test strategy principle
 
 **Date:** 2026-12-21 · **Status:** Accepted
 

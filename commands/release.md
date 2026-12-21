@@ -383,7 +383,7 @@ naming the run's URL. The notes stay. Say that once a fix has merged, `/release`
 
 **First, the checks by hand gone stale.** A passed check by hand that names a screen
 goes stale once a file behind that screen changes (the screen's `sources` in
-`docs/playbooks/test-coverage.yaml`), and the check on staging repeats it. Run
+docs/playbooks/test-coverage.yaml), and the check on staging repeats it. Run
 
 ```bash
 node .tropis/scripts/stale-checks.mjs
