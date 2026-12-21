@@ -107,8 +107,11 @@ document-rule-reaches-a-new-document:
     tools like the others.
   verdict: "Decided by the developer on 2026-12-20: a document describing the current
     state is allowed only when something keeps it refreshed, and an agent may not add an
-    unrefreshed one by hand, so the rule allows refreshed pages. Still to decide: should
-    a shipped rule name documentation folders that each project chooses for itself?"
+    unrefreshed one by hand, so the rule allows refreshed pages. Decided on 2026-12-21:
+    pages under docs/user/ count as refreshed, because the doc closeout row has every
+    plan update them, so the rule must say so and allow them beside
+    user-docs-writing-reaches-every-agent. Still to decide: should a shipped rule name
+    documentation folders that each project chooses for itself?"
   seen:
     status: idea
     blockers: []
@@ -383,7 +386,8 @@ user-docs-writing-reaches-every-agent:
   effortWhy: A new shipped rule area within the word budget, setup and update offering
     the project's addition, an operator guide paragraph and a probe.
   verdict: "Do next: no question stands and one adopter has hit it twice; the search item
-    builds on it."
+    builds on it. Decided on 2026-12-21: the document rule counts these pages as kept
+    current by the doc closeout row, so the two rules do not clash."
   evidence: "2026-12-21: rules/ holds no area for docs/user/; the areas are architecture,
     catalogs, dependencies, harness-scripts, learnings, planning and tests."
   seen:
