@@ -32,8 +32,9 @@ INSTRUCTIONS="${INSTRUCTIONS:-}"
 # Set by check-blueprint.sh --guard: one guard to run against the clean project; nothing else runs.
 GUARD="${GUARD:-}"
 
-# COVERAGE=<folder>: the clean baseline also writes Jest's own coverage report (LCOV and
-# HTML) there, an absolute path. Unset or empty, the baseline runs exactly as without it.
+# COVERAGE=<folder>: the clean baseline also writes its line and branch coverage of
+# scripts/ there as lcov.info, an absolute path, counting the child processes the guards
+# start. Unset or empty, the baseline runs exactly as without it.
 # Not passed on to the runs: a guard that runs this script itself would inherit it.
 COVERAGE="${COVERAGE:-}"
 export -n COVERAGE
@@ -190,16 +191,22 @@ done
 echo
 echo "Clean baseline: every guard must pass"
 compose ""
-# The guards import the scripts from Jest's rootDir, the folder holding the Jest config
-# (scripts/ there), not from the composed project's .tropis/scripts/, so that is where
-# coverage is collected from.
-COVERAGE_OPTS=()
+# Coverage is Node's own: every process of the run, the guards' child processes included,
+# writes raw V8 coverage into $RAW, and .github/scripts/v8-coverage-lcov.mjs turns it into
+# lcov.info for scripts/. Jest's own coverage would see only the guards' own process.
+RAW=""
+COVERAGE_ENV=()
 if [ -n "$COVERAGE" ]; then
-  COVERAGE_OPTS=(--coverage --coverageProvider=v8 --coverageReporters=lcov
-    --coverageDirectory="$COVERAGE" '--collectCoverageFrom=scripts/**/*.{js,mjs}')
+  if RAW="$(mktemp -d "${TMPDIR:-/tmp}/conformance-v8-XXXXXX")"; then
+    COVERAGE_ENV=(NODE_V8_COVERAGE="$RAW")
+  else
+    RAW=""
+    echo "  FAILED      no folder for the coverage run: no report is written"
+    fail=$((fail + 1))
+  fi
 fi
 # The ${a[@]+...} form: bash before 4.4 calls an empty array unbound under set -u.
-if FRAMEWORK_ROOT="$WORK" $TEST_CMD ${COVERAGE_OPTS[@]+"${COVERAGE_OPTS[@]}"} >"$RUNLOG" 2>&1; then
+if env ${COVERAGE_ENV[@]+"${COVERAGE_ENV[@]}"} FRAMEWORK_ROOT="$WORK" $TEST_CMD >"$RUNLOG" 2>&1; then
   rm -f "$RUNLOG"
   echo "  ok          clean baseline"
 else
@@ -216,6 +223,11 @@ fi
 
 rm -rf "$WORK"
 rm -f "$RUNLOG"
+if [ -n "$RAW" ]; then
+  node "$INSTRUCTIONS/.github/scripts/v8-coverage-lcov.mjs" --raw "$RAW" --scripts "$SCRIPTS" \
+    --out "$COVERAGE" --tools "$INSTRUCTIONS/node_modules" || fail=$((fail + 1))
+  rm -rf "$RAW"
+fi
 
 echo
 if [ "$fail" -gt 0 ]; then

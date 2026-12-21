@@ -285,37 +285,6 @@ testing-page-shows-all-of-testing:
   seen:
     status: building
     blockers: []
-tropis-coverage-counts-child-processes:
-  band: B
-  value: 2
-  valueWhy: Makes this repository's own line coverage honest, since most guards run the
-    scripts they test as child processes; adopters are unaffected.
-  effort: 2
-  effortWhy: Node's coverage collection turned on for the unit stage's child processes,
-    merged into the existing LCOV report.
-  bundle: tropis-coverage
-  verdict: "Do next, when a sprint has a point or two to spare; it makes the testing page
-    worth reading for Tropis itself."
-  evidence: "2026-12-20: pipeline/unit.sh writes Jest's report of the clean baseline to
-    coverage/unit/."
-  seen:
-    status: idea
-    blockers: []
-tropis-keeps-its-own-coverage-file:
-  band: B
-  value: 2
-  valueWhy: Tropis would catch an untested new script in itself the way an adopter does.
-  effort: 3
-  effortWhy: Every tracked source path marked by hand, about 151 scripts outside the
-    installed release, docs and fixtures, and kept passing the installed check.
-  bundle: tropis-coverage
-  verdict: "Do next, after tropis-coverage-counts-child-processes, so the marks rest on
-    honest coverage figures."
-  evidence: "2026-12-20: docs/playbooks/test-coverage.yaml does not exist;
-    templates/test-coverage.yaml does."
-  seen:
-    status: idea
-    blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
   value: 2

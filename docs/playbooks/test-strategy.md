@@ -35,6 +35,10 @@ changes this page too. The level names are the ones the backlog board's coverage
 | `end-to-end` | That a release candidate installs into this repository and passes its own checks there, as an adopter's update will. | Once per release candidate, through `/release`, in `.github/workflows/try-candidate.yml`. | Blocks a release, not a merge | `.github/workflows/try-candidate.yml` |
 | `by hand` | How a page looks and reads (the backlog board, the user docs), which only a person can judge. | Once for each change with a screen, through `/manual-check`. | Yes: a change with a screen merges only on a recorded pass | `docs/verification/` |
 
+The unit stage's line and branch report, `coverage/unit/lcov.info`, covers `scripts/` and
+counts the scripts the guards start as child processes, as well as the ones they load
+(FW-134). A low figure there points at a script no guard runs.
+
 ## Which levels a change needs
 
 | Change | Levels |

@@ -1,0 +1,365 @@
+# Which test watches each source path of Tropis itself, checked by the installed
+# test-coverage-file guard (npm --prefix .tropis test) against the files git tracks. Tropis
+# has no outside endpoint and no screen of its own that a command can list, so only paths
+# are kept. Each file belongs to the first entry that matches it. Every script, guard and
+# top-level file is listed by name, so a new one has no entry until the plan that adds it
+# adds one; folders of many files of one kind are listed as folders. Keep it true of today.
+endpoints: []
+screens: []
+paths:
+  - path: .claude/
+    none: the last release, installed; it changes only by installing a release
+  - path: .tropis/
+    none: the last release, installed; it changes only by installing a release
+  - path: scripts/architecture.mjs
+    automated: guards/architecture-check.test.js
+  - path: scripts/auto-merge.mjs
+    automated: guards/auto-merge.test.js
+  - path: scripts/board-bands.js
+    automated: guards/board-bands.test.js
+  - path: scripts/branch-in-worktree.sh
+    automated: guards/fresh-clone.test.js
+  - path: scripts/build-backlog-board.mjs
+    automated: guards/backlog-board.test.js
+  - path: scripts/capture-at-merge.sh
+    automated: guards/host-neutral.test.js
+  - path: scripts/capture-at-write.sh
+    automated: guards/check-drift.test.js
+  - path: scripts/check-blueprint.sh
+    automated: guards/conformance-output.test.js
+  - path: scripts/check-conformance.sh
+    automated: guards/conformance-output.test.js
+  - path: scripts/check-drift.sh
+    automated: guards/check-drift.test.js
+  - path: scripts/check-prerequisites.sh
+    automated: guards/check-prerequisites.test.js
+  - path: scripts/check-version.mjs
+    automated: guards/check-version.test.js
+  - path: scripts/ci-minutes.mjs
+    automated: guards/ci-minutes.test.js
+  - path: scripts/closing-issues.mjs
+    automated: guards/closing-issues.test.js
+  - path: scripts/command-at-position.py
+    automated: guards/rule-delivery.test.js
+  - path: scripts/coverage-summary.mjs
+    automated: guards/coverage.test.js
+  - path: scripts/coverage.js
+    automated: guards/coverage.test.js
+  - path: scripts/dependency-licences.mjs
+    automated: guards/dependency-licences.test.js
+  - path: scripts/dispatch.mjs
+    automated: guards/dispatch.test.js
+  - path: scripts/framework-commit-check.sh
+    automated: guards/rule-delivery.test.js
+  - path: scripts/generate-rules.mjs
+    automated: guards/check-version.test.js
+  - path: scripts/hook-reply.sh
+    automated: guards/dispatch.test.js
+  - path: scripts/included-models.js
+    automated: guards/dispatch.test.js
+  - path: scripts/install-board-hooks.mjs
+    automated: guards/backlog-board.test.js
+  - path: scripts/installed-files.js
+    automated: guards/installed-files.test.js
+  - path: scripts/installed-hooks.txt
+    automated: guards/rule-delivery.test.js
+  - path: scripts/installed-scripts.txt
+    automated: guards/board-hooks.test.js
+  - path: scripts/isolate-for-plan.mjs
+    manual: no guard runs it; it is used by hand when a plan is dispatched
+  - path: scripts/isolate-for-plan.sh
+    automated: guards/dispatch.test.js
+  - path: scripts/load-yaml.mjs
+    automated: guards/backlog-board.test.js
+  - path: scripts/main-status.mjs
+    automated: guards/main-status.test.js
+  - path: scripts/merge-token.mjs
+    automated: guards/merge-token.test.js
+  - path: scripts/next-work.js
+    automated: guards/backlog-board.test.js
+  - path: scripts/next.mjs
+    automated: guards/check-drift.test.js
+  - path: scripts/own-session-guard.sh
+    automated: guards/rule-delivery.test.js
+  - path: scripts/paperwork.mjs
+    automated: guards/paperwork.test.js
+  - path: scripts/pipeline.mjs
+    automated: guards/pipeline.test.js
+  - path: scripts/plan-binding.js
+    automated: guards/plan-dispatchable.test.js
+  - path: scripts/plan-branches.mjs
+    automated: guards/next-report.test.js
+  - path: scripts/plan-overlap.mjs
+    automated: guards/plan-overlap.test.js
+  - path: scripts/probe-hook-channels.sh
+    automated: guards/check-version.test.js
+  - path: scripts/projections.js
+    automated: guards/plan-overlap.test.js
+  - path: scripts/public-exposure-check.sh
+    automated: guards/rule-delivery.test.js
+  - path: scripts/readme-freshness.js
+    automated: guards/readme-freshness.test.js
+  - path: scripts/record-installed.mjs
+    automated: guards/installed-files.test.js
+  - path: scripts/replay-tests.mjs
+    automated: guards/replay-tests.test.js
+  - path: scripts/review-records.js
+    automated: guards/review-records.test.js
+  - path: scripts/rule-areas.js
+    automated: guards/rule-areas.test.js
+  - path: scripts/rule-claims.js
+    automated: guards/rule-claims.test.js
+  - path: scripts/set-up-project.sh
+    automated: guards/set-up-project.test.js
+  - path: scripts/sprint.mjs
+    automated: guards/sprint.test.js
+  - path: scripts/stage-lock.mjs
+    automated: guards/stage-lock.test.js
+  - path: scripts/submit-upstream.sh
+    automated: guards/submit-upstream.test.js
+  - path: scripts/subscriptions.js
+    automated: guards/subscriptions.test.js
+  - path: scripts/take-version.mjs
+    automated: guards/take-version.test.js
+  - path: scripts/test-coverage.mjs
+    automated: guards/test-coverage-check.test.js
+  - path: scripts/today.js
+    automated: guards/today.test.js
+  - path: scripts/update.mjs
+    automated: guards/update.test.js
+  - path: scripts/user-docs.mjs
+    automated: guards/user-docs.test.js
+  - path: scripts/verification.js
+    automated: guards/verification.test.js
+  - path: scripts/workflow-runners.mjs
+    automated: guards/own-workflow-runners.test.js
+  - path: scripts/workflow-triggers.js
+    automated: guards/workflow-triggers.test.js
+  - path: guards/absorb-flush.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/architecture-check.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/architecture-page.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/auto-merge.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/backlog-board.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/backlog-words.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/board-bands.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/board-hooks.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/catalog-drift.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/catalog-entries.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/check-drift.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/check-prerequisites.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/check-version.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/ci-minutes.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/closing-issues.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/conformance-output.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/contributing-page.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/coverage.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/decision-titles.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/default-rule-areas.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/dependency-licences-check.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/dependency-licences.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/dependency-overrides.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/dispatch.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/doc-currency.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/entry-file.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/flush-drained.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/framework-checks-workflow.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/framework-integrity.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/fresh-clone.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/host-neutral.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/installed-files.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/main-status.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/merge-token.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/next-report.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/operator-page-closeout.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/own-workflow-runners.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/paperwork.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/pipeline.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/plan-dispatchable.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/plan-overlap.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/private-material.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/readme-freshness.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/readme-level.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/readme-usable.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/release.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/replay-tests.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/review-record.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/review-records.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/rule-additions.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/rule-areas.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/rule-budget.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/rule-claims.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/rule-delivery.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/rule-incidents.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/rules-generated.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/runner-choice.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/set-up-project.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/sprint.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/stage-lock.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/submit-upstream.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/subscriptions.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/take-version.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/temporary-clauses.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/test-coverage-check.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/test-coverage-file.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/test-strategy.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/tests-rule-names-the-covers-tag.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/today.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/trigger-probe.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/update.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/user-docs-repeats.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/user-docs.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/v8-coverage-lcov.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/verification.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/workflow-background.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/workflow-runners-check.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/workflow-triggers-check.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/workflow-triggers.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: .github/scripts/v8-coverage-lcov.mjs
+    automated: guards/v8-coverage-lcov.test.js
+  - path: .github/scripts/rule-budget.mjs
+    automated: guards/rule-budget.test.js
+  - path: .github/scripts/trigger-probe.mjs
+    automated: guards/trigger-probe.test.js
+  - path: .github/scripts/release.mjs
+    automated: guards/release.test.js
+  - path: .github/scripts/absorb-flush.mjs
+    automated: guards/absorb-flush.test.js
+  - path: .github/scripts/open-pulls.mjs
+    manual: it asks GitHub for open pull requests, so it runs for real only there
+  - path: .github/scripts/try-candidate.mjs
+    manual: it runs only in the release candidate try on GitHub, which is the end-to-end level
+  - path: .github/workflow-triggers.yaml
+    automated: guards/workflow-triggers-check.test.js
+  - path: .github/workflows/
+    manual: a shipped workflow runs for real only on GitHub; its text is checked by guards, and each run of the pipeline is its manual check
+  - path: .github/rule-budgets.json
+    automated: guards/rule-budget.test.js
+  - path: fixtures/
+    automated: scripts/check-conformance.sh
+  - path: templates/
+    automated: guards/set-up-project.test.js
+  - path: pipeline/
+    manual: the pipeline's stage scripts run for real on GitHub; guards/pipeline.test.js checks the plan the pipeline makes
+  - path: rules/
+    manual: a fresh agent checks each rule change before it merges, recorded in the commit body
+  - path: framework/
+    manual: a fresh agent checks each framework document change before it merges, recorded in the commit body
+  - path: commands/
+    manual: a fresh agent checks each command change that alters what an agent is told, recorded in the commit body
+  - path: feature-catalog.yaml
+    automated: .tropis/guards/catalog-entries.test.js
+  - path: docs/user/
+    manual: the user documentation's look is judged by hand when it is published
+  - path: docs/readme/
+    automated: guards/readme-usable.test.js
+  - path: docs/playbooks/
+    manual: agents read these pages; the plan that changes a stage changes the page, and review checks it
+  - path: docs/rule-trials.md
+    automated: guards/rule-budget.test.js
+  - path: docs/trigger-probes.md
+    automated: guards/trigger-probe.test.js
+  - path: docs/superpowers/
+    none: plans, specs and review records; the installed checks read them as backlog records
+  - path: docs/history/
+    none: prose; nothing Tropis runs reads it
+  - path: docs/backlog-board/
+    automated: guards/board-bands.test.js
+  - path: docs/verification/
+    automated: guards/verification.test.js
+  - path: README.md
+    automated: guards/readme-usable.test.js
+  - path: CONTRIBUTING.md
+    automated: guards/contributing-page.test.js
+  - path: RELEASES.md
+    automated: guards/release.test.js
+  - path: bootstrap.md
+    manual: the setup walk-through is read by an agent; the fresh-agent check covers it
+  - path: AGENTS.md
+    none: the entry file of this repository; nothing Tropis runs reads it
+  - path: CLAUDE.md
+    none: the entry file of this repository; nothing Tropis runs reads it
+  - path: LICENSE
+    none: a licence text; nothing Tropis runs reads it
+  - path: .gitattributes
+    none: export settings the self-check relies on and the full copy proves
+  - path: .gitignore
+    none: ignore list

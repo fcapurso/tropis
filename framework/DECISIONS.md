@@ -3020,7 +3020,7 @@ a prose batch is.
 **Covers:** coverage, LCOV, artifacts, coverage-summary.mjs, stages, pipeline, backlog board
 
 **Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
-`coverage-report-comes-from-the-test-tool`. Amends FW-082.
+`coverage-report-comes-from-the-test-tool`. Amends FW-082. Amended by FW-134.
 
 **Decision:** A stage script that measures writes its test tool's report into
 `coverage/<stage>/`: `lcov.info`, and whatever else the tool writes there, its HTML
@@ -5001,3 +5001,42 @@ project on an ungated main would lose its reminders' exceptions until someone ac
 the pipeline counts them as framework; the instruction layer and commands under
 `.claude/` still do, on every branch, and `.claude/settings.json` still does on main.
 Not breaking: an update carries the old list.
+
+## FW-134: This repository's unit-stage coverage is Node's own, so the scripts its guards start are counted
+
+**Covers:** coverage report, child processes, NODE_V8_COVERAGE, lcov.info, unit stage, check-conformance, test coverage file, Tropis's own coverage
+
+**Date:** 2026-12-21 · **Status:** Accepted. Amends FW-084.
+
+**Context:** FW-084 left this repository's unit-stage report as Jest's coverage of the
+conformance clean baseline and noted that guards which run scripts as child processes do
+not show in it. Most of what guards prove about scripts/merge-token.mjs, `paperwork.mjs`
+or `pipeline.mjs` is done by starting them in a temporary project, so the report read
+about a third lower for the merge token than the guards exercise, and a low figure did
+not tell code nobody tests from code only a child process runs.
+
+**Decision:** The clean baseline of `check-conformance.sh` no longer asks Jest for
+coverage. With `COVERAGE` set it makes Node write its raw V8 coverage, through
+`NODE_V8_COVERAGE`, for every process of that run, the guards' child processes included,
+and .github/scripts/v8-coverage-lcov.mjs turns it into `coverage/unit/lcov.info` with
+the libraries Jest's own v8 coverage uses (v8-to-istanbul, istanbul-lib-coverage,
+istanbul-reports), taken from the test tools the self-check installs: no new dependency
+and nothing shipped to projects. A guard runs the shipped scripts from copies in a
+temporary project, so a raw entry counts for a source file in `scripts/` when it comes
+from a `scripts` or `hooks` folder under that name and its module range is as long as the
+source (less a leading shebang line, which Jest strips); any other copy is skipped and named. Every `.js` and `.mjs` file directly in
+`scripts/` is listed, loaded or not. The report stays an LCOV file in `coverage/unit/`,
+kept as the run's artifact as FW-084 says. Tropis also keeps
+docs/playbooks/test-coverage.yaml, the file it gives projects, which names every script,
+guard and top-level file, so the installed check refuses a new one until a plan marks it.
+The converter exits 1 when it counts nothing.
+
+**Rejected:** Adding c8: a dependency in the tools every project installs, for a report
+only this repository reads. Merging Jest's LCOV with the children's: the two tools number
+branches alike only by luck, and the raw files already include the guards' own process.
+Counting the copies as files of their own: a temporary project's path would show as a
+file. Failing on a figure: FW-084 keeps the report a thing to read, not a gate.
+
+**Consequences:** The report's figures rise where guards drive scripts as child
+processes. A copy a guard changes before running it is skipped, not counted. The file
+.github/scripts/v8-coverage-lcov.mjs is this repository's own and is not shipped.
