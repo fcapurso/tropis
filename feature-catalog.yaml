@@ -10727,26 +10727,30 @@
 # end-to-end stage stays the adopter's choice, since it depends on their stack.
 - id: checks-by-hand-are-repeated-when-their-screen-changes
   title: A check by hand goes stale when its screen changes, and the release repeats it
-  status: idea
+  status: building
   value: A developer knows that what was checked only by hand has not regressed. Today a
     passed check by hand is recorded once and counts as covering its criterion for
     good, so a later change to the same screen breaks it with nothing to say so.
   acceptanceCriteria:
-    - A passed check by hand reads as stale once a file behind the screen it checked
-      changes, using the screens and source paths of the project's coverage file, and a
+    - A check by hand names the screens it looked at, and a screen in the project's
+      coverage file lists the source paths behind it; a passed check reads as stale once
+      one of those files changes after the newest passed check of that screen, and a
       stale check no longer counts as covering its criterion on the board and the
-      testing page.
-    - /release lists the checks gone stale since the last release and puts them into
-      the check on staging, and a pass there makes them current again.
-    - A check whose steps ask for more than how a screen looks and reads is named at
-      release as one to turn into an end-to-end test.
+      testing page, which shows it as stale with the files that changed.
+    - /release lists the checks gone stale and puts their steps into the check on
+      staging, whose entry names their screens, so a pass there makes them current
+      again.
+    - A stale check whose steps ask for more than how a screen looks and reads, such as
+      another account, a log, developer tools, an email or a timer, is named at release
+      as one to turn into an end-to-end test.
     - The test strategy template says by hand passes go stale and are repeated at
       release by default, and where a project tunes that, such as always re-checking
       every screen or comparing screenshots in its end-to-end stage.
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-21-checks-by-hand-are-repeated-when-their-screen-changes.md
   after:
     - item-ships-only-with-every-criterion-covered
 
