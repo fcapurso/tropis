@@ -10709,3 +10709,29 @@
   refs: []
   after:
     - item-ships-only-with-every-criterion-covered
+
+# Raised by adopter-053214's upstream flush (2026-12-21). The take and /update.
+- id: update-lists-references-to-what-it-deleted
+  title: Taking a release lists every project file that still names what it deleted
+  status: shaped
+  value: After a release deletes a shipped file or command, the project's own files stop
+    pointing at things that are gone. Today the take deletes them and the checks pass
+    while the entry file, operator guide and README still name them, so only a reader
+    finds the gap. One adopter's take of the release that dropped a second agent tool
+    left its entry file naming the removed rules folder, its operator guide two removed
+    commands, and its README a deleted board file.
+  acceptanceCriteria:
+    - When a take deletes a shipped file, or a release removes a command or a script
+      option, the take searches the project's entry files, operator guide, README and
+      docs/ for its path or name, and lists each hit, file and line, under Needs a
+      decision.
+    - The update proposes a correction for each hit before its commit, and the commit
+      carries the corrections the developer accepts.
+    - Left open for shaping, the operator guide is written once at setup and never
+      refreshed, so it drifts further from the template with every release (one
+      adopter's is under half the template's length); whether the update offers the
+      template's new sections, possibly as part of update-offers-how-to-adopt-each-new-feature.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
