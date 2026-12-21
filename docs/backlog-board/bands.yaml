@@ -47,7 +47,9 @@ author-builds-fresh-reviewer-checks-pilot:
     no framework code changes.
   verdict: "Decided by the developer on 2026-12-19. Do next, in a sprint with enough
     items to split in half; run it in a sprint that does not also change the workflow
-    it measures; the shorter workflow shipped in 0.17.0, so any sprint after it does."
+    it measures; the shorter workflow shipped in 0.17.0. Run it after or apart from
+    agents-start-on-a-claude-code-model-alias, which changes the model each team
+    member runs on and so would muddle the cost comparison."
   seen:
     status: idea
     blockers: []
@@ -61,8 +63,8 @@ backlog-file-holds-open-work:
     direct reads, an archive file and a migration tested on an adopter-shaped project.
   verdict: "Decided by the developer on 2026-12-19. Do next; its migration reaches every
     adopter, so it wants a release of its own rather than riding with other changes."
-  evidence: "2026-12-20: feature-catalog.yaml is 679,336 bytes, up from 642,840 on
-    2026-12-19; its value still says about 583 KB."
+  evidence: "2026-12-21: feature-catalog.yaml is 690,288 bytes, up from 679,336 on
+    2026-12-20 and 642,840 on 2026-12-19; its value still says about 583 KB."
   seen:
     status: idea
     blockers: []
