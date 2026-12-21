@@ -44,6 +44,7 @@ architecture.mjs
 replay-tests.mjs
 verification.js
 test-coverage.mjs
+stale-checks.mjs
 criteria-covered.mjs
 criteria-history.mjs
 coverage-reports.mjs
