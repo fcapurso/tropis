@@ -81,7 +81,7 @@ checks-by-hand-are-repeated-when-their-screen-changes:
     after item-ships-only-with-every-criterion-covered, whose ship gate would otherwise
     count stale checks as covered."
   seen:
-    status: idea
+    status: building
     blockers: []
 document-rule-reaches-a-new-document:
   band: C
