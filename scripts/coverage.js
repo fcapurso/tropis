@@ -52,6 +52,26 @@ function isBinary(path) {
 }
 
 /**
+ * The tags one line of a file holds, each `{ file, line, level, id, n }`.
+ * @param {string} file
+ * @param {number} line
+ * @param {string} text
+ */
+export function tagsInLine(file, line, text) {
+  const tags = [];
+  for (const match of String(text).matchAll(TAG)) {
+    let rest = text.slice(match.index + match[0].length);
+    let ref = rest.match(FIRST_REF);
+    while (ref) {
+      tags.push({ file, line, level: match[1], id: ref[1], n: Number(ref[2]) });
+      rest = rest.slice(ref[0].length);
+      ref = rest.match(NEXT_REF);
+    }
+  }
+  return tags;
+}
+
+/**
  * Every tag under `root`, sorted by file then line. Skips folders starting with `.`,
  * `node_modules`, `docs` and `coverage` at the root, any folder below the root holding a
  * `feature-catalog.yaml` (another project), the root's own catalog, files over 1 MiB, and
@@ -78,15 +98,7 @@ export function scanTags(root) {
       if (!rel && name === 'feature-catalog.yaml') continue;
       if (lstatSync(path).size > MAX_BYTES || isBinary(path)) continue;
       readFileSync(path, 'utf8').split('\n').forEach((text, i) => {
-        for (const match of text.matchAll(TAG)) {
-          let rest = text.slice(match.index + match[0].length);
-          let ref = rest.match(FIRST_REF);
-          while (ref) {
-            tags.push({ file, line: i + 1, level: match[1], id: ref[1], n: Number(ref[2]) });
-            rest = rest.slice(ref[0].length);
-            ref = rest.match(NEXT_REF);
-          }
-        }
+        tags.push(...tagsInLine(file, i + 1, text));
       });
     }
   };
@@ -193,4 +205,80 @@ export function coverageFacts({ catalog, tags, manual }) {
   }
   const covered = all.filter((c) => c.levels.length > 0).length;
   return { levels, criteria: all.length, covered, gaps: all.length - covered, items };
+}
+
+/**
+ * The figures of `coverageFacts` split between new work and legacy items
+ * (framework/DECISIONS.md, FW-135): a legacy item's uncovered criteria are not gaps owed,
+ * and its covered ones count as covered. `legacy` is a Set of item ids.
+ * @param {{ items: { id: string, criteria: { levels: string[] }[] }[] }} facts
+ * @param {Set<string>} legacy
+ * @returns {{ newWork: { criteria: number, covered: number, gaps: number }, legacy: { criteria: number, covered: number } }}
+ */
+export function coverageSplit(facts, legacy) {
+  const split = { newWork: { criteria: 0, covered: 0, gaps: 0 }, legacy: { criteria: 0, covered: 0 } };
+  for (const item of facts?.items ?? []) {
+    const side = legacy.has(item.id) ? split.legacy : split.newWork;
+    for (const c of item.criteria) {
+      side.criteria += 1;
+      if (c.levels.length > 0) side.covered += 1;
+    }
+  }
+  split.newWork.gaps = split.newWork.criteria - split.newWork.covered;
+  return split;
+}
+
+const lcovNumber = (line, key) => {
+  const value = Number(line.slice(key.length + 1));
+  return Number.isFinite(value) ? value : 0;
+};
+
+/** When every path is absolute, strips the longest run of whole directories they share. */
+function shownPaths(paths) {
+  const slashed = paths.map((p) => p.replace(/\\/g, '/'));
+  const absolute = (p) => p.startsWith('/') || /^[A-Za-z]:\//.test(p);
+  if (slashed.length === 0 || !slashed.every(absolute)) return slashed;
+  const dirs = slashed.map((p) => p.split('/').slice(0, -1));
+  let shared = dirs[0].length;
+  for (const d of dirs) {
+    let i = 0;
+    while (i < shared && i < d.length && d[i] === dirs[0][i]) i += 1;
+    shared = i;
+  }
+  return slashed.map((p) => p.split('/').slice(shared).join('/'));
+}
+
+/** hit/found as a share, or null when nothing was found. */
+const share = (hit, found) => (found !== undefined && found > 0 ? (hit ?? 0) / found : null);
+const byShare = (a, b) => (a === null ? (b === null ? 0 : 1) : (b === null ? -1 : a - b));
+
+/**
+ * One row per record of an lcov report, from `SF:` to `end_of_record`, with only the
+ * figures the record states (`LF`, `LH`, `BRF`, `BRH`, each undefined when absent):
+ * nothing is counted from `DA` or `BRDA` lines and nothing is summed. Absolute paths
+ * lose the directories they all share. Least covered first, by lines, then branches,
+ * then path; a file with nothing found sorts last.
+ * @param {string} text
+ * @returns {{ path: string, LF?: number, LH?: number, BRF?: number, BRH?: number, lines: number | null, branches: number | null }[]}
+ */
+export function lcovRows(text) {
+  const records = [];
+  let record = null;
+  for (const raw of String(text ?? '').split('\n')) {
+    const line = raw.trim();
+    if (line.startsWith('SF:')) {
+      record = { path: line.slice(3) };
+      records.push(record);
+    } else if (line === 'end_of_record') {
+      record = null;
+    } else if (record) {
+      for (const key of ['LF', 'LH', 'BRF', 'BRH']) {
+        if (line.startsWith(`${key}:`)) record[key] = lcovNumber(line, key);
+      }
+    }
+  }
+  const shown = shownPaths(records.map((r) => r.path));
+  const rows = records.map((r, i) => ({ ...r, path: shown[i], lines: share(r.LH, r.LF), branches: share(r.BRH, r.BRF) }));
+  rows.sort((a, b) => byShare(a.lines, b.lines) || byShare(a.branches, b.branches) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return rows;
 }

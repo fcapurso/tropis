@@ -5040,3 +5040,42 @@ file. Failing on a figure: FW-084 keeps the report a thing to read, not a gate.
 **Consequences:** The report's figures rise where guards drive scripts as child
 processes. A copy a guard changes before running it is skipped, not counted. The file
 .github/scripts/v8-coverage-lcov.mjs is this repository's own and is not shipped.
+
+## FW-135: Legacy items are those shipped before the first covers tag, and the testing page takes the newest report for main's code
+
+**Covers:** criteria coverage, legacy items, gaps owed, testing page, git history, coverage artifacts, code coverage report
+
+**Date:** 2026-12-21 · **Status:** Accepted
+
+**Context:** Covers tags began after most items had shipped, so the board's criteria
+coverage read 20% with almost every gap in work that could never have named its
+criteria, and the gaps worth closing were hidden among them. Separately, code coverage
+was only on each run's summary page: the main branch's own push runs skip the code
+stages when the code already passed, so they carry no report.
+
+**Decision:** One rule, in the shipped script criteria-history.mjs: an item is legacy when it
+was already `shipped` in the catalog at the parent of the oldest commit, on HEAD's
+first-parent history, that added a covers tag where `scanTags` reads tags. When no
+commit has added one, every shipped item is legacy; when the history starts with tags,
+nothing is; a shallow clone missing that parent, or a folder outside git, cannot tell,
+and the board and the page say so. `coverageSplit` counts new work and legacy apart: a
+legacy item's uncovered criteria are not gaps owed, and its covered ones count at once.
+`npm --prefix .tropis run testing` builds docs/testing/index.html, never committed:
+the criteria with their levels and legacy, a daily trend read from history, the coverage
+file, the strategy's levels, the latest checks by hand, and per code stage the newest
+`tropis-coverage-<stage>` artifact, of the newest 100, whose run's commit differs from
+the main branch only in what `isProseAndFramework` calls prose or framework, the same
+test the pipeline skips stages by. It is downloaded once into docs/testing/reports/.
+
+**Rejected:** A date or a list of legacy ids in `.tropis/project.json`: a setting each
+project must get right, where history already holds the answer. Counting an item legacy
+while it has no tag at all: the first tag on an old item would turn its other criteria
+into gaps owed, punishing the tag. The main branch's latest push run's report: it rarely
+has one. The newest report of any branch: its code may not be on the main branch.
+Publishing the page: GitHub Pages is public on every plan but one, and a project's
+testing details are not.
+
+**Consequences:** The board's build runs `git log -G` over the first-parent history,
+about a second on 700 commits; its commit hook does too. The page needs `gh` for code
+coverage and reads not measured without it. Projects whose first tag came late in their
+history count more as legacy than strictly shipped before tags could exist.

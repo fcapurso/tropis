@@ -35,6 +35,7 @@ Run from the project's root.
 | `npm --prefix .tropis test` | runs Tropis's checks on the project |
 | `npm --prefix .tropis run next` | prints the `/next` report |
 | `npm --prefix .tropis run board` | rebuilds the backlog board, a page to open in a browser, and prints its path; `-- --from main` builds it from origin's main branch and `-- --from queue` from the paperwork queue, from any checkout, and the page says which |
+| `npm --prefix .tropis run testing` | builds the testing page, everything about testing apart from the board, and prints its path to open in a browser; `-- --offline` asks GitHub for no coverage report |
 | `npm --prefix .tropis run rules` | regenerates the rules after a rule area or a rule addition changes |
 | `npm --prefix .tropis run docs` | opens the product's user documentation as the next version, reloading as you edit |
 | `npm --prefix .tropis run notices` | writes `THIRD-PARTY-NOTICES.md` for the product's dependencies |
@@ -58,6 +59,7 @@ Run from the project's root.
 | `.tropis/README.md` | the operator guide | updates |
 | `feature-catalog.yaml` | the backlog | sessions and `/idea` |
 | `docs/backlog-board/` | the board and its bands | commits, `/refresh-board` |
+| `docs/testing/` | the testing page and the coverage reports it downloaded; never committed | `npm --prefix .tropis run testing` |
 | `docs/superpowers/` | specs and plans | sessions |
 | `docs/verification/` | each check done by hand, and its result, one file each; an update moves an older project's verification log here | `/manual-check` |
 | `docs/BLUEPRINT-UPSTREAM.md` | what waits to be sent to Tropis | `/capture-learning`, `/flush-upstream` |

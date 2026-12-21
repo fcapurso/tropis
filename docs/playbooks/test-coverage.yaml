@@ -21,6 +21,8 @@ paths:
     automated: guards/fresh-clone.test.js
   - path: scripts/build-backlog-board.mjs
     automated: guards/backlog-board.test.js
+  - path: scripts/build-testing-page.mjs
+    automated: guards/testing-page.test.js
   - path: scripts/capture-at-merge.sh
     automated: guards/host-neutral.test.js
   - path: scripts/capture-at-write.sh
@@ -41,10 +43,14 @@ paths:
     automated: guards/closing-issues.test.js
   - path: scripts/command-at-position.py
     automated: guards/rule-delivery.test.js
+  - path: scripts/coverage-reports.mjs
+    automated: guards/testing-page.test.js
   - path: scripts/coverage-summary.mjs
     automated: guards/coverage.test.js
   - path: scripts/coverage.js
     automated: guards/coverage.test.js
+  - path: scripts/criteria-history.mjs
+    automated: guards/criteria-history.test.js
   - path: scripts/dependency-licences.mjs
     automated: guards/dependency-licences.test.js
   - path: scripts/dispatch.mjs
@@ -171,6 +177,8 @@ paths:
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/coverage.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/criteria-history.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/decision-titles.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/default-rule-areas.test.js
@@ -268,6 +276,8 @@ paths:
   - path: guards/test-coverage-file.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/test-strategy.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/testing-page.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/tests-rule-names-the-covers-tag.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
