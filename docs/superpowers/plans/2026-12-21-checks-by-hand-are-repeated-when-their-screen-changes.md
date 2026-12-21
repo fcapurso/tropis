@@ -411,3 +411,194 @@ yourself: the dispatching session runs it. Then `## Handover report` here: task
 completion, verification results with the commands and their last lines, scope
 (`git diff --stat origin/main...HEAD`), judgment calls, what the plan got wrong, and
 outstanding. Push the branch (`git push -u origin plan/checks-by-hand-are-repeated-when-their-screen-changes`).
+
+## Handover report
+
+Executed by a dispatched subagent (Claude Code, Opus 5.5) in a Claude Code cloud
+container: git 2.43.0, node v22.23.5, Linux x86_64.
+
+### Task completion
+
+- **Task 0** — done. The worktree `../tropis-checks-stale` already existed with
+  `.tropis/node_modules` linked; `git status --porcelain` printed only that link.
+- **Task 1** — done (`aebb6b7`). `findingParts` checks `sources` after the journeys: a
+  shape finding for a value that is not a list of non-empty strings, and a comparison
+  finding for a pattern that matches no tracked file where the tracked files were read.
+  A screen with no journeys now still has its sources checked (its finding is unchanged).
+- **Task 2** — done (`ebeada8`). `scripts/stale-checks.mjs`, listed in
+  `scripts/installed-scripts.txt`; `guards/stale-checks.test.js`.
+- **Task 3** — done (`4008a1a`). `manualCovers`' `skip`; both builders; the page
+  template; `stale-checks.mjs` and `test-coverage.mjs` added to both copied lists.
+- **Task 4** — done (`642ec39`, fixed in `408d62e`). The words in *The words*, the
+  templates, FW-137, the release note, Tropis's own coverage file.
+- **Task 5** — done: the checks below, the red runs, the screenshots, the pending look
+  check (`468c740`), this report. The fresh-agent check of `/manual-check` and
+  `/release` was **not run**, as instructed: the dispatching session runs it.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh` on `408d62e` (the commit before this report), run
+  in the background: last line `Self-check passed: every guard caught its defect, the
+  clean baseline passed, and the framework repository's own guards passed.`, exit 0.
+  The first full run, on `642ec39`, failed three ways, each fixed in `408d62e`: the
+  commands named `docs/playbooks/test-coverage.yaml` in backticks, which
+  `framework-integrity` refuses in a composed project that has no such file (and
+  `check-version`'s clean-baseline cases failed with it); FW-137's Covers line had 10
+  topics and 164 characters (`decision-titles`: 3 to 8, at most 160); and the testing
+  page fixture's `src/home/` paths read as home paths to `private-material`. After the
+  fix: `--guard framework-integrity` "passed against a clean composed project",
+  `--guard decision-titles` "passed against the export of HEAD", `--guard
+  private-material` "passed against the full copy of HEAD".
+- `bash scripts/check-blueprint.sh --guard stale-checks` on `ebeada8`: `Tests: 15
+  passed, 15 total` and `Guard stale-checks passed against a clean composed project.`
+- `npm --prefix .tropis test` (the installed release's checks): `Test Suites: 18 passed,
+  18 total`, `Tests: 325 passed, 325 total`, exit 0.
+- **Each new case seen red with its code undone alone.** Run with Jest on the working
+  tree (`node --experimental-vm-modules <jest> guards/<name>.test.js`), each mutation
+  restored with `git checkout` before the next; see *Judgment calls* for why not a
+  throwaway commit and `--guard`. Failing cases per mutation:
+  - `scripts/test-coverage.mjs` as on main → `a screen's sources › names sources that
+    are not a list of path patterns`, `› names a pattern that matches no tracked file,
+    where the tracked files were read`. Every sources list refused (`ok = false`) →
+    `› passes a good list and an absent one` (and the no-tracked-file case).
+  - `scripts/coverage.js` as on main → `the verification log › leaves out an entry
+    whose heading line is in skip, and only that one`.
+  - `scripts/build-backlog-board.mjs` as on main → `the page carries each criterion's
+    test levels › stops counting a passed check by hand once a file behind its screen
+    changes`.
+  - `scripts/build-testing-page.mjs` as on main → all three builder cases of `a check
+    by hand whose screen changed since` (counts while unchanged — on the missing
+    `staleUnknown` key; stops counting and marks it stale; says when it cannot tell).
+  - `templates/testing-page.html` as on main → `› draws the mark after the result in
+    the gap colour …` and `› says when it cannot tell which checks are stale …`.
+  - `templates/test-strategy.md`, `commands/release.md`, `commands/manual-check.md`,
+    `templates/verification/README.md` each as on main → the matching case of `what an
+    agent is told`.
+  - `scripts/stale-checks.mjs` mutated: dirty check removed → `is current while its
+    file is not committed as it stands`; no screen ever current → five cases including
+    `is current again once a later passed check names the screen` and `stays current
+    when only a file outside its sources changes`; the asks-more regex without its
+    `log in` exclusion and `e-mail` spelling → both `a step that asks more …` cases;
+    unknown screens dropped → `names a screen the coverage file does not list with
+    sources as unknown …` and the command line's unknown case; first result read
+    instead of the last → `counts only an entry whose last result, rounds included,
+    is a pass …`; bad argument accepted → `refuses any other argument with exit 2`;
+    only the step cell read → `names each step of a stale check that asks more …`;
+    every changed file counted regardless of sources → `stays current when only a
+    file outside its sources changes`; top-level check removed → `is unknown in a
+    folder inside another checkout`; no coverage file read as unknown → `is unknown
+    outside a checkout, known and empty with no coverage file …` and `says when
+    nothing is stale, and when there is no coverage file`; `since` dropped → `goes
+    stale once a file behind its screen changes, naming the files that changed` and
+    three more.
+- **Screenshots** (Chromium through Playwright 1.x as installed, deviceScaleFactor 2,
+  Linux x86_64), from a scratch project composed with `scripts/set-up-project.sh` from
+  an export of `642ec39`: one building item whose first criterion is closed only by a
+  passed check naming the `settings` screen (sources `src/settings/`,
+  `src/shared/form.ts`), then a commit changing three files behind it.
+  `node .tropis/scripts/stale-checks.mjs` there printed `stale:
+  docs/verification/2026-12-18-the-settings-help-panel-reads-clearly.md — The settings
+  help panel reads clearly (visual) — screens settings — changed since 687c953:
+  src/settings/options.ts, src/settings/page.ts, src/shared/form.ts`. Saved and read
+  back: `/mnt/project-files/sprint-2026-12-21/work/stale-check-on-the-testing-page-checks.png`
+  (97118 bytes) and `…/stale-check-on-the-testing-page-item.png` (64107 bytes). The
+  first shows the red stale line under the green `pass`; the second the item with
+  `1 gap · 2 unit` and criterion 1 marked `gap`.
+- The look check: `docs/verification/2026-12-21-stale-check-on-the-testing-page.md`,
+  `Result: pending`, Closes quoting criterion 1.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` before this report: 23 files, 1061 insertions, 26
+deletions — `RELEASES.md`, `commands/manual-check.md`, `commands/release.md`,
+`docs/playbooks/test-coverage.yaml`,
+`docs/verification/2026-12-21-stale-check-on-the-testing-page.md`,
+`framework/DECISIONS.md`, `guards/backlog-board.test.js`, `guards/board-hooks.test.js`,
+`guards/coverage.test.js`, `guards/stale-checks.test.js`,
+`guards/test-coverage-check.test.js`, `guards/testing-page.test.js`,
+`scripts/build-backlog-board.mjs`, `scripts/build-testing-page.mjs`,
+`scripts/coverage.js`, `scripts/installed-scripts.txt`, `scripts/stale-checks.mjs`,
+`scripts/test-coverage.mjs`, `templates/README.md`, `templates/test-coverage.yaml`,
+`templates/test-strategy.md`, `templates/testing-page.html`,
+`templates/verification/README.md`; this plan adds itself. Every file is in the File
+Structure table. `feature-catalog.yaml` and `docs/backlog-board/bands.yaml` are not
+touched: their rows are the claim and the ship, which are the reviewing session's.
+Worktree used: `/home/user/tropis-checks-stale` (the `../tropis-checks-stale` of the
+Repositories table); nothing written in the main checkout. Untracked and never
+committed there: the `.tropis/node_modules` link, and a `node_modules` link and a
+one-line `package.json` at the worktree's root used to run source guards from the
+working tree.
+
+The four **adapts** test files gain cases and list lines only; no existing expectation
+moved: `guards/test-coverage-check.test.js` (a new describe), `guards/coverage.test.js`
+(one case), `guards/backlog-board.test.js` (two names in the copied list, one case),
+`guards/board-hooks.test.js` (two names in the copied list),
+`guards/testing-page.test.js` (a new describe).
+
+### Judgment calls
+
+- **The command line resolves the project root from its own folder**
+  (`.tropis/scripts/../..`), as the builders do, not from the working directory; its
+  tests install it into a scratch project's `.tropis/scripts/` and run it from another
+  directory.
+- **`asksMore` is computed for every counted entry**, current ones included, and with
+  `--all` the command prints the asks-more lines under current checks too: a release
+  that re-checks every screen re-checks those steps as well. Without `--all` only stale
+  checks are printed, as the plan says.
+- **`since` is `null`** for an entry whose file is not committed as it stands (it has
+  no checked-at commit); such an entry is always current, so the command line never
+  prints it in a `changed since` part.
+- **`changed` of a stale entry holds the changed files of every screen it names that
+  has sources**, as step 5 defines it, even a screen that another entry made current.
+- **One `git status`, one `git log` per file and one `git diff` per distinct
+  checked-at commit**, rather than per entry: fewer calls than the Traps' bound when a
+  file holds several entries.
+- **The asks-more words accept plurals** (`logs`, `emails`, `timers`) and both
+  `sign in as` and `signed in as`; `log in` without `as`, `logs in` and `blog` do not
+  match. `log in as` matches as signing in as someone.
+- **A step's cells are matched one at a time** (step, then expected), so words split
+  across the two cells do not join into a match.
+- **The testing page's unknown line** is carried as `staleUnknown`, the whole sentence,
+  `null` when known, and drawn above the table as a note.
+- **The release's no-staging branch**: the plan says to list the stale checks "in the
+  report before Stage 7", but an empty slot goes from Stage 5 straight to *Step 2* and
+  has no Stage 7. The listing went into Stage 5's empty-slot paragraph, before *Step 2*,
+  saying the checks stay stale.
+- **Red runs on the working tree, not throwaway commits with `--guard`.** Each mutation
+  was made in the working tree and Jest run on it from the worktree, then restored;
+  every guard involved reads files beside it, never committed content, so the working
+  tree is what it reads. The full self-check and `--guard` runs above are on committed
+  HEAD.
+- **The operator guide** got one new paragraph, *A check by hand that goes stale*,
+  after the coverage-file paragraphs, rather than edits spread through them.
+- `/manual-check` §3 also tells a round to carry its own Screens line where it looks at
+  other screens, since the plan says each round may carry one.
+
+### What the plan got wrong
+
+- *The release* says a project with no staging lists the stale checks "before Stage 7";
+  that branch has no Stage 7 (see *Judgment calls*).
+- *The words* and the release Behaviour name `docs/playbooks/test-coverage.yaml` for the
+  commands; written in backticks, as the plan's quoted strategy line has it, it fails
+  `framework-integrity` in a composed project. The Traps name the trap only for
+  `framework/DECISIONS.md`. The commands now name it in plain text; the templates keep
+  backticks, which the guard does not read.
+- The plan's example FW-137 topics would have run past `decision-titles`' limits of
+  eight topics and 160 characters; the Covers line was cut to eight.
+- `scripts/take-version.mjs` adds FW-136's principle to a project's own strategy page on
+  update; nothing does that for this principle, so an adopter gets it only by reading
+  the release note's by-hand line. The plan did not ask for it and the file is not in
+  the table; left as outstanding.
+
+### Outstanding
+
+- **The fresh-agent check** of `commands/manual-check.md` and `commands/release.md`,
+  owed by the doc closeout: not run here (a subagent cannot start agents). The
+  dispatching session runs it.
+- **The look check**
+  `docs/verification/2026-12-21-stale-check-on-the-testing-page.md` is `pending`, for
+  the developer, with the two screenshots above.
+- **The claim and the ship** in `feature-catalog.yaml` and `bands.yaml`, and the review
+  record: the reviewing session's.
+- **Whether an update should add the new principle** to a project's own test strategy
+  page, as `take-version.mjs` does for FW-136's: a possible follow-up backlog item.
