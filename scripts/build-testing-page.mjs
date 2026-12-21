@@ -10,14 +10,14 @@
  * over time from git history, each code stage's coverage per file from the newest report
  * for the code on the main branch (coverage-reports.mjs; `--offline` asks GitHub
  * nothing), the project's coverage file, its test strategy's levels and the latest checks
- * by hand.
+ * by hand, each stale one marked with the files that changed (stale-checks.mjs).
  *
  * Writes docs/testing/index.html, which .gitignore keeps out of commits with the
  * downloaded reports beside it, prints its path and "Open it in a browser.", as the
  * backlog board's build does, and exits 0 whatever it could not read: the page says so.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from './load-yaml.mjs';
@@ -25,7 +25,8 @@ import { LEVELS, coverageFacts, coverageSplit, levelName, manualCovers, scanTags
 import { coverageTrend, legacyItems } from './criteria-history.mjs';
 import { newestReports } from './coverage-reports.mjs';
 import { COVERAGE_FILE, projectCoverage } from './test-coverage.mjs';
-import { splitLog, verificationText } from './verification.js';
+import { LEGACY_LOG, VERIFICATION_DIR, splitLog, verificationText } from './verification.js';
+import { staleChecks } from './stale-checks.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -58,7 +59,11 @@ const catalog = (() => {
 })();
 
 const tags = scanTags(root);
-const manual = manualCovers(verificationText(root), catalog);
+// A passed check whose screen has changed since is stale and does not count; where that
+// cannot be told, none is left out (stale-checks.mjs).
+const stale = staleChecks(root);
+const staleOnes = stale.state === 'known' ? stale.checks : [];
+const manual = manualCovers(verificationText(root), catalog, new Set(staleOnes.map((c) => c.heading)));
 const facts = coverageFacts({ catalog, tags, manual });
 const legacy = legacyItems(root);
 const split = legacy.state === 'known' ? coverageSplit(facts, legacy.ids) : null;
@@ -131,18 +136,35 @@ function strategy() {
   return { header: rows[0], rows: rows.slice(1) };
 }
 
-/** The newest checks by hand, newest first by the heading's date. */
+/** Every entry with the file it is in: the old log's first, then docs/verification/'s by name descending. */
+function entriesByFile() {
+  const files = [];
+  if (read(LEGACY_LOG) !== null) files.push(LEGACY_LOG);
+  const dir = resolve(root, VERIFICATION_DIR);
+  if (existsSync(dir)) {
+    const names = readdirSync(dir).filter((n) => n.endsWith('.md') && n !== 'README.md').sort().reverse();
+    files.push(...names.map((n) => `${VERIFICATION_DIR}/${n}`));
+  }
+  return files.flatMap((file) => splitLog(read(file)).map((entry) => ({ file, ...entry })));
+}
+
+/**
+ * The newest checks by hand, newest first by the heading's date; a stale one carries
+ * `stale: { since, changed }`, matched by file and heading.
+ */
 function checks() {
-  return splitLog(verificationText(root))
+  return entriesByFile()
     .map((entry) => {
       const title = entry.heading.replace(/^###\s*/, '');
       const dated = /^(\d{4}-\d{2}-\d{2})\s*(?:—\s*)?(.*)$/.exec(title);
       const results = entry.text.split('\n').filter((l) => l.startsWith('- **Result:**'));
       const last = results[results.length - 1];
+      const gone = staleOnes.find((c) => c.file === entry.file && c.heading === entry.heading);
       return {
         date: dated ? dated[1] : '',
         subject: dated ? dated[2] : title,
         result: last ? last.slice('- **Result:**'.length).trim() : 'no result yet',
+        ...(gone ? { stale: { since: gone.since, changed: gone.changed } } : {}),
       };
     })
     .sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1))
@@ -171,6 +193,7 @@ const data = {
   coverageFileName: COVERAGE_FILE,
   strategy: strategy(),
   checks: checks(),
+  staleUnknown: stale.state === 'unknown' ? `Cannot tell which checks are stale: ${stale.why}.` : null,
 };
 
 const escapeHtml = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
