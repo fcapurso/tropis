@@ -1,0 +1,46 @@
+# Which test watches each source path of Tropis itself, checked by the installed
+# test-coverage-file guard (npm --prefix .tropis test) against the files git tracks. Tropis
+# has no outside endpoint and no screen of its own that a command can list, so only paths
+# are kept. Each file belongs to the first entry that matches it. Keep it true of today: a
+# new script, guard or folder adds its path here in the plan that adds it.
+endpoints: []
+screens: []
+paths:
+  - path: .claude/
+    none: the last release, installed; it changes only by installing a release
+  - path: .tropis/
+    none: the last release, installed; it changes only by installing a release
+  - path: scripts/
+    automated: guards/
+  - path: guards/
+    automated: scripts/check-conformance.sh
+  - path: fixtures/
+    automated: guards/
+  - path: templates/
+    automated: guards/set-up-project.test.js
+  - path: pipeline/
+    automated: guards/pipeline.test.js
+  - path: .github/scripts/
+    automated: guards/
+  - path: .github/workflows/
+    manual: a shipped workflow runs for real only on GitHub; its text is checked by guards, and each run of the pipeline is its manual check
+  - path: .github/
+    automated: guards/
+  - path: rules/
+    manual: a fresh agent checks each rule change before it merges, recorded in the commit body
+  - path: framework/
+    manual: a fresh agent checks each framework document change before it merges, recorded in the commit body
+  - path: commands/
+    manual: a fresh agent checks each command change that alters what an agent is told, recorded in the commit body
+  - path: feature-catalog.yaml
+    automated: guards/catalog-entries.test.js
+  - path: docs/user/
+    automated: guards/user-docs.test.js
+  - path: docs/playbooks/
+    automated: guards/test-strategy.test.js
+  - path: docs/readme/
+    automated: guards/readme-level.test.js
+  - path: docs/
+    none: prose; nothing Tropis runs reads it
+  - path: "**"
+    none: prose, licence, ignore lists and entry files; nothing Tropis runs reads them
