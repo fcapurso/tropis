@@ -357,3 +357,59 @@ user-docs-in-several-languages:
   seen:
     status: shaped
     blockers: []
+user-docs-root-page-carries-the-link-preview:
+  band: B
+  value: 3
+  valueWhy: The bare address is the link people share, and today it previews with no
+    description or picture.
+  effort: 1
+  effortWhy: One page the build already writes gains the tags the version pages carry,
+    and FW-124 gains a sentence.
+  verdict: "Do next: a small, clear fix; the adopter that found it patches the page in
+    its own publish script meanwhile, so it is not urgent."
+  evidence: "2026-12-21: scripts/user-docs.mjs line 725 writes the root index.html as a
+    bare refresh titled Documentation, with no description or preview tags."
+  seen:
+    status: shaped
+    blockers: []
+user-docs-writing-reaches-every-agent:
+  band: B
+  value: 4
+  valueWhy: An agreed style for customer-facing text would reach every agent that writes
+    it, instead of being found wrong again page after page.
+  effort: 3
+  effortWhy: A new shipped rule area within the word budget, setup and update offering
+    the project's addition, an operator guide paragraph and a probe.
+  verdict: "Do next: no question stands and one adopter has hit it twice; the search item
+    builds on it."
+  evidence: "2026-12-21: rules/ holds no area for docs/user/; the areas are architecture,
+    catalogs, dependencies, harness-scripts, learnings, planning and tests."
+  seen:
+    status: shaped
+    blockers: []
+user-docs-are-found-by-search:
+  band: B
+  value: 3
+  valueWhy: The published manual is how many people first find a product, and nothing
+    reviews it for search today.
+  effort: 4
+  effortWhy: Expert-drafted guidance, per-page descriptions, canonical links, a sitemap,
+    language alternates, build warnings and a one-time review item for each project.
+  verdict: "Do next: worth doing with no deadline; it waits on the writing rule and on
+    several languages, and is banded as though those were done."
+  seen:
+    status: shaped
+    blockers: []
+update-lists-references-to-what-it-deleted:
+  band: B
+  value: 3
+  valueWhy: A project's own entry file, operator guide and README would stop naming
+    files and commands a release removed.
+  effort: 3
+  effortWhy: A search of the project's documents for each deleted path or name during
+    the take, listed under Needs a decision, and proposed corrections in the update.
+  verdict: "Do next: one adopter's take left three documents naming removed things; the
+    operator guide question is left in a comment for shaping."
+  seen:
+    status: shaped
+    blockers: []
