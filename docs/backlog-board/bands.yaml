@@ -214,21 +214,6 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
-shorter-workflow-is-compared-in-cloud-threads:
-  band: A
-  value: 4
-  valueWhy: Every cloud thread here now runs on the shorter workflow, and nothing yet
-    shows a fresh cloud thread acts on it as it did on the longer one.
-  effort: 2
-  effortWhy: Three fresh threads on the first comparison's prompt, graded against its
-    41-step key, a second round in the verification record, and one probe branch deleted.
-  verdict: "Do now: what it waited for happened, 0.17.0 installed the shorter workflow
-    here, and a miss found now is cheaper than one found by a later sprint."
-  evidence: "2026-12-20: .claude/framework/workflow.md matches framework/workflow.md
-    (69,996 bytes); probe/workflow-keeps-only-instructions is still on origin."
-  seen:
-    status: idea
-    blockers: []
 staging-checks-a-tagged-release-candidate:
   band: B
   value: 4

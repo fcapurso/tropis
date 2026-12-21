@@ -10175,9 +10175,12 @@
 # 2026-12-20, owed by workflow-keeps-only-instructions - the developer chose to run the
 # cloud half of its comparison after the release that installs the change, because a new
 # cloud thread loads only the main branch.
+# Shipped 2026-12-21, sprint 2026-12-21: three fresh cloud threads on Opus 5.5 named all
+# 41 keyed steps; round 2 of the verification entry. No defect filed. The probe branch
+# was deleted from origin by the developer.
 - id: shorter-workflow-is-compared-in-cloud-threads
   title: The shorter workflow is compared in fresh cloud threads once a release installs it
-  status: idea
+  status: shipped
   value: The developer knows that a fresh cloud thread acts on the shorter workflow as
     it did on the longer one. The comparison passed on the developer's own computer
     before the change shipped, and could not run in the cloud until a release installed
