@@ -491,7 +491,7 @@ container: git 2.43.0, node v22.23.5, Linux x86_64.
     nothing is stale, and when there is no coverage file`; `since` dropped → `goes
     stale once a file behind its screen changes, naming the files that changed` and
     three more.
-- **Screenshots** (Chromium through Playwright 1.x as installed, deviceScaleFactor 2,
+- **Screenshots** (Chromium 158.0.8127.88 through Playwright 1.63.0, deviceScaleFactor 2,
   Linux x86_64), from a scratch project composed with `scripts/set-up-project.sh` from
   an export of `642ec39`: one building item whose first criterion is closed only by a
   passed check naming the `settings` screen (sources `src/settings/`,
