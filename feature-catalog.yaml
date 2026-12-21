@@ -10711,6 +10711,8 @@
     - item-ships-only-with-every-criterion-covered
 
 # Raised by adopter-053214's upstream flush (2026-12-21). Builds on FW-108 and FW-124.
+# Also after user-docs-writing-reaches-every-agent, flushed beside it in its own pull
+# request; add it to after once that item is in this catalog.
 - id: user-docs-are-found-by-search
   title: A project's user documentation is written and checked to be found by search
   status: shaped
@@ -10743,5 +10745,4 @@
   modules: []
   refs: []
   after:
-    - user-docs-writing-reaches-every-agent
     - user-docs-in-several-languages
