@@ -10709,3 +10709,27 @@
   refs: []
   after:
     - item-ships-only-with-every-criterion-covered
+
+# Raised by adopter-053214's upstream flush (2026-12-21). Amends FW-124.
+- id: user-docs-root-page-carries-the-link-preview
+  title: A link to the documentation's root address previews like its pages
+  status: shaped
+  value: A project that sets the description, picture and address gets the same link
+    preview for the bare address, which is the one people share. Today the build writes
+    the root index.html as a bare redirect titled Documentation with none of the tags,
+    and chat and search crawlers read it without following the redirect, so the shared
+    link previews with no description and no picture. One adopter patches the page in its
+    own publish script.
+  acceptanceCriteria:
+    - The root redirect page carries the same title, meta description, Open Graph and
+      Twitter card tags as the newest version's home page, the picture made absolute from
+      the address setting.
+    - Without the address setting it carries the title and description and no picture
+      tags, as the version pages do.
+    - It still redirects at once, and carries a canonical link to the newest version's
+      home page.
+    - FW-124 is amended to say so.
+  type: bug
+  layer: product
+  modules: []
+  refs: []
