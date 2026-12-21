@@ -153,7 +153,7 @@ item-ships-only-with-every-criterion-covered:
   verdict: "Do next, once criteria-gaps-split-new-from-legacy has defined legacy items;
     it tightens shipping for every adopter, so it wants clear release notes."
   seen:
-    status: idea
+    status: building
     blockers: []
 living-documents-stay-current:
   band: C
