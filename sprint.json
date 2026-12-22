@@ -370,6 +370,9 @@
     ],
     "testing-page-shows-all-of-testing": [
       "Downloading real coverage reports from GitHub is untested (cloud session cannot); Filippo's first local build is the first real try. Pilot: fresh reviewer found 7, 5 fixed, 140,069 subagent tokens (PR 649)."
+    ],
+    "item-ships-only-with-every-criterion-covered": [
+      "Pipeline now refuses moving an item to shipped with an uncovered criterion unless listed under untested; pre-tag items exempt. Fresh reviewer found 9, 5 fixed, 4 kept with reasons (PR 652)."
     ]
   },
   "models": {
