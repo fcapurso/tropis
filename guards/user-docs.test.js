@@ -17,7 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import {
-  PARTS, SKELETON, adoptionFindings, main, metaOf, previewOf, previewWarning, publishedNotes, publishedVersions, rootOf, settingsOf, shownAsWritten, sidebarOf, sitePaths, stage, themeEntry, titleOf,
+  PARTS, SKELETON, adoptionFindings, main, metaOf, previewOf, previewWarning, publishedNotes, publishedVersions, rootOf, rootPage, settingsOf, shownAsWritten, sidebarOf, sitePaths, stage, themeEntry, titleOf,
 } from '../scripts/user-docs.mjs';
 
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -693,6 +693,21 @@ writeFileSync(out + '/index.html', [
     expect(index).not.toContain('name="generator"');
     expect(index).toContain('<link rel="canonical" href="https://docs.example.org/log/latest/">');
     expect(index).toContain('<meta http-equiv="refresh" content="0; url=/log/latest/">');
+  });
+
+  // covers integration: user-docs-root-page-carries-the-link-preview#1
+  it('carries a description holding quotes, which VitePress writes unescaped', () => {
+    const { index, latest } = built({ description: 'The "smart" tide log.' });
+    expect(tags(index)).toEqual(tags(latest));
+    expect(index).toContain('<meta name="description" content="The "smart" tide log.">');
+  });
+
+  // covers unit: user-docs-root-page-carries-the-link-preview#1
+  it('copies a tag whatever the order of its attributes', () => {
+    const home = '<head>\n    <meta content="Reversed" property="og:description">\n    <meta name="viewport" content="x">\n</head>';
+    const page = rootPage({ home, redirect: '/latest/', address: null });
+    expect(page).toContain('\n<meta content="Reversed" property="og:description">\n');
+    expect(page).not.toContain('viewport');
   });
 
   // covers integration: user-docs-root-page-carries-the-link-preview#2

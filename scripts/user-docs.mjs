@@ -10,8 +10,9 @@
  * `preview` serves the pages as the next version, reloading as they change. `build`
  * writes the version's pages to `<dir>/<major.minor>/`. Where that version is the newest
  * published, it writes them again under `<dir>/latest/`, and writes `<dir>/index.html`,
- * which opens `latest/` and previews, when linked, as that home page does. It always writes `<dir>/versions.json`, the published versions
- * that every page reads when it opens, so an older version's pages, never rebuilt, still
+ * which opens `latest/` and previews, when linked, as that home page does. It always
+ * writes `<dir>/versions.json`, the published versions that every page reads when it
+ * opens, so an older version's pages, never rebuilt, still
  * show each newer one in the picker. The version defaults to the release tag on HEAD,
  * `vX.Y.Z`, as `X.Y`. A version is published when its newest release tag's tree holds
  * `docs/user/index.md`. The release notes page is built from the notes file, `RELEASES.md`
@@ -254,8 +255,13 @@ export function sitePaths(root, version, isLatest) {
   return { builds, redirect: `${root}latest/` };
 }
 
-/** The head tags a link preview reads, as VitePress writes them on a built page. */
-const PREVIEW_TAG = /<meta (?:name="description"|property="og:[^"]*"|name="twitter:[^"]*") content="[^"]*">/g;
+/**
+ * Whether a line of a built head is a tag a link preview reads. The whole line is taken,
+ * whatever the order of its attributes: VitePress writes a page's own front-matter tags as
+ * given, and does not escape the description, so its `content` may hold a `"`.
+ */
+const isPreviewTag = (line) => /^\s*<meta\s/.test(line)
+  && /\s(?:name|property)="(?:description"|og:|twitter:)/.test(line);
 
 /**
  * The page at the site's root: it opens `redirect` at once. Crawlers read it without
@@ -271,7 +277,7 @@ export function rootPage({ home, redirect, address }) {
     '<!doctype html>',
     '<meta charset="utf-8">',
     /<title>[^<]*<\/title>/.exec(head)?.[0] ?? '<title>Documentation</title>',
-    ...(head.match(PREVIEW_TAG) ?? []),
+    ...head.split('\n').filter(isPreviewTag).map((line) => line.trim()),
     `<link rel="canonical" href="${canonical}">`,
     `<meta http-equiv="refresh" content="0; url=${redirect}">`,
     `<a href="${redirect}">The documentation for the newest version</a>`,
