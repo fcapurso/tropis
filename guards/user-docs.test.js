@@ -669,7 +669,7 @@ writeFileSync(out + '/index.html', [
     process.stderr.write = () => true;
     delete process.env.GITHUB_ACTIONS;
     try {
-      expect(main(['build', '--out', 'site', '--version', '1.4'], root)).toBe(0);
+      expect(main(['build', '--out', join(root, 'site'), '--version', '1.4'], root)).toBe(0);
     } finally {
       [process.stdout.write, process.stderr.write] = saved;
       if (saved[2] !== undefined) process.env.GITHUB_ACTIONS = saved[2];
