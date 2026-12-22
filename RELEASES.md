@@ -17,7 +17,22 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+### What to do by hand
+
+**1. Rename a rule of your own called `user-docs`.** This release ships a rule of that
+name, and an update that finds yours at `.claude/rules/user-docs.md` stops half way. Before
+updating, rename the file, to `docs-style.md` for example, and commit. After updating, move
+its text into `.claude/rule-additions/user-docs.md` without the header, add its paths to
+`user-docs` in `.claude/rule-areas.json`, delete it, and run `npm --prefix .tropis run
+rules`. Skip this step if you have no such file.
+
+### What you can now do
+
+- **Say once how your documentation should read.** Every agent that touches a page of
+  `docs/user/` now gets a short baseline for writing to a product's users, followed by your
+  own style from `.claude/rule-additions/user-docs.md`, which wins where they differ.
+  `/update` offers to write that style with you. You can have the same guidance reach other
+  text your users read, such as emails, by adding its path to the `user-docs` area.
 
 ## [0.19.0] — 2026-12-22
 

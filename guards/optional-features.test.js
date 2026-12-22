@@ -139,6 +139,28 @@ describe('what an update offers', () => {
     });
   });
 
+  // covers integration: user-docs-writing-reaches-every-agent#3
+  it('offers a writing style once the documentation is in use, until the project has written one', () => {
+    const docs = { ...INSTALLED, 'docs/user/index.md': '# Overview\n' };
+    inProject(INSTALLED, ({ run }) => {
+      const { out } = run();
+      expect(offered(out)).not.toContain('user-docs-style');
+      expect(line(out, 'Not offered until')).toContain('user-docs-style (needs user-docs)');
+    });
+    inProject({
+      ...docs, 'docs/Voice-and-tone.md': 'x\n', 'docs/invoices.md': 'x\n', 'docs/milestones.md': 'x\n', 'docs/user/guides/tone.md': 'x\n',
+    }, ({ run }) => {
+      const said = paragraph(run().out, 'user-docs-style');
+      expect(said).toContain('.claude/rule-additions/user-docs.md');
+      expect(said).toContain('May already do this job here: docs/Voice-and-tone.md\n');
+    });
+    inProject({ ...docs, '.claude/rule-additions/user-docs.md': 'Ours.\n' }, ({ run }) => {
+      const { out } = run();
+      expect(offered(out)).not.toContain('user-docs-style');
+      expect(line(out, 'Already in use')).toContain('user-docs-style');
+    });
+  });
+
   it('takes a setting that already answers, and only the value that does', () => {
     const uses = { '.github/workflows/ci.yml': 'jobs:\n  p:\n    uses: ./.github/workflows/tropis-pipeline.yml\n' };
     inProject({ ...INSTALLED, ...uses, ...settings({ ungated: 'free plan', public: true, userDocs: { off: ['all'] } }) }, ({ run }) => {
@@ -220,6 +242,7 @@ describe('what each offer says', () => {
       'user-docs': [{ 'docs/user/index.md': '# Demo\n' }],
       'user-docs-publishing': [{ 'pipeline/docs/publish.sh': 'x\n' }],
       'user-docs-link-preview': [{ settings: { userDocs: { description: 'x', image: 'x.png' } } }],
+      'user-docs-style': [{ '.claude/rule-additions/user-docs.md': 'Ours.\n' }],
       'architecture-page': [{ 'docs/architecture.md': '<!-- generated: modules -->\n' }],
       'readme-upkeep': [{ 'docs/readme/readme.yaml': 'level: manual\n' }],
       'dependency-licences': [{ 'allowed-licences.yaml': 'x\n' }],
@@ -412,6 +435,7 @@ describe('the shipped list', () => {
       expect([f.id, Boolean(f.inUse || f.seenBy)]).toEqual([f.id, true]);
       if (f.broughtBy?.startsWith('.tropis/scripts/')) expect(scripts).toContain(f.broughtBy.split('/').pop());
       if (f.broughtBy?.startsWith('.tropis/templates/')) expect(names).toContain(f.broughtBy.split('/').pop());
+      if (f.broughtBy?.startsWith('.tropis/rules/')) expect(readdirSync(join(repo, 'rules'))).toContain(f.broughtBy.split('/').pop());
       if (f.broughtBy?.startsWith('.github/')) expect(readdirSync(join(repo, 'templates/github'))).toContain(f.broughtBy.split('/').pop());
     }
   });

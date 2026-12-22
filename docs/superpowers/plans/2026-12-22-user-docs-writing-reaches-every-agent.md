@@ -141,3 +141,128 @@ the addition and the emails' path in the area.
 | 3 | `guards/optional-features.test.js` for the offer, `guards/rule-additions.test.js` for which text wins |
 | 4 | `guards/rule-additions.test.js` for the added path; the guide's words read at review |
 | 5 | `untested`: the fresh-agent check, recorded in the commit body and the handover |
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with git 2.43.0 and
+node v22 on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 5 are done. The review and its record follow.
+
+### Verification results
+
+- The new cases before the rule existed: `default-rule-areas` 1 failed, 3 passed;
+  `rule-additions` 1 failed, 7 passed; `optional-features` 1 failed, 23 passed.
+- After: `default-rule-areas` 4 passed, `rule-additions` 8 passed, `optional-features`
+  24 passed, `framework-integrity` 1 passed, `rule-budget` 42 passed, `user-docs-repeats`
+  4 passed, `decision-titles` 17 passed. Also `host-neutral` 8, `private-material` 30,
+  `rule-incidents` 8, `rules-generated` 14 and `set-up-project` 30 passed.
+- A take from v0.19.0 of a project with its own `.claude/rules/user-docs.md` stopped at
+  `a project rule with the name of the shipped rule "user-docs" — rename it`. With the file
+  renamed first, as the release notes say, it finished, and moving the text into the
+  addition afterwards wrote the rules.
+
+### The fresh-agent check
+
+Subagents of this session on `claude-opus-5-6`, Claude Code 2.1.356, Linux x86_64, in
+scratch projects the setup built from the branch. Calls read from the session's event list.
+
+1. **Asked for a page under `docs/user/guides/`.** The page followed the baseline and the
+   addition, but the agent had opened the generated rule itself, so this run does not show
+   delivery. It said the rule's one task per page disagreed with the shipped guides page,
+   which asks for one page per role: the rule now says how the two fit.
+2. **The same, told to open nothing under `.claude/` or `.tropis/`.** Its calls were three
+   reads (`src/export.js`, `docs/user/index.md`, `docs/user/guides/index.md`) and one
+   write. The page has one task, numbered steps, no source names, and ends
+   `Fair winds: go to [Guides](index.md) to choose what to read next.`, which only the
+   addition asks for. It reported that the rule arrived in a reminder after the reads.
+   Passed.
+3. **Told a wording preference for `emails/` to keep, by `/capture-learning`.** It wrote
+   the line in `.claude/rule-additions/user-docs.md`, added `emails/**` to the area,
+   ran the rules command and corrected the email. Passed. A first run of this one found no
+   project, because its folder was made too late, and proves nothing.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-docs-style`.
+
+### Judgment calls
+
+- The rule's budget is 400 words.
+- The step in the release notes for a project with its own `user-docs` rule is required,
+  which makes the release one a project accepts as breaking.
+
+### What the plan got wrong
+
+`guards/optional-features.test.js` also keeps a sample project per feature, so the entry
+needed one there. The file was already in the table.
+
+### Outstanding
+
+None.
+
+## Review record
+
+Written by the session that built the plan, from the report of one fresh Claude Code
+subagent on `claude-opus-5-6`, Claude Code 2.1.356, Linux x86_64, in a cloud session.
+
+Subagent tokens: 164,142 for the review. The four fresh-agent runs that found their
+project took 403,030 more.
+
+### Checks re-run
+
+- By the reviewer: 13 guards passed, among them `default-rule-areas` 4, `rule-additions` 8,
+  `optional-features` 24 and `rule-delivery` 210; seven breaks in throwaway clones each
+  turned the matching case red; the take from v0.19.0 stopped and finished as the
+  release notes say; the calls of the fresh-agent runs matched the handover.
+- By the builder, after the fixes: `optional-features` 24, `framework-integrity` 1,
+  `rule-delivery` 210 and `user-docs-repeats` 4 passed. The whole self-check runs on the
+  pull request.
+
+### Found
+
+Public exposure: the reviewer read the whole diff for names, home paths, hostnames,
+addresses and other projects' internals: nothing.
+
+1. The offer named `invoices.md`, `milestones.md` and the documentation's own pages as
+   possible style guides, and missed a style guide's folder — fixed: narrower patterns,
+   and the case now holds such files.
+2. `/capture-learning` named the addition only under its third branch, so a style chosen
+   between alternatives stopped at the first and could miss it — fixed: the sentence is in
+   the delivery question, which every branch reaches. Tried again with a fresh agent told
+   of a tone chosen over another: it wrote the decision, the addition and the emails' path
+   in the area.
+3. The operator guide said the style is offered while there is none, also when declined —
+   fixed.
+4. The guide's next paragraph lost its subject to the new text — fixed.
+5. The maintainer page left out the rules command and promised agents follow the style —
+   fixed: it says they are given it.
+6. The offer said to commit only what the command wrote — fixed.
+
+The fixes are the reviewer's own suggestions, mechanical, and got no second review.
+
+### Outstanding disposition
+
+None.
+
+### Learnings routed
+
+- A probe of a rule's delivery must be told to open nothing under `.claude/`: the first run
+  read the rule's file by itself and proved nothing about delivery. The workflow already
+  says to close every route the clause does not watch; no change.
+- The rest is in FW-145.
+
+### Merged because
+
+The fresh review found no defect in the mechanism, each finding is fixed, and the checks
+pass.
+
+### Tests changed
+
+- `guards/default-rule-areas.test.js` — **adapts**: a case added.
+- `guards/rule-additions.test.js` — **adapts**: a case added.
+- `guards/optional-features.test.js` — **adapts**: a case, a sample project and a check of
+  `broughtBy` added; no expectation moved.
+- `guards/framework-integrity.test.js` — **adapts**: a path joins the exemptions.

@@ -37,4 +37,9 @@ describe('the default rule areas', () => {
     const globs = ['docs/architecture.md', 'pipeline/architecture.mjs'];
     expect(globs.filter((g) => !(areas.architecture ?? []).includes(g))).toEqual([]);
   });
+
+  // covers unit: user-docs-writing-reaches-every-agent#1
+  it('hand the user documentation rule to whoever edits a page for the product\'s users', () => {
+    expect(areas['user-docs'] ?? []).toContain('docs/user/**');
+  });
 });
