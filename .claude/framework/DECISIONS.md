@@ -84,7 +84,9 @@ it is the Cursor generator's glob table.
 
 **Covers:** plan, dispatch, executor, specifying session, review
 
-**Date:** 2026-07-26 · **Status:** Accepted
+**Date:** 2026-07-26 · **Status:** Accepted. Amended by FW-138: the session that writes a
+plan builds it by default, and the separation is its fresh reviewer's. Amended by FW-140:
+where a fresh-agent check's calls are read.
 
 **Decision:** The session that shapes a change and writes its plan does not execute it.
 Execution is dispatched to a separate agent, which receives the plan and a kick-off
@@ -1425,7 +1427,8 @@ developer's own terminal is not affected.
 
 **Covers:** plan, executor, fresh reviewer, rehearsal, planning rule
 
-**Date:** 2026-11-01 · **Status:** Accepted
+**Date:** 2026-11-01 · **Status:** Accepted. Amended by FW-138: building it is the default
+rather than one of two shapes, and the building session writes the review record.
 
 **Decision:** A plan verifies its claims about the repository as it stands before
 dispatch, and states every claim about the result as a check the executor runs, saying
@@ -1852,7 +1855,8 @@ says. Source: the sprint design of 2026-11-01, section 3, and FW-049.
 
 **Covers:** model tiers, picks, subscriptions, per-use billing, API keys, team members, reviewers
 
-**Date:** 2026-11-02 · **Status:** Accepted.
+**Date:** 2026-11-02 · **Status:** Accepted. Amended by FW-139: no script refuses a model
+that costs extra. An agent never picks one, and the developer may name one.
 
 **Decision:** The *plan-only* limitation. An agent Tropis starts, or tells someone to
 start, runs signed in to a subscription the developer already pays for, and nothing it
@@ -2249,8 +2253,9 @@ their update.
 **Covers:** subscriptions, cloud session, TROPIS_SUBSCRIPTIONS, dispatch, assigned branch, worktree
 
 **Date:** 2026-11-03 · **Status:** Accepted; built by the backlog items
-`cloud-session-knows-the-subscriptions` and `cloud-session-works-on-a-plan-branch`. Its
-naming of the included pick is superseded by FW-132.
+`cloud-session-knows-the-subscriptions` and `cloud-session-works-on-a-plan-branch`. The
+subscriptions half is superseded by FW-139: there is no record and no variable. The
+branch half stands.
 
 **Decision:** Where a machine has no local subscriptions record, as in any fresh clone
 and so in a Claude Code cloud session, `TROPIS_SUBSCRIPTIONS` holds the same
@@ -3020,7 +3025,7 @@ a prose batch is.
 **Covers:** coverage, LCOV, artifacts, coverage-summary.mjs, stages, pipeline, backlog board
 
 **Date:** 2026-12-03 · **Status:** Accepted; built by the backlog item
-`coverage-report-comes-from-the-test-tool`. Amends FW-082.
+`coverage-report-comes-from-the-test-tool`. Amends FW-082. Amended by FW-134.
 
 **Decision:** A stage script that measures writes its test tool's report into
 `coverage/<stage>/`: `lcov.info`, and whatever else the tool writes there, its HTML
@@ -3838,6 +3843,7 @@ rejection of folding the gate into the plan job.
 
 **Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
 `paperwork-lands-once-a-day-unless-work-waits`. Amends FW-076.
+Amended by FW-140: without a gate a step is pushed straight to `main`.
 
 **Decision:** On a gated main branch every session's paperwork waits in one queue: the
 branch `tropis/paperwork` on `origin`, its steps the commits on top of a main-branch
@@ -4624,6 +4630,12 @@ already says the same every release.
 project may write them first. A `theme.css` is published only where a page or the theme
 imports it. Projects that never set the keys get one warning line per build.
 
+**Amended 2026-12-22 — the page at the site's root previews too.** `build` wrote the
+root `index.html` as a bare refresh titled Documentation, and chat and search crawlers
+read it without following the refresh, so the bare address previewed with nothing. It now
+copies the title, meta description, Open Graph and Twitter card tags of the newest
+version's built home page, names that page as canonical, and still opens it at once.
+
 ## FW-125: A project's architecture page is prose for what lasts and generated regions for what exists, checked by an installed guard
 
 **Covers:** architecture document, doc closeout, modules, permissions, decision record
@@ -4923,7 +4935,8 @@ removes the tiers.
 
 **Covers:** model choice, included models, subscriptions, dispatch, sprint team members, reviewers, tiers removed
 
-**Date:** 2026-12-20 · **Status:** Accepted; built by the backlog item
+**Date:** 2026-12-20 · **Status:** Superseded by FW-139, except that there are no tiers and
+a plan carries no model. Built by the backlog item
 `agents-choose-their-model-without-tiers`. Supersedes FW-018, FW-027, FW-057, FW-060,
 FW-062, FW-067, FW-069 and FW-070, and FW-064's naming of the included pick. FW-053
 stands whole.
@@ -5001,3 +5014,295 @@ project on an ungated main would lose its reminders' exceptions until someone ac
 the pipeline counts them as framework; the instruction layer and commands under
 `.claude/` still do, on every branch, and `.claude/settings.json` still does on main.
 Not breaking: an update carries the old list.
+
+## FW-134: This repository's unit-stage coverage is Node's own, so the scripts its guards start are counted
+
+**Covers:** coverage report, child processes, NODE_V8_COVERAGE, lcov.info, unit stage, check-conformance, test coverage file, Tropis's own coverage
+
+**Date:** 2026-12-21 · **Status:** Accepted. Amends FW-084.
+
+**Context:** FW-084 left this repository's unit-stage report as Jest's coverage of the
+conformance clean baseline and noted that guards which run scripts as child processes do
+not show in it. Most of what guards prove about scripts/merge-token.mjs, `paperwork.mjs`
+or `pipeline.mjs` is done by starting them in a temporary project, so the report read
+about a third lower for the merge token than the guards exercise, and a low figure did
+not tell code nobody tests from code only a child process runs.
+
+**Decision:** The clean baseline of `check-conformance.sh` no longer asks Jest for
+coverage. With `COVERAGE` set it makes Node write its raw V8 coverage, through
+`NODE_V8_COVERAGE`, for every process of that run, the guards' child processes included,
+and .github/scripts/v8-coverage-lcov.mjs turns it into `coverage/unit/lcov.info` with
+the libraries Jest's own v8 coverage uses (v8-to-istanbul, istanbul-lib-coverage,
+istanbul-reports), taken from the test tools the self-check installs: no new dependency
+and nothing shipped to projects. A guard runs the shipped scripts from copies in a
+temporary project, so a raw entry counts for a source file in `scripts/` when it comes
+from a `scripts` or `hooks` folder under that name and its module range is as long as the
+source (less a leading shebang line, which Jest strips); any other copy is skipped and named. Every `.js` and `.mjs` file directly in
+`scripts/` is listed, loaded or not. The report stays an LCOV file in `coverage/unit/`,
+kept as the run's artifact as FW-084 says. Tropis also keeps
+docs/playbooks/test-coverage.yaml, the file it gives projects, which names every script,
+guard and top-level file, so the installed check refuses a new one until a plan marks it.
+The converter exits 1 when it counts nothing.
+
+**Rejected:** Adding c8: a dependency in the tools every project installs, for a report
+only this repository reads. Merging Jest's LCOV with the children's: the two tools number
+branches alike only by luck, and the raw files already include the guards' own process.
+Counting the copies as files of their own: a temporary project's path would show as a
+file. Failing on a figure: FW-084 keeps the report a thing to read, not a gate.
+
+**Consequences:** The report's figures rise where guards drive scripts as child
+processes. A copy a guard changes before running it is skipped, not counted. The file
+.github/scripts/v8-coverage-lcov.mjs is this repository's own and is not shipped.
+
+## FW-135: Legacy items are those shipped before the first covers tag, and the testing page takes the newest report for main's code
+
+**Covers:** criteria coverage, legacy items, gaps owed, testing page, git history, coverage artifacts, code coverage report
+
+**Date:** 2026-12-21 · **Status:** Accepted
+
+**Context:** Covers tags began after most items had shipped, so the board's criteria
+coverage read 20% with almost every gap in work that could never have named its
+criteria, and the gaps worth closing were hidden among them. Separately, code coverage
+was only on each run's summary page: the main branch's own push runs skip the code
+stages when the code already passed, so they carry no report.
+
+**Decision:** One rule, in the shipped script criteria-history.mjs: an item is legacy when it
+was already `shipped` in the catalog at the parent of the oldest commit, on HEAD's
+first-parent history, that added a covers tag where `scanTags` reads tags. When no
+commit has added one, every shipped item is legacy; when the history starts with tags,
+nothing is; a shallow clone missing that parent, or a folder outside git, cannot tell,
+and the board and the page say so. `coverageSplit` counts new work and legacy apart: a
+legacy item's uncovered criteria are not gaps owed, and its covered ones count at once.
+`npm --prefix .tropis run testing` builds docs/testing/index.html, never committed:
+the criteria with their levels and legacy, a daily trend read from history, the coverage
+file, the strategy's levels, the latest checks by hand, and per code stage the newest
+`tropis-coverage-<stage>` artifact, of the newest 100, whose run's commit differs from
+the main branch only in what `isProseAndFramework` calls prose or framework, the same
+test the pipeline skips stages by. It is downloaded once into docs/testing/reports/.
+
+**Rejected:** A date or a list of legacy ids in `.tropis/project.json`: a setting each
+project must get right, where history already holds the answer. Counting an item legacy
+while it has no tag at all: the first tag on an old item would turn its other criteria
+into gaps owed, punishing the tag. The main branch's latest push run's report: it rarely
+has one. The newest report of any branch: its code may not be on the main branch.
+Publishing the page: GitHub Pages is public on every plan but one, and a project's
+testing details are not.
+
+**Consequences:** The board's build runs `git log -G` over the first-parent history,
+about a second on 700 commits; its commit hook does too. The page needs `gh` for code
+coverage and reads not measured without it. Projects whose first tag came late in their
+history count more as legacy than strictly shipped before tags could exist.
+
+## FW-136: An item ships only when each criterion has a tag, a passed check or a stated reason, checked on its pull request
+
+**Covers:** shipping, acceptance criteria, untested reasons, pull request check, criteria-covered.mjs, legacy items, test strategy principle
+
+**Date:** 2026-12-21 · **Status:** Accepted
+
+**Context:** The board shows criteria gaps, and FW-135 split new work's gaps from
+legacy's, but nothing stopped a new gap: an item could move to shipped with a criterion
+no test names and no check by hand closes, and `/feature`'s rule against it was read by
+the agent that wanted to ship. Some criteria are honestly untestable (only release notes
+say it, only a person on another account could see it), and a rule with no room for them
+would be met by tags on tests that do not run what the criterion says.
+
+**Decision:** An item may say, per criterion number, why the criterion is not tested:
+`untested`, a mapping from number to one line. The catalog check refuses a number the
+item has no criterion for, or an empty reason. Such a criterion, when nothing covers it,
+is neither covered nor a gap; the board and the testing page mark it `untested` with its
+reason. The shipped script criteria-covered.mjs reads, at a pull request's head commit,
+the items it moves to shipped, and fails naming each criterion with no covers tag at any
+level, no passed check in docs/verification/ and no reason. The pipeline's plan job runs
+it as a step after the issues step, on pull requests only, and its failure counts as the
+framework checks'. Run bare, it compares the branch with origin/main, so an agent sees
+the refusal before opening the pull request. Legacy items, by FW-135's one rule applied
+to the head's history, are not checked: a project whose history has no covers tag yet
+is never refused. Spikes are checked like any item, giving reasons. The take that first
+brings the script adds the strategy template's principle to the project's own test
+strategy page, docs/playbooks/test-strategy.md, at the end of its Principles, unless it
+says so already, and names a page with no Principles section for the developer.
+
+**Rejected:** A guard comparing the checkout with origin/main: guards run in exports and
+composed projects with no such branch, and on every push rather than on the change that
+ships. Exempting spikes: a spike's criteria would then show as gaps on the board forever,
+or the board and the check would disagree. Adding the principle on every take: a
+developer who removed or reworded it would get it back each update. A list of ids or a
+date to exempt: FW-135's rule already says which items predate tags.
+
+**Consequences:** Every project that tags tests is refused a ship with an uncovered,
+unexplained criterion once it takes the release, including items already building.
+Reasons are the escape hatch and are visible on both pages, so a reviewer sees each one.
+The check reads the whole history at the head, which the plan job's full fetch gives.
+
+
+## FW-137: A passed check by hand goes stale when a file behind its screen changes after the newest pass of that screen, and the release repeats it
+
+**Covers:** checks by hand, stale checks, screen sources, Screens line, stale-checks.mjs, check on staging, testing page, test strategy principle
+
+**Date:** 2026-12-21 · **Status:** Accepted
+
+**Context:** A passed check by hand counted as covering its criterion for good. A later
+change to the screen it looked at could break what it saw, and the board and the testing
+page still showed the criterion covered by hand, so nothing said the check was owed
+again.
+
+**Decision:** A screen in a project's coverage file, docs/playbooks/test-coverage.yaml,
+may list `sources`, path patterns in the paths entries' syntax, each of which must
+match a tracked file. A verification entry, and each of its rounds, names the screens
+its steps look at on a `- **Screens:**` line. A passed entry naming a screen with
+sources is stale once a file matching those sources has changed between the commit
+that last changed its file and HEAD, unless a passed entry naming the same screen has
+had no such change: the newest pass of a screen makes every check of it current. An
+entry whose file is not committed as it stands was checked now. The shipped script
+stale-checks.mjs answers this with one git log, status and diff per file; the board and
+the testing page leave the stale entries out of the by-hand level, and the testing page
+marks each with the files that changed. `/release`, before the check on staging, runs
+the script, puts each stale check's steps into that check, whose Screens line names
+their screens so its pass makes them current again, and names each step that asks more
+than how a screen looks (another account, signing in as someone, a log, developer tools,
+an email, a timer) as one to turn into an end-to-end test. Entries in the old single
+verification log, which cannot be dated by file, never go stale. The ship check,
+criteria-covered.mjs, is left as it is: it judges a pull request that ships an item,
+whose checks are new.
+
+**Rejected:** Staleness by date: a screen nobody touched would be re-checked for
+nothing, and one changed the day after would not be. Staleness on any change to the
+repository: every check would go stale at every merge. Making a check current again only
+by a new round on its own entry: the release's check on staging covers many entries at
+once, and a later pass of the screen proves the same thing. Blocking a merge on a stale
+check: the change that makes a check stale is usually not the one that should repeat
+it, and the release is the moment a person checks screens on a deployed build.
+
+**Consequences:** A project gets stale checks only once it lists `sources` and its checks
+name screens; until then nothing changes. A criterion covered only by a stale check
+shows as a gap on the board and the testing page until a later pass names the screen.
+Steps that need more than a look surface at each release as end-to-end tests owed.
+
+## FW-138: The session that writes a plan builds it, one fresh agent reviews it, and every plan passes the plan check
+
+**Covers:** self-build, dispatch, executor, fresh reviewer, review record, plan check, dispatch.mjs --check, plan-dispatchable
+
+**Date:** 2026-12-22 · **Status:** Accepted. Amends FW-004 and FW-041.
+
+**Context:** FW-004 had every plan built by a separate agent, because an author cannot see
+the gaps in their own work. Two spikes then measured it. In the second, three invented
+tasks were each built twice from one plan. A blind judge preferred the result whose
+author built it and had a fresh agent review it, in all three, with 10 defects left
+against 13. That fresh review found 36 things, against 17 found by the plan's author
+reviewing an executor's branch. Dispatch was faster, 10 minutes against 17, and used fewer
+subagent tokens, 263,000 against 340,000. The plan check that `dispatch.mjs` makes caught
+gaps in the plans, and the sessions that built their own never ran it.
+
+**Decision:** The session that writes a plan builds it in the plan's own worktree, and one
+agent that has seen none of the work reviews the plan and the committed diff before the
+merge. That session writes the review record, with every finding as fixed or as kept with
+the reason, and merges. A fix that needs judgement gets a fresh review of its own. A plan
+is handed over for two reasons only: the work is too large for the session's own context,
+or mechanical enough for a smaller model. Every plan passes
+`dispatch.mjs --check` before its claim, and `plan-dispatchable` holds a plan a `building`
+item lists to the same checks until its handover report, also when it names no checkouts.
+
+**Rejected:** Keeping dispatch as the default: it is faster, and leaves more defects.
+Removing dispatch: large and mechanical work still gain from it.
+Leaving the plan check a step of dispatch: most plans would never meet it. A plan field
+saying who builds it, checked by a guard: nothing reads it, and the plan says in words why
+it is handed over. Making the first review of a handed-over plan fresh too, which the
+first spike recommended: the developer has not decided it.
+
+**Consequences:** A plan its author builds has no parent review, also when the change is
+hard to reverse: the fresh reviewer is the only second look. A flush's plan is still
+always handed over, being fully specified.
+A build costs more time and tokens than before. Separation now rests on
+the reviewer, so a merge without the fresh review has none. The evidence is thin: small
+tasks, each built once per way. A plan already claimed without a `## Repositories` heading
+is refused by the framework checks once a project takes this release.
+
+## FW-139: Agents start on a Claude Code model alias, opus by default, and Tropis keeps no model list
+
+**Covers:** model choice, model alias, opus, sonnet, haiku, fable, subscriptions removed, included models removed
+
+**Date:** 2026-12-22 · **Status:** Accepted; built by the backlog item
+`agents-start-on-a-claude-code-model-alias`. Supersedes FW-132, and FW-064's record of
+subscriptions. Amends FW-053.
+
+**Context:** FW-132 had each session choose from a list of models the framework shipped,
+most capable first, with a record of the developer's subscriptions deciding which were
+included. The first on the list was Fable, so every review, probe and team member with no
+model agreed ran on it, drawing on a capped weekly allowance. The list had to be read
+again whenever a vendor changed a model, and a new model reached no project before a
+release.
+
+**Decision:** A session names the model of every agent it starts as a Claude Code model
+alias, by the purpose Claude Code's model-configuration page gives it: `opus` by default,
+`sonnet` for well-scoped work, `haiku` for simple work. Neither the sprint planner nor
+dispatch ever picks `fable`: an agent runs on it only when the developer names it for that
+item. A model the developer names is passed on unchanged, and no script looks it up or
+refuses it; Claude Code's Agent call takes an alias only, so a full model name goes to an
+agent started another way. The one name a script holds is the default. A session never
+leaves the model out, because a subagent started without one can run on the session's own
+model. The shipped
+list, its reader, the subscriptions record, the TROPIS_SUBSCRIPTIONS variable, and
+dispatch's `--models` and `--subscriptions` are gone.
+
+**Evidence:** The page, code.claude.com/docs/en/model-config, read on 2026-12-22: `opus` is
+"the recommended starting point for most coding and other complex, multi-step work",
+`sonnet` "suits lighter, well-scoped tasks", `haiku` is "for simple tasks", `fable` "for
+your hardest and longest-running tasks", and aliases "update over time". It says Fable
+usage can bill to usage credits depending on the plan. The removed list, read on
+2026-12-17, had Opus, Sonnet and Haiku included in every plan it named. Source: that page,
+and the developer's decision of 2026-12-20.
+
+**Rejected:** Letting the planner pick `fable` for the hardest items: sprint items are
+small and reviewed, and Opus costs about half as much. Keeping the list only to refuse
+what costs extra: it goes stale, and the aliases an agent may pick cost nothing extra.
+The alias `best`: it is the same model as `opus` and says less about why. Choosing from an
+item's points: FW-132 rejected it, and the reason stands. A comparison run of the models:
+the developer did not want one.
+
+**Consequences:** Nothing stops an agent from passing `fable` against the text: the rule is
+wording, checked by a fresh agent. A developer who names Fable on a plan that does not
+include it is billed for it, and Tropis does not warn. The developer's organisation or
+provider may point an alias at an older model, and a session on an older model of the same
+family gives a subagent that one. A record an earlier release wrote on a
+machine is no longer read, and may be deleted.
+
+## FW-140: Without a gate a claim is pushed straight to main, and a subagent probe's calls are read from the session's event list
+
+**Covers:** claims, ungated main branch, paperwork queue, merge token, overlap check, fresh-agent check, subagent, list_events
+
+**Date:** 2026-12-22 · **Status:** Accepted. Amends FW-105 and FW-004.
+
+**Context:** Two steps of the workflow named a route some sessions do not have. The claim
+step sent every claim through the paperwork queue, whose pull request waits for a
+required check, so two agents in a project without a gate had to work out from three
+sections that the queue was not for them. The fresh-agent check told a session to quote a
+subagent's calls from its own transcript, and nine probes in a cloud session found none
+to open, so they were judged from the agents' own reports.
+
+Looked at again with Claude Code 2.1.355 on Linux x86_64, in a cloud session: the
+container holds no transcript, and the session's event list, read with `list_events`,
+holds each call of a subagent and each answer, a failed command's included, marked with
+the id of the Agent call that started it. On a person's machine the documentation of
+Claude Code gives the subagent's transcript a file of its own; that was read, not
+observed.
+
+**Decision:** Where the main branch is not gated, a paperwork step is one commit on a
+branch in a worktree of its own, pushed straight to `main` with no queue, pull request or
+token, where `to-main` allows every file in it. A refused push means `main` moved: the
+session rebases, and for a claim runs the overlap check again, before pushing again. When
+`main` did not move, the host refused it, and the step merges like any change. A
+developer's hold on the token still stops the push, since a release takes one to keep
+`main` still. A probe run as a subagent is recorded with calls quoted from the event
+list or the transcript file. Where neither opens, the record says so, and a check that
+depends on a refusal is inconclusive.
+
+**Rejected:** Committing the claim in the main checkout: sessions share it. Taking the
+merge token for the push: git already refuses the second of two claims made on the same
+commit, which is the order the token keeps on a gated branch. Having every probe keep its
+commands with `script`: it records the shell only, and changes what the probe is told to
+do. A hook that logs a subagent's calls: the tool already keeps them.
+
+**Consequences:** Claims without a gate are ordered by git alone, so a session that
+force-pushes `main` could undo one. The cloud route depends on a tool of the cloud
+session and on the shape of its events, which can change without notice; the last
+paragraph of the clause says what a record rests on then.

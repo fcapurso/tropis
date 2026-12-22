@@ -24,6 +24,11 @@ changes this page too. The level names are the ones the backlog board's coverage
 - **A rule, framework document or command is checked by a fresh agent before it
   merges**, as the workflow's doc closeout says, because no automated level can tell
   whether an agent follows it. The check's outcome goes in the commit body.
+- **An item ships only with every acceptance criterion covered or explained.** Each
+  criterion has a test whose `covers` tag names it, a passed check by hand in
+  `docs/verification/`, or a reason under the item's `untested` saying why no level
+  tests it. The pipeline refuses a pull request that ships an item otherwise. Items
+  shipped before the first `covers` tag are legacy and are not refused.
 
 ## Test levels
 

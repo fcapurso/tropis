@@ -14,9 +14,10 @@
  * never committed (framework/DECISIONS.md, FW-129). It carries today's date, the README
  * line, and for every entry, closed ones included, its acceptance criteria with the test
  * levels covering each — a covers tag in the tree, or a passed entry in
- * docs/verification/ for by hand — and the coverage figures of building and shipped
- * items, as coverageFacts counts them. It prints the page's path, then the README line
- * when one is due. `--page-only` and `--file-only`, which once chose between the page
+ * docs/verification/ for by hand, unless it has gone stale (stale-checks.mjs) — and the
+ * coverage figures of building and shipped items, as coverageFacts counts them, new
+ * work apart from legacy items (coverageSplit, legacyItems), and links to the testing
+ * page. It prints the page's path, then the README line when one is due. `--page-only` and `--file-only`, which once chose between the page
  * and a Markdown board, are accepted and ignored, so a line a project added to a hook of
  * its own keeps working.
  *
@@ -40,8 +41,10 @@ import YAML from './load-yaml.mjs';
 import { bandBundles, bandLetters, bandScores, movedBands, stampBands } from './board-bands.js';
 import { arcs, bandOf, hasBandRows, nextStep } from './next-work.js';
 import { readmeFreshnessAt } from './readme-freshness.js';
-import { LEVELS, coverageFacts, levelName, manualCovers, scanTags } from './coverage.js';
+import { LEVELS, coverageFacts, coverageSplit, levelName, manualCovers, scanTags, untestedReason } from './coverage.js';
+import { legacyItems } from './criteria-history.mjs';
 import { verificationText } from './verification.js';
+import { staleChecks } from './stale-checks.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -163,22 +166,39 @@ const closedHow = (e) => {
 const active = catalog.filter((e) => !closedHow(e));
 
 // Which levels cover each criterion: a covers tag in the tree, or a passed entry in
-// docs/verification/ for `by-hand`, the two sources coverageFacts counts.
-const manual = manualCovers(verificationText(root), catalog);
+// docs/verification/ for `by-hand`, the two sources coverageFacts counts. A passed entry
+// whose screen has changed since is stale and does not count (stale-checks.mjs); where
+// that cannot be told, none is left out.
+const staleByHand = staleChecks(root);
+const manual = manualCovers(
+  verificationText(root),
+  catalog,
+  new Set(staleByHand.state === 'known' ? staleByHand.checks.map((c) => c.heading) : []),
+);
 const tags = scanTags(root);
 const facts = coverageFacts({ catalog, tags, manual });
 const tagged = new Set(tags.map((t) => `${t.level} ${t.id}#${t.n}`));
+// New work apart from legacy items, by the rule criteria-history.mjs writes down; read
+// from the checkout's history, also with --from.
+const legacy = legacyItems(root);
+const split = legacy.state === 'known'
+  ? coverageSplit(facts, legacy.ids)
+  : { unknown: `Legacy cannot be told: ${legacy.why}.` };
+const isLegacy = (id) => legacy.state === 'known' && legacy.ids.has(id);
 const levelsOf = (id, n) => LEVELS
   .filter((level) => (level === 'by-hand' ? manual.has(`${id}#${n}`) : tagged.has(`${level} ${id}#${n}`)))
   .map(levelName);
+// ut, only where the item says why a criterion is not tested: the reason, or null, per
+// criterion (FW-136).
 const criteria = (e) => {
   const ac = Array.isArray(e.acceptanceCriteria) ? e.acceptanceCriteria : [];
-  return { ac, cv: ac.map((_, i) => levelsOf(e.id, i + 1)) };
+  const ut = ac.map((_, i) => untestedReason(e, i + 1));
+  return { ac, cv: ac.map((_, i) => levelsOf(e.id, i + 1)), ...(ut.some((r) => r !== null) ? { ut } : {}) };
 };
 const bandable = active.filter((e) => !e.shelved);
 const entries = catalog.map((e) => {
   const cl = closedHow(e);
-  if (cl) return { id: e.id, t: e.title, cl, ...criteria(e) };
+  if (cl) return { id: e.id, t: e.title, cl, ...(isLegacy(e.id) ? { lg: true } : {}), ...criteria(e) };
   return {
     id: e.id,
     t: e.title,
@@ -267,6 +287,7 @@ mkdirSync(dir, { recursive: true });
     .replace('__ARCS__', JSON.stringify(arcData))
     .replace('__NEXT__', JSON.stringify(nextUp))
     .replace('__COVERAGE__', JSON.stringify({ covered: facts.covered, criteria: facts.criteria, gaps: facts.gaps }))
+    .replace('__SPLIT__', JSON.stringify(split))
     .replace('__OPEN__', String(active.length))
     .replace('__SHIPPED__', String(catalog.filter((e) => e.status === 'shipped').length))
     .replace('__PRODUCT__', String(count((e) => e.layer === 'product')))

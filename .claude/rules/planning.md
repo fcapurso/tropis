@@ -27,9 +27,10 @@ two unrelated changes ride together and the squash message can only describe one
 
 ## Plans must be self-contained
 
-The executor is a different session with none of this one's context. Every piece of
-evidence and reasoning it needs is in the plan. If an executor would have to ask the
-specifying session what something means, the plan was underwritten.
+The session that writes a plan usually builds it (`.claude/framework/workflow.md`, *Who
+does what*). The plan is still written for a reader with none of its context: its fresh
+reviewer, or the agent it is handed to. **Executor** here means whoever builds it. A
+reader who would have to ask what something means has an underwritten plan.
 
 - **Carry the evidence, not just the conclusion.** A deletion needs its justification
   inline; a "verified" claim needs what was verified against.
@@ -70,15 +71,10 @@ specifying session what something means, the plan was underwritten.
 - **Do not rehearse the work to write its plan.** Carrying out the change on a throwaway
   copy to measure what it produces, then dispatching an executor to do it again, pays for
   the work twice. Where the result can be stated only by producing it — prose whose
-  wording is the deliverable, output nobody can predict before it is generated — choose
-  one of two shapes while writing the plan, never both. **Describe it for an executor**:
-  state what the result must satisfy as checks, and give the judgment it needs a more
-  capable model. Or **build it yourself and send it to a fresh reviewer**: an agent with
-  only the repository, run on the most capable model `node .tropis/scripts/dispatch.mjs
-  --models` lists, reviews it as a reviewing session reviews a plan's work and writes
-  the review record, and the plan, or the pull request where there is no plan, says this
-  shape was chosen and why. The sign that the choice is due is an expected output you can
-  fill in only by making the change. (Incident:
+  wording is the deliverable, output nobody can predict before it is generated — building
+  it yourself, as is usual, needs no description of it. Handing it over does: state what
+  the result must satisfy as checks, and give the judgment it needs a more capable model.
+  The sign is an expected output you can fill in only by making the change. (Incident:
   `.tropis/rules/incidents/planning.md#a-plan-written-by-doing-the-work`)
 - **Put what the fresh reviewer re-checks within its reach before starting it.** Work
   its author built rests on evidence made where the author worked — a throwaway project,
@@ -96,8 +92,8 @@ specifying session what something means, the plan was underwritten.
   waits on a permission prompt nobody answers is refused it. A command the host's
   required check runs on the same commit before anything merges may be left to that
   check, and the record says so. A reviewer that cannot open a file the handover rests
-  on, or is refused a command it was given, stops and names it instead of writing the
-  record; the author puts it within reach and starts the review again. (Incident:
+  on, or is refused a command it was given, stops and names it instead of finishing the
+  review; the author puts it within reach and starts the review again. (Incident:
   `.tropis/rules/incidents/planning.md#evidence-the-reviewer-could-not-reach`)
 - **A table mapping acceptance criteria to tests is a claim too.** A test named beside a
   criterion reads as coverage and hides the gap a blank cell would show. Check that the
@@ -206,11 +202,11 @@ permission: that scan steps around a directory that exists in the wild so it doe
 walk into another checkout's documents. Tolerating a directory is not endorsing it as a
 plan's declared isolation.
 
-**The table is checked, not merely required.** `.tropis/guards/plan-dispatchable.test.js` reads
-every plan carrying a `## Repositories` heading and no handover report and fails the build on one that would be
-refused at dispatch: a missing heading, no row anyone may edit, or isolation that is not a
-sibling worktree. A plan with no such heading is not claiming to be dispatchable and is
-skipped.
+**The table is checked, not merely required.** `.tropis/guards/plan-dispatchable.test.js`
+reads every plan with no handover report that a `building` item lists or that carries a
+`## Repositories` heading, and fails the build on one that would be refused at dispatch: a
+missing heading, no row anyone may edit, or isolation that is not a sibling worktree. Run
+`node .tropis/scripts/dispatch.mjs --check <plan>` before the claim, whoever builds it.
 
 Two things about that check are deliberate and will look like bugs the first time they
 bite. **The isolation cell is a command field, not a prose field** — a cell carrying a note
@@ -357,11 +353,14 @@ Verification results; the reviewer runs it again.
 
 ## Decide the merge authority per plan
 
+The session that builds its own plan merges it, after the fresh review, and the plan
+needs no such field. A plan handed over states:
+
 - **Merge authority** — self-merge when the criteria are mechanically checkable; parent
   review when correctness depends on context this session holds, or when the change is
   hard to reverse.
 
-A plan carries no model. The dispatcher chooses it by the workflow's sentence
+A plan carries no model. A dispatcher chooses it by the workflow's sentence
 (`.claude/framework/workflow.md`, *Who does what*) and passes it to `/dispatch`.
 Content specified verbatim can run on a smaller model however much thought went into
 writing it.
@@ -407,12 +406,11 @@ abandoned. (Incident: `.tropis/rules/incidents/planning.md#ticks-read-as-abandon
 
 ## Who reviews, and who decides
 
-State merge authority in every plan, and mean it:
-
-- **The specifying session reviews** — it re-runs the plan's checks against the
-  repository rather than reading their reported results, re-breaks each guard the plan
-  added to see it go red, and confirms the diff matches the File Structure table. It is
-  the one that can tell where the *plan* was wrong.
+- **A fresh agent reviews what the plan's author built** (`workflow.md`, *The fresh
+  review*). Where the plan was handed over, **the specifying session reviews**. Either
+  re-runs the plan's checks against the repository rather than reading their reported
+  results, re-breaks each guard the plan added to see it go red, confirms the diff
+  matches the File Structure table, and says where the *plan* was wrong.
 - **The developer decides** what the repository cannot settle, as a question with a
   recommendation.
 - A **mid-plan gate hands back to the session**, which then puts the strategic question
@@ -430,9 +428,9 @@ A plan that has been reviewed carries `## Review record` at the bottom of its pl
 below the handover report, written by **whoever merges it** and committed **before the
 squash-merge**.
 
-Usually that is the reviewing session. **Where a plan carries self-merge authority there
-is no reviewing session, and the obligation does not disappear — it moves to the executor,
-who writes the record as part of merging.** Say so in the plan when granting self-merge.
+**The session that built its own plan writes it from the fresh reviewer's report.** For a
+plan handed over, that is the reviewing session, or, where the plan grants self-merge, the
+executor, as part of merging: say so in the plan when granting it.
 
 This is not ceremony for its own sake. `.tropis/guards/review-record.test.js` requires
 a record for any plan whose handover report is on `main`, and, when the framework checks
@@ -468,7 +466,8 @@ Five sections, and a sixth where the plan marks a test:
   configuration it intends; it is silent about what the product does with someone else's.
   An executor's direct observation of a named error message outranks it. (Incident:
   `.tropis/rules/incidents/planning.md#a-tool-diagnosis-got-wrong-both-ways`)
-- **Found** — what the review turned up that the handover did not, including nothing.
+- **Found** — what the review turned up that the handover did not, including nothing: each
+  finding as fixed, or as kept with the reason.
 
   **A cause goes here only once it is verified. An unexplained symptom goes in
   *Outstanding disposition*.** Review is where someone reports "this looks wrong", and the
@@ -529,4 +528,4 @@ reliably; every step whose output is not, does not. (Incident:
 A pull request in merge conflict starts no run on GitHub, so a push to it cancels
 nothing and checks nothing. A plan that has to observe a run, a cancellation or anything
 else, says to rebase before pushing.
-<!-- generated by .tropis/scripts/generate-rules.mjs · sha256:65c98667255d1f13b6fd63a7e4425c21d41d2d62544f4866cb99fddf0103c8e7 -->
+<!-- generated by .tropis/scripts/generate-rules.mjs · sha256:f08fde5a3462f8e83384fb2eb3d7c79ac269432c2c739b594af783cf97f0e39b -->

@@ -109,7 +109,7 @@ paragraph applies to it. (Incident:
 Status changes hands at fixed moments, not whenever it feels right:
 
 - `idea` → `shaped` when acceptance criteria are written, before implementation.
-- `shaped` → `building` **when its plan is dispatched**.
+- `shaped` → `building` **when its plan is claimed**, before the build.
 - `building` → `shipped` **when its plan merges**.
 - `building` → `shaped` if the plan is abandoned; nothing stays `building` without a plan.
 - `idea` or `shaped` → `dropped` when it is decided the work will not be done (see

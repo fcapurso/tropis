@@ -13,39 +13,86 @@ now lives elsewhere, and nothing in it is needed to act: `FW-NNN` names an entry
 
 ## Who does what
 
-Specification and execution are done by **different sessions.**
+**The session that shapes a change and writes its plan builds it, and one fresh agent
+reviews it.** The session does the work in the plan's own worktree (*Branching*), writes
+the plan's handover report, and starts the review described below.
 
-The session that shapes a change and writes its plan acts as business analyst and
-technical lead. It writes the plans and does **not** execute them. Execution is
-dispatched to separate agents, which may dispatch their own review subagents.
-
-**The one exception is a change whose result can be stated only by producing it.** Its
-author may build it and send it to a fresh agent to review, instead of describing it
-for an executor, and decides which when writing the plan — never both:
+**Hand the plan over to another agent for one of two reasons only**, and say in the plan
+which: the work is too large for what is left of your own context, or it is mechanical
+enough, with every step specified, for a smaller model. Execution is then dispatched to a
+separate agent, which may dispatch its own review subagents, and the session that wrote
+the plan reviews its branch, unless the plan grants self-merge (below). Decide it while writing the plan, and never do both:
 `.claude/rules/planning.md`, *Do not rehearse the work to write its plan*.
 
-A plan must therefore be **self-contained** — every piece of evidence and reasoning its
-executor needs is in the plan. If an executor has to ask the specifying session what
-something means, the plan was underwritten.
+These documents call whoever builds the plan its **executor**: the session that wrote it,
+or the agent it was handed to.
 
-The specifying session decides one thing per plan:
+A plan must be **self-contained** whoever builds it — every piece of evidence and
+reasoning its executor needs is in the plan. The fresh reviewer has nothing else to judge
+the work by, and neither has a session that picks the work up. If either has to ask the
+specifying session what something means, the plan was underwritten.
+
+**Every plan passes the plan check before its claim, whoever builds it:**
+`node .tropis/scripts/dispatch.mjs --check <plan>` makes each check a dispatch would and
+names every problem. Fix the plan until it passes. The framework checks refuse a claimed
+plan that does not.
+
+The session that builds its own plan merges it, after the fresh review. For a plan it
+hands over, it decides one thing:
 
 - **Merge authority** — **self-merge** when the merge criteria are mechanically
   checkable; **parent review** when correctness depends on context the specifying session
   holds, or when the change is hard to reverse.
 
-**Choose the model and effort that fit the work, from the models the developer's
-subscriptions include: a smaller, faster one for mechanical work that follows an
-explicit plan, and the most capable one for open-ended judgement, review and
-planning.** This holds for every agent a session starts: a plan's executor, a subagent,
-a reviewer, a probe, a sprint's team member. `node .tropis/scripts/dispatch.mjs
---models` lists the included models, most capable first, and `--model <name>` refuses
-one that would cost extra (FW-053). Where it can name none, start the agent on the
-tool's default model.
+**Name the model of every agent you start, as a Claude Code model alias chosen by what
+the work asks for: `opus` by default, for most coding and other complex, multi-step
+work; `sonnet` for lighter, well-scoped tasks; `haiku` for simple tasks.** These are the
+purposes Claude Code's model-configuration page gives them. Judgement, review and
+planning are `opus` work. Aliases move to newer models over time, so Tropis keeps no list
+of models (FW-139). Choose the effort to fit the work too, where the tool lets you. This
+holds for every agent a session starts: a plan's executor, a subagent, a reviewer, a
+probe, a sprint's team member.
 
-It hands each plan over with the **thin prompt `/dispatch` prints** — see
+- **Never pick `fable`.** An agent runs on it only when the developer names it for that
+  item, and it can cost extra on their plan (FW-053).
+- **Pass on a model the developer names exactly as they named it.** Claude Code's Agent
+  call takes an alias only. For a full model name use the `model` field of a subagent
+  definition, `claude -p --model <name>`, which can bill Fable to usage credits without
+  asking, or a session of its own. Where none is there, tell the developer and ask, and
+  never start it on another model instead.
+- **Never leave the model out.** An agent started without one can run on the session's own
+  model, whatever that is.
+
+A plan that is handed over goes with the **thin prompt `/dispatch` prints** — see
 `framework/dispatch.md`.
-Prompts state capability, never vendor.
+Prompts state capability, never vendor, apart from the line that names the model.
+
+### The fresh review
+
+Once the work and its handover report are committed, a session that built its own plan
+starts **one** agent that has seen none of the work, as a subagent where the tool has
+them, on `opus` unless the developer named another model for its review. The review needs
+no pull request, and nothing merges before it has reported.
+
+- **It gets the plan, the worktree and the committed diff**,
+  `git diff origin/main...HEAD`, and is told to review them. The plan's handover report is
+  evidence for it to test, and so is any file the plan names. Put nothing else in the
+  prompt, such as how the work went, what you are unsure of or what you expect it to
+  find: it is worth having because it does not share
+  your view of the work.
+- **It re-runs the plan's checks and looks for what the plan did not think of**, and
+  reports every finding with where it is and why it matters. It changes nothing on the
+  branch: to see a guard fail, it breaks the code in a throwaway copy.
+- **In a public project it also reads the whole diff for private material**, and the
+  record's `Public exposure:` line says what it found.
+- **Every finding goes in the review record**, as fixed, or as kept with the reason. The
+  session that built the plan writes the record and merges. A finding you disagree with
+  is kept with your reason, never left out.
+- **A fix is judged by the test in *When review finds a defect*.** One that needs
+  judgement or changes behaviour gets a fresh review of its own before the merge.
+
+A session that cannot start an agent, because it is a subagent itself, asks the session
+that started it to run the review, and never merges without one.
 
 ### The handovers, and who owes what at each
 
@@ -54,11 +101,14 @@ obligations. (Background: *Handovers that had no owner*.)
 
 | # | Handover | The one handing over owes |
 |---|---|---|
-| 1 | **Specifying session → executing agent** | A self-contained plan, and the thin prompt `/dispatch` prints for it |
-| 2 | **Executing agent → reviewing session** | A pull request and a handover report on the branch |
+| 1 | **Specifying session → executing agent**, only when the plan is handed over | A self-contained plan, and the thin prompt `/dispatch` prints for it |
+| 2 | **Executor → reviewer** | The committed work and a handover report on the branch, and a pull request where the plan was handed over |
 | 3 | **Reviewing session → developer** | A statement of what to look at, once the branch is deployable — drafted with `/manual-check`, which writes the numbered steps as a file of `docs/verification/` as `pending` before the developer runs them |
 | 4 | **Developer → reviewing session** | What they found by using it — recorded on that same entry as `pass`, or `fail` naming the step and what was seen instead |
 | 5 | **Reviewing session → `main`** | A review record, then the squash-merge |
+
+On a plan the session built itself, that session is the reviewing session of rows 3 to 5,
+once its fresh reviewer has reported.
 
 **3 and 4 are required for anything with a screen.** A reviewer can re-run every check
 and still miss what one minute of clicking finds. For changes with no user-visible
@@ -86,28 +136,31 @@ about what the fix should be?**
 - **No — it is understood and mechanical.** Fix it on the branch. Every agent is a fresh
   session, so sending back means paying for a whole dispatch to change twenty lines.
   **Say so plainly in the review record**, and let the developer's testing be the check.
-- **Yes — it needs judgment, changes behaviour, or reopens a design question.** Write the
-  instruction and dispatch it. It then gets its own handover report and a real review.
+- **Yes — it needs judgment, changes behaviour, or reopens a design question.** On work
+  the session built itself, make the change and have a fresh agent review it, as *The
+  fresh review* says. On a branch an executor was handed, write the instruction and
+  dispatch it. It then gets its own handover report and a real review.
 
 **A reviewer who fixes and merges has approved their own code.** That is the arrangement
 this workflow rejects everywhere else, and it is tolerable only because the fix is small,
 declared, and lands in someone else's hands before merge. When those three do not all
-hold, dispatch it instead.
+hold, a fresh agent reviews the fix, or it is dispatched.
 
 **Asking the developer does not convert a judgment call into a mechanical one.** A
 reviewer who finds a design defect, puts it to the developer, gets a decision, and then
 implements it has satisfied the test above and still ended up approving their own work.
 The developer deciding *what* should change is not authority for the *reviewer* to be the
-one changing it — that is a second, separate question, and the answer is usually no.
+one changing it — that is a second, separate question, and the answer is no unless a
+fresh agent then reviews the change.
 
 **The signal is the kind of defect, not its size.** A review that is turning up code
 defects is a review. A review that starts turning up *design* defects — a wrong storage
 choice, a wrong UI technology, a feature that means something other than intended — has
 stopped being a review, however willing the reviewer is and however clear the fix looks.
-Stop and dispatch a plan.
+Stop, and write a plan for it.
 
 **Design feedback on a backlog item that has passed its criteria is a new backlog
-item.** The plan dispatched above is the plan of a new backlog item, never a revision of
+item.** The plan written above is the plan of a new backlog item, never a revision of
 the running item's plan. Once every acceptance criterion of the item under review is met
 — its checks green and each manual check recorded as `pass` — the item ships on those
 criteria. A change of design raised after that, by the review or by the developer using
@@ -167,10 +220,11 @@ when the framework half exists to serve the application half. Full rule:
   requires one up to date with `main`, so a pull request that falls behind sits
   unmerged with nobody told. The command brings it up to date and keeps waiting, and
   stops, naming the pull request, when it conflicts, a check fails, auto-merge is
-  off, or a pull request set to merge by rebase falls behind. Dispatch's move of a
-  backlog item to `building` is paperwork: the dispatching session lands it through the
-  queue and waits until it has merged before the executor starts. Before that pull
-  request opens, the overlap check runs on the plan (*Plans that touch the same files*).
+  off, or a pull request set to merge by rebase falls behind. A claim, the move of a
+  backlog item to `building`, is paperwork: the session that wrote the plan lands it
+  through the queue and waits until it has merged before the executor starts, itself or
+  another agent. Before that pull request opens, the plan check runs on the plan (*Who
+  does what*), and the overlap check (*Plans that touch the same files*).
 - **Paperwork waits in one queue and lands about once a day.** On a gated main branch
   each pull request starts the pipeline when it opens, again when it merges, and on the
   push to `main`. So paperwork — a backlog edit, a board refresh, a plan file, a claim,
@@ -203,8 +257,8 @@ when the framework half exists to serve the application half. Full rule:
     files and pushes nothing. Start a worktree from `origin/tropis/paperwork`, make the
     step again there, and add it from there.
   - **The queue lands when work waits on it, or once a day.** Land it at once, without
-    asking, before anything that needs a queued step on the main branch: a dispatch,
-    whose executor starts from `origin/main`; a claim; adding a backlog item to a
+    asking, before anything that needs a queued step on the main branch: the build of a
+    plan, which starts from `origin/main`; a claim; adding a backlog item to a
     running sprint; a release; a step another session has to read there. Land it too
     when `add`, `paperwork.mjs status` or `/next` says it is due, its oldest step a day
     old, and when the developer says to. Otherwise leave it: what waits lands with the
@@ -241,9 +295,27 @@ when the framework half exists to serve the application half. Full rule:
   reads, so the pipeline runs for them, such as the release notes `/release` commits
   and a README a check reads. `node .tropis/scripts/pipeline.mjs to-main` answers for
   any path given on standard input.
+  **The paperwork queue is not for this project.** It lands through a pull request that
+  waits for a required check, and there is none. Make a paperwork step, a claim
+  included, as one commit on a branch in a worktree of its own (above):
+  - **Where `to-main` answers `yes` for every file in it, push it straight to the main
+    branch:** `git push origin HEAD:main`, with no queue, pull request or merge token.
+    Then run `node .tropis/scripts/main-status.mjs --wait HEAD`, as after any merge. A
+    step with any other file merges as *Merge and clean up* says.
+  - **Before each push run `node .tropis/scripts/merge-token.mjs`.** While it says
+    `(a hold)`, the developer is keeping `main` still, for a release say: run it again
+    until the hold is released, or where a session may not last, on a scheduled wake
+    (*Waiting where a session may not last*). Push at any other answer, one that could
+    not tell included, and where this session took the hold itself, as `/release` does.
+  - **When git refuses the push, run `git fetch origin && git rebase origin/main`** and
+    push again. For a claim, first run the overlap check again and amend the commit with
+    what it writes, so the claim is always checked against every claim already on `main`.
+    When the fetch brought nothing new, the host itself refuses the push: merge the step
+    as *Merge and clean up* says, and say so.
   **Anything under `.claude/rules/`, `.claude/rule-additions/` or `.claude/framework/`
-  needs a branch, and so does anything under `.claude/commands/`**: a command changes
-  how every later session behaves. A command edit needs a commit body but no fresh-agent
+  needs a branch, and so does anything under `.claude/commands/`**, merged as *Merge and
+  clean up* says and never pushed straight to `main`: a command changes how every later
+  session behaves. A command edit needs a commit body but no fresh-agent
   check, unless it changes what an agent is told to do.
 - **What may skip a pull request and what CI may skip are one list.** On Tropis's
   pipeline that holds by construction: `framework-commit-check.sh` and the pipeline's
@@ -291,8 +363,8 @@ when the framework half exists to serve the application half. Full rule:
   Rules and framework documents are the highest-leverage files in the repository: an
   error in one is executed silently by every later session until something external
   catches it. (Background: FW-004.)
-- **A dispatched agent always works in its own worktree**, never in the directory the
-  specifying session is using:
+- **A plan is always built in a worktree of its own, whoever builds it**, never in the
+  main checkout or in a directory another session is using:
   `git worktree add ../<repo>-<id> -b plan/<id>-<slug> origin/main`
   This is not only for concurrency. A shared working directory means a `git checkout` by
   either party silently redirects the other's commits onto the wrong branch.
@@ -315,9 +387,9 @@ granular history in the process.
 
 If the tree is dirty, stop and report rather than stashing or committing it.
 
-Push `main` before dispatching, or hand the agent an explicitly stated base commit.
-Where `main` is gated nothing is committed on it to push: the dispatch's status change
-lands through its own pull request first.
+Push `main` before building or dispatching, or hand the agent an explicitly stated base
+commit. Where `main` is gated nothing is committed on it to push: the claim lands
+through its own pull request first.
 
 ## Scope check — before merging
 
@@ -628,8 +700,9 @@ time. A group is many things, so its pull request keeps one commit per contribut
 each with its contributor as author, and lands by rebase rather than squash: history
 shows each contribution, and each can be reverted alone. A plan for one backlog item
 still lands as one squash-merge.
-The paperwork queue lands by rebase too, for the same reason, in every project
-(*Branching*, *Paperwork waits in one queue and lands about once a day*).
+The paperwork queue lands by rebase too, for the same reason, in every project whose
+main branch is gated (*Branching*, *Paperwork waits in one queue and lands about once a
+day*).
 
 Parallel branches share a base, so `main` moves under them as siblings land. Before each
 merge:
@@ -689,17 +762,27 @@ session the developer started by hand — runs the whole of this document, in th
    and every backlog item it is after, directly or through others, has shipped or is no
    longer being worked on, and has no time limit. If it prints `PARKED: depends on <id>`,
    end with that line.
-1. Shape the backlog item (`/feature`) and write its plan.
+1. Shape the backlog item (`/feature`), write its plan, and run the plan check on it until
+   it passes: `node .tropis/scripts/dispatch.mjs --check <plan>`.
 2. Claim it: run the overlap check on the plan (*Plans that touch the same files*), then
    commit the plan, the shaping and the move to `building` as one step, add it to the
    paperwork queue and land the queue, under the merge token (*Branching*, *A claim
-   enters the queue only under the merge token*).
-3. Dispatch an executor on a model chosen as *Who does what* says — a subagent or session
-   where the tool can start one, otherwise yourself — and review its branch. An executor
-   dispatched as a subagent cannot start agents of its own, so it cannot run the review
-   subagents it may dispatch (*Who does what*) or the fresh-agent check the workflow
-   asks of it. The session that dispatched it runs them as its own subagents and hands
-   the findings back; the executor stops and asks for them, and never skips them.
+   enters the queue only under the merge token*). Where the main branch is not gated,
+   there is no queue and no token: push that one commit straight to `main`, unless a hold
+   is in place, and when the push is refused, rebase, run the overlap check again and
+   push again (*Branching*, *The paperwork queue is not for this project*). Every later backlog edit this section
+   sends to the queue, or lands under the token, goes the same way there.
+3. Build the plan yourself. `bash .tropis/scripts/isolate-for-plan.sh <plan>` creates its
+   worktree from its Repositories table; there, run the commands in
+   `.tropis/worktree-setup.txt`, or `npm --prefix .tropis ci` where that file does not
+   exist. Commit the work and the handover report, and have one fresh agent review it
+   (*The fresh review*). Hand the plan over only for one of
+   the two reasons in *Who does what*: dispatch an executor on a model chosen as that
+   section says, and review its branch. An executor dispatched as a subagent cannot
+   start agents of its own, so it cannot run the review subagents it may dispatch (*Who
+   does what*) or the fresh-agent check the workflow asks of it. The session that
+   dispatched it runs them as its own subagents and hands the findings back; the executor
+   stops and asks for them, and never skips them.
 4. Merge as *Merging* says: wait for what the plan merges after, take the token, rebase,
    re-run the merge criteria, and open the pull request. Where the backlog item names
    `issues`, its description says `Closes #<n>` for each from the start, as
@@ -800,11 +883,11 @@ not a judgment.** Every shipped script marks the regions a project owns.
 differs outside them — the kind this row sends upstream — and says what to do with each.
 (Background: *Why the upstream row names a kind of change*.)
 
-**Fresh-agent check — for framework changes only.** The framework is authored and
-reviewed in the same context, which is the arrangement this workflow rejects everywhere
-else: a plan's executor is a different session precisely because an author cannot see
-the gaps in their own work. Framework edits have no such separation. (Background:
-FW-004.)
+**Fresh-agent check — for framework changes only.** An author cannot see the gaps in
+their own work, which is why a fresh agent reviews every plan's. That review reads the
+diff. Whether an instruction reaches the agent it was written for shows only when a
+fresh agent is given a task. So a framework edit owes this check as well as any review.
+(Background: FW-004.)
 
 So before closing out a change to `.claude/framework/` or `.claude/rules/`: dispatch an
 agent that has only the repository, give it a real task in the area the change affects,
@@ -837,12 +920,11 @@ which version a result came from. A result that holds only on some versions is a
 finding about the framework — change it so it no longer depends on what varies — not
 a reason to require a version.
 
-**Run the probe on the most capable model the developer's subscriptions include.** A
-probe judges, with only the repository, whether a change reaches the agent it was written
-for, which is open-ended judgement. `node .tropis/scripts/dispatch.mjs --models` lists the
-included models, most capable first: pass the first as the probe's model, such as
-`claude -p --model <model>`; where it names none, run the probe on the tool's default
-model and say why in the record. Record the model with the tool and its version.
+**Run the probe on `opus`**, as `claude -p --model opus`, or on the model the developer
+named for it. A probe shows, with only the repository, whether a change reaches the agent
+it was written for, and `opus` is what those agents run on by default (*Who does what*).
+Record the model that ran, by its full name, with the tool and its version: an alias
+points to another model later.
 
 **Judge the check by what the agent did, not by what it says it did.** A run that prints
 only the agent's final reply hides the commands it ran and what answered them, so a
@@ -855,8 +937,26 @@ proved nothing*.)
 **Where the tool's command line is not signed in**, as in a Claude Code cloud
 container, run the probe as a subagent of the session, with only the repository and a
 task, and record it as such: the tool and its version, the platform, "subagent", and
-the calls and answers quoted from the session's own transcript, which shows them. A
-probe run that way is not one that skipped the visible calls.
+the calls and answers quoted from where the tool keeps them, never from the subagent's
+report. The session receives only that report, so open the calls:
+
+- **In a Claude Code cloud session**, they are in the session's own event list, not in
+  the container. Call `list_events`, a tool of the `claude-code-remote` server, with the
+  session's own id, which `CLAUDE_CODE_REMOTE_SESSION_ID` holds, and `kinds` set to
+  `user` and `assistant`. An event of a subagent carries in `parent_tool_use_id` the id
+  of the Agent call that started it; the session's own events carry `null` there. A call
+  is a `tool_use` in an `assistant` event, and its answer the `tool_result` with the same
+  id in a `user` event. The first page holds the newest events. Pass `limit` 100, and
+  read back with `before_id` set to the page's `first_id`, while `has_more` is true, until
+  the Agent call itself appears: `kinds` filters a page after it is read, so a page can
+  come back empty before the end. A long page is saved to a file as one line of JSON:
+  pick the events out with a short script, not with `grep`.
+- **On a person's machine**, they are in the subagent's transcript,
+  `~/.claude/projects/<project>/<session id>/subagents/agent-<agent id>.jsonl`.
+
+**Where neither can be opened, say so in the record.** The check then rests on what the
+subagent left behind, its files and commits, and a check that depends on a refusal, a
+hook's or a command's, is inconclusive, never a pass.
 
 **Keep the probe to the route the clause watches.** A clause that acts on one tool — a
 hook on file writes, say — is tested only by a probe that does the work through that

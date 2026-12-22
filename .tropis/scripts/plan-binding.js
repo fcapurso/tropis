@@ -3,9 +3,9 @@
  * The rules a dispatchable plan must satisfy, and the thin prompt that hands it over.
  *
  * One copy, read by three things: the dispatch command, the isolation helper, and the
- * guard that checks every plan claiming to be dispatchable. Before this module the
- * guard carried its own copy of the rules, so the guard and the command could disagree
- * about the same plan without either being wrong on its own.
+ * guard that checks every claimed plan and every plan claiming to be dispatchable. Before
+ * this module the guard carried its own copy of the rules, so the guard and the command
+ * could disagree about the same plan without either being wrong on its own.
  *
  * Pure: strings in, values out. No file or process access, so a guard can import it.
  */
@@ -314,6 +314,23 @@ export function validateDispatchable(markdown) {
   return { ok: errors.length === 0, errors, repos };
 }
 
+/**
+ * Every problem handing the plan over would refuse it for, whoever builds it: its headings
+ * and checkouts, its test marks, then each rule source listed without its generated file.
+ * @param {string} markdown
+ * @param {{onMain: Set<string>|null, extra?: string[], shipped?: string[]}} where `onMain`
+ *   and `extra` as `testMarkErrors` takes them, `shipped` as `missingProjections` does.
+ * @returns {string[]}
+ */
+export function planProblems(markdown, { onMain, extra = [], shipped = [] }) {
+  return [
+    ...validateDispatchable(markdown).errors,
+    ...testMarkErrors(markdown, { onMain, extra }),
+    ...missingProjections(markdown, shipped).map(({ source, projection }) => (
+      `${source} is projected to ${projection}, which is not in the File Structure table`)),
+  ];
+}
+
 const HEADER_FIELDS = [
   { key: 'merge', name: 'Merge authority', cut: true },
   { key: 'requires', name: 'Requires', cut: false },
@@ -461,30 +478,12 @@ export function parseExecutionProtocol(markdown) {
   return { merge: f.merge.value, requires: f.requires.value };
 }
 
-/** A name with any parenthesised note and the spaces around it removed, lower-cased. */
-function bareName(text) {
-  return text.replace(/\([^)]*\)/g, '').trim().toLowerCase();
-}
-
 /**
- * The subscriptions the developer holds, from the local record: one `<tool>: <value>`
- * line per tool, `none` for a tool with no subscription. Blank lines, `#` lines and
- * lines of any other shape are ignored.
- * @param {string} text
- * @returns {Map<string, Set<string>>} lower-cased tool → lower-cased subscriptions
+ * The model an agent is started on when nobody chose another: a Claude Code model alias,
+ * which moves to newer models over time. The purposes that choose between
+ * the aliases are in framework/workflow.md, *Who does what*. The only model a script names.
  */
-export function parseSubscriptions(text) {
-  const held = new Map();
-  for (const raw of text.split('\n')) {
-    const line = raw.trim();
-    if (line === '' || line.startsWith('#')) continue;
-    const m = line.match(/^([^:]+):\s*(.+)$/);
-    if (!m) continue;
-    const value = bareName(m[2]);
-    held.set(m[1].trim().toLowerCase(), value === 'none' || value === '' ? new Set() : new Set([value]));
-  }
-  return held;
-}
+export const DEFAULT_MODEL = 'opus';
 
 /** A checkout's own worktree setup, read by the dispatch command. */
 export const WORKTREE_SETUP = '.tropis/worktree-setup.txt';
