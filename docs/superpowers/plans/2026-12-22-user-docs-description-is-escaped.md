@@ -94,3 +94,41 @@ catches it):
 | Criterion | Backed by |
 |---|---|
 | 1, 2, 3 | `guards/user-docs.test.js` |
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with git 2.43.0 and
+node v22.24.0 on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 3 are done.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh --guard user-docs`: `Tests: 52 passed, 52 total`.
+- With the build's call to the escaping removed, in a throwaway commit, the quoted
+  description case fails.
+- A real build (VitePress 1.6.4) of this repository's documentation by a copy of the
+  source script, with the description `A "quoted" <tool> & more.` and a front-matter
+  description on one page: every meta description is written with entities, on
+  `index.html`, `latest/`, and the version's folder.
+- `node scripts/replay-tests.mjs` on this plan:
+  replay `guards/user-docs.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-description`.
+
+### Judgment calls
+
+- The existing case that expected the unescaped tag on the root page now expects the
+  escaped one, rather than a second case beside it.
+
+### What the plan got wrong
+
+The guard row was marked **adapts** until that case turned out to expect the defect.
+
+### Outstanding
+
+None.
