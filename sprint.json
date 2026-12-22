@@ -367,6 +367,9 @@
     ],
     "shorter-workflow-is-compared-in-cloud-threads": [
       "Three fresh Opus threads named all 41 steps; none followed a Background pointer; no defect filed; second round recorded in docs/verification (PR 650)."
+    ],
+    "testing-page-shows-all-of-testing": [
+      "Downloading real coverage reports from GitHub is untested (cloud session cannot); Filippo's first local build is the first real try. Pilot: fresh reviewer found 7, 5 fixed, 140,069 subagent tokens (PR 649)."
     ]
   },
   "models": {
