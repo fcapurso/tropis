@@ -14,9 +14,9 @@ boat on its course when the wind pushes it sideways.
 
 Tropis does that job in a project where agents write most of the code. You set it up
 first, and from then on every change follows the same line. An idea becomes a backlog
-entry. One session writes the plan and another carries it out. A reviewer checks the
-result before it merges, and what the change taught is written where the next agent will
-meet it. The agents change from one session to the next, and so do the tools they run
+entry. One session plans it and builds it. A fresh reviewer, who has seen none of the
+work, checks the result before it merges, and what the change taught is written where the
+next agent will meet it. The agents change from one session to the next, and so do the tools they run
 in; the keel stays. What you keep is a project that holds its shape: rules in front of
 the agent when they apply, documents that cannot quietly go stale, and a record of why
 things are the way they are.
@@ -24,9 +24,8 @@ things are the way they are.
 ## What it does for you
 
 - **Sprints that deliver themselves.** You agree a sprint, and a team of agent sessions
-  takes each backlog item from idea to merged change: planned by one session, built by
-  another on an included model chosen for the work, reviewed and merged, stopping only
-  when it needs you.
+  takes each backlog item from idea to merged change: planned and built by
+  one session, reviewed by a fresh agent and merged, stopping only when it needs you.
 - **You always know what to do next.** Ask in your own words, such as "what's next" or
   "show me the board", and the agent starts the right command: `/next`, and a backlog
   board, a page built on demand to open in a browser, show what is in flight, ready and

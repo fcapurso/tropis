@@ -22,7 +22,7 @@ Commands are typed in your agent tool, as `/name`.
 | `/refresh-readme` | you or `/release` | brings the README up to date as a whole page, at the level you chose |
 | `/flush-upstream` | you, when `/next` says | sends the queued lessons and capabilities to Tropis, with your approval for each |
 | `/feature` | a session | moves a backlog item to its next status |
-| `/dispatch` | a session | prints the short prompt that hands a plan to an executor |
+| `/dispatch` | a session | prints the short prompt that hands a plan to another agent to build, for the few plans the session that wrote them does not build itself |
 | `/capture-learning` | a session | records a lesson, constraint or decision where the next agent will meet it |
 
 ## Scripts

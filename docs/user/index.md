@@ -28,10 +28,10 @@ verification log sit beside your code. Cloning the repository gives the next ses
 everything the last one had.
 
 A change starts as an item in the backlog. A session shapes it, giving it acceptance
-criteria, and writes a plan that someone with only the repository could carry out. A
-second agent carries the plan out on a branch in a worktree of its own, and the session
-that planned it reviews the branch, runs the checks and merges it through a pull
-request. If the change has a screen, you look at it before it merges. Whatever the
+criteria, and writes a plan that someone with only the repository could carry out. The
+same session builds the plan on a branch in a worktree of its own. A fresh agent that has
+seen none of the work reviews it, and the session answers each finding, runs the checks
+and merges it through a pull request. If the change has a screen, you look at it before it merges. Whatever the
 change taught is written where the next agent will meet it: a rule for its area, a
 decision record, or the backlog.
 

@@ -34,6 +34,14 @@ For the full development history, see the git log.
   with a reason as untested by choice, not as a gap. Items shipped before your first
   covers tag are not checked, and taking this release adds the principle to your own
   test strategy page, `docs/playbooks/test-strategy.md`, where you have one.
+- Get backlog items built with fewer defects left in them: the session that plans an item
+  now builds it, and a fresh agent that has seen none of the work reviews it before it
+  merges. In our comparison on the same tasks this left fewer defects than handing the
+  build to another agent, and took longer. Sessions still hand over work too large for
+  one session, or mechanical enough for a smaller model, with `/dispatch`.
+- Have every plan checked, whoever builds it:
+  `node .tropis/scripts/dispatch.mjs --check <plan>` names everything wrong with a plan at
+  once, and the framework checks refuse a claimed plan that does not pass.
 - Know when a check by hand has gone stale: a passed check that names the screens it
   looked at stops counting as covering its criterion once a file behind one of them
   changes, on the board and the testing page, which marks it stale with the files that
@@ -49,6 +57,11 @@ item to shipped, items already building included, while a criterion has no tag, 
 passed check by hand and no reason under `untested`. Commit the move to shipped, run
 `node .tropis/scripts/criteria-covered.mjs check`, and tag a test, record a check with
 `/manual-check`, or write the reason for each criterion it names.
+
+**If an item is already building, check its plan.** The framework checks now hold a
+building item's plan to the whole plan check, also when it has no `## Repositories`
+heading. Run `node .tropis/scripts/dispatch.mjs --check <plan>` on it and fix what it
+names. A plan with its handover report written is not checked.
 
 **For checks by hand to go stale, name what is behind each screen.** In
 `docs/playbooks/test-coverage.yaml`, give each screen a `sources` list of the paths

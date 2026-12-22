@@ -7,6 +7,9 @@
  * Paste what it prints into a new session. On a plan that is not dispatchable it prints
  * nothing to stdout — there is nothing to paste — and names every problem on stderr.
  *
+ * `--check <plan-path>` makes the same checks and prints no prompt: every plan passes it
+ * before its claim, whoever builds it (`workflow.md`, *Who does what*).
+ *
  * It checks a model, it does not choose one: the dispatching session chooses by the
  * workflow's sentence (`workflow.md`, *Who does what*), and `--model` refuses a model the
  * developer's subscriptions do not include (FW-053). `--models` lists those they include,
@@ -22,8 +25,7 @@ import {
   WORKTREE_SETUP,
   OLD_WORKTREE_SETUP,
   validateDispatchable,
-  missingProjections,
-  testMarkErrors,
+  planProblems,
   testPatternsFrom,
   parseExecutionProtocol,
   renderThinPrompt,
@@ -65,27 +67,32 @@ if (process.argv[2] === '--subscriptions') {
 }
 
 const USAGE = 'usage: npm --prefix .tropis run dispatch -- <plan-path> [--model <name>]\n'
+  + '   or: node .tropis/scripts/dispatch.mjs --check <plan-path>\n'
   + '   or: node .tropis/scripts/dispatch.mjs --models\n'
   + '   or: node .tropis/scripts/dispatch.mjs --model <name>\n'
   + '   or: node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>" ...\n';
 
-// A plan path, at most one --model with its name, and --models alone. Anything else —
-// `--tier` among it, which an earlier release took — is the usage, never a plan path.
+// A plan path, at most one --model with its name, --check with a plan path alone, and
+// --models alone. Anything else — `--tier` among it, which an earlier release took — is
+// the usage, never a plan path.
 let planArg;
 let modelArg;
 let listModels = false;
+let checkOnly = false;
 {
   const args = process.argv.slice(2);
   let bad = args.length === 0;
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
     if (a === '--models' && args.length === 1) listModels = true;
+    else if (a === '--check' && !checkOnly) checkOnly = true;
     else if (a === '--model' && modelArg === undefined && args[i + 1] !== undefined && !args[i + 1].startsWith('--')) {
       modelArg = args[i + 1];
       i += 1;
     } else if (!a.startsWith('--') && planArg === undefined) planArg = a;
     else bad = true;
   }
+  if (checkOnly && (planArg === undefined || modelArg !== undefined)) bad = true;
   if (bad) {
     process.stderr.write(USAGE);
     process.exit(1);
@@ -139,49 +146,38 @@ try {
   process.exit(1);
 }
 
-const v = validateDispatchable(markdown);
-if (!v.ok) {
-  process.stderr.write(v.errors.map((e) => `${e}\n`).join(''));
+// A test edited with the code it checks proves nothing about that change, so the plan says
+// what it does to each existing test. Which tests exist is the main branch's file list;
+// where git cannot give it, a new test cannot be told from an old one and only the reasons
+// of marked rows are checked. A rule source listed without the file generated from it
+// forbids the regeneration the plan's own suite will demand. Both are refused here, while
+// the plan's author is in the room, rather than left for a red suite.
+let settings = null;
+try {
+  settings = JSON.parse(readFileSync(resolve(root, '.tropis/project.json'), 'utf8'));
+} catch { /* absent or unreadable: the defaults alone */ }
+const tree = spawnSync('git', ['ls-tree', '-r', '--name-only', 'origin/main'], { cwd: root, encoding: 'utf8' });
+const onMain = tree.status === 0 ? new Set(tree.stdout.split('\n').filter(Boolean)) : null;
+const shippedDir = resolve(root, '.tropis/rules');
+const shipped = existsSync(shippedDir)
+  ? readdirSync(shippedDir).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3))
+  : [];
+const problems = planProblems(markdown, { onMain, extra: testPatternsFrom(settings), shipped });
+if (problems.length > 0) {
+  process.stderr.write(problems.map((e) => `${e}\n`).join(''));
   process.exit(1);
 }
 
-// A test edited with the code it checks proves nothing about that change, so the plan
-// says what it does to each existing test. Which tests exist is the main branch's file
-// list; where git cannot give it, a new test cannot be told from an old one and only the
-// reasons of marked rows are checked.
-{
-  let settings = null;
-  try {
-    settings = JSON.parse(readFileSync(resolve(root, '.tropis/project.json'), 'utf8'));
-  } catch { /* absent or unreadable: the defaults alone */ }
-  const tree = spawnSync('git', ['ls-tree', '-r', '--name-only', 'origin/main'], { cwd: root, encoding: 'utf8' });
-  const onMain = tree.status === 0 ? new Set(tree.stdout.split('\n').filter(Boolean)) : null;
-  const unmarked = testMarkErrors(markdown, { onMain, extra: testPatternsFrom(settings) });
-  if (unmarked.length > 0) {
-    process.stderr.write(unmarked.map((e) => `${e}\n`).join(''));
-    process.exit(1);
+if (checkOnly) {
+  process.stdout.write(`The plan passes: ${planArg}\n`);
+  if (onMain === null) {
+    process.stdout.write('Not checked: whether it lists an existing test unmarked, because origin/main cannot be read here. '
+      + 'Run git fetch origin and check again.\n');
   }
+  process.exit(0);
 }
 
-// A plan listing a rule source without the file generated from it forbids the
-// regeneration its own suite will demand. Refuse it here, while its author is in the
-// room, rather than letting the executor find a red suite.
-{
-  // Shipped rules are generated from .claude/rule-areas.json, so a plan listing that file
-  // must also list each shipped rule's generated file.
-  const shippedDir = resolve(root, '.tropis/rules');
-  const shipped = existsSync(shippedDir)
-    ? readdirSync(shippedDir).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3))
-    : [];
-  const unpaired = missingProjections(markdown, shipped);
-  if (unpaired.length > 0) {
-    for (const { source, projection } of unpaired) {
-      process.stderr.write(`${source} is projected to ${projection}, which is not in the File Structure table\n`);
-    }
-    process.exit(1);
-  }
-}
-
+const { repos } = validateDispatchable(markdown);
 const protocol = parseExecutionProtocol(markdown);
 
 // Each worktree's setup comes from its own checkout — this one, or the sibling folder the
@@ -200,7 +196,7 @@ function setupFor(row) {
   }
   return null;
 }
-const setups = v.repos
+const setups = repos
   .filter((row) => row.isolation)
   .map((row) => ({ checkout: row.checkout, steps: setupFor(row) }));
 
@@ -208,7 +204,7 @@ process.stdout.write(
   renderThinPrompt({
     planPath: planArg,
     protocol,
-    repos: v.repos,
+    repos,
     model: modelText,
     setups,
     here: basename(root),

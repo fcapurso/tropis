@@ -11,7 +11,8 @@ to `refs` once one exists. If the backlog item answers an issue on the project's
 repository host and has no `issues` yet, ask for the issue's number and record it as
 `issues: [<number>]`.
 
-**To `building`:** add the plan path to `refs`. Then run
+**To `building`:** run `node .tropis/scripts/dispatch.mjs --check <plan>` and fix the plan
+until it passes, whoever will build it. Add the plan path to `refs`. Then run
 `node .tropis/scripts/plan-overlap.mjs --claim <plan>` and land the claim with whatever
 it wrote into the plan's header: `.claude/framework/workflow.md`, *Plans that touch the
 same files*.

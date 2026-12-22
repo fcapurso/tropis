@@ -76,7 +76,7 @@ function tag(entry) {
  */
 function sourcePath(entry) {
   if (planned.has(entry.id)) {
-    return ` — ${planned.get(entry.id)}${entry.status === 'shaped' ? ' (planned, not dispatched)' : ''}`;
+    return ` — ${planned.get(entry.id)}${entry.status === 'shaped' ? ' (planned, not started)' : ''}`;
   }
   const refs = entry.refs ?? [];
   const ref = refs.find((r) => r.includes('/plans/')) ?? refs.find((r) => r.includes('/specs/'));
@@ -100,10 +100,10 @@ function bundleMates(of) {
     .map((e) => e.id);
 }
 
-// What to do about a step: dispatch the plan waiting for it, or write one.
+// What to do about a step: build the plan waiting for it, or write one.
 function action(step) {
   const spec = (step.refs ?? []).find((r) => r.includes('/specs/'));
-  return `${planned.has(step.id) ? `dispatch ${planned.get(step.id)}` : 'write its plan'}${spec ? ` (${spec})` : ''}`;
+  return `${planned.has(step.id) ? `build ${planned.get(step.id)}` : 'write its plan'}${spec ? ` (${spec})` : ''}`;
 }
 
 function printNextStep(layer) {

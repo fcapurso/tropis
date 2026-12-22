@@ -3,9 +3,9 @@
  * The rules a dispatchable plan must satisfy, and the thin prompt that hands it over.
  *
  * One copy, read by three things: the dispatch command, the isolation helper, and the
- * guard that checks every plan claiming to be dispatchable. Before this module the
- * guard carried its own copy of the rules, so the guard and the command could disagree
- * about the same plan without either being wrong on its own.
+ * guard that checks every claimed plan and every plan claiming to be dispatchable. Before
+ * this module the guard carried its own copy of the rules, so the guard and the command
+ * could disagree about the same plan without either being wrong on its own.
  *
  * Pure: strings in, values out. No file or process access, so a guard can import it.
  */
@@ -312,6 +312,23 @@ export function validateDispatchable(markdown) {
   }
 
   return { ok: errors.length === 0, errors, repos };
+}
+
+/**
+ * Every problem handing the plan over would refuse it for, whoever builds it: its headings
+ * and checkouts, its test marks, then each rule source listed without its generated file.
+ * @param {string} markdown
+ * @param {{onMain: Set<string>|null, extra?: string[], shipped?: string[]}} where `onMain`
+ *   and `extra` as `testMarkErrors` takes them, `shipped` as `missingProjections` does.
+ * @returns {string[]}
+ */
+export function planProblems(markdown, { onMain, extra = [], shipped = [] }) {
+  return [
+    ...validateDispatchable(markdown).errors,
+    ...testMarkErrors(markdown, { onMain, extra }),
+    ...missingProjections(markdown, shipped).map(({ source, projection }) => (
+      `${source} is projected to ${projection}, which is not in the File Structure table`)),
+  ];
 }
 
 const HEADER_FIELDS = [

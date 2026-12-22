@@ -698,19 +698,20 @@ ${blockedBy ? `  blockedBy:\n    - ${blockedBy}\n` : ''}  refs: ${spec ? `\n    
   const PLAN = (delivers, extra = '') => `# A plan\n\n## Delivers\n\n${delivers}\n\n## Tasks\n\nDo it.\n${extra}`;
   const PLAN_PATH = 'docs/superpowers/plans/2026-11-01-a-plan.md';
 
-  it('points at a waiting plan and says to dispatch it', () => {
+  // covers unit: sessions-build-what-they-plan#5
+  it('points at a waiting plan and says to build it', () => {
     const withBands = stageReport(shapedEntry('target', 'Target'), 'target:\n  band: B\n', undefined, {
       '2026-11-01-a-plan.md': PLAN('target'),
     });
     expect(withBands.stderr).toBe('');
-    expect(withBands.stdout).toContain(`  - [B] [feature] target: Target — ${PLAN_PATH} (planned, not dispatched)\n`);
-    expect(withBands.stdout).toContain(`Next step: target — band B — dispatch ${PLAN_PATH}\n`);
+    expect(withBands.stdout).toContain(`  - [B] [feature] target: Target — ${PLAN_PATH} (planned, not started)\n`);
+    expect(withBands.stdout).toContain(`Next step: target — band B — build ${PLAN_PATH}\n`);
 
     const noBands = stageReport(UNCHANGED_CATALOG, undefined, undefined, {
       '2026-11-01-a-plan.md': PLAN('ready-step'),
     });
-    expect(noBands.stdout).toContain(`  - [feature] ready-step: Ready step — ${PLAN_PATH} (planned, not dispatched)\n`);
-    expect(noBands.stdout).toContain(`Next step: ready-step — dispatch ${PLAN_PATH} (docs/specs/arc-design.md)\n`);
+    expect(noBands.stdout).toContain(`  - [feature] ready-step: Ready step — ${PLAN_PATH} (planned, not started)\n`);
+    expect(noBands.stdout).toContain(`Next step: ready-step — build ${PLAN_PATH} (docs/specs/arc-design.md)\n`);
   });
 
   it('is not marked by a plan that was executed, names another entry, or hides Delivers in a fence', () => {
@@ -720,7 +721,7 @@ ${blockedBy ? `  blockedBy:\n    - ${blockedBy}\n` : ''}  refs: ${spec ? `\n    
       '2026-11-03-fenced.md': '# Fenced\n\n```\n## Delivers\n\ntarget\n```\n',
     });
     expect(stderr).toBe('');
-    expect(stdout).not.toContain('planned, not dispatched');
+    expect(stdout).not.toContain('planned, not started');
     expect(stdout).toContain('Next step: target — band B — write its plan\n');
   });
 
@@ -730,7 +731,7 @@ ${blockedBy ? `  blockedBy:\n    - ${blockedBy}\n` : ''}  refs: ${spec ? `\n    
       '2026-11-01-a-plan.md': PLAN('`target`'),
     });
     expect(stderr).toBe('');
-    expect(stdout).toContain(`Next step: target — band B — dispatch ${PLAN_PATH}\n`);
+    expect(stdout).toContain(`Next step: target — band B — build ${PLAN_PATH}\n`);
   });
 
   const ymd = (daysAgo) => {

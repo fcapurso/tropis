@@ -20,9 +20,9 @@ boat on its course when the wind pushes it sideways.
 
 Tropis does that job in a project where agents write most of the code. You set it up
 first, and from then on every change follows the same line. An idea becomes a backlog
-entry. One session writes the plan and another carries it out. A reviewer checks the
-result before it merges, and what the change taught is written where the next agent will
-meet it. The agents change from one session to the next, and so do the tools they run
+entry. One session plans it and builds it. A fresh reviewer, who has seen none of the
+work, checks the result before it merges, and what the change taught is written where the
+next agent will meet it. The agents change from one session to the next, and so do the tools they run
 in; the keel stays. What you keep is a project that holds its shape: rules in front of
 the agent when they apply, documents that cannot quietly go stale, and a record of why
 things are the way they are.

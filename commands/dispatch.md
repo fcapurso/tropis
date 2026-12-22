@@ -2,6 +2,11 @@
 description: Print the thin kick-off prompt for a plan
 ---
 
+Hand a plan over only when it is too large for this session's own context or mechanical
+enough for a smaller model. Otherwise build it here and have a fresh agent review it
+(`workflow.md`, *Who does what*). To check a plan without handing it over, run
+`node .tropis/scripts/dispatch.mjs --check <plan-path>`.
+
 Choose the executor's model first, by the workflow's sentence (`workflow.md`, *Who does
 what*): `node .tropis/scripts/dispatch.mjs --models` lists the models the developer's
 subscriptions include, most capable first. Then, from the project root, run
