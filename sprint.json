@@ -325,6 +325,9 @@
   "marks": {
     "update-offers-how-to-adopt-each-new-feature": {
       "state": "planning"
+    },
+    "update-lists-references-to-what-it-deleted": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -335,6 +338,7 @@
     "every-released-version-s-data-still-reads": "opus"
   },
   "moved": {
-    "update-offers-how-to-adopt-each-new-feature": "2026-12-22T16:47:37Z"
+    "update-offers-how-to-adopt-each-new-feature": "2026-12-22T16:47:37Z",
+    "update-lists-references-to-what-it-deleted": "2026-12-22T16:47:41Z"
   }
 }
