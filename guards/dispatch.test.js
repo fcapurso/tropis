@@ -356,6 +356,83 @@ describe('dispatch command', () => {
   });
 });
 
+describe('the plan check, for a plan nobody dispatches', () => {
+  const table = (...rows) => `\n## File Structure\n\n| File | Change |\n|---|---|\n${rows.join('\n')}\n`;
+  const check = (root, ...more) => run(root, 'node', ['.tropis/scripts/dispatch.mjs', '--check', PLAN, ...more]);
+  const withOrigin = ({ parent, root }) => {
+    writeFileSync(join(root, 'src/thing.test.js'), 'x\n');
+    git(root, 'add', '.');
+    git(root, 'commit', '-qm', 'a test');
+    const remote = join(parent, 'remote.git');
+    git(parent, 'clone', '-q', '--bare', root, remote);
+    git(root, 'remote', 'add', 'origin', remote);
+    git(root, 'fetch', '-q', 'origin');
+  };
+
+  // covers integration: sessions-build-what-they-plan#3
+  it('passes a sound plan and prints no prompt, with no list of models', () => {
+    const p = project(plan(PROJECT_ONLY) + table('| `src/thing.test.js` | **adapts** — a case added |'));
+    try {
+      withOrigin(p);
+      rmSync(join(p.root, '.claude/framework/included-models.md'));
+      const r = check(p.root);
+      expect(r.stderr).toBe('');
+      expect(r.stdout).toBe(`The plan passes: ${PLAN}\n`);
+      expect(r.status).toBe(0);
+    } finally {
+      rmSync(p.parent, { recursive: true, force: true });
+    }
+  });
+
+  // covers integration: sessions-build-what-they-plan#3
+  it('names every problem at once, as a dispatch does', () => {
+    const broken = plan(PROJECT_ONLY).replace('## Traps\n\nNone.\n', '')
+      + table('| `src/thing.test.js` | a case added |', '| `.tropis/rules/tests.md` | a bullet |');
+    const p = project(broken);
+    try {
+      withOrigin(p);
+      const r = check(p.root);
+      expect(r.status).toBe(1);
+      expect(r.stdout).toBe('');
+      const said = r.stderr.trimEnd().split('\n');
+      expect(said).toHaveLength(3);
+      expect(said[0]).toBe('Missing heading: Traps');
+      expect(said[1]).toContain('`src/thing.test.js` is a test on the main branch');
+      expect(said[2]).toContain('.tropis/rules/tests.md is projected to .claude/rules/tests.md');
+      expect(run(p.root, 'node', ['.tropis/scripts/dispatch.mjs', PLAN]).stderr).toBe(r.stderr);
+    } finally {
+      rmSync(p.parent, { recursive: true, force: true });
+    }
+  });
+
+  // covers integration: sessions-build-what-they-plan#3
+  it('says which check could not run where the main branch cannot be read', () => {
+    const p = project(plan(PROJECT_ONLY) + table('| `src/thing.test.js` | a case added |'));
+    try {
+      const r = check(p.root);
+      expect(r.status).toBe(0);
+      expect(r.stdout).toContain(`The plan passes: ${PLAN}\n`);
+      expect(r.stdout).toContain('Not checked: whether it lists an existing test unmarked');
+    } finally {
+      rmSync(p.parent, { recursive: true, force: true });
+    }
+  });
+
+  it('takes a plan and nothing else', () => {
+    const p = project(plan(PROJECT_ONLY));
+    try {
+      for (const args of [['--check'], ['--check', PLAN, '--model', 'opus'], ['--check', '--check', PLAN], ['--check', '--models']]) {
+        const r = run(p.root, 'node', ['.tropis/scripts/dispatch.mjs', ...args]);
+        expect(r.status).toBe(1);
+        expect(r.stdout).toBe('');
+        expect(r.stderr).toContain('--check <plan-path>');
+      }
+    } finally {
+      rmSync(p.parent, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('worktree setup in both places', () => {
   it('prints the .tropis/ setup when a checkout holds both', () => {
     const { parent, root } = project(plan(PROJECT_ONLY));

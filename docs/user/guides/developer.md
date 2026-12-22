@@ -48,8 +48,10 @@ run for several items at once.
 ## What sessions do without you
 
 You will see these in the history, but you never run them: `/feature` moves an item
-through its statuses, `/dispatch` prints the prompt that hands a plan to an executor,
-and `/capture-learning` records what a change taught. Sessions also wait for each other
+through its statuses, and `/capture-learning` records what a change taught. The session
+that plans an item builds it, and a fresh agent that has seen none of the work reviews
+it before it merges; only work too large for one session, or mechanical enough for a
+smaller model, is handed to another with `/dispatch`. Sessions also wait for each other
 on their own: for an item they depend on, for a plan that touches the same files, and
 for the merge token that lets one pull request merge at a time.
 

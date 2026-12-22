@@ -23,9 +23,9 @@ developer names a budget; 20 effort points is where it starts. Show the proposal
 `propose` prints it, one entry per team member with a bundle's backlog items beneath it,
 and say how team members will start (below). Propose a model for each team member, by
 the workflow's sentence (`workflow.md`, *Who does what*), from what
-`node .tropis/scripts/dispatch.mjs --models` lists: a team member shapes, plans and
-reviews, so the most capable included model unless its backlog item is routine enough
-for a smaller one. The developer agrees the models with the sprint. Where `--models`
+`node .tropis/scripts/dispatch.mjs --models` lists: a team member shapes, plans, builds
+and has its work reviewed, so the most capable included model unless its backlog item is
+routine enough for a smaller one. The developer agrees the models with the sprint. Where `--models`
 says no subscription is recorded, ask the developer which subscription they hold in each
 tool and record it with
 `node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>"`. The developer adds, drops, reorders and

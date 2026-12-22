@@ -10939,9 +10939,14 @@
 # docs/superpowers/specs/2026-12-22-same-task-built-both-ways-finding.md. Whether a
 # dispatched plan's first review is also a fresh agent, which the pilot recommended too,
 # was not put to the developer and is left as it is.
+# 2026-12-22, shipped (FW-138). Criteria 1 and 2 are what an agent does with the text, so
+# two fresh agents were each asked to deliver an invented item in a scratch project; both
+# checked the plan, built it themselves and asked for one fresh review. Criterion 3 is
+# guards/dispatch.test.js, 4 guards/plan-dispatchable.test.js and the defect fixture
+# claimed-plan-without-checkouts, 5 guards/next-report.test.js.
 - id: sessions-build-what-they-plan
   title: The session that plans a backlog item builds it, and one fresh reviewer checks it
-  status: building
+  status: shipped
   value: Backlog items ship with fewer defects left in them. On the same tasks, a session
     that built its own plan and had a fresh reviewer check it left fewer defects than one
     that handed the build over, and its review found twice as much. The plan check that
@@ -10959,10 +10964,34 @@
       anything handing it over would refuse, also when it names no checkouts at all.
     - The backlog report's next step says to build a plan that is waiting, not to dispatch
       it.
+  untested:
+    1: No test can tell what an agent does with the text - two fresh-agent checks are in the plan's handover report.
+    2: No test can tell what an agent does with the text - the same two checks each asked for one fresh review and merged nothing.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - framework/workflow.md
+    - framework/dispatch.md
+    - rules/planning.md
+    - scripts/dispatch.mjs
+    - scripts/plan-binding.js
+    - scripts/next.mjs
+    - scripts/capture-at-merge.sh
   refs:
     - docs/superpowers/specs/2026-12-22-author-builds-pilot-finding.md
     - docs/superpowers/specs/2026-12-22-same-task-built-both-ways-finding.md
     - docs/superpowers/plans/2026-12-22-sessions-build-what-they-plan.md
+# 2026-12-22, met by both fresh-agent checks of sessions-build-what-they-plan. Delivering a
+# backlog item, step 2, says without condition to land the claim through the paperwork
+# queue, which opens a pull request. Branching sends an ungated project's paperwork
+# straight to main. Both agents worked it out, after reading three sections.
+- id: claim-steps-cover-an-ungated-project
+  title: The steps for claiming a backlog item say what to do where the main branch is not gated
+  status: idea
+  value: A session in a project whose main branch is not gated claims an item without
+    working out from three sections that the paperwork queue is not for it.
+  acceptanceCriteria: []
+  type: improvement
+  layer: product
+  modules: []
+  refs: []

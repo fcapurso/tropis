@@ -84,7 +84,8 @@ it is the Cursor generator's glob table.
 
 **Covers:** plan, dispatch, executor, specifying session, review
 
-**Date:** 2026-07-26 · **Status:** Accepted
+**Date:** 2026-07-26 · **Status:** Accepted. Amended by FW-138: the session that writes a
+plan builds it by default, and the separation is its fresh reviewer's.
 
 **Decision:** The session that shapes a change and writes its plan does not execute it.
 Execution is dispatched to a separate agent, which receives the plan and a kick-off
@@ -1425,7 +1426,8 @@ developer's own terminal is not affected.
 
 **Covers:** plan, executor, fresh reviewer, rehearsal, planning rule
 
-**Date:** 2026-11-01 · **Status:** Accepted
+**Date:** 2026-11-01 · **Status:** Accepted. Amended by FW-138: building it is the default
+rather than one of two shapes, and the building session writes the review record.
 
 **Decision:** A plan verifies its claims about the repository as it stands before
 dispatch, and states every claim about the result as a check the executor runs, saying
@@ -5164,3 +5166,42 @@ it, and the release is the moment a person checks screens on a deployed build.
 name screens; until then nothing changes. A criterion covered only by a stale check
 shows as a gap on the board and the testing page until a later pass names the screen.
 Steps that need more than a look surface at each release as end-to-end tests owed.
+
+## FW-138: The session that writes a plan builds it, one fresh agent reviews it, and every plan passes the plan check
+
+**Covers:** self-build, dispatch, executor, fresh reviewer, review record, plan check, dispatch.mjs --check, plan-dispatchable
+
+**Date:** 2026-12-22 · **Status:** Accepted. Amends FW-004 and FW-041.
+
+**Context:** FW-004 had every plan built by a separate agent, because an author cannot see
+the gaps in their own work. Two spikes then measured it. In the second, three invented
+tasks were each built twice from one plan. A blind judge preferred the result whose
+author built it and had a fresh agent review it, in all three, with 10 defects left
+against 13. That fresh review found 36 things, against 17 found by the plan's author
+reviewing an executor's branch. Dispatch was faster, 10 minutes against 17, and used fewer
+subagent tokens, 263,000 against 340,000. The plan check that `dispatch.mjs` makes caught
+gaps in the plans, and the sessions that built their own never ran it.
+
+**Decision:** The session that writes a plan builds it in the plan's own worktree, and one
+agent that has seen none of the work reviews the plan and the committed diff before the
+merge. That session writes the review record, with every finding as fixed or as kept with
+the reason, and merges. A fix that needs judgement gets a fresh review of its own. A plan
+is handed over for two reasons only: the work is too large for the session's own context,
+or mechanical enough for a smaller model. Every plan passes
+`dispatch.mjs --check` before its claim, and `plan-dispatchable` holds a plan a `building`
+item lists to the same checks until its handover report, also when it names no checkouts.
+
+**Rejected:** Keeping dispatch as the default: it is faster, and leaves more defects.
+Removing dispatch: large and mechanical work still gain from it.
+Leaving the plan check a step of dispatch: most plans would never meet it. A plan field
+saying who builds it, checked by a guard: nothing reads it, and the plan says in words why
+it is handed over. Making the first review of a handed-over plan fresh too, which the
+first spike recommended: the developer has not decided it.
+
+**Consequences:** A plan its author builds has no parent review, also when the change is
+hard to reverse: the fresh reviewer is the only second look. A flush's plan is still
+always handed over, being fully specified.
+A build costs more time and tokens than before. Separation now rests on
+the reviewer, so a merge without the fresh review has none. The evidence is thin: small
+tasks, each built once per way. A plan already claimed without a `## Repositories` heading
+is refused by the framework checks once a project takes this release.

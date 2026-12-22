@@ -2,7 +2,9 @@
  * Fails when a plan that claims to be dispatchable would be refused at dispatch.
  *
  * A `## Repositories` heading is the signal that a plan is meant to be dispatched.
- * Once it exists the table is a claim, and this checks the claim — until the plan's
+ * Once it exists the table is a claim, and this checks the claim. A plan a `building`
+ * backlog item lists is checked whether or not it has one, since whoever builds a plan it
+ * passes the check a dispatch makes. Both hold until the plan's
  * handover report is written. An executed plan is history: its handover may quote the
  * worktree command it ran, and judging that would push a merged plan to be rewritten.
  *
@@ -23,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 import YAML from '../scripts/load-yaml.mjs';
 import {
   extractSection, validateDispatchable, missingProjections, fileStructurePaths,
-  testMarkErrors, testMark, looksLikeTest, markedTests, testPatternsFrom,
+  planProblems, testMarkErrors, testMark, looksLikeTest, markedTests, testPatternsFrom,
 } from '../scripts/plan-binding.js';
 
 /** Blank out fenced code blocks, preserving line count: a plan may quote a heading. */
@@ -72,7 +74,23 @@ function projectSettings() {
   }
 }
 
-describe('a plan that claims to be dispatchable is dispatchable', () => {
+/**
+ * What the framework checks refuse a plan for: nothing once its handover is written (it
+ * has run, and its table is history), everything a dispatch would refuse while a
+ * `building` item lists it, and otherwise only what it claims by having a Repositories
+ * heading. An unclaimed plan is not held to its test marks: it is not about to run.
+ */
+function refusals(markdown, { claimed, onMain, extra, shipped }) {
+  if (/^## Handover report/m.test(stripFences(markdown))) return [];
+  if (claimed) return planProblems(markdown, { onMain, extra, shipped });
+  if (extractSection(markdown, 'Repositories') == null) return [];
+  return [
+    ...validateDispatchable(markdown).errors,
+    ...missingProjections(markdown, shipped).map(({ source, projection }) => `${source} → ${projection}`),
+  ];
+}
+
+describe('a plan that is claimed, or claims to be dispatchable, is dispatchable', () => {
   const claimed = claimedPlans();
   const onMain = claimed.size ? pathsOnMain() : null;
   const extra = testPatternsFrom(projectSettings());
@@ -83,25 +101,39 @@ describe('a plan that claims to be dispatchable is dispatchable', () => {
   it.each(plans.length ? plans : ['(no plans yet)'])('%s', (file) => {
     if (file === '(no plans yet)') return;
     const markdown = readFileSync(join(plansDir, file), 'utf8');
-    // No Repositories heading means the plan is not claiming to be dispatchable.
-    if (extractSection(markdown, 'Repositories') == null) return;
-    // Once its handover is written the plan has run, and its table is history.
-    if (/^## Handover report/m.test(stripFences(markdown))) return;
-    const result = validateDispatchable(markdown);
-    expect(result.errors).toEqual([]);
-    expect(result.ok).toBe(true);
-    // Held to its test marks from its claim to its handover; an abandoned or unclaimed
-    // plan is not about to run.
-    if (claimed.has(`docs/superpowers/plans/${file}`)) {
-      expect(testMarkErrors(markdown, { onMain, extra })).toEqual([]);
-    }
-    // A plan still waiting to run must also list the generated file of every rule
-    // source it lists.
     const shipped = [resolve(root, '.tropis/rules'), resolve(root, 'rules')]
       .filter((d) => existsSync(d))
       .flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => f.replace(/\.md$/, '')));
-    const unpaired = missingProjections(markdown, shipped).map(({ source, projection }) => `${source} → ${projection}`);
-    expect(unpaired).toEqual([]);
+    expect(refusals(markdown, {
+      claimed: claimed.has(`docs/superpowers/plans/${file}`), onMain, extra, shipped,
+    })).toEqual([]);
+  });
+});
+
+describe('which plans the check holds', () => {
+  const bare = '# A plan\n\n## Delivers\n\nan-item\n\n## Global Constraints\n\nNone.\n\n## Traps\n\nNone.\n';
+  const where = { onMain: new Set(['src/a.test.js']), extra: [], shipped: [] };
+  const held = (markdown, claimed) => refusals(markdown, { ...where, claimed });
+  const row = '\n## File Structure\n\n| File | Change |\n|---|---|\n| `src/a.test.js` | a case added |\n| `.tropis/rules/tests.md` | a bullet |\n';
+
+  // covers unit: sessions-build-what-they-plan#4
+  it('refuses a claimed plan that names no checkouts, and leaves an unclaimed one alone', () => {
+    expect(held(bare, true)).toEqual(['Missing heading: Repositories']);
+    expect(held(bare, false)).toEqual([]);
+  });
+
+  // covers unit: sessions-build-what-they-plan#4
+  it('names an unmarked test and a missing generated rule of a claimed plan beside its missing heading', () => {
+    const out = held(bare + row, true);
+    expect(out).toHaveLength(3);
+    expect(out[1]).toContain('`src/a.test.js` is a test on the main branch');
+    expect(out[2]).toContain('.tropis/rules/tests.md is projected to .claude/rules/tests.md');
+  });
+
+  // covers unit: sessions-build-what-they-plan#4
+  it('asks nothing of a claimed plan once its handover report is written, but a quoted heading is not one', () => {
+    expect(held(`${bare}\n## Handover report\n\nDone.\n`, true)).toEqual([]);
+    expect(held(`${bare}\n\`\`\`\n## Handover report\n\`\`\`\n`, true)).toEqual(['Missing heading: Repositories']);
   });
 });
 

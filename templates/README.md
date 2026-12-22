@@ -9,8 +9,8 @@ checks in `.tropis/`, the backlog in `feature-catalog.yaml`, specs and plans in
 
     npm --prefix .tropis ci
 
-A plan's worktree needs the same before its suite can run, and the prompt `/dispatch`
-prints says so for each worktree a plan creates. When this project needs more than the
+A plan's worktree needs the same before its suite can run: the session that builds a plan
+runs it, and the prompt `/dispatch` prints says so when a plan is handed over. When this project needs more than the
 line above — a submodule, its own dependency install, a second tools package — write
 every command, in order and one per line, in `.tropis/worktree-setup.txt`, the line above
 included: the file replaces it rather than adding to it. Lines starting with `#` are
@@ -110,10 +110,12 @@ latest checks in `docs/verification/`. `-- --offline` asks GitHub nothing. `docs
 is ignored by git: the page is never committed or published.
 
 `/refresh-board` walks through banding and refreshing it; `/next` shows product work
-and framework work as two streams, each with its next step: dispatching the plan that is
-waiting, or writing one. With bands written it suggests by band, and by value over effort
-points inside one, lists the ideas banded A or B to shape, and says when an epic under way
-lost its turn. It names `/flush-upstream` when the upstream queue holds three entries, or
+and framework work as two streams, each with its next step: building the plan that is
+waiting, or writing one. The session that writes a plan builds it and has a fresh agent
+review it; before it starts, `node .tropis/scripts/dispatch.mjs --check <plan>` says what
+is wrong with the plan. With bands written `/next` suggests by band, and by value over
+effort points inside one, lists the ideas banded A or B to shape, and says when an epic
+under way lost its turn. It names `/flush-upstream` when the upstream queue holds three entries, or
 has one waiting and was last flushed more than 14 days ago. Before merging a change to
 `.claude/` or `.tropis/`, run the framework's checks:
 

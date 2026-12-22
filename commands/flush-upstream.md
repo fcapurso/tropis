@@ -6,7 +6,8 @@ when_to_use: When the developer asks to send this project's lessons to the frame
 This is a **specifying** pass, and it is the sitting itself. It checks that a flush can
 reach the framework, goes through the queue with the operator one entry at a time, and
 drafts a plan whose decisions are already written. It submits nothing: the plan's tasks
-do, after `/dispatch`.
+do, after `/dispatch`. A flush plan is always handed over, because every step in it is
+specified (workflow.md, *Who does what*).
 
 What goes upstream is decided by a person, before dispatch: whether a lesson still says
 something once this project's vocabulary is stripped out is a judgment no check can make.
@@ -168,7 +169,8 @@ Nothing in this command, and nothing in the plan it drafts, automates that decis
      its note; sets `Last flushed` to the flush date; and writes, in the plan's
      handover, a table of every entry and what became of it — the pull request URL,
      *held*, or *declined* with the reason.
-6. **Say that `/dispatch` is the next step**, and that the pull requests are reviewed
+6. **Check the plan**: run `node .tropis/scripts/dispatch.mjs --check <plan>` and fix it
+   until it passes. Then **say that `/dispatch` is the next step**, and that the pull requests are reviewed
    and merged in the framework repository by its maintainer, not by the plan.
 
 ## Do not
