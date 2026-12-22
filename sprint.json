@@ -24,6 +24,10 @@
     {
       "id": "user-docs-build-behind-a-linked-folder",
       "points": 1
+    },
+    {
+      "id": "requested-work-has-a-backlog-item",
+      "points": 4
     }
   ],
   "baseline": [
@@ -348,7 +352,8 @@
     "user-docs-writing-reaches-every-agent": "opus",
     "user-docs-in-several-languages": "opus",
     "user-docs-are-found-by-search": "opus",
-    "user-docs-build-behind-a-linked-folder": "sonnet"
+    "user-docs-build-behind-a-linked-folder": "sonnet",
+    "requested-work-has-a-backlog-item": "opus"
   },
   "moved": {
     "user-docs-description-is-escaped": "2026-12-22T21:26:07Z",
