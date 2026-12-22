@@ -200,7 +200,7 @@ update-offers-how-to-adopt-each-new-feature:
   evidence: "2026-12-20: commands/update.md makes two one-off offers, for the test
     strategy page and the architecture page, each asked once."
   seen:
-    status: idea
+    status: building
     blockers: []
 user-docs-in-several-languages:
   band: B
