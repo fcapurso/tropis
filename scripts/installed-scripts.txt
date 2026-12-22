@@ -41,6 +41,7 @@ dependency-licences.mjs
 architecture.mjs
 replay-tests.mjs
 verification.js
+release-candidate.mjs
 test-coverage.mjs
 stale-checks.mjs
 criteria-covered.mjs

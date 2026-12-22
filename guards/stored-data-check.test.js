@@ -276,9 +276,13 @@ describe('what an agent is told', () => {
     expect(stage5).toContain("**Where it keeps data, save this version's sample first**");
     expect(stage5).toContain('`git rm` any sample an earlier draft of this release committed');
     expect(stage5).toContain('node .tropis/scripts/stored-data.mjs --version <version>');
-    expect(stage5.match(/and this version's sample/g)).toHaveLength(2);
+    expect(stage5).toContain("any file other than the notes file, the version files and this version's sample");
+    // Until the new section replaces the old one, the old version's heading counts as
+    // released and its sample is gone: the check runs after the section, before the commit.
+    const order = ['`git rm` any sample', 'replace that section', 'stored-data.mjs --version <version>', 'Commit with `chore(release): <version>`'];
+    expect(order.map((s) => stage5.indexOf(s)).every((at, i, all) => at > (all[i - 1] ?? -1))).toBe(true);
     expect(section(release, '## Back to staging for a newer commit')).toContain("this version's sample is made again");
-    expect(section(release, '## Stage 7 — The promotion pull request')).toContain('**Where it keeps data, do not work the version out:** propose the one the staged commit\'s sample of this release is named for, the sample whose version has no tag.');
+    expect(stage5).toContain('the one named for the version whose section this commit replaces, whether or not the version stays the same');
     expect(section(release, '## Resume at staging')).toContain('node .tropis/scripts/stored-data.mjs');
   });
 });

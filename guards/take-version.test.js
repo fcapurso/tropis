@@ -1185,7 +1185,7 @@ describe('take-version.mjs', () => {
     const readers = '- Readers: the people who run the product.';
     const trigger = '- Promote trigger: gh workflow run promote.yml --ref main -f commit=<commit>';
     const breaking = '- Breaking: a new permission the product asks for.';
-    const oldPurpose = "the command that starts the project's promote pipeline, with <commit> and, where the project deploys to staging, <staged>.";
+    const oldPurpose = "the command that starts the project's promote pipeline, with <commit> and <version>.";
     const newPurpose = "the command that starts the project's promote pipeline, with <commit> only.";
     w.release('v0.2.1', (root) => edit(root, 'commands/release.md', (t) => {
       const next = t

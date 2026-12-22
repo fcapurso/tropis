@@ -1102,6 +1102,11 @@ the release pipeline: it sits on the promotion commit the main branch already ho
 which /release's pull request put there, per FW-044. The text above is kept as it was
 decided.
 
+**Amended 2026-12-22 — the candidate itself is tagged, per FW-144.** What this entry
+rejected first, tagging the candidate, is now the rule: the version and the notes are set
+before staging, so the candidate carries them. The release tag sits on the candidate's own
+commit. Resetting to the highest vX.Y.Z tag, never to a candidate's, stays.
+
 ## FW-031: A project's entry instructions live in AGENTS.md, and CLAUDE.md points at it
 
 **Covers:** entry file, imports, update, Cursor, Claude Code
@@ -1558,6 +1563,11 @@ and takes the commit and the staged commit instead. Anything merged after stagin
 checked needs a new deploy to staging before promotion; `/release` and `promote check`
 both refuse to carry it. FW-037's condition that a project stays ungated until its
 release only tags is met by following the workflow's release section.
+
+**Amended 2026-12-22 — no promotion pull request, per FW-144.** The two steps, who starts
+them, and a promote pipeline that only tags all stay. The promotion pull request, the
+commit it made, and the staged commit beside it go: the version and the notes reach the
+main branch before step 1, and step 2 tags the last candidate's own commit.
 
 ## FW-045: A project's own settings live under .tropis/, and an update moves them there
 
@@ -5430,3 +5440,54 @@ decided on, which can be a long list; each is asked once. A project's record can
 with its files, as when a page is deleted after being adopted, and the record wins. A
 feature that is not a template, such as a setting, reaches the list only if whoever adds it
 remembers: the guard sees templates.
+
+## FW-144: Staging is checked on a tagged candidate, and the release is that same commit
+
+**Covers:** release, release candidate, staging, version, tag annotation, promote check, release-candidate.mjs, dropped release
+
+**Date:** 2026-12-22 · **Status:** Accepted. Reverses parts of FW-030 and FW-044.
+
+**Context:** The version and the notes were set by a promotion pull request after the check
+on staging. So staging ran a commit that still named the previous release, no product could
+show there which release it was about to become, and production got a later commit, which
+a comparison of file lists allowed to differ in the notes and the version files. One
+adopter's own flow tagged candidates instead, and the developer chose that for Tropis on
+2026-12-20, with the staging workflow making the tag because a cloud session's push of a
+tag is refused.
+
+**Decision:** `/release` puts the version and the notes on the main branch in one commit
+before staging. The workflow that deploys to staging tags the commit `vX.Y.Z-rc.N`, one past
+the last candidate of that version, pushes the tag, and deploys it, handing the project's
+scripts the candidate's name to show. A failed check is fixed through the main branch and
+gets the next number under the same version. When a check passes, its entry is landed on the
+main branch, and the promote pipeline tags the last candidate's commit `vX.Y.Z`. The
+shipped promote check refuses any other commit, and a candidate without a passed entry on
+the main branch, and writes the release tag's annotation from that entry. The notes end
+with a sentence saying the release was checked on staging and that its tag holds the result.
+A version `/release` put in the notes with no `vX.Y.Z` tag was never released: `/next` says
+so, and the next attempt uses it again. The last line `/release` writes tells it from an
+older version of a project that tagged its releases in another form.
+
+**What this reverses:** FW-030 rejected tagging the candidate because the tagged commit must
+carry the version and the notes, which were set only after the check. Setting them before
+removes the reason. FW-030 also placed the release tag one commit above the candidate, and
+FW-044 replaced that commit with a promotion pull request: both existed only to carry what
+the candidate could not, and both go, with the `--staged` and `--allow` arguments that
+allowed the difference. What stays: two steps, each started by the developer; a promote
+pipeline of the project's own that never writes to the main branch; and staging reset to the
+highest `vX.Y.Z` tag, never to a candidate's.
+
+**Rejected:** Writing that the check passed in the candidate's own commit: it would be said
+before the check. Tagging from `/release`'s session: an agent never tags, and a cloud session
+cannot. A job of its own for the tag: the deploy job's concurrency group already lets one run
+at a time touch staging, and a job is billed by the minute. Reading a candidate's outcome
+from the run instead of the entry: the run knows that the deploy worked, not that a person
+looked. Keeping the old arguments beside the new: they allow what this removes.
+
+**Consequences:** A project that deploys to staging changes its staging caller, its promote
+pipeline and its two triggers by hand; each old form is refused with what to change. A
+project that does not changes nothing: `--allow` is still taken there, and allows nothing,
+since there was never a difference to allow. The main branch names a version before it is
+released, and the date beside it is the day its notes were written. Raising the version after a candidate, because a breaking change joined
+it, leaves candidates of a version that never ships; `/release` asks first. The promote
+pipeline must run from the main branch, where the entry is, and not from the tagged commit.

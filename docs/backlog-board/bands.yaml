@@ -141,21 +141,6 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
-staging-checks-a-tagged-release-candidate:
-  band: B
-  value: 4
-  valueWhy: What staging checks is exactly what ships, version and notes included, and
-    staging can show the release it is about to become.
-  effort: 4
-  effortWhy: Reworks /release, the staging workflow (which tags the candidate), promote
-    check, /next and the decision record, reversing parts of FW-030 and FW-044.
-  verdict: "Do next: decided by the developer on 2026-12-20, the staging workflow
-    tagging the candidate so a cloud session never pushes a tag."
-  evidence: "2026-12-20: FW-030 rejected tagging the candidate because the version and
-    notes were set only after the check; a cloud session cannot push a tag."
-  seen:
-    status: building
-    blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
   value: 2

@@ -21,6 +21,10 @@ Its fourth line lists the plan branches on `origin`, read through git alone, so 
 answers on any host. A plan branch whose backlog item is not `building` is the finding
 below.
 
+A line starting `Release:` follows only while a release is under way: the notes on the
+main branch name a version `/release` drafted, newer than the last `vX.Y.Z` tag. Report it
+as it stands, and say that `/release` picks that release up where it stopped.
+
 Then — because the backlog cannot know these — also check:
 
 ```bash

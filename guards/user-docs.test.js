@@ -193,6 +193,14 @@ describe('the release notes as published', () => {
     );
   });
 
+  // covers unit: staging-checks-a-tagged-release-candidate#4
+  it('keep the line saying the release was checked on staging', () => {
+    // The line /release writes: guards/release.test.js holds its wording.
+    const line = 'Checked on staging before release; the tag v1.5.0 holds the result.';
+    const text = `# Release notes\n\n## [1.5.0] — 2026-12-22\n\n- New.\n\n${line}\n`;
+    expect(publishedNotes(text)).toBe(text);
+  });
+
   // covers unit: product-docs-are-published-per-release#5
   it('leave out an Unreleased heading with words after it, and keep headings inside a code block', () => {
     const text = '# Notes\n\n## [Unreleased] — next\n\n- Not yet.\n\n```\n## 9.9.9\n```\n\n- Still not.\n\n## 1.0.0\n\n```\n## not a heading\nChecked on staging: shown\n```\n';

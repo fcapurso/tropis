@@ -111,6 +111,8 @@ paths:
     automated: guards/readme-freshness.test.js
   - path: scripts/record-installed.mjs
     automated: guards/installed-files.test.js
+  - path: scripts/release-candidate.mjs
+    automated: guards/release-candidate.test.js
   - path: scripts/replay-tests.mjs
     automated: guards/replay-tests.test.js
   - path: scripts/review-records.js
@@ -244,6 +246,8 @@ paths:
   - path: guards/readme-level.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/readme-usable.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/release-candidate.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/release.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
