@@ -10934,3 +10934,35 @@
   refs:
     - docs/superpowers/specs/2026-12-22-author-builds-pilot-finding.md
     - docs/superpowers/specs/2026-12-22-same-task-built-both-ways-finding.md
+# 2026-12-22, decided by the developer on the findings
+# docs/superpowers/specs/2026-12-22-author-builds-pilot-finding.md and
+# docs/superpowers/specs/2026-12-22-same-task-built-both-ways-finding.md. Whether a
+# dispatched plan's first review is also a fresh agent, which the pilot recommended too,
+# was not put to the developer and is left as it is.
+- id: sessions-build-what-they-plan
+  title: The session that plans a backlog item builds it, and one fresh reviewer checks it
+  status: building
+  value: Backlog items ship with fewer defects left in them. On the same tasks, a session
+    that built its own plan and had a fresh reviewer check it left fewer defects than one
+    that handed the build over, and its review found twice as much. The plan check that
+    handing over ran, which caught gaps in plans, now runs on every plan.
+  acceptanceCriteria:
+    - A session told to deliver a backlog item builds its plan itself, in the plan's own
+      worktree, without being told to, and hands the plan over only when the work is too
+      large for its own context or mechanical enough for a smaller model, saying which.
+    - Before it merges what it built, that session has one fresh agent review it, given
+      only the plan and the committed diff, and the review record lists every finding as
+      fixed or as kept with the reason.
+    - One command says whether a plan passes every check handing it over makes, names
+      every problem it finds, says when a check could not run, and prints no prompt.
+    - From its claim to its handover report, a plan is refused by the framework checks for
+      anything handing it over would refuse, also when it names no checkouts at all.
+    - The backlog report's next step says to build a plan that is waiting, not to dispatch
+      it.
+  type: improvement
+  layer: product
+  modules: []
+  refs:
+    - docs/superpowers/specs/2026-12-22-author-builds-pilot-finding.md
+    - docs/superpowers/specs/2026-12-22-same-task-built-both-ways-finding.md
+    - docs/superpowers/plans/2026-12-22-sessions-build-what-they-plan.md
