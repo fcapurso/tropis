@@ -10658,9 +10658,10 @@
 # Raised by first-adopter's upstream flush of 2026-12-20, from its queue entry of
 # 2026-12-18, after comparing its release flow with another project's. Criteria
 # changed in absorbing it, as the maintainer decided on 2026-12-20.
+# Claimed 2026-12-22, in sprint 2026-12-22c.
 - id: staging-checks-a-tagged-release-candidate
   title: Staging checks a tagged release candidate, and the release is that same commit
-  status: shaped
+  status: building
   type: feature
   layer: product
   value: What is checked on staging is exactly what ships, version and notes included,
@@ -10689,7 +10690,8 @@
       main branch name a version newer than the last vX.Y.Z tag.
     - The decision record says which parts of FW-030 and FW-044 this reverses, and why.
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-22-staging-checks-a-tagged-release-candidate.md
 # 2026-12-20, found reviewing agents-choose-their-model-without-tiers (FW-132). The list
 # says a subscription includes its most capable model only up to a share of the weekly
 # limit, as a note in brackets, and the note is dropped when the list is read.

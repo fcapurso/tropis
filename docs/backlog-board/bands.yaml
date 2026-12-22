@@ -169,7 +169,7 @@ staging-checks-a-tagged-release-candidate:
   evidence: "2026-12-20: FW-030 rejected tagging the candidate because the version and
     notes were set only after the check; a cloud session cannot push a tag."
   seen:
-    status: shaped
+    status: building
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
