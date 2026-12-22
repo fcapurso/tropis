@@ -10117,9 +10117,16 @@
 # 2026-12-19, approved by the developer on 2026-12-12 and never run. A trial only -
 # making it the default would be a separate decision. Start from the author-built run of
 # 2026-11-04, whose reviewer could not reach the evidence (rules/incidents/planning.md).
+# Shipped 2026-12-22, run in sprint 2026-12-21 and answered in the finding
+# docs/superpowers/specs/2026-12-22-author-builds-pilot-finding.md. Three items were
+# built by their author (one session took the workflow's exception unasked) and one was
+# dispatched. All four merged green on the first run. Each fresh review found 6 to 9
+# things, while the author's own review of the executor's branch found 3. The
+# recommendation is that author-building with a fresh reviewer becomes the default, and
+# that every first review is fresh. Changing the workflow is the developer's decision.
 - id: author-builds-fresh-reviewer-checks-pilot
   title: Find out whether one session building and a fresh reviewer checking works as well as dispatch
-  status: idea
+  status: shipped
   value: We know, from one sprint's own numbers, whether a session that shapes, plans and
     builds an item itself, checked by a fresh reviewer that sees only the plan and the
     diff, ships as well as dispatching a separate executor, and at what cost. Anthropic
@@ -10133,10 +10140,16 @@
       time from claim to merge and failed merges, and the result is recorded with a
       recommendation for the developer.
     - No framework code changes until the result is in.
+  untested:
+    1: A spike - the split is recorded in the finding, item by item, with the one that moved.
+    2: A spike - the finding records that each author-built plan passed dispatch's checks and kept its handover.
+    3: A spike - the per-item comparison and the recommendation are the finding itself.
+    4: A spike - its only change is the finding and this entry, so there is no code to test.
   type: spike
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/specs/2026-12-22-author-builds-pilot-finding.md
 # 2026-12-19, decided by the developer, narrowed from the workflow-as-skills split of
 # 2026-12-12 - only stories and explanations move. Move, never delete.
 # Claimed 2026-12-20 for sprint 2026-12-20 - built by its author and reviewed by a fresh
