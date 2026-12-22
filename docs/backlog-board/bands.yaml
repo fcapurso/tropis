@@ -69,7 +69,7 @@ every-released-version-s-data-still-reads:
   evidence: "2026-12-20: templates/test-strategy.md names a migration only as an
     example row."
   seen:
-    status: shaped
+    status: building
     blockers: []
 framework-calls-itself-one-thing:
   band: C
