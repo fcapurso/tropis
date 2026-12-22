@@ -11234,3 +11234,20 @@
   layer: product
   modules: []
   refs: []
+
+# Found by the fresh review of user-docs-build-behind-a-linked-folder (2026-12-22). The
+# main-module check compares resolve(process.argv[1]) with fileURLToPath(import.meta.url),
+# which Node resolves through links. Most sibling scripts compare real paths on both
+# sides. architecture, dependency-licences, load-yaml and workflow-runners also use no
+# realpathSync and are to be checked.
+- id: a-script-started-through-a-link-still-runs
+  title: A framework script started through a link does its work
+  status: idea
+  value: A developer whose project folder is reached through a link is not told that a
+    command succeeded when it did nothing. Today user-docs.mjs started by such a path
+    prints nothing, writes nothing and exits 0.
+  acceptanceCriteria: []
+  type: bug
+  layer: product
+  modules: []
+  refs: []
