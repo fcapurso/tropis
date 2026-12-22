@@ -10904,13 +10904,12 @@
     - user-docs-in-several-languages
 
 # Raised by adopter-053214's upstream flush (2026-12-21). The take and /update.
-# Left open for shaping: the operator guide is written once at setup and never
-# refreshed, so it drifts further from the template with every release (one adopter's
-# is under half the template's length). Whether the update offers the template's new
-# sections, possibly as part of update-offers-how-to-adopt-each-new-feature.
+# Shaped 2026-12-22: plans, specs, checks and generated or historical documents record
+# what was true when written, so they are not searched. The operator guide's drift from
+# its template became operator-guide-follows-its-template.
 - id: update-lists-references-to-what-it-deleted
   title: Taking a release lists every project file that still names what it deleted
-  status: shaped
+  status: building
   value: After a release deletes a shipped file or command, the project's own files stop
     pointing at things that are gone. Today the take deletes them and the checks pass
     while the entry file, operator guide and README still name them, so only a reader
@@ -10918,16 +10917,35 @@
     left its entry file naming the removed rules folder, its operator guide two removed
     commands, and its README a deleted board file.
   acceptanceCriteria:
-    - When a take deletes a shipped file, or a release removes a command or a script
-      option, the take searches the project's entry files, operator guide, README and
-      docs/ for its path or name, and lists each hit, file and line, under Needs a
-      decision.
-    - The update proposes a correction for each hit before its commit, and the commit
-      carries the corrections the developer accepts.
+    - When a take deletes or moves a file, it lists under Needs a decision each line, with
+      its file and line number, of the project's entry files, operator guide, README and
+      docs/ that names the file by its path or name, or the folder the take emptied.
+    - It lists the same way each line that names a slash command, a framework npm script,
+      or an option or subcommand of a framework script that the release removed.
+    - It lists nothing for a name the project still has, and nothing from plans, specs,
+      recorded checks, the board, or a document marked generated or historical.
+    - The update proposes a correction for each listed line before its commit, and the
+      commit carries the corrections the developer accepts.
+  type: improvement
+  layer: product
+  modules: []
+  refs:
+    - docs/superpowers/plans/2026-12-22-update-lists-references-to-what-it-deleted.md
+
+# Split from update-lists-references-to-what-it-deleted when it was shaped, 2026-12-22.
+# Possibly part of update-offers-how-to-adopt-each-new-feature.
+- id: operator-guide-follows-its-template
+  title: An update offers the operator guide's new sections to a project that already has one
+  status: idea
+  value: A project's operator guide is written once at setup and never refreshed, so it
+    says less about the framework with every release taken. One adopter's is under half
+    the length of the current template.
+  acceptanceCriteria: []
   type: improvement
   layer: product
   modules: []
   refs: []
+
 # 2026-12-22, asked for by the developer after the pilot's finding
 # docs/superpowers/specs/2026-12-22-author-builds-pilot-finding.md, whose halves built
 # different items and which had one dispatched item against three. The developer wants
