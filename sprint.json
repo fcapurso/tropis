@@ -4,7 +4,8 @@
   "way": "session",
   "archive": true,
   "archived": [
-    "agents-start-on-a-claude-code-model-alias"
+    "agents-start-on-a-claude-code-model-alias",
+    "subagent-probe-calls-can-be-read"
   ],
   "entries": [
     {
