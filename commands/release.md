@@ -221,7 +221,7 @@ anything. Where the log and the backlog disagree about what shipped, the log dec
 2. **What they must do by hand comes next, before the changes**, under its own
    heading — every breaking change, and any change that alters a default they may want
    back. Number the steps. Start a step a project may skip with "Optional:" inside its
-   bold lead, as in **3. Optional: record which subscription you hold.**, and leave every other
+   bold lead, as in **3. Optional: draft your test strategy page.**, and leave every other
    step unmarked: /update does each unmarked step, or asks the user about it. Leave the
    heading out when there is nothing to do.
    Each says in one sentence why it is needed, then exactly what to do and where, in the

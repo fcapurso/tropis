@@ -1854,7 +1854,8 @@ says. Source: the sprint design of 2026-11-01, section 3, and FW-049.
 
 **Covers:** model tiers, picks, subscriptions, per-use billing, API keys, team members, reviewers
 
-**Date:** 2026-11-02 · **Status:** Accepted.
+**Date:** 2026-11-02 · **Status:** Accepted. Amended by FW-139: no script refuses a model
+that costs extra. An agent never picks one, and the developer may name one.
 
 **Decision:** The *plan-only* limitation. An agent Tropis starts, or tells someone to
 start, runs signed in to a subscription the developer already pays for, and nothing it
@@ -2251,8 +2252,9 @@ their update.
 **Covers:** subscriptions, cloud session, TROPIS_SUBSCRIPTIONS, dispatch, assigned branch, worktree
 
 **Date:** 2026-11-03 · **Status:** Accepted; built by the backlog items
-`cloud-session-knows-the-subscriptions` and `cloud-session-works-on-a-plan-branch`. Its
-naming of the included pick is superseded by FW-132.
+`cloud-session-knows-the-subscriptions` and `cloud-session-works-on-a-plan-branch`. The
+subscriptions half is superseded by FW-139: there is no record and no variable. The
+branch half stands.
 
 **Decision:** Where a machine has no local subscriptions record, as in any fresh clone
 and so in a Claude Code cloud session, `TROPIS_SUBSCRIPTIONS` holds the same
@@ -4931,7 +4933,8 @@ removes the tiers.
 
 **Covers:** model choice, included models, subscriptions, dispatch, sprint team members, reviewers, tiers removed
 
-**Date:** 2026-12-20 · **Status:** Accepted; built by the backlog item
+**Date:** 2026-12-20 · **Status:** Superseded by FW-139, except that there are no tiers and
+a plan carries no model. Built by the backlog item
 `agents-choose-their-model-without-tiers`. Supersedes FW-018, FW-027, FW-057, FW-060,
 FW-062, FW-067, FW-069 and FW-070, and FW-064's naming of the included pick. FW-053
 stands whole.
@@ -5211,3 +5214,52 @@ A build costs more time and tokens than before. Separation now rests on
 the reviewer, so a merge without the fresh review has none. The evidence is thin: small
 tasks, each built once per way. A plan already claimed without a `## Repositories` heading
 is refused by the framework checks once a project takes this release.
+
+## FW-139: Agents start on a Claude Code model alias, opus by default, and Tropis keeps no model list
+
+**Covers:** model choice, model alias, opus, sonnet, haiku, fable, subscriptions removed, included models removed
+
+**Date:** 2026-12-22 · **Status:** Accepted; built by the backlog item
+`agents-start-on-a-claude-code-model-alias`. Supersedes FW-132, and FW-064's record of
+subscriptions. Amends FW-053.
+
+**Context:** FW-132 had each session choose from a list of models the framework shipped,
+most capable first, with a record of the developer's subscriptions deciding which were
+included. The first on the list was Fable, so every review, probe and team member with no
+model agreed ran on it, drawing on a capped weekly allowance. The list had to be read
+again whenever a vendor changed a model, and a new model reached no project before a
+release.
+
+**Decision:** A session names the model of every agent it starts as a Claude Code model
+alias, by the purpose Claude Code's model-configuration page gives it: `opus` by default,
+`sonnet` for well-scoped work, `haiku` for simple work. Neither the sprint planner nor
+dispatch ever picks `fable`: an agent runs on it only when the developer names it for that
+item. A model the developer names is passed on unchanged, and no script looks it up or
+refuses it; Claude Code's Agent call takes an alias only, so a full model name goes to an
+agent started another way. The one name a script holds is the default. A session never
+leaves the model out, because a subagent started without one can run on the session's own
+model. The shipped
+list, its reader, the subscriptions record, the TROPIS_SUBSCRIPTIONS variable, and
+dispatch's `--models` and `--subscriptions` are gone.
+
+**Evidence:** The page, code.claude.com/docs/en/model-config, read on 2026-12-22: `opus` is
+"the recommended starting point for most coding and other complex, multi-step work",
+`sonnet` "suits lighter, well-scoped tasks", `haiku` is "for simple tasks", `fable` "for
+your hardest and longest-running tasks", and aliases "update over time". It says Fable
+usage can bill to usage credits depending on the plan. The removed list, read on
+2026-12-17, had Opus, Sonnet and Haiku included in every plan it named. Source: that page,
+and the developer's decision of 2026-12-20.
+
+**Rejected:** Letting the planner pick `fable` for the hardest items: sprint items are
+small and reviewed, and Opus costs about half as much. Keeping the list only to refuse
+what costs extra: it goes stale, and the aliases an agent may pick cost nothing extra.
+The alias `best`: it is the same model as `opus` and says less about why. Choosing from an
+item's points: FW-132 rejected it, and the reason stands. A comparison run of the models:
+the developer did not want one.
+
+**Consequences:** Nothing stops an agent from passing `fable` against the text: the rule is
+wording, checked by a fresh agent. A developer who names Fable on a plan that does not
+include it is billed for it, and Tropis does not warn. The developer's organisation or
+provider may point an alias at an older model, and a session on an older model of the same
+family gives a subagent that one. A record an earlier release wrote on a
+machine is no longer read, and may be deleted.

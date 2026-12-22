@@ -43,8 +43,7 @@
  * docs/backlog-board/index.html, is the board. The report says so under Deleted, no
  * longer shipped; a project without the file is told nothing. A project's
  * docs/model-picks.md, the model picks an earlier release had it keep, is deleted and
- * reported the same way: .claude/framework/included-models.md, which every update
- * replaces, lists the models each subscription includes.
+ * reported the same way: agents start on a Claude Code model alias.
  *
  * A project whose `.tropis/hooks/framework-commit-check.sh` still holds the list of paths
  * that may go straight to main, a `may_go_to_main='…'` line in a project-owned block, has
@@ -1128,7 +1127,7 @@ function apply(input) {
   }
   if (existsSync(join(project, MODEL_PICKS))) {
     rmSync(join(project, MODEL_PICKS));
-    deleted.push(`${MODEL_PICKS} — model picks are no longer kept; .claude/framework/included-models.md lists the models each subscription includes`);
+    deleted.push(`${MODEL_PICKS} — model picks are no longer kept; agents start on a Claude Code model alias`);
   }
 
   const cursorRules = deleteGeneratedCursorRules(project);

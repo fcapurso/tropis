@@ -23,20 +23,6 @@ adopt-into-a-project-with-its-own-framework:
   seen:
     status: idea
     blockers: []
-agents-start-on-a-claude-code-model-alias:
-  band: B
-  value: 4
-  valueWhy: Ends the model list, its per-release reading and the subscriptions record,
-    and routine items stop running on the most expensive model.
-  effort: 3
-  effortWhy: Alias choice in sprint.mjs and dispatch.mjs, removal of included-models.md,
-    included-models.js and the subscriptions record with their guards, a workflow
-    sentence and a decision.
-  verdict: "Do next: decided by the developer on 2026-12-20, replacing the two
-    included-models items; cheaper sprints from the next one on."
-  seen:
-    status: idea
-    blockers: []
 backlog-file-holds-open-work:
   band: B
   value: 3

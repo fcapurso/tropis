@@ -43,6 +43,13 @@ For the full development history, see the git log.
   merges. In our comparison on the same tasks this left fewer defects than handing the
   build to another agent, and took longer. Sessions still hand over work too large for
   one session, or mechanical enough for a smaller model, with `/dispatch`.
+- Spend less on agents: each one now starts on the Claude Code model alias that fits its
+  work, `opus` by default, `sonnet` for a well-scoped item and `haiku` for a simple one.
+  Until now reviewers, and team members with no model agreed, ran on the most capable
+  model your subscription includes. No agent runs on `fable` unless you name it for an
+  item, and any model you name is used exactly as you name it. Aliases move to
+  newer models over time, so Tropis no longer keeps a list of models or asks which
+  subscription you hold.
 - Have every plan checked, whoever builds it:
   `node .tropis/scripts/dispatch.mjs --check <plan>` names everything wrong with a plan at
   once, and the framework checks refuse a claimed plan that does not pass.
@@ -74,6 +81,12 @@ check. Until a screen lists its sources, no check of it goes stale. Say in your 
 strategy page's Principles whether your project re-checks every screen at each release
 or compares screenshots in its end-to-end stage instead; `/release` reads it.
 
+**Optional: remove your subscriptions record.** Nothing reads it any more. Delete
+`tropis/subscriptions.txt` in your repository's `.git/` folder, where you have it, and the
+`TROPIS_SUBSCRIPTIONS` variable in a cloud environment's settings. If a script or prompt
+of yours calls `dispatch.mjs --models` or `--subscriptions`, take that out: both now
+print the usage and fail. Coming from before 0.17.0, skip its step 3, which records it.
+
 ## [0.17.0] — 2026-12-20
 
 This release makes every session lighter to start and cheaper to run. Tropis now
@@ -99,7 +112,8 @@ before the update still reads; start each team member not yet finished as a sess
 choose from the models your subscriptions include, so they need to know which those are.
 Run `node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>"` once, or
 in a cloud environment set `TROPIS_SUBSCRIPTIONS` in its settings. If
-`node .tropis/scripts/dispatch.mjs --models` already lists your models, skip this.
+`node .tropis/scripts/dispatch.mjs --models` already lists your models, skip this. Skip it
+too when you update past 0.17.0: later releases have neither command.
 
 **4. Optional: list the tests your unit stage does not run.** So the test replay stops
 treating a changed browser or end-to-end test as checked when it never ran, add

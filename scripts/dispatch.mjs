@@ -10,12 +10,11 @@
  * `--check <plan-path>` makes the same checks and prints no prompt: every plan passes it
  * before its claim, whoever builds it (`workflow.md`, *Who does what*).
  *
- * It checks a model, it does not choose one: the dispatching session chooses by the
- * workflow's sentence (`workflow.md`, *Who does what*), and `--model` refuses a model the
- * developer's subscriptions do not include (FW-053). `--models` lists those they include,
- * most capable first, from `.claude/framework/included-models.md`.
+ * The prompt's Model line names the model given with `--model`, exactly as given, or the
+ * default, `opus`. The dispatching session chooses, by the purposes in `workflow.md`, *Who
+ * does what*; this script looks nothing up and refuses no name.
  */
-import { readFileSync, existsSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,113 +28,37 @@ import {
   testPatternsFrom,
   parseExecutionProtocol,
   renderThinPrompt,
+  DEFAULT_MODEL,
 } from './plan-binding.js';
-import { readSubscriptions } from './subscriptions.js';
-import {
-  INCLUDED_MODELS, checkModel, modelChoice, modelLine,
-} from './included-models.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
-// The git directory every worktree of this project shares: where the local, never
-// committed subscriptions record lives. Null when git cannot say.
-function commonGitDir() {
-  const g = spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: root, encoding: 'utf8' });
-  return g.status === 0 ? resolve(root, g.stdout.trim()) : null;
-}
-
-// Writer mode: the record sits under .git, which Claude Code treats as sensitive for
-// every file tool and shell redirect, so a script writes it.
-if (process.argv[2] === '--subscriptions') {
-  const given = process.argv.slice(3).map((a) => a.trim());
-  if (given.length === 0 || !given.every((a) => /^[^:]+:\s*\S/.test(a) && !a.startsWith(':'))) {
-    process.stderr.write('usage: node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>" ...\n');
-    process.exit(1);
-  }
-  const dir = commonGitDir();
-  if (dir === null) {
-    process.stderr.write('Cannot record subscriptions: this is not a git checkout.\n');
-    process.exit(1);
-  }
-  mkdirSync(join(dir, 'tropis'), { recursive: true });
-  writeFileSync(
-    join(dir, 'tropis/subscriptions.txt'),
-    `# Written by dispatch.mjs --subscriptions. Never committed.\n${given.join('\n')}\n`,
-  );
-  process.stdout.write(`Subscriptions recorded for ${given.length} tools, on this machine only.\n`);
-  process.exit(0);
-}
-
 const USAGE = 'usage: npm --prefix .tropis run dispatch -- <plan-path> [--model <name>]\n'
-  + '   or: node .tropis/scripts/dispatch.mjs --check <plan-path>\n'
-  + '   or: node .tropis/scripts/dispatch.mjs --models\n'
-  + '   or: node .tropis/scripts/dispatch.mjs --model <name>\n'
-  + '   or: node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>" ...\n';
+  + '   or: node .tropis/scripts/dispatch.mjs --check <plan-path>\n';
 
-// A plan path, at most one --model with its name, --check with a plan path alone, and
-// --models alone. Anything else — `--tier` among it, which an earlier release took — is
-// the usage, never a plan path.
+// A plan path with at most one --model and its name, or --check with a plan path alone.
+// Anything else — `--tier`, `--models` and `--subscriptions` among it, which earlier
+// releases took — is the usage, never a plan path.
 let planArg;
 let modelArg;
-let listModels = false;
 let checkOnly = false;
 {
   const args = process.argv.slice(2);
-  let bad = args.length === 0;
+  let bad = false;
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
-    if (a === '--models' && args.length === 1) listModels = true;
-    else if (a === '--check' && !checkOnly) checkOnly = true;
-    else if (a === '--model' && modelArg === undefined && args[i + 1] !== undefined && !args[i + 1].startsWith('--')) {
+    if (a === '--check' && !checkOnly) checkOnly = true;
+    else if (a === '--model' && modelArg === undefined && (args[i + 1] ?? '').trim() !== '' && !args[i + 1].startsWith('--')) {
       modelArg = args[i + 1];
       i += 1;
     } else if (!a.startsWith('--') && planArg === undefined) planArg = a;
     else bad = true;
   }
-  if (checkOnly && (planArg === undefined || modelArg !== undefined)) bad = true;
+  if (planArg === undefined || (checkOnly && modelArg !== undefined)) bad = true;
   if (bad) {
     process.stderr.write(USAGE);
     process.exit(1);
   }
-}
-
-// The list the framework ships, and which subscriptions the developer holds: the local
-// record, or TROPIS_SUBSCRIPTIONS where a fresh clone has none.
-let listText = null;
-try {
-  listText = readFileSync(resolve(root, INCLUDED_MODELS), 'utf8');
-} catch {
-  // No list: no model can be named, and the reason says so.
-}
-const subscriptionsText = readSubscriptions(root);
-const choice = modelChoice(listText, subscriptionsText);
-
-if (listModels) {
-  process.stdout.write(choice.reason === null
-    ? `Models the developer's subscriptions include, most capable first:\n${choice.models.map((m) => `- ${modelLine(m)}\n`).join('')}`
-    : `No model can be named: ${choice.reason} Start agents on the tool's default model.\n`);
-  process.exit(0);
-}
-
-let modelText;
-if (modelArg !== undefined) {
-  const checked = checkModel(listText, subscriptionsText, modelArg);
-  if (!checked.ok) {
-    process.stderr.write(checked.reason !== null
-      ? `Refused: ${modelArg} cannot be checked: ${checked.reason}\n`
-      : `Refused: ${modelArg} is not a model the developer's subscriptions include, and a model that costs extra is not used (FW-053).\n`
-        + `Models the developer's subscriptions include, most capable first:\n${checked.models.map((m) => `- ${modelLine(m)}\n`).join('')}`);
-    process.exit(1);
-  }
-  modelText = `${modelLine(checked.entry)} — included in the ${checked.entry.subscription} subscription.`;
-  if (planArg === undefined) {
-    process.stdout.write(`${modelText}\n`);
-    process.exit(0);
-  }
-} else {
-  modelText = choice.reason === null
-    ? `not chosen by the dispatcher. Included, most capable first: ${choice.models.map(modelLine).join('; ')}`
-    : `the tool's default — ${choice.reason}`;
 }
 
 let markdown;
@@ -205,7 +128,7 @@ process.stdout.write(
     planPath: planArg,
     protocol,
     repos,
-    model: modelText,
+    model: modelArg ?? DEFAULT_MODEL,
     setups,
     here: basename(root),
   }) + '\n',

@@ -9,18 +9,13 @@
 import { spawnSync } from 'node:child_process';
 import {
   mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFileSync, existsSync, rmSync,
-  realpathSync, chmodSync,
+  realpathSync, chmodSync, readdirSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-// A namespace, so the file still loads while these are not yet exported.
-import * as models from '../scripts/included-models.js';
-
-// A developer's own TROPIS_SUBSCRIPTIONS would answer the cases that expect no record,
-// so every run here gets an environment without it.
-const CHILD_ENV = { ...process.env };
-delete CHILD_ENV.TROPIS_SUBSCRIPTIONS;
+// A namespace, so the file still loads while a name is not yet exported.
+import * as binding from '../scripts/plan-binding.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const blueprint = resolve(here, '..');
@@ -97,7 +92,6 @@ function project(planText) {
   }
   copyFileSync(join(blueprint, 'scripts/hook-reply.sh'), join(fw, 'hooks/hook-reply.sh'));
   writeFileSync(join(fw, 'package.json'), '{"type":"module"}\n');
-  copyFileSync(join(blueprint, 'framework/included-models.md'), join(root, '.claude/framework/included-models.md'));
   copyFileSync(join(blueprint, 'templates/settings.json'), join(root, '.claude/settings.json'));
   writeFileSync(join(root, 'src/app.js'), 'console.log(1);\n');
   writeFileSync(join(root, PLAN), planText);
@@ -106,7 +100,7 @@ function project(planText) {
 }
 
 function run(cwd, cmd, args) {
-  return spawnSync(cmd, args, { cwd, encoding: 'utf8', env: CHILD_ENV });
+  return spawnSync(cmd, args, { cwd, encoding: 'utf8' });
 }
 
 /** The repository a worktree belongs to, physically resolved. */
@@ -370,11 +364,10 @@ describe('the plan check, for a plan nobody dispatches', () => {
   };
 
   // covers integration: sessions-build-what-they-plan#3
-  it('passes a sound plan and prints no prompt, with no list of models', () => {
+  it('passes a sound plan and prints no prompt', () => {
     const p = project(plan(PROJECT_ONLY) + table('| `src/thing.test.js` | **adapts** — a case added |'));
     try {
       withOrigin(p);
-      rmSync(join(p.root, '.claude/framework/included-models.md'));
       const r = check(p.root);
       expect(r.stderr).toBe('');
       expect(r.stdout).toBe(`The plan passes: ${PLAN}\n`);
@@ -663,295 +656,138 @@ esac
   });
 });
 
-// Invented models and subscriptions: nothing here is anyone's real plan.
-const LIST = `# Included models
-
-| Model | Command-line name | Included on |
-|---|---|---|
-| Alder 3 | Claude Code: alder-3 | Claude Code: Gold (up to half the weekly limit, then extra) |
-| Birch 2 | Claude Code: birch-2; Cursor: birch-2-fast | Claude Code: Silver, Gold; Cursor: Plus |
-| Cedar 1 | Cursor: none | Claude Code: Bronze, Silver, Gold |
-`;
-
-describe('dispatch checks a model, it does not choose one', () => {
-  /** A project with the invented list (or none) and, when given, a subscriptions record. */
-  function withList(list, record, text = plan(PROJECT_ONLY)) {
-    const p = project(text);
-    const at = join(p.root, '.claude/framework/included-models.md');
-    if (list === null) rmSync(at);
-    else writeFileSync(at, list);
-    if (record !== undefined) {
-      mkdirSync(join(p.root, '.git/tropis'), { recursive: true });
-      writeFileSync(join(p.root, '.git/tropis/subscriptions.txt'), record);
-    }
-    return p;
-  }
+describe('the model of a dispatched plan', () => {
   const dispatch = (p, ...args) => run(p.root, 'node', ['.tropis/scripts/dispatch.mjs', ...args]);
-  const runIn = (p, env, ...args) => spawnSync('node', ['.tropis/scripts/dispatch.mjs', ...args], {
-    cwd: p.root, encoding: 'utf8', env: { ...CHILD_ENV, ...env },
-  });
-  const cleanUp = (p) => rmSync(p.parent, { recursive: true, force: true });
-  const INCLUDED = "Models the developer's subscriptions include, most capable first:\n"
-    + '- Birch 2 (birch-2), in Claude Code\n- Cedar 1, in Claude Code\n';
-  const NOT_RECORDED = 'which subscriptions the developer holds is not recorded on this machine. Ask them, then run node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>", or set TROPIS_SUBSCRIPTIONS.';
+  const modelLine = (r) => r.stdout.split('\n')[1];
+  const within = (check, text = plan(PROJECT_ONLY)) => {
+    const p = project(text);
+    try { check(p); } finally { rmSync(p.parent, { recursive: true, force: true }); }
+  };
 
-  // covers integration: agents-choose-their-model-without-tiers#2
-  it('--models lists the included models, most capable first', () => {
-    const p = withList(LIST, 'Claude Code: Silver\nCursor: none\n');
-    try {
-      const r = dispatch(p, '--models');
-      expect(r.status).toBe(0);
-      expect(r.stdout).toBe(INCLUDED);
-      expect(r.stderr).toBe('');
-    } finally { cleanUp(p); }
-  });
+  // covers integration: agents-start-on-a-claude-code-model-alias#1
+  it('is opus when none is given, from the root and from .tropis/', () => within((p) => {
+    const r = dispatch(p, PLAN);
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(r.stdout.split('\n').slice(0, 2)).toEqual(['**Requires:**  · **Merge:** parent review', '**Model:** opus']);
+    expect(run(p.fw, 'node', ['scripts/dispatch.mjs', PLAN]).stdout).toBe(r.stdout);
+    expect(binding.DEFAULT_MODEL).toBe('opus');
+  }));
 
-  // covers integration: agents-choose-their-model-without-tiers#2
-  it.each([
-    ['no list', null, 'Claude Code: Gold\n', 'this project has no list of included models (.claude/framework/included-models.md).'],
-    ['a list with no table', '# Included models\n', 'Claude Code: Gold\n', 'this project has no list of included models (.claude/framework/included-models.md).'],
-    ['no record', LIST, undefined, NOT_RECORDED],
-    ['no included model', LIST, 'Claude Code: Tin\n', 'the list includes no model for the recorded subscriptions, and a model that costs extra is not used (FW-053).'],
-  ])('--models with %s says no model can be named, and why', (_name, list, record, reason) => {
-    const p = withList(list, record);
-    try {
-      const r = dispatch(p, '--models');
-      expect(r.status).toBe(0);
-      expect(r.stdout).toBe(`No model can be named: ${reason} Start agents on the tool's default model.\n`);
-      const m = dispatch(p, '--model', 'Alder 3');
-      expect(m.status).toBe(1);
-      expect(m.stdout).toBe('');
-      expect(m.stderr).toBe(`Refused: Alder 3 cannot be checked: ${reason}\n`);
-    } finally { cleanUp(p); }
-  });
-
-  // covers integration: agents-choose-their-model-without-tiers#2
-  it('--model accepts an included model by either name, in any case, and refuses one that would cost extra', () => {
-    const p = withList(LIST, 'Claude Code: Silver\n');
-    try {
-      for (const name of ['Birch 2', 'BIRCH-2', 'birch-2-fast']) {
-        const r = dispatch(p, '--model', name);
-        expect(r.status).toBe(0);
-        expect(r.stdout).toBe('Birch 2 (birch-2), in Claude Code — included in the Silver subscription.\n');
-      }
-      for (const name of ['Alder 3', 'Elm 0']) {
-        const r = dispatch(p, '--model', name);
-        expect(r.status).toBe(1);
-        expect(r.stdout).toBe('');
-        expect(r.stderr).toBe(`Refused: ${name} is not a model the developer's subscriptions include, and a model that costs extra is not used (FW-053).\n${INCLUDED}`);
-      }
-    } finally { cleanUp(p); }
-  });
-
-  // covers integration: agents-choose-their-model-without-tiers#2
-  it('names the subscription as the list writes it, without its note, and reads TROPIS_SUBSCRIPTIONS where no record exists', () => {
-    const p = withList(LIST);
-    try {
-      const r = runIn(p, { TROPIS_SUBSCRIPTIONS: 'Claude Code: gold' }, '--model', 'alder-3');
-      expect(r.stdout).toBe('Alder 3 (alder-3), in Claude Code — included in the Gold subscription.\n');
-      expect(runIn(p, { TROPIS_SUBSCRIPTIONS: 'Cursor: Plus' }, '--models').stdout)
-        .toBe("Models the developer's subscriptions include, most capable first:\n- Birch 2 (birch-2-fast), in Cursor\n");
-    } finally { cleanUp(p); }
-  });
-
-  // covers integration: agents-choose-their-model-without-tiers#1
-  it('refuses --tier, a --model with no name, and an unknown option, printing the usage', () => {
-    const p = withList(LIST, 'Claude Code: Gold\n');
-    try {
-      for (const args of [['--tier', 'Large'], ['--tier'], ['--model'], [PLAN, '--model'], ['--models', 'x'], [PLAN, '--tier', 'Large'], []]) {
-        const r = dispatch(p, ...args);
-        expect(r.status).toBe(1);
-        expect(r.stdout).toBe('');
-        expect(r.stderr).toContain('usage: npm --prefix .tropis run dispatch -- <plan-path> [--model <name>]');
-        expect(r.stderr).toContain('   or: node .tropis/scripts/dispatch.mjs --models');
-      }
-    } finally { cleanUp(p); }
-  });
-
-  // covers integration: agents-choose-their-model-without-tiers#1
-  it('prints the model it was given in the prompt, in either order, and refuses the plan with a model not included', () => {
-    const p = withList(LIST, 'Claude Code: Silver\n');
-    try {
-      const a = dispatch(p, PLAN, '--model', 'birch-2');
-      const b = dispatch(p, '--model', 'birch-2', PLAN);
+  // covers integration: agents-start-on-a-claude-code-model-alias#2
+  it('is the one given, unchanged, whatever it is and on either side of the plan', () => within((p) => {
+    for (const name of ['sonnet', 'haiku', 'fable', 'Opus[1m]', 'claude-fable-5-2', 'Elm 0']) {
+      const a = dispatch(p, PLAN, '--model', name);
+      expect(a.stderr).toBe('');
       expect(a.status).toBe(0);
-      expect(a.stdout.split('\n').slice(0, 2)).toEqual([
-        '**Requires:**  · **Merge:** parent review',
-        '**Model:** Birch 2 (birch-2), in Claude Code — included in the Silver subscription.',
-      ]);
+      expect(modelLine(a)).toBe(`**Model:** ${name}`);
       expect(a.stdout).toContain(`Execute ${PLAN} in`);
-      expect(b.stdout).toBe(a.stdout);
-      const refused = dispatch(p, PLAN, '--model', 'Alder 3');
-      expect(refused.status).toBe(1);
-      expect(refused.stdout).toBe('');
-      expect(refused.stderr.startsWith('Refused: Alder 3 is not a model')).toBe(true);
-    } finally { cleanUp(p); }
-    const q = withList(LIST);
-    try {
-      const r = dispatch(q, PLAN, '--model', 'birch-2');
-      expect(r.status).toBe(1);
-      expect(r.stdout).toBe('');
-      expect(r.stderr).toBe(`Refused: birch-2 cannot be checked: ${NOT_RECORDED}\n`);
-    } finally { cleanUp(q); }
-  });
+      expect(dispatch(p, '--model', name, PLAN).stdout).toBe(a.stdout);
+    }
+  }));
+
+  // covers integration: agents-start-on-a-claude-code-model-alias#3
+  it('needs no list and no record, and reads none', () => within((p) => {
+    mkdirSync(join(p.root, '.git/tropis'), { recursive: true });
+    writeFileSync(join(p.root, '.git/tropis/subscriptions.txt'), 'Claude Code: none\n');
+    const r = spawnSync('node', ['.tropis/scripts/dispatch.mjs', PLAN, '--model', 'sonnet'], {
+      cwd: p.root, encoding: 'utf8', env: { ...process.env, TROPIS_SUBSCRIPTIONS: 'Claude Code: none' },
+    });
+    expect(r.status).toBe(0);
+    expect(modelLine(r)).toBe('**Model:** sonnet');
+  }));
+
+  // covers integration: agents-start-on-a-claude-code-model-alias#3
+  it('prints the usage for an option an earlier release took, a --model with no name, and one with no plan', () => within((p) => {
+    for (const args of [
+      [], ['--models'], ['--subscriptions', 'Claude Code: Gold'], ['--tier', 'Large'], [PLAN, '--tier', 'Large'],
+      ['--model'], ['--model', 'opus'], [PLAN, '--model'], [PLAN, '--model', ''], [PLAN, '--model', ' '],
+      [PLAN, '--model', '--check'], [PLAN, '--model', 'opus', '--model', 'haiku'],
+    ]) {
+      const r = dispatch(p, ...args);
+      expect([args, r.status, r.stdout]).toEqual([args, 1, '']);
+      expect(r.stderr).toBe('usage: npm --prefix .tropis run dispatch -- <plan-path> [--model <name>]\n'
+        + '   or: node .tropis/scripts/dispatch.mjs --check <plan-path>\n');
+    }
+    expect(existsSync(join(p.root, '.git/tropis'))).toBe(false);
+  }));
 
   // covers integration: agents-choose-their-model-without-tiers#1
-  it('without --model, the prompt lists the included models, or says the default and why', () => {
-    const p = withList(LIST, 'Claude Code: Silver\n');
-    try {
-      const r = dispatch(p, PLAN);
-      expect(r.status).toBe(0);
-      expect(r.stdout.split('\n')[1]).toBe('**Model:** not chosen by the dispatcher. Included, most capable first: Birch 2 (birch-2), in Claude Code; Cedar 1, in Claude Code');
-      expect(run(p.fw, 'node', ['scripts/dispatch.mjs', PLAN]).stdout).toBe(r.stdout);
-    } finally { cleanUp(p); }
-    const q = withList(null, 'Claude Code: Silver\n');
-    try {
-      expect(dispatch(q, PLAN).stdout.split('\n')[1])
-        .toBe("**Model:** the tool's default — this project has no list of included models (.claude/framework/included-models.md).");
-    } finally { cleanUp(q); }
-  });
-
-  // covers integration: agents-choose-their-model-without-tiers#1
-  it('dispatches a plan with a Model tier, any or none, and ignores the field', () => {
+  it('does not come from a plan that has a Model tier, any or none', () => {
     for (const text of [
       plan(PROJECT_ONLY),
       plan(PROJECT_ONLY).replace('**Model tier: small.**', '**Model tier: Huge.**'),
       plan(PROJECT_ONLY).replace('**Model tier: small.** Everything is specified.\n\n', ''),
     ]) {
-      const p = withList(LIST, 'Claude Code: Silver\n', text);
-      try {
+      within((p) => {
         const r = dispatch(p, PLAN);
         expect(r.stderr).toBe('');
-        expect(r.status).toBe(0);
+        expect(modelLine(r)).toBe('**Model:** opus');
         expect(r.stdout).not.toMatch(/tier/i);
-      } finally { cleanUp(p); }
+      }, text);
     }
   });
-
-  // covers integration: agents-choose-their-model-without-tiers#2
-  it('records the subscriptions it is given, and then names the models they include', () => {
-    const p = withList(LIST);
-    try {
-      const w = dispatch(p, '--subscriptions', 'Cursor: Plus', 'Claude Code: none');
-      expect(w.status).toBe(0);
-      expect(w.stdout).toBe('Subscriptions recorded for 2 tools, on this machine only.\n');
-      const file = readFileSync(join(p.root, '.git/tropis/subscriptions.txt'), 'utf8');
-      expect(file.startsWith('# Written by dispatch.mjs --subscriptions. Never committed.\n')).toBe(true);
-      expect(dispatch(p, '--models').stdout)
-        .toBe("Models the developer's subscriptions include, most capable first:\n- Birch 2 (birch-2-fast), in Cursor\n");
-    } finally { cleanUp(p); }
-  });
-
-  it('refuses a malformed subscription and writes nothing', () => {
-    const p = withList(LIST);
-    try {
-      const w = dispatch(p, '--subscriptions', 'Cursor');
-      expect(w.status).toBe(1);
-      expect(w.stderr).toContain('usage: node .tropis/scripts/dispatch.mjs --subscriptions');
-      expect(existsSync(join(p.root, '.git/tropis/subscriptions.txt'))).toBe(false);
-    } finally { cleanUp(p); }
-  });
 });
 
-describe('the list of included models', () => {
-
-  // covers unit: agents-choose-their-model-without-tiers#2
-  it('parses the list in its own order, notes dropped', () => {
-    const list = models.parseIncludedModels(LIST);
-    expect(list.map((r) => r.model)).toEqual(['Alder 3', 'Birch 2', 'Cedar 1']);
-    expect(list[0].included.get('claude code').values.map((v) => v.label)).toEqual(['Gold']);
-    expect(list[1].names.get('cursor').values[0].label).toBe('birch-2-fast');
-    expect(list[2].names.get('cursor').values).toEqual([]);
-    expect(models.parseIncludedModels('# No table\n')).toBeNull();
-    expect(models.parseIncludedModels(null)).toBeNull();
-  });
-
-  // covers unit: agents-choose-their-model-without-tiers#2
-  it('says which models a record includes, most capable first, matching a subscription that carries a note', () => {
-    const list = models.parseIncludedModels(LIST);
-    expect(models.includedModels(list, 'Claude Code: gold\n')).toEqual([
-      { model: 'Alder 3', tool: 'Claude Code', name: 'alder-3', subscription: 'Gold' },
-      { model: 'Birch 2', tool: 'Claude Code', name: 'birch-2', subscription: 'Gold' },
-      { model: 'Cedar 1', tool: 'Claude Code', name: null, subscription: 'Gold' },
-    ]);
-    expect(models.includedModels(list, '# mine\nClaude Code: Silver (yearly)\nCursor: none\n').map((m) => m.model))
-      .toEqual(['Birch 2', 'Cedar 1']);
-    expect(models.includedModels(list, 'Claude Code: none\nCursor: Plus\n'))
-      .toEqual([{ model: 'Birch 2', tool: 'Cursor', name: 'birch-2-fast', subscription: 'Plus' }]);
-    // In one tool, only the models it has a command-line name for.
-    expect(models.includedModels(list, 'Claude Code: Bronze\nCursor: Plus\n', 'Claude Code').map((m) => m.model))
-      .toEqual([]);
-    expect(models.includedModels(list, 'Claude Code: Gold\n', 'Claude Code').map((m) => m.model))
-      .toEqual(['Alder 3', 'Birch 2']);
-  });
-
-  // covers unit: agents-choose-their-model-without-tiers#2
-  it('names the first reason no model can be named', () => {
-    expect(models.modelChoice(null, 'Claude Code: Gold')).toEqual({ models: [], reason: models.NO_LIST });
-    expect(models.modelChoice('# none\n', 'Claude Code: Gold').reason).toBe(models.NO_LIST);
-    expect(models.modelChoice(LIST, null)).toEqual({ models: [], reason: models.NOT_RECORDED });
-    expect(models.modelChoice(LIST, 'Claude Code: Tin\n').reason).toBe(models.NONE_INCLUDED);
-    expect(models.modelChoice(LIST, 'Claude Code: Gold\n').reason).toBeNull();
-    expect(models.NO_LIST).toBe('this project has no list of included models (.claude/framework/included-models.md).');
-    expect(models.NOT_RECORDED).toBe('which subscriptions the developer holds is not recorded on this machine. Ask them, then run node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>", or set TROPIS_SUBSCRIPTIONS.');
-    expect(models.NONE_INCLUDED).toBe('the list includes no model for the recorded subscriptions, and a model that costs extra is not used (FW-053).');
-    expect(models.modelChoice(LIST, 'Cursor: Plus\n', 'Claude Code').reason)
-      .toBe('which Claude Code subscription the developer holds is not recorded on this machine. Ask them, then run node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>", or set TROPIS_SUBSCRIPTIONS.');
-    expect(models.modelChoice(LIST, 'Claude Code: Bronze\n', 'Claude Code').reason)
-      .toBe('the list includes no model for the recorded Claude Code subscription, and a model that costs extra is not used (FW-053).');
-  });
-
-  // covers unit: agents-choose-their-model-without-tiers#2
-  it('finds a model by either name, in any letter case, and checks it', () => {
-    const list = models.parseIncludedModels(LIST);
-    expect(models.findModel(list, 'birch 2').model).toBe('Birch 2');
-    expect(models.findModel(list, 'BIRCH-2-FAST').model).toBe('Birch 2');
-    expect(models.findModel(list, 'Alder-3').model).toBe('Alder 3');
-    expect(models.findModel(list, 'Elm 0')).toBeNull();
-    expect(models.findModel(list, 'none')).toBeNull();
-    expect(models.modelLine({ model: 'Alder 3', tool: 'Claude Code', name: 'alder-3' })).toBe('Alder 3 (alder-3), in Claude Code');
-    expect(models.modelLine({ model: 'Cedar 1', tool: 'Claude Code', name: null })).toBe('Cedar 1, in Claude Code');
-    expect(models.checkModel(LIST, 'Claude Code: Silver', 'birch-2'))
-      .toEqual({ ok: true, entry: { model: 'Birch 2', tool: 'Claude Code', name: 'birch-2', subscription: 'Silver' } });
-    expect(models.checkModel(LIST, 'Claude Code: Silver', 'alder 3')).toMatchObject({ ok: false, reason: null });
-    expect(models.checkModel(LIST, null, 'alder 3')).toMatchObject({ ok: false, reason: models.NOT_RECORDED });
-  });
-
-  // covers unit: agents-choose-their-model-without-tiers#2
-  it('ships a list that parses, whose first row a subscription includes', () => {
-    const shipped = readFileSync(join(blueprint, 'framework/included-models.md'), 'utf8');
-    const list = models.parseIncludedModels(shipped);
-    expect(list.length).toBeGreaterThan(0);
-    expect([...list[0].included.values()].some(({ values }) => values.length > 0)).toBe(true);
-    for (const row of list) expect([...row.names.values()].some(({ values }) => values.length > 0)).toBe(true);
-    expect(shipped).not.toContain('Last verified');
-  });
-});
-
-describe('the workflow chooses the model', () => {
-  const read = (path) => readFileSync(join(blueprint, path), 'utf8');
+describe('the documents choose the model', () => {
   const flat = (text) => text.replace(/\s+/g, ' ');
+  const read = (path) => flat(readFileSync(join(blueprint, path), 'utf8'));
 
-  // covers unit: agents-choose-their-model-without-tiers#3
-  it('carries the sentence every agent a session starts is chosen by', () => {
-    const workflow = flat(read('framework/workflow.md'));
-    expect(workflow).toContain(flat(`**Choose the model and effort that fit the work, from the models the developer's
-subscriptions include: a smaller, faster one for mechanical work that follows an
-explicit plan, and the most capable one for open-ended judgement, review and
-planning.** This holds for every agent a session starts: a plan's executor, a subagent,
-a reviewer, a probe, a sprint's team member.`));
-    expect(workflow).toContain('`node .tropis/scripts/dispatch.mjs --models` lists the included models');
-    expect(workflow).not.toMatch(/model tier/i);
+  // covers unit: agents-start-on-a-claude-code-model-alias#4
+  it('the workflow names every agent\'s model by the purposes the vendor states', () => {
+    const workflow = read('framework/workflow.md');
+    expect(workflow).toContain('**Name the model of every agent you start, as a Claude Code model alias chosen by what the work asks for: '
+      + '`opus` by default, for most coding and other complex, multi-step work; `sonnet` for lighter, well-scoped tasks; `haiku` for simple tasks.**');
+    expect(workflow).toContain("a plan's executor, a subagent, a reviewer, a probe, a sprint's team member.");
+    expect(workflow).toContain('on `opus` unless the developer named another model for its review');
+    expect(workflow).toContain('**Run the probe on `opus`**');
+    expect(workflow).not.toMatch(/most capable/i);
   });
 
-  // covers unit: agents-choose-their-model-without-tiers#3
-  it('names no model of the list in the workflow, the rules or the commands', () => {
-    const list = models.parseIncludedModels(read('framework/included-models.md'));
-    const names = list.flatMap((row) => [row.model, ...[...row.names.values()].flatMap(({ values }) => values.map((v) => v.label))]);
-    expect(names.length).toBeGreaterThan(0);
-    for (const path of ['framework/workflow.md', 'framework/dispatch.md', 'rules/planning.md', 'commands/dispatch.md', 'commands/sprint.md']) {
-      const text = flat(read(path)).toLowerCase();
-      for (const name of names) expect([path, text.includes(name.toLowerCase())]).toEqual([path, false]);
+  // covers unit: agents-start-on-a-claude-code-model-alias#4
+  it.each(['commands/sprint.md', 'commands/dispatch.md'])('%s gives each alias the same work as the workflow', (path) => {
+    const text = read(path);
+    expect(text).toMatch(/`opus` by default/);
+    expect(text).toMatch(/`sonnet` (for a|where the backlog item is) well.scoped/);
+    expect(text).toMatch(/`haiku` (for a simple|where it is simple)/);
+  });
+
+  // covers unit: agents-start-on-a-claude-code-model-alias#2
+  it.each([
+    ['framework/workflow.md', '**Never pick `fable`.** An agent runs on it only when the developer names it for that item'],
+    ['commands/sprint.md', 'Never propose `fable`: a team member runs on it only when the developer names it for that backlog item.'],
+    ['templates/README.md', '`opus` unless you agreed another for it, and never `fable` unless you name it for that backlog item.'],
+    ['docs/user/guides/maintainer.md', 'No agent runs on `fable` unless you name it for an item.'],
+    ['commands/dispatch.md', 'and `fable` only when the developer names it for this item.'],
+  ])('%s keeps fable for the developer to name', (path, rule) => {
+    const text = read(path);
+    expect(text).toContain(rule);
+    expect(text.match(/`fable`/g)).toHaveLength(1);
+  });
+
+  // covers unit: agents-start-on-a-claude-code-model-alias#2
+  it('the workflow leaves no model out, and passes on a named one unchanged', () => {
+    const workflow = read('framework/workflow.md');
+    expect(workflow).toContain('**Never leave the model out.**');
+    expect(workflow).toContain('**Pass on a model the developer names exactly as they named it.**');
+    expect(workflow).toContain('never start it on another model instead');
+    expect(read('framework/dispatch.md')).toContain('that name exactly as given, and `opus` without `--model`');
+    expect(read('commands/sprint.md')).toContain('the one agreed for it, else `opus`.');
+  });
+
+  // covers unit: agents-start-on-a-claude-code-model-alias#3
+  it('nothing shipped names a model version, the old list, its record or its options', () => {
+    const files = [
+      ...['framework/workflow.md', 'framework/dispatch.md', 'bootstrap.md', 'templates/README.md', 'rules/planning.md'],
+      ...readdirSync(join(blueprint, 'commands')).map((f) => `commands/${f}`),
+      ...lines('installed-scripts.txt').map((f) => `scripts/${f}`),
+    ];
+    for (const path of files) {
+      const found = read(path).match(/included-models|TROPIS_SUBSCRIPTIONS|subscriptions\.(js|txt)|subscriptions include|dispatch\.mjs --(models|subscriptions)|claude-(fable|opus|sonnet|haiku)-\d|\b(Fable|Opus|Sonnet|Haiku) \d/i);
+      expect([path, found?.[0]]).toEqual([path, undefined]);
+    }
+    for (const gone of ['framework/included-models.md', 'scripts/included-models.js', 'scripts/subscriptions.js']) {
+      expect([gone, existsSync(join(blueprint, gone))]).toEqual([gone, false]);
     }
   });
 });

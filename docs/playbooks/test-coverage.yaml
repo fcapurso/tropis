@@ -63,8 +63,6 @@ paths:
     automated: guards/check-version.test.js
   - path: scripts/hook-reply.sh
     automated: guards/dispatch.test.js
-  - path: scripts/included-models.js
-    automated: guards/dispatch.test.js
   - path: scripts/install-board-hooks.mjs
     automated: guards/backlog-board.test.js
   - path: scripts/installed-files.js
@@ -127,8 +125,6 @@ paths:
     automated: guards/stale-checks.test.js
   - path: scripts/submit-upstream.sh
     automated: guards/submit-upstream.test.js
-  - path: scripts/subscriptions.js
-    automated: guards/subscriptions.test.js
   - path: scripts/take-version.mjs
     automated: guards/take-version.test.js
   - path: scripts/test-coverage.mjs
@@ -272,8 +268,6 @@ paths:
   - path: guards/stale-checks.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/submit-upstream.test.js
-    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
-  - path: guards/subscriptions.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/take-version.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy

@@ -346,16 +346,6 @@ decision or portable learning. Empty ceremony is not a setup.
 
 ## Step 7 — Install and verify
 
-**Record which subscription the developer holds.** Ask the developer which subscription
-they hold in each agent tool they use, or none, and once the install below has run,
-record the answer with
-`node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>"`. It is kept
-on this machine only and never committed; a session in a fresh clone, such as a cloud
-session, is told through `TROPIS_SUBSCRIPTIONS`, set in that environment's settings.
-`.claude/framework/included-models.md`, which the setup ships, lists the models each
-subscription includes, and `/dispatch` and `/sprint` refuse a model that would cost
-extra (FW-053).
-
 From the project root:
 
 ```bash
