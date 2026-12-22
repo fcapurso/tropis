@@ -57,15 +57,21 @@ not. Details: *What to type*.
 ## Release your product
 
 `/release` drafts the release notes from what shipped, for the people who use your
-product, and carries you through two steps, printing the command that starts each:
+product, puts the new version and its notes on the main branch, and carries you through two
+steps, printing the command that starts each:
 
 1. **Deploy to staging**, where the project has a staging environment. Staging is put
-   back on the version production runs, then upgraded to the new commit, the same
-   upgrade production will receive. You check it by hand, and `/release` records the
-   result.
-2. **Promote to production**, through a pipeline of your own, which tags the commit,
-   deploys the tag and publishes the notes. It never commits to the main branch: the
-   version and the notes reach it first through a pull request `/release` opens.
+   back on the version production runs, then upgraded to the new version, the same
+   upgrade production will receive. What it gets is a release candidate, tagged such as
+   `v1.5.0-rc.1`, and staging can show that name. You check it by hand, and `/release`
+   records the result. If something is wrong, the fix gets the next candidate,
+   `v1.5.0-rc.2`.
+2. **Promote to production**, through a pipeline of your own, which tags the very commit
+   you checked `v1.5.0`, deploys it and publishes the notes. It refuses a version whose last
+   candidate has no passed check, and it never commits to the main branch.
+
+A version waiting on staging shows in `/next` until you release it. One you drop keeps its
+number for the next attempt.
 
 Where your test strategy page says the product keeps data between versions, `/release`
 also saves a sample of what the new version stores, and the checks fail for a released

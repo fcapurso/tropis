@@ -456,8 +456,7 @@ describe('staging slot', () => {
     const root = repository();
     const none = runPipeline(root, ['staging']);
     expect(none.status).toBe(2);
-    expect(none.stderr).toContain('slot');
-    expect(none.stderr).toContain('deploy');
+    expect(none.stderr).toBe('staging: use slot, tag or deploy\n');
     const unknown = runPipeline(root, ['staging', 'nope']);
     expect(unknown.status).toBe(2);
     expect(unknown.stderr).toContain('slot');
@@ -465,11 +464,12 @@ describe('staging slot', () => {
   });
 });
 
-function summaryFor({ hash, reset, deploy, byHand }) {
+function summaryFor({ hash, candidate = null, reset, deploy, byHand }) {
   const lines = [
     '### Deploy to staging',
     '',
     `- Commit: \`${hash}\``,
+    ...(candidate === null ? [] : [`- Candidate: \`${candidate}\``]),
     `- Reset: ${reset}`,
     `- Deploy: ${deploy}`,
   ];
@@ -483,7 +483,9 @@ function summaryFor({ hash, reset, deploy, byHand }) {
   return lines.join('\n');
 }
 
-/** Two version tags, then a later commit, so the archive must be the higher tag. */
+const CANDIDATE = 'v2.0.0-rc.1';
+
+/** Two version tags, then a later commit, the candidate, so the archive must be the higher tag. */
 function versionedRepository() {
   const root = repository();
   write(root, 'version.txt', 'v0.9.0\n');
@@ -494,6 +496,7 @@ function versionedRepository() {
   git(root, 'tag', 'v0.10.0');
   write(root, 'version.txt', 'later\n');
   commit(root, 'later');
+  git(root, 'tag', CANDIDATE);
   return root;
 }
 
@@ -525,6 +528,7 @@ describe('staging deploy', () => {
     const root = repository();
     const hash = commit(root, 'base');
     git(root, 'tag', 'not-a-release');
+    git(root, 'tag', CANDIDATE);
     write(root, 'pipeline/staging/reset.sh', 'printf ran > reset-ran.txt\n');
     write(root, 'pipeline/staging/deploy.sh', 'printf "%s" "$TROPIS_STAGING_COMMIT" > saw-commit.txt\n');
     const result = runPipeline(root, ['staging', 'deploy']);
@@ -533,6 +537,7 @@ describe('staging deploy', () => {
     expect(readFileSync(join(root, 'saw-commit.txt'), 'utf8')).toBe(hash);
     expect(result.stdout).toBe(summaryFor({
       hash,
+      candidate: CANDIDATE,
       reset: 'not needed — no release yet',
       deploy: 'deployed',
       byHand: [],
@@ -561,6 +566,7 @@ describe('staging deploy', () => {
     const result = runPipeline(root, ['staging', 'deploy', '--summary', summary]);
     const text = summaryFor({
       hash,
+      candidate: CANDIDATE,
       reset: 'to `v0.10.0`',
       deploy: 'deployed',
       byHand: [],
@@ -587,6 +593,7 @@ describe('staging deploy', () => {
     git(root, 'tag', 'v1.0.0');
     write(root, 'version.txt', 'later\n');
     commit(root, 'later');
+    git(root, 'tag', CANDIDATE);
     write(root, 'pipeline/staging/reset.sh', [
       'cat "$TROPIS_PRODUCTION_DIR/version.txt" > saw-version.txt',
       'wc -c < "$TROPIS_PRODUCTION_DIR/large.bin" | tr -d " " > saw-size.txt',
@@ -602,6 +609,7 @@ describe('staging deploy', () => {
     expect(readFileSync(join(root, 'saw-files.txt'), 'utf8')).toBe('large.bin\nversion.txt\n');
   });
 
+  // covers integration: staging-checks-a-tagged-release-candidate#6
   it('resets to the highest vX.Y.Z tag, not to a pre-release tag above it', () => {
     const root = repository();
     write(root, 'version.txt', 'v1.0.0-rc.1\n');
@@ -615,6 +623,7 @@ describe('staging deploy', () => {
     git(root, 'tag', 'v1.1.0-rc.1');
     write(root, 'version.txt', 'later\n');
     const hash = commit(root, 'later');
+    git(root, 'tag', CANDIDATE);
     write(root, 'pipeline/staging/reset.sh', [
       'cat "$TROPIS_PRODUCTION_DIR/version.txt" > saw-version.txt',
       'printf "%s" "$TROPIS_PRODUCTION_TAG" > saw-tag.txt',
@@ -627,6 +636,7 @@ describe('staging deploy', () => {
     expect(readFileSync(join(root, 'saw-version.txt'), 'utf8')).toBe('v1.0.0\n');
     expect(result.stdout).toBe(summaryFor({
       hash,
+      candidate: CANDIDATE,
       reset: 'to `v1.0.0`',
       deploy: 'deployed',
       byHand: [],
@@ -639,6 +649,7 @@ describe('staging deploy', () => {
     git(root, 'tag', 'v1.0.0-rc.1');
     git(root, 'tag', 'v2');
     git(root, 'tag', 'release-1.0.0');
+    git(root, 'tag', CANDIDATE);
     write(root, 'pipeline/staging/reset.sh', 'printf ran > reset-ran.txt\n');
     write(root, 'pipeline/staging/deploy.sh', 'exit 0\n');
     const result = runPipeline(root, ['staging', 'deploy']);
@@ -646,6 +657,7 @@ describe('staging deploy', () => {
     expect(statSync(join(root, 'reset-ran.txt'), { throwIfNoEntry: false })).toBeUndefined();
     expect(result.stdout).toBe(summaryFor({
       hash,
+      candidate: CANDIDATE,
       reset: 'not needed — no release yet',
       deploy: 'deployed',
       byHand: [],
@@ -670,6 +682,7 @@ describe('staging deploy', () => {
     expect(statSync(join(root, 'deploy-ran.txt'), { throwIfNoEntry: false })).toBeUndefined();
     expect(result.stdout).toBe(summaryFor({
       hash,
+      candidate: CANDIDATE,
       reset: 'failed — reset.sh exited 3',
       deploy: 'not run — reset.sh failed',
       byHand: null,
@@ -689,6 +702,7 @@ describe('staging deploy', () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toBe(summaryFor({
       hash,
+      candidate: CANDIDATE,
       reset: 'to `v0.10.0`',
       deploy: 'deployed',
       byHand: ['Approve the new permissions', 'Restart the worker'],
@@ -698,6 +712,7 @@ describe('staging deploy', () => {
   it('does not report by-hand lines when deploy.sh fails', () => {
     const root = repository();
     const hash = commit(root, 'base');
+    git(root, 'tag', CANDIDATE);
     write(root, 'pipeline/staging/reset.sh', 'printf ran > reset-ran.txt\n');
     write(root, 'pipeline/staging/deploy.sh', [
       'printf "%s\\n" "Approve the new permissions" >> "$TROPIS_BY_HAND"',
@@ -709,6 +724,7 @@ describe('staging deploy', () => {
     expect(statSync(join(root, 'reset-ran.txt'), { throwIfNoEntry: false })).toBeUndefined();
     expect(result.stdout).toBe(summaryFor({
       hash,
+      candidate: CANDIDATE,
       reset: 'not needed — no release yet',
       deploy: 'failed — deploy.sh exited 4',
       byHand: null,
@@ -739,6 +755,25 @@ describe('staging deploy', () => {
     );
   });
 
+  // covers integration: staging-checks-a-tagged-release-candidate#7
+  it('hands both scripts the candidate the commit is tagged as, and refuses a commit with none', () => {
+    const root = versionedRepository();
+    const hash = git(root, 'rev-parse', 'HEAD');
+    fillStagingSlot(root, 'printf "%s\\n" "$TROPIS_STAGING_VERSION" >> saw.txt\n');
+    git(root, 'tag', 'v2.0.0-rc.10');
+    git(root, 'tag', 'v2.0.0-rc.9');
+    const result = runPipeline(root, ['staging', 'deploy']);
+    expect(result.status).toBe(0);
+    expect(readFileSync(join(root, 'saw.txt'), 'utf8')).toBe('2.0.0-rc.10\n2.0.0-rc.10\n');
+    expect(result.stdout).toContain(`- Commit: \`${hash}\`\n- Candidate: \`v2.0.0-rc.10\`\n`);
+    const later = commit(root, 'nobody tagged this');
+    const refused = runPipeline(root, ['staging', 'deploy']);
+    expect(refused.status).toBe(1);
+    expect(refused.stdout).toBe('');
+    expect(refused.stderr).toBe(`staging: ${later} carries no candidate tag — run pipeline.mjs staging tag <X.Y.Z> first\n`);
+    expect(readFileSync(join(root, 'saw.txt'), 'utf8')).toBe('2.0.0-rc.10\n2.0.0-rc.10\n');
+  });
+
   it('exits 1 and names the missing script when the slot has only one', () => {
     const root = repository();
     commit(root, 'base');
@@ -755,56 +790,39 @@ describe('staging deploy', () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain([
       '# Deploy to staging. Started by hand for one commit on the main branch, never on a push.',
-      '# Every stage first, as on a push with nothing skipped; then:',
+      '# Every stage first, as on a push with nothing skipped; then, with a token that may push a tag:',
+      'node .tropis/scripts/pipeline.mjs staging tag "$VERSION" --main origin/<the main branch>',
       'node .tropis/scripts/pipeline.mjs staging deploy',
       '',
     ].join('\n'));
   });
 });
 
-/**
- * A main branch: a base, the staged commit, and the promotion commit that changes
- * only the notes and the version file. A side branch holds a commit main does not.
- */
+/** A main branch of two commits, and a side branch holding a commit main does not. */
 function promotedRepository() {
   const root = repository();
-  write(root, 'RELEASES.md', '## [Unreleased]\n\n- A change.\n');
-  write(root, 'package.json', '{ "version": "1.0.0" }\n');
-  write(root, 'src/app.js', 'one\n');
-  const base = commit(root, 'base');
-  write(root, 'src/app.js', 'two\n');
-  const staged = commit(root, 'the staged commit');
   write(root, 'RELEASES.md', '## [Unreleased]\n\n## [1.1.0] — 2026-11-01\n\n- A change.\n');
+  const base = commit(root, 'base');
   write(root, 'package.json', '{ "version": "1.1.0" }\n');
   const promotion = commit(root, 'chore(release): 1.1.0');
   git(root, 'checkout', '-q', '-b', 'side', base);
   write(root, 'side.txt', 'side\n');
   const side = commit(root, 'side work');
   git(root, 'checkout', '-q', 'main');
-  return { root, base, staged, promotion, side };
+  return { root, base, promotion, side };
 }
 
-const ALLOW = ['--allow', 'RELEASES.md', '--allow', 'package.json'];
-
+// What it asks of a project that deploys to staging: guards/release-candidate.test.js.
 describe('promote check', () => {
-  it('passes a commit main holds whose change since staging is only the allowed files', () => {
-    const { root, staged, promotion } = promotedRepository();
-    fillStagingSlot(root);
-    const result = runPipeline(root, ['promote', 'check', promotion, '--staged', staged, ...ALLOW]);
-    expect(result.stderr).toBe('');
-    expect(result.status).toBe(0);
-    expect(result.stdout).toBe(`promote: ${promotion} may be tagged\n`);
-  });
-
-  it('passes a commit main holds with no --staged when the staging slot is empty', () => {
+  it('passes a commit main holds with no --version when the staging slot is empty', () => {
     const { root, promotion } = promotedRepository();
     const result = runPipeline(root, ['promote', 'check', promotion]);
     expect(result.status).toBe(0);
     expect(result.stdout).toBe(`promote: ${promotion} may be tagged\n`);
   });
 
-  it('refuses a commit or a staged commit that is not a full hash', () => {
-    const { root, staged, promotion } = promotedRepository();
+  it('refuses a commit that is not a full hash', () => {
+    const { root, promotion } = promotedRepository();
     const short = runPipeline(root, ['promote', 'check', promotion.slice(0, 7)]);
     expect(short.status).toBe(1);
     expect(short.stderr).toBe(`promote: "${promotion.slice(0, 7)}" is not a full commit hash\n`);
@@ -812,14 +830,10 @@ describe('promote check', () => {
     const upper = runPipeline(root, ['promote', 'check', promotion.toUpperCase()]);
     expect(upper.status).toBe(1);
     expect(upper.stderr).toBe(`promote: "${promotion.toUpperCase()}" is not a full commit hash\n`);
-    const stagedShort = runPipeline(root, ['promote', 'check', promotion, '--staged', 'HEAD~1']);
-    expect(stagedShort.status).toBe(1);
-    expect(stagedShort.stderr).toBe('promote: "HEAD~1" is not a full commit hash\n');
-    expect(staged).not.toBe(promotion);
   });
 
   it('refuses a full hash that names no commit here', () => {
-    const { root, promotion } = promotedRepository();
+    const { root } = promotedRepository();
     const missing = 'a'.repeat(40);
     const result = runPipeline(root, ['promote', 'check', missing]);
     expect(result.status).toBe(1);
@@ -828,9 +842,6 @@ describe('promote check', () => {
     const notCommit = runPipeline(root, ['promote', 'check', tree]);
     expect(notCommit.status).toBe(1);
     expect(notCommit.stderr).toBe(`promote: ${tree} is not a commit here\n`);
-    const stagedMissing = runPipeline(root, ['promote', 'check', promotion, '--staged', missing]);
-    expect(stagedMissing.status).toBe(1);
-    expect(stagedMissing.stderr).toBe(`promote: ${missing} is not a commit here\n`);
   });
 
   it('refuses a commit the main branch does not hold', () => {
@@ -841,57 +852,20 @@ describe('promote check', () => {
     expect(result.stdout).toBe('');
   });
 
-  it('refuses to go without --staged when the project deploys to staging', () => {
-    const { root, promotion } = promotedRepository();
-    fillStagingSlot(root);
-    const result = runPipeline(root, ['promote', 'check', promotion, ...ALLOW]);
-    expect(result.status).toBe(1);
-    expect(result.stderr)
-      .toBe('promote: this project deploys to staging — give --staged <the commit staging was checked on>\n');
-  });
-
-  it('refuses a commit that does not contain the staged commit', () => {
-    const { root, base, side } = promotedRepository();
-    git(root, 'merge', '-q', '--no-ff', '-m', 'merge side', side);
-    const result = runPipeline(root, ['promote', 'check', base, '--staged', side, ...ALLOW]);
-    expect(result.status).toBe(1);
-    expect(result.stderr).toBe(`promote: ${base} does not contain the staged commit ${side}\n`);
-  });
-
-  it('refuses every path changed since staging that is not allowed, and names them all', () => {
-    const { root, base, staged, promotion } = promotedRepository();
-    const onlyNotes = runPipeline(root, ['promote', 'check', promotion, '--staged', staged, '--allow', 'RELEASES.md']);
-    expect(onlyNotes.status).toBe(1);
-    expect(onlyNotes.stderr)
-      .toBe(`promote: package.json changed since staging was checked — deploy ${promotion} to staging first\n`);
-    const fromBase = runPipeline(root, ['promote', 'check', promotion, '--staged', base]);
-    expect(fromBase.status).toBe(1);
-    expect(fromBase.stderr).toBe(
-      `promote: RELEASES.md, package.json, src/app.js changed since staging was checked — deploy ${promotion} to staging first\n`,
-    );
-    write(root, 'src/app.js', 'three\n');
-    const later = commit(root, 'feat: merged after staging');
-    const result = runPipeline(root, ['promote', 'check', later, '--staged', staged, ...ALLOW]);
-    expect(result.status).toBe(1);
-    expect(result.stderr)
-      .toBe(`promote: src/app.js changed since staging was checked — deploy ${later} to staging first\n`);
-  });
-
   it('exits 2 with the usage line on a missing or unknown argument', () => {
     const { root, promotion } = promotedRepository();
-    const usage = 'promote: use check <commit> [--staged <commit>] [--allow <path>]...\n';
     for (const args of [
       ['promote'],
       ['promote', 'nope'],
       ['promote', 'check'],
-      ['promote', 'check', promotion, '--staged'],
-      ['promote', 'check', promotion, '--allow'],
+      ['promote', 'check', promotion, '--version'],
+      ['promote', 'check', promotion, '--message', 'x'],
       ['promote', 'check', promotion, '--other', 'x'],
       ['promote', 'check', promotion, promotion],
     ]) {
       const result = runPipeline(root, args);
       expect(result.status).toBe(2);
-      expect(result.stderr).toBe(usage);
+      expect(result.stderr).toMatch(/^promote: use check <commit> --version <X\.Y\.Z> \[--message <file>\] .*\n$/);
     }
   });
 
@@ -900,7 +874,7 @@ describe('promote check', () => {
     const result = runPipeline(root, ['commands']);
     expect(result.stdout.endsWith([
       '# Promote to production: the project\'s own pipeline runs this before it tags <commit>.',
-      'node .tropis/scripts/pipeline.mjs promote check "$COMMIT" --staged "$STAGED" --allow <notes file> --allow <each version file>',
+      'node .tropis/scripts/pipeline.mjs promote check "$COMMIT" --version "$VERSION" --message "$MESSAGE"',
       '',
     ].join('\n'))).toBe(true);
   });
@@ -4990,7 +4964,8 @@ describe('GitHub workflow', () => {
   });
 
   // covers unit: deciding-and-framework-checks-share-one-job#4
-  it('runs every stage between framework and deploy on the commit it deploys to staging', () => {
+  // covers unit: staging-checks-a-tagged-release-candidate#1
+  it('runs every stage between framework and deploy on the commit it deploys to staging, then tags it and deploys the tag', () => {
     const stagingPath = join(blueprint, 'templates/github/tropis-staging.yml');
     const stagingText = readFileSync(stagingPath, 'utf8');
     const staging = YAML.parse(stagingText);
@@ -5021,7 +4996,18 @@ describe('GitHub workflow', () => {
     const deployCheckout = checkouts(staging.jobs.deploy)[0];
     expect(deployCheckout.with['fetch-depth']).toBe(0);
     const stageRun = staging.jobs.stages.steps.find(isProjectRun);
-    const deployRun = staging.jobs.deploy.steps.find(isProjectRun);
+    const deployRun = staging.jobs.deploy.steps.find((step) => String(step.run).includes('staging deploy'));
+    const tagRun = staging.jobs.deploy.steps.find((step) => String(step.run).includes('staging tag'));
+    expect(tagRun.run).toBe('node .tropis/scripts/pipeline.mjs staging tag "$VERSION" --main "origin/$MAIN_BRANCH"');
+    expect(tagRun.env.VERSION).toBe('${{ inputs.version }}');
+    expect(tagRun.env.MAIN_BRANCH).toBe('${{ github.event.repository.default_branch }}');
+    expect(tagRun.if).toBeUndefined();
+    // A runner of the project's own may have no Node until this step.
+    const setup = staging.jobs.deploy.steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'));
+    expect(setup).toBeGreaterThan(-1);
+    expect(setup).toBeLessThan(staging.jobs.deploy.steps.indexOf(tagRun));
+    expect(staging.jobs.deploy.steps.indexOf(tagRun)).toBeLessThan(staging.jobs.deploy.steps.indexOf(deployRun));
+    expect(staging.on.workflow_call.inputs.version.required).toBe(true);
     expect(stageRun.env.TROPIS_SECRETS).toBe('${{ toJSON(secrets) }}');
     expect(deployRun.env.TROPIS_SECRETS).toBe('${{ toJSON(secrets) }}');
     expect(stageRun.run).toBe('node .tropis/scripts/pipeline.mjs run ${{ matrix.stage }}');
@@ -5048,7 +5034,10 @@ describe('GitHub workflow', () => {
     expect(caller.on.workflow_dispatch.inputs.commit.required).toBe(false);
     expect(Object.values(caller.jobs).map((job) => job.uses)).toEqual(['./.github/workflows/tropis-staging.yml']);
     expect(callerText).toContain('${{ inputs.commit || github.sha }}');
-    expect(callerText).toContain('gh workflow run staging.yml --ref main -f commit=<commit>');
+    expect(callerText).toContain('gh workflow run staging.yml --ref main -f commit=<commit> -f version=<version>');
+    expect(caller.on.workflow_dispatch.inputs.version.required).toBe(true);
+    expect(caller.jobs.staging.with.version).toBe('${{ inputs.version }}');
+    expect(caller.jobs.staging.permissions).toEqual({ contents: 'write' });
     expect(callerText).toContain('never by an agent');
   });
 

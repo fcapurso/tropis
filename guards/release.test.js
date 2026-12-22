@@ -664,13 +664,18 @@ describe('the /release way back to staging', () => {
     expect(at).toBeLessThan(command.indexOf('## Stage 7'));
   });
 
+  // covers unit: staging-checks-a-tagged-release-candidate#2
+  // covers unit: staging-checks-a-tagged-release-candidate#5
   it.each([
     ['what merged since the notes commit', "git log <notes commit>..origin/main --format='%h|%s|%(trailers:key=Implements,valueonly)'"],
-    ['the notes commit as resuming finds it', 'git log -1 --format=%H origin/main -- <notes file>'],
+    ['the notes commit, which the opening defines', "which is since the version's notes commit"],
     ['the backlog mapping', 'Map it onto the backlog as Stage 2 does'],
     ['nothing for readers keeps the notes and names the commits', 'naming each commit and why, keep the notes'],
     ['a redraft to the drafting shape', "Stage 3's shape"],
+    ['a redraft of the same version section', "Write those changes into the version's section"],
+    ['the version kept', "The version stays, and staging's run gives the newer commit the next candidate number"],
     ['the bump worked out again', 'Work the bump out again'],
+    ['a higher version only on the developer\'s word', 'the same one, unless the window now needs a higher one and the developer raises it'],
     ['the developer confirms', 'Confirm with the developer as Stage 4 does'],
     ['staging gets the commit carrying the redraft', 'the commit that landed the redraft'],
   ])('says %s', (_, phrase) => {
@@ -856,11 +861,12 @@ describe('the /release steps', () => {
     );
   });
 
-  it('names all three endings of the notes in the drafting stage', () => {
+  // covers unit: staging-checks-a-tagged-release-candidate#4
+  it('names both endings of the notes in the drafting stage, and never says the check passed before it ran', () => {
     const stage3 = section('## Stage 3', '## Stage 4');
     expect(stage3).toContain('Checked on staging: no — this project does not deploy to staging');
-    expect(stage3).toContain('Checked on staging: (after staging)');
-    expect(stage3).toContain('Checked on staging: yes');
+    expect(stage3).toContain('Checked on staging before release; the tag v<version> holds the result.');
+    expect(stage3).not.toContain('Checked on staging: yes');
   });
 
   it('computes the version itself and says whether there is a staging step', () => {
@@ -870,15 +876,29 @@ describe('the /release steps', () => {
     expect(command).not.toContain('the pipeline computes the number');
   });
 
-  it('resumes from the new and the old notes line, and from the new and the old check entry', () => {
+  // covers unit: staging-checks-a-tagged-release-candidate#5
+  it('resumes a version in the notes that no release tag names, and says what an earlier flow left', () => {
     const opening = section('You are running `/release`.', '## Stage 1 —');
-    expect(opening).toContain('Checked on staging: (after staging)');
-    expect(opening).toContain('Checked on the release candidate: (after the candidate)');
-    expect(opening).toContain('Checked on staging: yes');
-    expect(opening).toContain('Checked on the release candidate: yes');
-    const resume = section('## Resume at staging', '## Stage 7');
-    expect(resume).toContain('staging deploy at');
-    expect(resume).toContain('release candidate at');
+    expect(opening).toContain("The newest version's section has no `v<version>` tag");
+    expect(opening).toContain('never makes one');
+    // Not the last commit that touched the notes: a project may add to Unreleased as it goes.
+    expect(opening).toContain("git log -1 --format=%H --basic-regexp --grep='^chore(release): <version>' origin/main -- <notes file>");
+    expect(opening).toContain('**A release dropped after a candidate keeps its version.**');
+    for (const old of ['(after staging)', '(after the candidate)', 'Checked on staging: yes', 'Checked on the release candidate: yes']) {
+      expect(opening).toContain(old);
+    }
+    const resume = section('## Resume at staging', '## Back to staging');
+    expect(resume).toContain("git tag --list 'v<version>-rc.*' --sort=-v:refname");
+    expect(resume).toContain('staging deploy of `<candidate>`');
+    // A fix has usually merged elsewhere: without the pull, the steps read old files.
+    expect(resume).toContain('`git pull --ff-only`');
+    expect(resume).toContain('`origin/release/<version>-check`');
+    // A run that failed before it tagged leaves no candidate: its fix must not be missed.
+    expect(resume).toContain('Where anything has, a fix for such a run among it, go *Back to staging for a newer commit*');
+    expect(section('## Stage 3', '## Stage 4')).toContain('Without such a line it is not this command\'s draft');
+    expect(section('## Stage 4', '## Stage 5')).toContain(
+      '**A version drafted and never released, as Stage 3 tells it, is used again**',
+    );
   });
 
   it('holds fourteen named fill-ins, the old names as was names, and no unnamed block', () => {
@@ -905,15 +925,15 @@ describe('the /release steps', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it('commits the version with the notes where there is no staging, and the notes alone where there is', () => {
+  // covers unit: staging-checks-a-tagged-release-candidate#1
+  it('commits the version with the notes before staging, whether or not there is one', () => {
     const stage5 = section('## Stage 5', '## Step 1');
-    const empty = stage5.slice(stage5.indexOf('**Empty slot'), stage5.indexOf('**Filled slot'));
-    const filled = stage5.slice(stage5.indexOf('**Filled slot'));
-    expect(empty).toContain('chore(release): <version>');
-    expect(empty).toContain('every version file');
-    expect(empty).toContain('go to *Step 2*');
-    expect(filled).toContain('Bump: <bump>');
-    expect(filled).toContain('go to *Step 1*');
+    const both = stage5.slice(0, stage5.indexOf('**Filled slot'));
+    expect(both).toContain('chore(release): <version>');
+    expect(both).toContain('every version file');
+    expect(both).toContain('Bump: <bump>');
+    expect(stage5).toContain('**Filled slot — then step 1.** Go to *Step 1*.');
+    expect(stage5.slice(stage5.indexOf('**Empty slot'))).toContain('go to *Step 2*');
   });
 
   it('finds the staging run by its commit, waits for it, and reads its summary', () => {
@@ -923,26 +943,26 @@ describe('the /release steps', () => {
     expect(step1).toContain('gh run watch <id> --exit-status');
     expect(step1).toContain('gh run view <id> --log');
     expect(step1).toContain('### Deploy to staging');
-    expect(step1).toContain('staging deploy at `<short hash>`');
+    expect(step1).toContain('staging deploy of `<candidate>` at `<short hash>`');
   });
 
   it('drafts the check as /manual-check does, by-hand list first', () => {
     const stage6 = section('## Stage 6', '## Resume at staging');
     expect(stage6).toContain('/manual-check');
     expect(stage6).toContain('`pending` before anything is run');
-    expect(stage6).toContain('staging deploy at `<short hash>`');
+    expect(stage6).toContain('staging deploy of `<candidate>` at `<short hash>`');
     expect(stage6).toContain('*By hand* list comes first');
   });
 
-  it('refuses the promotion when anything but the notes and version files changed since the staged commit', () => {
+  // covers unit: staging-checks-a-tagged-release-candidate#3
+  it('lands only the check after a pass, and hands step 2 the last candidate\'s own commit', () => {
     const stage7 = section('## Stage 7', '## Step 2');
-    expect(stage7).toContain('git diff --name-only <staged> origin/main');
-    expect(stage7).toContain('git diff --name-only <staged> HEAD');
-    expect(stage7).toContain('anything but the notes file and the version files');
-    expect(stage7).toContain('go *Back to staging for a newer commit*');
-    expect(stage7).toContain('Checked on staging: yes');
+    expect(stage7).toContain('**No pull request sets a version or moves notes after the check.**');
+    expect(stage7).toContain('any file outside `docs/verification/`');
+    expect(stage7).toContain('git rev-parse <candidate>^{commit}');
     expect(stage7).toContain('node .tropis/scripts/main-status.mjs --pull-request <N>');
     expect(stage7).not.toContain('Step 2 of 2');
+    expect(command).not.toMatch(/promotion pull request|--staged|--allow/);
   });
 
   it('prints the promote trigger only in step 2, and never runs a trigger', () => {
@@ -952,6 +972,7 @@ describe('the /release steps', () => {
     }
     const step2 = section('## Step 2');
     expect(step2).toContain('the promote trigger');
+    expect(step2).toContain('Give the merge token back first');
     expect(step2).toContain('promote check');
     expect(step2).toContain('pushes only the tag');
     expect(flat).toContain('an agent must not run a trigger');
@@ -960,10 +981,13 @@ describe('the /release steps', () => {
 
   it('states the promote step in the workflow document', () => {
     expect(workflow).toContain(
-      'node .tropis/scripts/pipeline.mjs promote check <commit> --staged <staged> --allow <notes file> --allow <each version file>',
+      'node .tropis/scripts/pipeline.mjs promote check <commit> --version <X.Y.Z> --message <file>',
     );
     expect(workflow).toContain('It never commits and never pushes a branch');
-    expect(workflow).toContain("The tag sits on a commit the main branch holds, and its code is the staged commit's");
+    expect(workflow).toContain('git tag -a v<X.Y.Z> <commit> -F <file>');
+    expect(workflow).toContain("The release is the candidate's own commit");
+    expect(workflow).toContain('A release dropped after a candidate keeps its version');
+    expect(workflow).not.toContain('promotion pull request');
     expect(workflow).toContain('A promote pipeline never writes to the main branch');
     expect(workflow).toContain('Only a tag of the form `vX.Y.Z` is a release');
     expect(workflow).not.toContain('The tag sits one commit above');

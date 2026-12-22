@@ -19,7 +19,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const shipped = resolve(here, '../scripts');
 // What the report imports, copied beside it into .tropis/scripts/ in every staged project.
 const REPORT_FILES = ['next.mjs', 'plan-branches.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'main-status.mjs',
-  'merge-token.mjs', 'paperwork.mjs', 'auto-merge.mjs', 'pipeline.mjs'];
+  'merge-token.mjs', 'paperwork.mjs', 'auto-merge.mjs', 'pipeline.mjs',
+  'release-candidate.mjs', 'installed-files.js', 'verification.js'];
 
 const HEADER_ONLY_BANDS = `# Bands and verdicts, with no rows yet.
 # A header-only file is not a set of bands.
@@ -996,6 +997,25 @@ exec "${realGit}" "$@"
       expect(lines[1]).toMatch(/^Merge token: /);
       expect(lines[2]).toMatch(/^Paperwork: /);
       expect(lines[3]).toBe('Plan branches on origin: plan/a.');
+    });
+
+    // covers integration: staging-checks-a-tagged-release-candidate#8
+    it('adds a release line under them only while the notes on origin name a version not released', () => {
+      const staged = stagePlanBranches();
+      const git = (...args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: staged.dir, encoding: 'utf8' });
+      spawnSync('git', ['symbolic-ref', 'HEAD', 'refs/heads/main'], { cwd: join(staged.dir, 'origin.git') });
+      expect(report(staged).stdout).not.toContain('Release:');
+      mkdirSync(join(staged.dir, '.claude/commands'), { recursive: true });
+      writeFileSync(join(staged.dir, '.claude/commands/release.md'), 'the command\n');
+      mkdirSync(join(staged.dir, 'pipeline/staging'), { recursive: true });
+      for (const name of ['reset.sh', 'deploy.sh']) writeFileSync(join(staged.dir, 'pipeline/staging', name), 'exit 0\n');
+      writeFileSync(join(staged.dir, 'RELEASES.md'), '## [Unreleased]\n\n## [1.5.0] — 2026-12-22\n\n- New.\n\nChecked on staging before release; the tag v1.5.0 holds the result.\n');
+      git('add', 'RELEASES.md');
+      git('commit', '-qm', 'chore(release): 1.5.0');
+      git('push', '-q', 'origin', 'main');
+      expect(report(staged).stdout.split('\n')[4]).toBe('Release: 1.5.0 is on staging, not released yet.');
+      git('push', '-q', 'origin', 'HEAD:refs/tags/v1.5.0');
+      expect(report(staged).stdout).not.toContain('Release:');
     });
   });
 });

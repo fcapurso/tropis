@@ -754,28 +754,43 @@ runs. It receives `TROPIS_PRODUCTION_TAG`, that version's tag, and
 form `vX.Y.Z`, such as `v1.4.0`, counts as a release; a tag such as `v1.5.0-rc.1` is not
 one. The version is the highest release tag. With no such tag there is no release yet,
 and `reset.sh` is not run. `deploy.sh` deploys the commit to staging. It receives
-`TROPIS_STAGING_COMMIT`, that commit's full hash, and `TROPIS_BY_HAND`, the path of an
-empty file. Append one line for each thing someone must upgrade or approve by hand; an
-empty file means nothing. Copy `.tropis/templates/staging-caller.yml` to
+`TROPIS_STAGING_COMMIT`, that commit's full hash, `TROPIS_STAGING_VERSION`, the candidate
+it is, such as `1.5.0-rc.2`, and `TROPIS_BY_HAND`, the path of an
+empty file. Have it show `TROPIS_STAGING_VERSION` wherever the product shows its version:
+the commit's own version files already say `1.5.0`, which is what production will show.
+Append one line to `TROPIS_BY_HAND` for each thing someone must upgrade or approve by hand;
+an empty file means nothing. Copy `.tropis/templates/staging-caller.yml` to
 `.github/workflows/staging.yml`; keep its `run-name`, which is how `/release` finds the
-run it asked for. `/release` then prints the trigger that starts it. A project still
+run it asked for, and its `contents: write` permission, which lets the run push the
+candidate's tag. `/release` then prints the trigger that starts it. A project still
 laid out as an earlier release had it is refused, with the command that fixes it.
 
-Promoting is your own pipeline: Tropis does not ship it, because version files, tags
-and production differ in every project. Before it tags, it runs
-`node .tropis/scripts/pipeline.mjs promote check <commit> --staged <staged> --allow <notes file> --allow <each version file>`
-(leave out `--staged` when `pipeline/staging/` is empty), which refuses a commit the main
-branch does not hold, or one that changed anything but the notes and version files
-since the commit staging was checked on. It then tags `<commit>`, pushes only the tag,
-and deploys the tag to production; it never commits to the main branch. The workflow's
+`/release` puts the version and its notes on the main branch first. The run then tags that
+commit `v1.5.0-rc.1`, the next number each time a newer commit goes to staging, and deploys
+the candidate. It refuses a version the notes at that commit do not name, one that is not
+newer than the last release, and a commit the main branch does not hold. While a version
+waits on staging, `/next` says so.
+
+Promoting is your own pipeline: Tropis does not ship it, because tags, version files
+and production differ in every project. Started on the main branch, with the last
+candidate's commit and the version, it checks out the main branch with its whole history
+and tags, and before it tags runs
+`node .tropis/scripts/pipeline.mjs promote check <commit> --version <X.Y.Z> --message <file>`.
+That refuses a commit that is not the version's last candidate, and a candidate with no
+passed check recorded in `docs/verification/` on the main branch, and writes to `<file>` how
+staging was checked. Where `pipeline/staging/` is empty, it asks only that the main branch
+hold the commit and that the version is not released, `--version` may be left out, and an
+`--allow` from an earlier release is ignored. The pipeline then checks out that commit, runs
+the full suite on it, tags it with that text, `git tag -a v<X.Y.Z> <commit> -F <file>`,
+pushes only the tag, and deploys the tag to production; it never commits to the main branch. The workflow's
 release section says the rest.
 
 Three things the reset meets that nothing here handles for you. A stored-data schema
 that may only grow: staging holds every attribute the main branch has had, production's
 tag can lack some, and a platform may refuse a deploy that drops one, so deploy the
-tag's code with the staged commit's schema. Submodules: `TROPIS_PRODUCTION_DIR` holds
+tag's code with the candidate's schema. Submodules: `TROPIS_PRODUCTION_DIR` holds
 the tag's files without them, and an old tag's `.gitmodules` may name an address the
-runner cannot reach, so fetch each one over the staged commit's address at the commit
+runner cannot reach, so fetch each one over the candidate's address at the commit
 the tag pins. A new major version: a non-interactive deploy may need approving, and an
 installed site may stay on the old major version until upgraded, so approve and upgrade
 the staging install in the scripts, or append a line to `TROPIS_BY_HAND`.

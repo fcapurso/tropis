@@ -309,8 +309,8 @@ features:
   - id: staging
     title: A deploy to staging as the release's first step
     gives: >-
-      `/release` puts staging on the version production runs, deploys the new one over it,
-      and has a person check it before anything is promoted.
+      `/release` puts staging on the version production runs, deploys the new one over it
+      as a tagged candidate, and has a person check it. The release is that same commit.
     broughtBy: .tropis/templates/staging-caller.yml
     templates: [staging-caller.yml]
     inUse:
@@ -323,11 +323,12 @@ features:
     adopt: >-
       Fill `pipeline/staging/` with `reset.sh` and `deploy.sh` and copy
       `.tropis/templates/staging-caller.yml` to `.github/workflows/staging.yml`, keeping its
-      `run-name`, as `.tropis/README.md` says under *The pipeline*. Never run a deploy to
-      staging yourself.
+      `run-name`, as `.tropis/README.md` says under *The pipeline*. Have the promote pipeline
+      run `promote check` with the version and tag the commit it allows, as the same section
+      says. Never run a deploy to staging yourself.
     move: >-
       Move the project's own staging deploy into those scripts, and remove the workflow that
-      ran it. Never run a deploy to staging yourself.
+      ran it. Change the promote pipeline as taking the feature does. Never run a deploy to staging yourself.
 
   - id: user-docs
     title: Versioned documentation for the product's users

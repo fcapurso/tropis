@@ -734,14 +734,16 @@ export function stagingSlot(root) {
 /**
  * The summary every deploy to staging writes. `byHand` null means the deploy
  * did not finish, so lines it may have written are left out.
- * @param {{ hash: string, reset: string, deploy: string, byHand: string[] | null }} outcome
+ * `candidate` null means the staging slot is empty and nothing was tagged.
+ * @param {{ hash: string, candidate: string | null, reset: string, deploy: string, byHand: string[] | null }} outcome
  * @returns {string}
  */
-export function stagingSummary({ hash, reset, deploy, byHand }) {
+export function stagingSummary({ hash, candidate, reset, deploy, byHand }) {
   const lines = [
     '### Deploy to staging',
     '',
     `- Commit: \`${hash}\``,
+    ...(candidate == null ? [] : [`- Candidate: \`${candidate}\``]),
     `- Reset: ${reset}`,
     `- Deploy: ${deploy}`,
   ];
@@ -838,7 +840,7 @@ function stagingDeployScript(root, env) {
   }
 }
 
-function deployToStaging(root, summary) {
+async function deployToStaging(root, summary) {
   const hash = headHash(root);
   if (!hash) {
     process.stderr.write('staging: the checkout has no commit\n');
@@ -853,15 +855,23 @@ function deployToStaging(root, summary) {
     process.stdout.write('staging: empty — no pipeline/staging/, so nothing was deployed to staging\n');
     writeStagingSummary(summary, stagingSummary({
       hash,
+      candidate: null,
       reset: 'not run — no pipeline/staging/',
       deploy: 'not run — no pipeline/staging/',
       byHand: null,
     }));
     return 0;
   }
+  const { candidateAt } = await import('./release-candidate.mjs');
+  const candidate = candidateAt(root);
+  if (candidate === null) {
+    process.stderr.write(`staging: ${hash} carries no candidate tag — run pipeline.mjs staging tag <X.Y.Z> first\n`);
+    return 1;
+  }
   const env = stageEnv();
   if (!env) return 1;
   env.TROPIS_STAGING_COMMIT = hash;
+  env.TROPIS_STAGING_VERSION = candidate.slice(1);
   const tag = highestReleaseTag(root);
   if (tag === null) {
     process.stderr.write('staging: could not list tags\n');
@@ -874,6 +884,7 @@ function deployToStaging(root, summary) {
     if (resetRun.status !== 0) {
       writeStagingSummary(summary, stagingSummary({
         hash,
+        candidate,
         reset: `failed — reset.sh exited ${resetRun.status}`,
         deploy: 'not run — reset.sh failed',
         byHand: null,
@@ -885,6 +896,7 @@ function deployToStaging(root, summary) {
   const deployRun = stagingDeployScript(root, env);
   writeStagingSummary(summary, stagingSummary({
     hash,
+    candidate,
     reset,
     deploy: deployRun.status === 0 ? 'deployed' : `failed — deploy.sh exited ${deployRun.status}`,
     byHand: deployRun.byHand,
@@ -904,12 +916,15 @@ function parseStagingDeployArgs(argv) {
 }
 
 function stagingUsage() {
-  process.stderr.write('staging: use slot or deploy\n');
+  process.stderr.write('staging: use slot, tag or deploy\n');
   return 2;
 }
 
-/** `slot` reports the slot. `deploy` resets, deploys, and writes the summary. */
-function stagingCommand(root, sub, rest) {
+/**
+ * `slot` reports the slot. `tag` tags and pushes the release candidate. `deploy` resets,
+ * deploys the candidate, and writes the summary.
+ */
+async function stagingCommand(root, sub, rest) {
   if (sub === 'slot') {
     if (rest.length !== 0) return stagingUsage();
     const slot = stagingSlot(root);
@@ -919,6 +934,10 @@ function stagingCommand(root, sub, rest) {
     }
     process.stdout.write(`staging=${slot.slot}\n`);
     return 0;
+  }
+  if (sub === 'tag') {
+    const { stagingTagCommand } = await import('./release-candidate.mjs');
+    return stagingTagCommand(root, rest);
   }
   if (sub === 'deploy') {
     const parsed = parseStagingDeployArgs(rest);
@@ -2305,87 +2324,6 @@ function hostCommand(root, { summary }) {
   return 1;
 }
 
-const FULL_HASH = /^[0-9a-f]{40}$/;
-const PROMOTE_USAGE = 'promote: use check <commit> [--staged <commit>] [--allow <path>]...';
-
-function parsePromoteArgs(argv) {
-  if (argv[0] !== 'check' || argv[1] === undefined || argv[1].startsWith('--')) return null;
-  const parsed = { commit: argv[1], staged: undefined, allow: [] };
-  for (let i = 2; i < argv.length; i += 2) {
-    const value = argv[i + 1];
-    if (value === undefined) return null;
-    if (argv[i] === '--staged') parsed.staged = value;
-    else if (argv[i] === '--allow') parsed.allow.push(value);
-    else return null;
-  }
-  return parsed;
-}
-
-function isCommit(root, hash) {
-  return git(root, ['cat-file', '-e', `${hash}^{commit}`]).status === 0;
-}
-
-/** True when `ancestor` is `descendant` or one of its ancestors; null when git fails. */
-function contains(root, descendant, ancestor) {
-  const result = git(root, ['merge-base', '--is-ancestor', ancestor, descendant]);
-  if (result.status === 0) return true;
-  if (result.status === 1) return false;
-  return null;
-}
-
-/**
- * The refusal the promote pipeline runs before it tags, so it is the same in
- * every project: `commit` must be on the main branch (an ancestor of `HEAD`,
- * which is a checkout of it), and where the project deploys to staging, must
- * contain the staged commit and differ from it only in the allowed files.
- * Returns the line to print and the exit status.
- * @param {string} root
- * @param {{ commit: string, staged?: string, allow: string[] }} args
- * @returns {{ status: number, line: string }}
- */
-export function promoteCheck(root, { commit, staged, allow }) {
-  const refuse = (line) => ({ status: 1, line: `promote: ${line}` });
-  for (const hash of [commit, staged]) {
-    if (hash !== undefined && !FULL_HASH.test(hash)) return refuse(`"${hash}" is not a full commit hash`);
-  }
-  for (const hash of [commit, staged]) {
-    if (hash !== undefined && !isCommit(root, hash)) return refuse(`${hash} is not a commit here`);
-  }
-  const onMain = contains(root, 'HEAD', commit);
-  if (onMain === null) return refuse('could not compare with HEAD');
-  if (!onMain) return refuse(`${commit} is not on the main branch — tag only a commit main holds`);
-  if (staged === undefined) {
-    const slot = stagingSlot(root);
-    if (slot.error) return { status: 1, line: slot.error };
-    if (slot.slot === 'filled') {
-      return refuse('this project deploys to staging — give --staged <the commit staging was checked on>');
-    }
-    return { status: 0, line: `promote: ${commit} may be tagged` };
-  }
-  const holdsStaged = contains(root, commit, staged);
-  if (holdsStaged === null) return refuse('could not compare the commit with the staged commit');
-  if (!holdsStaged) return refuse(`${commit} does not contain the staged commit ${staged}`);
-  const diff = git(root, ['diff', '--name-only', '--no-renames', staged, commit]);
-  if (diff.status !== 0) return refuse('could not list what changed since staging');
-  const changed = diff.stdout.split('\n').filter((path) => path !== '' && !allow.includes(path));
-  if (changed.length > 0) {
-    return refuse(`${changed.join(', ')} changed since staging was checked — deploy ${commit} to staging first`);
-  }
-  return { status: 0, line: `promote: ${commit} may be tagged` };
-}
-
-function promoteCommand(root, args) {
-  const parsed = parsePromoteArgs(args);
-  if (!parsed) {
-    process.stderr.write(`${PROMOTE_USAGE}\n`);
-    return 2;
-  }
-  const outcome = promoteCheck(root, parsed);
-  if (outcome.status === 0) process.stdout.write(`${outcome.line}\n`);
-  else process.stderr.write(`${outcome.line}\n`);
-  return outcome.status;
-}
-
 /**
  * Whether a run's jobs show a green gate: a job named `gate`, or ending in
  * `/ gate` (a called workflow's jobs are named `<caller job> / <job>`), that
@@ -2776,10 +2714,11 @@ function commandList() {
     '# On a push to the main branch, daily and by hand. Removes the environments pipeline/branch/list.sh prints whose pull request closed without a run.',
     'node .tropis/scripts/pipeline.mjs branch sweep',
     '# Deploy to staging. Started by hand for one commit on the main branch, never on a push.',
-    '# Every stage first, as on a push with nothing skipped; then:',
+    '# Every stage first, as on a push with nothing skipped; then, with a token that may push a tag:',
+    'node .tropis/scripts/pipeline.mjs staging tag "$VERSION" --main origin/<the main branch>',
     'node .tropis/scripts/pipeline.mjs staging deploy',
     '# Promote to production: the project\'s own pipeline runs this before it tags <commit>.',
-    'node .tropis/scripts/pipeline.mjs promote check "$COMMIT" --staged "$STAGED" --allow <notes file> --allow <each version file>',
+    'node .tropis/scripts/pipeline.mjs promote check "$COMMIT" --version "$VERSION" --message "$MESSAGE"',
   );
   return `${lines.join('\n')}\n`;
 }
@@ -2973,7 +2912,7 @@ if (ranDirectly) (async () => {
       process.stderr.write('pipeline: not a git repository\n');
       process.exitCode = 1;
     } else {
-      process.exitCode = stagingCommand(root, args[0], args.slice(1));
+      process.exitCode = await stagingCommand(root, args[0], args.slice(1));
     }
   } else if (command === 'promote') {
     const root = projectRoot();
@@ -2981,6 +2920,7 @@ if (ranDirectly) (async () => {
       process.stderr.write('pipeline: not a git repository\n');
       process.exitCode = 1;
     } else {
+      const { promoteCommand } = await import('./release-candidate.mjs');
       process.exitCode = promoteCommand(root, args);
     }
   } else if (command === 'to-main') {

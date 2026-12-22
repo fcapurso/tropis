@@ -339,9 +339,9 @@ when the framework half exists to serve the application half. Full rule:
   recorded, and otherwise only when the commit carries something that belonged on a
   branch.
 - **A promote pipeline never writes to the main branch.** Where the project includes
-  the optional release section, the version and the promoted notes reach `main` through
-  `/release`'s own pull request, and the promote pipeline only tags a commit `main`
-  already holds, so a gated project needs no bypass to release. A project whose own
+  the optional release section, the version and its notes reach `main` through
+  `/release`'s own pull request, before staging, and the promote pipeline only tags a commit
+  `main` already holds, so a gated project needs no bypass to release. A project whose own
   release pipeline still pushes to `main` records why it is ungated until it follows
   that section.
 - **A commit touching `.claude/rules/`, `.claude/rule-additions/` or
@@ -1038,29 +1038,31 @@ that had this; the rest is release-tool specific.
   `main` is clean and pushed, where Tropis keeps the README brings it up to date with
   `/refresh-readme` (pushing the refreshed page, when there is one, as its own commit),
   proposes the bump and works out the version, drafts the notes from the backlog for
-  the people who use the product, commits them, and then carries the developer through
-  the release's two steps, printing each trigger. An agent never runs a trigger. In
-  order:
+  the people who use the product, puts the version and the notes on the main branch in one
+  commit, and then carries the developer through the release's two steps, printing each
+  trigger. An agent never runs a trigger, and never tags. In order:
   1. **Step 1, deploy to staging**, for one commit on the main branch that already
-     carries the notes. It runs every stage on that commit; puts staging back on the
-     version production runs; deploys the commit there; and says whether anything must
-     be upgraded by hand. It sets no version and makes no tag. Tropis ships this step:
-     the project fills `pipeline/staging/`, and `.github/workflows/tropis-staging.yml`
-     runs it. `/release` finds the run, waits for it, and reads its summary.
+     carries the version and the notes. It runs every stage on that commit; tags it as the
+     release candidate `vX.Y.Z-rc.N` and pushes the tag; puts staging back on the
+     version production runs; deploys the candidate there; and says whether anything must
+     be upgraded by hand. Staging shows the candidate, such as `1.5.0-rc.2`. Tropis ships
+     this step: the project fills `pipeline/staging/`, and
+     `.github/workflows/tropis-staging.yml` runs it. `/release` finds the run, waits for it,
+     and reads its summary.
   2. **The check**, by the developer on staging, drafted and recorded by `/release` as
-     `/manual-check` does, in the same sitting. The commit it passes on is the staged
-     commit.
-  3. **The promotion pull request**, opened by `/release` once the check passes. It sets
-     the version in each file that carries it, promotes `## [Unreleased]` in the notes
-     file, and writes `Checked on staging: yes`, and it changes no other file. It
-     reaches the main branch like any other change, through the gate where there is
-     one.
-  4. **Step 2, promote to production**, given the commit that pull request put on the
-     main branch and the staged commit. It is the project's own pipeline, and must: run
-     `node .tropis/scripts/pipeline.mjs promote check <commit> --staged <staged> --allow <notes file> --allow <each version file>`
-     (without `--staged` where the project does not deploy to staging) and stop on a
-     refusal; run the full suite as a gate; tag `<commit>`; push only the tag; deploy
-     the tag to production; publish the notes without the `Checked on staging` line;
+     `/manual-check` does, in the same sitting, in an entry that names the candidate. When
+     it fails, the fix goes through the main branch and step 1 runs again: the same
+     version, the next candidate number. When it passes, `/release` lands the entry on the
+     main branch, and opens no other pull request.
+  3. **Step 2, promote to production**, given the last candidate's commit and the version.
+     It is the project's own pipeline, started on the main branch, and must: check out the
+     main branch with its whole history and tags; run
+     `node .tropis/scripts/pipeline.mjs promote check <commit> --version <X.Y.Z> --message <file>`
+     and stop on a refusal; check out `<commit>` and run the full suite on it as a gate;
+     tag it with `git tag -a v<X.Y.Z> <commit> -F <file>`, so the tag says how staging was
+     checked; push only the tag; deploy the tag to production, which shows `X.Y.Z`; publish the
+     version's notes, whose last line says the release was checked on staging, leaving out
+     a line that starts `Checked on staging:`;
      call `.github/workflows/tropis-docs.yml` with `<commit>` once the tag is pushed,
      which builds the user documentation and publishes it through the project's
      `pipeline/docs/publish.sh` unless the project has turned that off; and roll back
@@ -1072,21 +1074,23 @@ that had this; the rest is release-tool specific.
      the main branch*).
 
   **Where the project leaves `pipeline/staging/` empty, there is no step 1 and no
-  check.** `/release` commits the version with the notes, ending them
+  check.** `/release` commits the version with the notes in the same way, ending them
   `Checked on staging: no — this project does not deploy to staging`, and the promote
-  pipeline tags that commit.
-- **The tag sits on a commit the main branch holds, and its code is the staged
-  commit's.** The version and the promoted notes belong in the tagged commit, and the
-  staged commit cannot carry them: they are set only once the check has passed. So the
-  promotion pull request changes only the notes and the version files, and
-  `promote check` refuses a commit that changes anything else since the staged one.
-  Production gets what staging was checked on; anything merged in the meantime needs a
-  new deploy to staging, and waits for the next release otherwise.
-- **Only a tag of the form `vX.Y.Z` is a release.** A tag such as `v1.5.0-rc.1` may mark
-  anything else, and the framework ignores it: a deploy to staging puts staging back on
-  the highest `vX.Y.Z` tag, and `/release` counts the changes since the last one.
-  Without this, a test tag sorts above the release it precedes and above the one before
-  it, and staging is reset to a version production never ran, with nothing to say so.
+  pipeline tags that commit. `promote check` needs no `--version` there.
+- **The release is the candidate's own commit.** The version and the notes are in it before
+  staging sees it, so what was checked is what ships, to the byte. `promote check` refuses
+  a commit that is not the version's last candidate, and a candidate with no entry in
+  `docs/verification/` on the main branch whose last result is `pass`. Anything merged
+  after the candidate waits for the next release, or for a new candidate.
+- **A release dropped after a candidate keeps its version.** Nothing shipped under it, so
+  the next attempt drafts the notes again and takes the next candidate number, and no
+  version is skipped. `/next` says a version is on staging, not released yet, for as long
+  as the notes on the main branch name one newer than the last release.
+- **Only a tag of the form `vX.Y.Z` is a release.** A candidate such as `v1.5.0-rc.1` marks
+  what staging was given, and any other tag may mark anything else: a deploy to staging
+  puts staging back on the highest `vX.Y.Z` tag, and `/release` counts the changes since
+  the last one. Without this, a candidate sorts above the release before it, and staging
+  is reset to a version production never ran, with nothing to say so.
 - **Each deploy to staging is the upgrade production will receive.** Because staging is
   first put back on production's version, the deploy upgrades it onto data an older
   version wrote, as promotion will upgrade production.

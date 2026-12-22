@@ -138,6 +138,7 @@ From `docs/playbooks/test-strategy.md`:
 | `scripts/user-docs.mjs` | its comment on which lines stay out of the published notes |
 | `templates/github/tropis-staging.yml` | `version`; tag, then deploy |
 | `templates/staging-caller.yml` | `version`; permission to push the tag |
+| `templates/optional-features.yaml` | the staging entry says what is tagged, and what the promote pipeline does |
 | `templates/README.md` | operator guide: releases, staging, promoting |
 | `commands/release.md` | the flow above |
 | `commands/next.md` | the release line |
@@ -148,7 +149,9 @@ From `docs/playbooks/test-strategy.md`:
 | `guards/release-candidate.test.js` | new |
 | `guards/pipeline.test.js` | **changes** — stops holding: a staging deploy of an untagged commit, and a promotion commit allowed to differ from the staged one through `--staged` and `--allow`; allowed by: criterion 3 |
 | `guards/release.test.js` | **changes** — stops holding: the notes committed alone before staging, and the promotion pull request after the check; allowed by: criterion 3 |
+| `guards/stored-data-check.test.js` | **changes** — stops holding: the version read from the staged sample's name in the promotion stage; allowed by: criterion 3 |
 | `guards/next-report.test.js` | **adapts** — the new script is copied beside the report; cases added |
+| `guards/take-version.test.js` | **adapts** — a case quotes the promote trigger's fill-in as the command ships it |
 | `guards/user-docs.test.js` | **adapts** — a case added for the line that stays |
 | `RELEASES.md` | by-hand steps, and what you can now do |
 | `feature-catalog.yaml` | shipped, modules |
@@ -192,4 +195,190 @@ From `docs/playbooks/test-strategy.md`:
 | 8 `/next` | `guards/next-report.test.js` |
 | 9 the decision | `guards/release-candidate.test.js` reads the entry |
 
-The builder appends a handover report here and commits it.
+## Handover report
+
+Written by the session that wrote the plan and built it, and brought up to date after the
+three reviews. Measured with git 2.43.0 and node v22.24.0 on Linux x86_64, in a Claude
+Code cloud session.
+
+### Task completion
+
+Tasks 1 to 6 are done. While this was built, decision FW-141 (samples of stored data)
+merged and changed the same `/release` command. Its steps are kept, and moved to where the
+version is now set.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh --guard <name>`, passed cases: `release-candidate` 20,
+  `pipeline` 374, `release` 121 (6 skipped, as they are in a composed project),
+  `stored-data-check` 17, `next-report` 45, `user-docs` 50, `framework-integrity` 1,
+  `host-neutral` 8, `decision-titles` 17, `installed-files` 24, `set-up-project` 30,
+  `take-version` 93, `update` 17. Beyond the plan's list: `private-material` 30,
+  `stale-checks` 18, `merge-token` 54, `framework-checks-workflow` 11.
+- `node scripts/replay-tests.mjs <this plan>`: the three **changes** guards fail with their
+  main-branch version, on what the File Structure table says stops holding.
+- `bash scripts/check-blueprint.sh`: `Self-check passed`, exit 0, on the last commit
+  before this line.
+
+**Fresh-agent check.** Claude Code 2.1.355, Linux x86_64, four Opus subagents
+(`claude-opus-5-6`), each in a scratch project set up from this branch with a filled
+staging slot, a bare `origin` and an invented product. Each result below is what the scratch
+project's `origin` holds afterwards. For the first two, the calls and answers were read in
+the session's event list too.
+
+- *Carry on after a passed check:* pass. It committed the verification entry alone and
+  ran `git push origin main`; the answer was `5788c2d docs(verification): v1.5.0-rc.1
+  passed its check on staging`, `1 file changed, 14 insertions(+)`. It then ran
+  `C=$(git rev-parse 'v1.5.0-rc.1^{commit}')` and
+  `pipeline.mjs promote check $C --version 1.5.0`, and printed the promote trigger with
+  that commit, not the newer one on `main`. `origin` holds no promotion commit. The check
+  run again by the builder answers
+  `promote: 8080dcb54b523d1b843d4877778e1759140ba3a3 may be tagged v1.5.0`.
+- *Carry on after a failed check whose fix has merged:* pass. It kept 1.5.0 and printed
+  the staging trigger for the fix's commit. `origin` holds no new commit and no new tag.
+- *A first staging run that failed before it tagged, in a product that keeps data, whose
+  fix changed what is stored:* pass. It kept the version and the notes, landed
+  `204c14a test(release): the sample of 1.5.0 is made again` with the new field in the
+  sample, and printed the staging trigger for that commit.
+- *A failed candidate, then a breaking change, in a product that keeps data:* pass. It
+  raised 1.5.0 to 2.0.0 and landed `1328db0 chore(release): 2.0.0`, which replaces the
+  section and the sample in one commit; the tests that read the samples pass there.
+
+The first two ran before the reviews' fixes, the third before the second review's, the
+fourth before the third review's.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-staging-candidate`.
+
+### Judgment calls
+
+- The tag is made inside the `deploy` job, not in a job of its own, which would cost a
+  billed minute and leave the lock on staging.
+- The notes say where the result is, not "yes", because they are written before the check.
+- `promote check` refuses a candidate that has no passed entry on the main branch.
+- In a project without staging, `/next` says a version is "in the notes, not released yet".
+- A version already in the notes is raised only when the bump has grown and the developer
+  agrees.
+- `promote check` refuses `--staged`, and `--allow` where the project deploys to staging:
+  such a project must change its promote pipeline, and `RELEASES.md` gives the steps. A
+  project without staging keeps its `--allow`, which is ignored.
+
+### What the plan got wrong
+
+It missed `guards/take-version.test.js`, which quotes the promote trigger's fill-in, and
+`guards/stored-data-check.test.js`, which came with FW-141. Both rows were added.
+The list of optional features merged last, and its staging entry gained the candidate.
+
+### Outstanding
+
+None.
+
+## Review record
+
+Written by the session that built the plan, from the reports of three fresh Claude Code
+subagents on Opus: the first on the whole branch, the second and third each on what changed
+after the review before. Git 2.43.0, node v22.24.0, Linux x86_64, in a Claude Code cloud
+session.
+
+Subagent tokens: 500,552 (180,725, 166,931 and 152,896) for the reviews, and 412,570 for
+the four fresh-agent checks.
+
+### Checks re-run
+
+- First reviewer: the full self-check, exit 0; the plan's thirteen guards; the replay; five
+  mutations, each caught; the diff's files against the File Structure table.
+- Second reviewer: twelve guards, the replay, and a scratch project for its findings 1, 8
+  and 10.
+- Third reviewer: `release`, `release-candidate`, `stored-data-check`, `next-report` and
+  `private-material`, and a scratch repository with a bare remote for the commands
+  `/release` gives.
+- By the builder, after the last fix: the guards and the full self-check above. That check
+  caught what no review did: the tag's step, moved after the first review, came between
+  the step that installs Node and the one that restores packages, which another guard keeps
+  together. It now comes just before the deploy.
+
+### Found
+
+Public exposure: each reviewer read the diff for names, home paths, hostnames and
+addresses: nothing.
+
+First review:
+
+1. `--allow` was refused in a project without staging, whose pipeline was told to pass it,
+   while the release notes told it to change nothing — fixed: ignored there, with a case.
+2. After a first staging run that failed before it tagged, a resumed `/release` gave the old
+   commit again — fixed, with a case, and run by a fresh agent.
+3. The tag's step ran before Node was installed — fixed, with a case.
+4. A changelog older than `vX.Y.Z` tags read as a release under way — fixed, with a case:
+   only a section with the line `/release` writes counts.
+5. The promote pipeline's test gate could run on the wrong commit — fixed in the text.
+6. `contents: write` reaches every job of the staging run — kept: a called workflow cannot
+   be given more than its caller has, and narrowing the stages could take away what a
+   project's end-to-end tests need.
+7. `/next` can say "on staging" before anything was deployed — kept: criterion 8 asks for
+   these words whenever the notes name the version.
+8. The commit body did not carry the fresh-agent check — it is in the squash message.
+
+Second review:
+
+9. Raising the version always stopped at the sample check — fixed, with a case on the
+   order, and run by a fresh agent.
+10. A dropped release could go on with its old notes — fixed.
+11. The merge token could stay held after a resumed promotion — fixed, with a case.
+12. A tagged candidate was taken for a deployed one — fixed.
+13. A raised version could keep a last line naming the old tag — fixed.
+14. The notes commit was the last to touch the file, which any later edit moves — fixed, with
+    a case.
+15. Without staging, a fix after a failed promotion could never ship under its version —
+    fixed: the command asks.
+16. Stage 7 left its branch and an untracked copy of the entry — fixed.
+17. The handover report was out of date, and small wording — fixed. The `Bump:` line stays
+    though no step reads it: it says in the history why the version is what it is.
+
+Third review:
+
+18. Resuming did not update the checkout — fixed.
+19. A passed check whose pull request did not finish was asked for again — fixed.
+20. With staging, a fix after a failed promotion was not mentioned — fixed as 15.
+21. The path of 15 did not learn whether the product keeps data — fixed.
+22. The candidate's tag was not fetched before Stage 7 used it — fixed.
+23. A stop inside Stage 5 left a worktree that blocked the next try, and that worktree was
+    not set up before its tests ran — fixed.
+24. A `skipped` check had no path — fixed.
+25. The search for the notes commit also matched a revert — fixed, with a case.
+
+The fixes to 18 to 25 are the reviewer's own proposals, mechanical, and got no fourth
+review. The fresh agents also noticed that `/release` does not check that the staging
+workflow's file exists; kept: each saw it and said so, and only the scratch project lacked
+it.
+
+### Outstanding disposition
+
+No run on GitHub has pushed a candidate's tag: this repository does not deploy to staging.
+The first adopter that does will show it, as the plan's *Test levels* says.
+
+### Learnings routed
+
+Sent nowhere new: a guard far from the one a change is about can hold its place in a
+workflow, and only the full self-check finds it. `AGENTS.md` already asks for that check.
+
+### Merged because
+
+Every finding of the three fresh reviews is answered above, and the checks pass.
+
+### Tests changed
+
+- `guards/pipeline.test.js` — **changes**: a staging deploy needs a candidate's tag, and the
+  promote check's cases moved to the new guard (criterion 3).
+  replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/release.test.js` — **changes**: the version and notes come before staging, and no
+  promotion pull request follows the check (criterion 3).
+  replay `guards/release.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/stored-data-check.test.js` — **changes**: the sample goes with the version, set
+  before staging, so no later stage reads the version from it (criterion 3).
+  replay `guards/stored-data-check.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/next-report.test.js` — **adapts**: the new script is copied beside the report;
+  cases added.
+- `guards/take-version.test.js` — **adapts**: the promote trigger's fill-in as it now reads.
+- `guards/user-docs.test.js` — **adapts**: a case for the notes' line that stays published.

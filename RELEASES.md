@@ -35,6 +35,35 @@ missing. Skip this step if you have no such page. Until the page answers, `/upda
 "not now" and names this check, *the data each released version stored*: when it is the
 only failure listed, choose to update anyway and answer during the update.
 
+A project that does not deploy to staging, one with nothing in `pipeline/staging/`, skips
+steps 2 to 5.
+
+**2. Finish or drop a release that is under way.** This release changes how a release goes
+from the check on staging to production, so take it between two releases of yours. A release
+caught half way is drafted again by `/release`.
+
+**3. Let the staging workflow tag what it deploys.** It now takes the version and pushes a
+candidate tag such as `v1.5.0-rc.1`, and your caller, `.github/workflows/staging.yml`, must
+pass the one and allow the other. Copy `.tropis/templates/staging-caller.yml` over it, put
+back what you had changed, and add beside `contents: write` any other permission your
+deploy needs, because naming one takes away the rest. In `.claude/commands/release.md`, add
+`-f version=<version>` to the staging trigger.
+
+**4. Have your promote pipeline tag the commit you checked.** The release is now the last
+candidate's own commit, so the pipeline takes the commit and the version, and no staged
+commit. Start it on the main branch, check out the main branch with its whole history and
+tags, and replace its `promote check` command, whose `--staged` and `--allow` are refused
+now, with
+`node .tropis/scripts/pipeline.mjs promote check <commit> --version <X.Y.Z> --message <file>`.
+Then check out `<commit>`, run your full suite on it, and tag it with
+`git tag -a v<X.Y.Z> <commit> -F <file>`. In `.claude/commands/release.md`,
+the promote trigger passes `<commit>` and `<version>`.
+
+**5. Show the candidate on staging.** `pipeline/staging/deploy.sh` now receives
+`TROPIS_STAGING_VERSION`, such as `1.5.0-rc.2`. Where your product shows its version, have
+that script put this one there, so whoever checks staging sees which candidate it is. The
+version files at that commit already say `1.5.0`.
+
 ### What you can now do
 
 - **Prove that a new version reads the data every released version stored.** `/release`
@@ -52,6 +81,11 @@ only failure listed, choose to update anyway and answer during the update.
   in `.tropis/project.json`. The first update lists everything still open, so it asks more
   than usual. `node .tropis/scripts/optional-features.mjs show <id>` lets you look at a
   declined feature again.
+- **Ship exactly what you checked.** The version and its notes go in before staging, and
+  production gets the very commit you checked there, with no pull request in between.
+- **See which candidate staging runs, and what is waiting.** Each deploy to staging is a
+  numbered candidate, the release's tag says how it was checked, and `/next` tells you when a
+  version is on staging and not released yet.
 
 ## [0.18.0] — 2026-12-22
 
