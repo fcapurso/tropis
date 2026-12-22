@@ -4,7 +4,8 @@
   "way": "session",
   "archive": true,
   "archived": [
-    "tropis-coverage-counts-child-processes"
+    "tropis-coverage-counts-child-processes",
+    "checks-by-hand-are-repeated-when-their-screen-changes"
   ],
   "entries": [
     {
