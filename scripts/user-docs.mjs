@@ -10,7 +10,7 @@
  * `preview` serves the pages as the next version, reloading as they change. `build`
  * writes the version's pages to `<dir>/<major.minor>/`. Where that version is the newest
  * published, it writes them again under `<dir>/latest/`, and writes `<dir>/index.html`,
- * which opens `latest/`. It always writes `<dir>/versions.json`, the published versions
+ * which opens `latest/` and previews, when linked, as that home page does. It always writes `<dir>/versions.json`, the published versions
  * that every page reads when it opens, so an older version's pages, never rebuilt, still
  * show each newer one in the picker. The version defaults to the release tag on HEAD,
  * `vX.Y.Z`, as `X.Y`. A version is published when its newest release tag's tree holds
@@ -252,6 +252,31 @@ export function sitePaths(root, version, isLatest) {
   const builds = [[`${root}${version}/`, version]];
   if (isLatest) builds.push([`${root}latest/`, 'latest']);
   return { builds, redirect: `${root}latest/` };
+}
+
+/** The head tags a link preview reads, as VitePress writes them on a built page. */
+const PREVIEW_TAG = /<meta (?:name="description"|property="og:[^"]*"|name="twitter:[^"]*") content="[^"]*">/g;
+
+/**
+ * The page at the site's root: it opens `redirect` at once. Crawlers read it without
+ * following that, so it carries the title and preview tags of `home`, the newest
+ * version's built home page, copied as written, and names it as canonical.
+ * @param {{ home: string, redirect: string, address: string|null }} site
+ * @returns {string}
+ */
+export function rootPage({ home, redirect, address }) {
+  const head = home.split('</head>')[0];
+  const canonical = address === null ? redirect : new URL('latest/', address).href;
+  return [
+    '<!doctype html>',
+    '<meta charset="utf-8">',
+    /<title>[^<]*<\/title>/.exec(head)?.[0] ?? '<title>Documentation</title>',
+    ...(head.match(PREVIEW_TAG) ?? []),
+    `<link rel="canonical" href="${canonical}">`,
+    `<meta http-equiv="refresh" content="0; url=${redirect}">`,
+    `<a href="${redirect}">The documentation for the newest version</a>`,
+    '',
+  ].join('\n');
 }
 
 /**
@@ -722,7 +747,10 @@ export function main(argv, root) {
   }
   writeFileSync(join(dest, 'versions.json'), `${JSON.stringify(published, null, 2)}\n`);
   if (published.latest === version) {
-    writeFileSync(join(dest, 'index.html'), `<!doctype html>\n<meta charset="utf-8">\n<title>Documentation</title>\n<meta http-equiv="refresh" content="0; url=${redirect}">\n<a href="${redirect}">The documentation for the newest version</a>\n`);
+    const home = join(dest, 'latest/index.html');
+    writeFileSync(join(dest, 'index.html'), rootPage({
+      home: existsSync(home) ? readFileSync(home, 'utf8') : '', redirect, address: preview.address,
+    }));
   }
   const where = published.latest === version
     ? `${version}/ and latest/`

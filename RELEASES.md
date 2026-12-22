@@ -19,6 +19,10 @@ For the full development history, see the git log.
 
 ### What you can now do
 
+- Share your documentation's bare address and get a preview: the page at the site's root
+  now carries the same title, description and picture as your newest version's home
+  page. If your publish script patches that page itself, you can remove the patch after
+  your next release.
 - See everything about testing on one local page: `npm --prefix .tropis run testing`
   builds `docs/testing/index.html` with every acceptance criterion and the tests that
   cover it, covered criteria over time, each stage's code coverage per file from the

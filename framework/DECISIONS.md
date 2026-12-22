@@ -4626,6 +4626,12 @@ already says the same every release.
 project may write them first. A `theme.css` is published only where a page or the theme
 imports it. Projects that never set the keys get one warning line per build.
 
+**Amended 2026-12-22 — the page at the site's root previews too.** `build` wrote the
+root `index.html` as a bare refresh titled Documentation, and chat and search crawlers
+read it without following the refresh, so the bare address previewed with nothing. It now
+copies the title, meta description, Open Graph and Twitter card tags of the newest
+version's built home page, names that page as canonical, and still opens it at once.
+
 ## FW-125: A project's architecture page is prose for what lasts and generated regions for what exists, checked by an installed guard
 
 **Covers:** architecture document, doc closeout, modules, permissions, decision record
