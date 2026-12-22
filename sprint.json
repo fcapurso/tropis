@@ -330,6 +330,9 @@
     },
     "user-docs-writing-reaches-every-agent": {
       "state": "planning"
+    },
+    "user-docs-in-several-languages": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -341,6 +344,7 @@
   },
   "moved": {
     "user-docs-description-is-escaped": "2026-12-22T21:26:07Z",
-    "user-docs-writing-reaches-every-agent": "2026-12-22T21:26:11Z"
+    "user-docs-writing-reaches-every-agent": "2026-12-22T21:26:11Z",
+    "user-docs-in-several-languages": "2026-12-22T21:26:15Z"
   }
 }
