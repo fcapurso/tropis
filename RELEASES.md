@@ -17,82 +17,80 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-### What you can now do
+_Nothing yet._
 
-- Share your documentation's bare address and get a preview: the page at the site's root
-  now carries the same title, description and picture as your newest version's home
-  page. If your publish script patches that page itself, you can remove the patch after
-  your next release.
-- See everything about testing on one local page: `npm --prefix .tropis run testing`
-  builds `docs/testing/index.html` with every acceptance criterion and the tests that
-  cover it, covered criteria over time, each stage's code coverage per file from the
-  newest report for the code on your main branch, your coverage file, your test
-  strategy's levels and the latest checks by hand. It is never committed.
-- Read new work's criteria coverage apart from legacy: items shipped before tests could
-  name criteria no longer count as gaps owed, on the board and on the testing page.
-- Ship an item only with every acceptance criterion covered or explained: the pipeline
-  now refuses a pull request that moves an item to shipped while one of its criteria has
-  no test naming it, no passed check by hand and no reason under the item's new
-  `untested` field, and names each. `node .tropis/scripts/criteria-covered.mjs check`
-  says the same on your branch first. The board and the testing page show a criterion
-  with a reason as untested by choice, not as a gap. Items shipped before your first
-  covers tag are not checked, and taking this release adds the principle to your own
-  test strategy page, `docs/playbooks/test-strategy.md`, where you have one.
-- Get backlog items built with fewer defects left in them: the session that plans an item
-  now builds it, and a fresh agent that has seen none of the work reviews it before it
-  merges. In our comparison on the same tasks this left fewer defects than handing the
-  build to another agent, and took longer. Sessions still hand over work too large for
-  one session, or mechanical enough for a smaller model, with `/dispatch`.
-- Spend less on agents: each one now starts on the Claude Code model alias that fits its
-  work, `opus` by default, `sonnet` for a well-scoped item and `haiku` for a simple one.
-  Until now reviewers, and team members with no model agreed, ran on the most capable
-  model your subscription includes. No agent runs on `fable` unless you name it for an
-  item, and any model you name is used exactly as you name it. Aliases move to
-  newer models over time, so Tropis no longer keeps a list of models or asks which
-  subscription you hold.
-- Have every plan checked, whoever builds it:
-  `node .tropis/scripts/dispatch.mjs --check <plan>` names everything wrong with a plan at
-  once, and the framework checks refuse a claimed plan that does not pass.
-- Know when a check by hand has gone stale: a passed check that names the screens it
-  looked at stops counting as covering its criterion once a file behind one of them
-  changes, on the board and the testing page, which marks it stale with the files that
-  changed. `/release` lists the stale checks, repeats their steps in the check on
-  staging, and names each step that asks for more than a look as one to turn into an
-  end-to-end test.
-- Claim a backlog item in a project whose main branch is not gated without working out
-  the route: the workflow now says to push the claim straight to the main branch, with no
-  paperwork queue, pull request or merge token, and to check it again when another claim
-  got there first.
-- Trust a fresh-agent check run as a subagent: the workflow now says where Claude Code
-  keeps what that agent ran and what answered, in a cloud session and on your own
-  machine, so the record quotes it instead of the agent's own account.
+## [0.18.0] — 2026-12-22
+
+This release has every backlog item reviewed by an agent that saw none of the work, makes
+agents cheaper to run, and shows you on one page what is tested and what is not. An item
+can no longer ship with an acceptance criterion that nothing proves and nobody explained.
 
 ### What to do by hand
 
-**Before shipping your next item, back or explain each of its criteria.** Once your
+**1. Back or explain each acceptance criterion before you ship your next item.** Once your
 project has a test with a covers tag, the pipeline refuses a pull request that moves an
-item to shipped, items already building included, while a criterion has no tag, no
-passed check by hand and no reason under `untested`. Commit the move to shipped, run
-`node .tropis/scripts/criteria-covered.mjs check`, and tag a test, record a check with
-`/manual-check`, or write the reason for each criterion it names.
+item to shipped, items already building included, while one of its criteria has no test
+naming it, no passed check by hand and no stated reason. Commit the item's move to
+shipped, run `node .tropis/scripts/criteria-covered.mjs check`, and for each criterion it
+names do one of three things: tag a test, record a check with `/manual-check`, or write
+the reason in the item in `feature-catalog.yaml`, under `untested`, as the criterion's
+number and one line, such as `3: Only the release notes say it.`
 
-**If an item is already building, check its plan.** The framework checks now hold a
+**2. Check the plan of any item already building.** The framework checks now hold a
 building item's plan to the whole plan check, also when it has no `## Repositories`
 heading. Run `node .tropis/scripts/dispatch.mjs --check <plan>` on it and fix what it
-names. A plan with its handover report written is not checked.
+names. A plan with its handover report written is not checked, so skip those.
 
-**For checks by hand to go stale, name what is behind each screen.** In
-`docs/playbooks/test-coverage.yaml`, give each screen a `sources` list of the paths
-behind it, and from now on `/manual-check` writes a `- **Screens:**` line on each new
-check. Until a screen lists its sources, no check of it goes stale. Say in your test
-strategy page's Principles whether your project re-checks every screen at each release
-or compares screenshots in its end-to-end stage instead; `/release` reads it.
+**3. Remove any call of yours to two options that are gone.** `dispatch.mjs --models` and
+`dispatch.mjs --subscriptions` now print the usage and fail, because Tropis no longer
+keeps a list of models. Search your own scripts, prompts and `AGENTS.md` for them and
+take them out; if you find none, there is nothing to do.
 
-**Optional: remove your subscriptions record.** Nothing reads it any more. Delete
+**4. Optional: delete your subscriptions record.** Nothing reads it any more. Delete
 `tropis/subscriptions.txt` in your repository's `.git/` folder, where you have it, and the
-`TROPIS_SUBSCRIPTIONS` variable in a cloud environment's settings. If a script or prompt
-of yours calls `dispatch.mjs --models` or `--subscriptions`, take that out: both now
-print the usage and fail. Coming from before 0.17.0, skip its step 3, which records it.
+`TROPIS_SUBSCRIPTIONS` variable in a cloud environment's settings. Coming from before
+0.17.0, skip that release's step 3, which records it.
+
+**5. Optional: say which files are behind each screen, so checks by hand can go stale.** In
+`docs/playbooks/test-coverage.yaml`, give each screen a `sources` list of the paths behind
+it; until a screen lists them, no check of it goes stale. If your project re-checks every
+screen at each release, or compares screenshots in its end-to-end stage instead, say so
+under Principles in `docs/playbooks/test-strategy.md`, which `/release` reads.
+
+### What you can now do
+
+- **Ship items with fewer defects left in them.** The session that plans an item now builds
+  it, and a fresh agent that has seen none of the work reviews it before it merges, which
+  left fewer defects than handing the build to another agent when we compared the two on
+  the same tasks, and took longer.
+- **Spend less on agents.** Each one starts on the Claude Code model that fits its work,
+  `opus` by default, `sonnet` or `haiku` for simpler work, and never on `fable` unless you
+  name it for an item.
+- **See everything about testing on one page.** `npm --prefix .tropis run testing` builds a
+  local page with each acceptance criterion and what covers it, the trend over time, code
+  coverage per file and your latest checks by hand.
+- **Tell new gaps from old ones.** Items shipped before your tests could name criteria no
+  longer count as gaps, on the board and on the testing page.
+- **Trust that what ships is proven.** The pipeline refuses an item with an unproven,
+  unexplained criterion, and a criterion you chose not to test shows with its reason
+  instead of as a gap.
+- **Know when a check by hand is out of date.** A passed check stops counting once a file
+  behind its screen changes, and `/release` repeats its steps in the check on staging.
+- **Have every plan checked before work starts.** One command,
+  `node .tropis/scripts/dispatch.mjs --check <plan>`, names everything wrong with a plan at
+  once.
+
+### Smaller corrections
+
+- Sharing your documentation's bare address now shows the same title, description and
+  picture as its home page; if your publish script patches that page, remove the patch.
+- Where your main branch does not require checks, agents now claim an item by pushing
+  straight to it, instead of working out a pull request route that is not for them.
+- A trial of a changed rule or command run by a subagent now records what that agent
+  actually ran, not its own account of it.
+
+Tried on this repository: v0.18.0-rc.1, passed
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.17.0] — 2026-12-20
 
