@@ -37,22 +37,6 @@ agents-start-on-a-claude-code-model-alias:
   seen:
     status: idea
     blockers: []
-author-builds-fresh-reviewer-checks-pilot:
-  band: B
-  value: 4
-  valueWhy: Would say with this project's own numbers whether dispatching a separate
-    executor for every item is worth what it costs.
-  effort: 3
-  effortWhy: Half of one sprint run the other way, and a per-item comparison written up;
-    no framework code changes.
-  verdict: "Decided by the developer on 2026-12-19. Do next, in a sprint with enough
-    items to split in half; run it in a sprint that does not also change the workflow
-    it measures; the shorter workflow shipped in 0.17.0. Run it after or apart from
-    agents-start-on-a-claude-code-model-alias, which changes the model each team
-    member runs on and so would muddle the cost comparison."
-  seen:
-    status: idea
-    blockers: []
 backlog-file-holds-open-work:
   band: B
   value: 3
