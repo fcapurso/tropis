@@ -47,6 +47,7 @@ describe('the test strategy template', () => {
       '## Test levels',
       '## Which levels a change needs',
       '## Where tests and test data live',
+      '## Data kept between versions',
       '## What is deliberately not covered',
     ]);
   });

@@ -85,6 +85,7 @@ undrained-flush:flush-drained
 unrecorded-trigger:workflow-triggers
 disallowed-licence:dependency-licences
 unwatched-endpoint:test-coverage-file
+unsampled-release:stored-data-file
 }"
 
 fail=0

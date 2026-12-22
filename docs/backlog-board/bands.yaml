@@ -56,21 +56,6 @@ document-rule-reaches-a-new-document:
   seen:
     status: idea
     blockers: []
-every-released-version-s-data-still-reads:
-  band: B
-  value: 4
-  valueWhy: An installation that skipped versions keeps working on the data it already
-    has; today nothing proves an upgrade beyond the staging check, one version back.
-  effort: 4
-  effortWhy: Touches the test strategy template, its drafting, /release (a fixture per
-    version) and a new check for a released version with no fixture.
-  verdict: "Do next: a real gap for every product with stored data, raised by one
-    adopter, with nothing breaking today."
-  evidence: "2026-12-20: templates/test-strategy.md names a migration only as an
-    example row."
-  seen:
-    status: building
-    blockers: []
 framework-calls-itself-one-thing:
   band: C
   value: 2

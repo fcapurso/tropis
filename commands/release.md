@@ -132,6 +132,17 @@ Stop on exit 1 and show its message: it names a missing script, or a layout an e
 release used and the command that moves it. Remember whether it printed `filled` or
 `empty`.
 
+```bash
+node .tropis/scripts/stored-data.mjs
+```
+
+It reads the *Data kept between versions* section of the project's test strategy page.
+Stop on exit 1 and show its lines: a released version left no sample of the data it
+stored, or the page does not say whether the product keeps any. Fixing that is a change of
+its own, merged before the release. Where it exits 0 but says the page does not answer,
+ask the developer the question now, and stop for the page to be changed the same way.
+Remember whether the page says the product keeps data (*it keeps data* below).
+
 ## Stage 1b — The README
 
 Only after pre-flight has passed, so `main` is clean and equal to `origin/main`. Read
@@ -312,6 +323,23 @@ wait. Do not treat silence as confirmation. Loop until they confirm.
 Stop if `(ask)` is still in the draft: the section is promoted as written, and a
 placeholder would become the permanent record.
 
+**Where it keeps data, save this version's sample first**, so it is in the commit that
+staging runs and in the one the tag names. `git rm` any sample an earlier draft of this
+release committed: one whose version has neither a tag nor a section in the notes file. In
+the checkout the commit below is made in, follow *How a sample is made* on the test
+strategy page, with the code being released and made-up data, never a copy of a real
+installation's. Save it in the folder its *Fixtures* line names, as `v<version>` with the extension the earlier samples have, or as a subfolder
+of that name. Where the page does not say how, or a step needs a person, ask the
+developer. Then `git add` it and run
+
+```bash
+node .tropis/scripts/stored-data.mjs --version <version>
+```
+
+Stop on exit 1 and show its lines. Run the project's test that reads the samples, and stop
+when it fails or there is none: say that nothing proves the new version reads them. The
+sample goes in the same commit as the notes, whichever commit below that is.
+
 The main branch is gated unless `.tropis/project.json` records `"ungated"` (workflow.md,
 *Branching*). Where it is gated, every commit below goes on a branch in a worktree of
 its own —
@@ -320,7 +348,8 @@ pushed, gets a pull request set so it merges itself with the commit's subject an
 (*Pull requests*), then `node .tropis/scripts/main-status.mjs --pull-request <N>`; go on only once
 it reports the main branch green, and on any other line show it and stop. The commit
 the next step names is then the one the merge made on `main`
-(*Pull requests*). Remove the worktree after.
+(*Pull requests*). Remove the worktree and delete its local branch after, since a later
+step may use the name again.
 Where it is not gated, commit on `main` and push.
 
 **Empty slot — one commit, then step 2.** Set the version in every version file;
@@ -328,7 +357,7 @@ replace `## [Unreleased]` and its body with a fresh `## [Unreleased]` holding
 `_Nothing yet._`, above `## [<version>] — <date>` holding the confirmed draft, its last
 line `Checked on staging: no — this project does not deploy to staging`. Commit with
 `chore(release): <version>`. Stop if the commit would touch any file other than the
-notes file and the version files. Before *Step 2*, run
+notes file, the version files and this version's sample. Before *Step 2*, run
 `node .tropis/scripts/stale-checks.mjs` (with `--all` where the test strategy page says
 every screen is re-checked at each release) and list what it prints in your report,
 the steps it names as asking more included, each offered as a backlog idea through
@@ -339,7 +368,8 @@ stale, and say so. Then go to *Step 2*, with `<commit>` the commit that landed o
 **Filled slot — the notes alone, then step 1.** Replace the body of `## [Unreleased]`
 with the confirmed draft, keeping the heading, its last line
 `Checked on staging: (after staging)`. Stop if the commit would include any file other
-than the notes file. Commit with `docs(release): draft notes for the next release` and
+than the notes file and this version's sample, an earlier draft's sample it replaces
+included. Commit with `docs(release): draft notes for the next release` and
 a body line `Bump: <bump>`. Then go to *Step 1*, with `<commit>` the commit that landed
 on `main`.
 
@@ -416,7 +446,11 @@ On `fail`, the entry records it; stop as for a failed run. On `pass`, go to Stag
 
 ## Resume at staging
 
-1. `git status --porcelain` must print nothing, then `git fetch origin`.
+1. `git status --porcelain` must print nothing, then `git fetch origin`. Run
+   `node .tropis/scripts/stored-data.mjs`: unless it says that no data is kept between
+   versions, or that there is no test strategy page, the product keeps data (*it keeps
+   data* below). Where it says the page does not answer, ask and stop as Stage 1 does; stop
+   on exit 1 too, showing its lines.
 2. Find the newest entry whose *Change* line names `staging deploy at`, or `release
    candidate at` as an earlier release of this command wrote it, among the files of
    `docs/verification/` and in a verification log an update has not yet moved there:
@@ -439,6 +473,14 @@ Every path that sends the developer back to staging for a newer commit comes her
 first: a failed run or check whose fix has since merged, and Stage 7 finding that
 something merged after staging was checked. The notes were drafted for an earlier
 commit, so anything merged since is in the release and not yet in its notes.
+
+**Where it keeps data, this version's sample is made again** whichever step below
+applies, since what merged may have changed what is stored: remove the sample the earlier
+draft committed, and make it as Stage 5 says, under the version a redraft confirmed or,
+with no redraft, the same version. Where the notes are kept and the sample comes out
+different, land the sample alone before *Step 1*, the way Stage 5 lands the notes, with the
+subject `test(release): the sample of <version> is made again`, taking the merge token
+again first where this command gave it back. That commit is then `<commit>`.
 
 1. **List what merged since the notes were drafted.** The notes commit is
    `git log -1 --format=%H origin/main -- <notes file>`. Then:
@@ -476,8 +518,15 @@ must be deployed and checked again. Production waits.
 
 **Otherwise**, read the bump from the newest `Bump:` line in
 `git log <staged> --format=%b`, work out the version as Stage 4 does, and ask the
-developer to confirm it; wait. Then, where the main branch is gated, in a worktree of
-its own:
+developer to confirm it; wait.
+
+**Where it keeps data, do not work the version out:** propose the one the staged
+commit's sample of this release is named for, the sample whose version has no tag. Another
+version needs that sample renamed, and so a new commit on staging. Where the developer
+wants one all the same, say so, and on their yes go to Stage 4 with the version they gave;
+otherwise go on with the sample's.
+
+Then, where the main branch is gated, in a worktree of its own:
 
 ```bash
 git worktree add ../<repo>-release-<version> -b release/<version> origin/main

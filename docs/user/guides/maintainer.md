@@ -67,6 +67,12 @@ product, and carries you through two steps, printing the command that starts eac
    deploys the tag and publishes the notes. It never commits to the main branch: the
    version and the notes reach it first through a pull request `/release` opens.
 
+Where your test strategy page says the product keeps data between versions, `/release`
+also saves a sample of what the new version stores, and the checks fail for a released
+version that left none. A test of yours reads every sample, so a customer who skipped
+versions can still upgrade. Details: *Your test strategy*, the paragraph on data kept
+between versions.
+
 No agent starts either step; you do. While a release runs, `/release` holds the merge
 token in your name so that no session merges meanwhile. Details: *The pipeline*, the
 paragraphs on releases, and `.claude/framework/workflow.md`, *Optional — release*.

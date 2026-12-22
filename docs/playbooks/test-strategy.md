@@ -29,6 +29,9 @@ changes this page too. The level names are the ones the backlog board's coverage
   `docs/verification/`, or a reason under the item's `untested` saying why no level
   tests it. The pipeline refuses a pull request that ships an item otherwise. Items
   shipped before the first `covers` tag are legacy and are not refused.
+- **A new release reads what every earlier one left in a project.** An update moves each
+  file whose shape changed, however many releases it skips, and each such move has a
+  test in `guards/take-version.test.js` that starts from the old shape.
 
 ## Test levels
 
@@ -65,6 +68,12 @@ folder per defect a guard must catch. A guard that needs a repository makes one 
 temporary folder, with a bare repository standing in for `origin`. No test needs a
 secret or an account.
 
+## Data kept between versions
+
+- **Keeps data between versions:** no. Tropis runs nowhere and holds no data of its own.
+  What it leaves in a project is files in that project's own repository, which an update
+  brings to the new shape.
+
 ## What is deliberately not covered
 
 - **Whether an agent follows a rule.** Only the fresh-agent check, and the rule trials
@@ -72,6 +81,9 @@ secret or an account.
 - **Whether a plain-English request reaches the right command.** The trigger probe tries
   it before a release, on the developer's own signed-in Claude Code; nothing runs it on
   a pull request.
+- **An update from every earlier release.** The candidate try takes the release over the
+  one installed here only. A project that skips several is covered by the tests of each
+  move, and would otherwise find a fault in its own update, on a branch, before merging.
 - **Hosts other than GitHub.** Nothing runs against GitLab or another host. A project on
   one finds a fault by using it.
 - **Adopters' own pipelines.** Tropis tests only a clean project it composes; each

@@ -166,3 +166,149 @@ From `docs/playbooks/test-strategy.md`:
 |---|---|
 | 1, 2, 3 | `guards/stored-data-check.test.js`, reading the texts, and the fresh-agent check |
 | 4 | `guards/stored-data-check.test.js`, `guards/stored-data-file.test.js` and the planted defect |
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with git 2.43.0 and
+Claude Code 2.1.355 on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+All tasks up to the fresh review are done.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh --guard stored-data-check`: `Tests: 15 passed, 15
+  total` when this was written, 17 after the reviews.
+- Each rule undone alone in a throwaway copy, `guards/stored-data-check.test.js` failing
+  each time: `--merged HEAD` dropped, the notes' headings ignored, the empty-file test
+  dropped, untracked files read from the disk, a release candidate's file accepted, a
+  version excused with no reason, `--version` ignored.
+- `npm --prefix .tropis test`: `Tests: 334 passed, 334 total`.
+- The full `bash scripts/check-blueprint.sh` was still running when this was written; its
+  result is in the review record.
+
+**Fresh-agent check**, two subagents on Opus (claude-opus-5-6) in invented projects set up
+from this branch, their calls read from the session's event list:
+
+- `/release` on a project that keeps data, with no staging: before the draft it ran
+  `node .tropis/scripts/stored-data.mjs`; after it, `npm run sample -- tests/stored/v1.1.0.json
+  && … git add tests/stored/v1.1.0.json && node .tropis/scripts/stored-data.mjs --version
+  1.1.0`, then the test that reads the samples. Its one commit holds the notes, the
+  version file and `tests/stored/v1.1.0.json`.
+- Setup's test strategy stage on a project whose code writes a JSON file and has two
+  release tags: it asked whether the product keeps data, wrote the section, made each
+  tag's sample from a scratch worktree with made-up data, and wrote the test that reads
+  them. The check then printed `every released version has its sample`.
+- It showed one gap: the invented project's own test only checked that a sample loads, and
+  the first agent said a broken upgrade would pass. The template's *Fixtures* line now asks
+  the test to check what each sample becomes. That sentence was added after the check.
+- Not exercised: a project with staging, and going back to staging for a newer commit.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-stored-data`.
+
+### Judgment calls
+
+- The check does not tell whether a test reads the samples; `/release` stops when none
+  does.
+
+### What the plan got wrong
+
+It did not name `guards/release.test.js` as a trap: that guard counts the places
+that send `/release` back to staging: the first wording of Stage 7 broke it, and the full
+self-check failed. The wording changed, not the guard.
+
+### Outstanding
+
+None.
+
+## Review record
+
+Written by the session that built the plan, from the reports of three fresh Claude Code
+subagents on Opus: the first on the whole branch, the second and third each on the commit
+that fixed the review before. Git 2.43.0, Linux x86_64, in a Claude Code cloud session.
+
+Subagent tokens: 422,681 (157,028, 136,389 and 129,288).
+
+### Checks re-run
+
+- First reviewer: the full `bash scripts/check-blueprint.sh`, exit 1 (finding 1);
+  `--guard stored-data-check` 15 passed; `npm --prefix .tropis test` 334 passed; the
+  handover's seven mutations, each failing a case; `check-version.mjs` on a project taken
+  from v0.18.0; every file of the diff in the File Structure table.
+- Second and third reviewers: `--guard` for `stored-data-check` 17 passed, `release` 118
+  passed, `private-material` 30 passed, `test-strategy` 10 passed, and six more mutations.
+- By the builder, after the last fix: the guards `stored-data-check`, `release` and
+  `test-strategy`, and `npm --prefix .tropis test`. The pull request's required check runs
+  the full self-check on the merged code.
+
+### Found
+
+Public exposure: each reviewer read the diff for names, home paths, hostnames and
+addresses: nothing.
+
+First review:
+
+1. Stage 7's wording broke a guard that counts the ways back to staging, and the full
+   self-check failed — fixed: reworded.
+2. `/update` says "not now" to a project whose page does not answer yet — kept: it is how
+   every new check that asks a project to act reads. The release notes now say to go on.
+3. A version changed after staging came back to the old one — fixed, twice (9 and 14).
+4. A list of versions with a reason each was misread — fixed, with a case. Ranges are not
+   read: the template says only `before` covers several.
+5. `.7z` was refused as an extension, and the finding did not say the name must be exact —
+   fixed.
+6. The first backticked text of the Fixtures line is the folder — fixed in the template,
+   which says it comes first.
+7. Five behaviours had no case — fixed, a case for each.
+8. A version heading in a comment counted — fixed.
+
+Second review:
+
+9. The new Stage 7 text reached products that keep no data, and a version no single bump
+   gives still looped — fixed: the version proposed is the staged sample's, and another
+   goes back to Stage 4.
+10. A resumed run did not know whether the product keeps data — fixed: it asks the script.
+11. A redraft that raised the version was stopped by Stage 5's own limit on files — fixed.
+12. A blank line before the list, a numbered list, and a list inside a reason were
+    misread — fixed, with a case.
+13. An unclosed comment mark in the notes hides the versions below it — kept: rare, and
+    merged tags still count.
+
+Third review:
+
+14. Changing the version could leave the earlier draft's sample behind — fixed as the
+    reviewer proposed: Stage 5 removes it, and Stage 7 names the sample it means.
+15. On resuming, a page that does not answer read as keeping data — fixed as proposed.
+16. "before version", a bold yes, and a notes heading holding a link were misread — fixed,
+    with a case for each. A list that is not indented is still not read — kept: the check
+    fails and names the versions.
+17. `release/<version>` cannot be created twice, older than this branch — fixed in one
+    clause: Stage 5 deletes the local branch with its worktree.
+
+The fixes to 14 to 17 are the reviewer's own proposals, mechanical, and got no fourth
+review.
+
+### Outstanding disposition
+
+`/release` with staging was walked through on paper by two reviewers and not run by an
+agent. The claimed item `staging-checks-a-tagged-release-candidate` rewrites that path and
+is told what this one added to it.
+
+### Learnings routed
+
+No durable change: that a guard counts phrases of `/release` is found by running the
+self-check before the review, which the plan already asked for.
+
+### Merged because
+
+Every finding of the three fresh reviews is answered above, and the checks pass.
+
+### Tests changed
+
+- `guards/test-strategy.test.js` — **changes**: the template's list of sections gains
+  *Data kept between versions* (decision 1).
+  replay `guards/test-strategy.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/set-up-project.test.js` — **adapts**: the installed list gains the new guard.
