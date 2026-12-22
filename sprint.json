@@ -6,7 +6,8 @@
   "archived": [
     "agents-start-on-a-claude-code-model-alias",
     "subagent-probe-calls-can-be-read",
-    "claim-steps-cover-an-ungated-project"
+    "claim-steps-cover-an-ungated-project",
+    "user-docs-root-page-carries-the-link-preview"
   ],
   "entries": [
     {
