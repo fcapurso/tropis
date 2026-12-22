@@ -275,7 +275,7 @@ user-docs-root-page-carries-the-link-preview:
   evidence: "2026-12-21: scripts/user-docs.mjs line 725 writes the root index.html as a
     bare refresh titled Documentation, with no description or preview tags."
   seen:
-    status: shaped
+    status: building
     blockers: []
 user-docs-writing-reaches-every-agent:
   band: B
