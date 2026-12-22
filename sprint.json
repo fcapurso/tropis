@@ -376,6 +376,9 @@
     ],
     "checks-by-hand-are-repeated-when-their-screen-changes": [
       "PR 654 committed a .tropis/node_modules symlink via git add -A; removed by PR 656, which also makes Tropis's .gitignore match a link (setup's line for other projects unchanged)."
+    ],
+    "author-builds-fresh-reviewer-checks-pilot": [
+      "Finding on main (PR 655): building yourself plus a fresh reviewer did no worse than dispatch; fresh reviewers found 6-9 problems per item vs 3 by the planner reviewing an executor. Card open for Filippo: make it the default?"
     ]
   },
   "models": {
