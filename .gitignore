@@ -1,5 +1,7 @@
 .self-check/
 .tropis/node_modules/
+# Also a link of that name, which a worktree may make to share an install; the line above matches only a folder.
+/.tropis/node_modules
 .claude/settings.local.json
 docs/backlog-board/index.html
 coverage/
