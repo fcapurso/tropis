@@ -17,7 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import {
-  PARTS, SKELETON, adoptionFindings, main, metaOf, previewOf, previewWarning, publishedNotes, publishedVersions, rootOf, rootPage, settingsOf, shownAsWritten, sidebarOf, sitePaths, stage, themeEntry, titleOf,
+  PARTS, SKELETON, adoptionFindings, escapeDescription, main, metaOf, previewOf, previewWarning, publishedNotes, publishedVersions, rootOf, rootPage, settingsOf, shownAsWritten, sidebarOf, sitePaths, stage, themeEntry, titleOf,
 } from '../scripts/user-docs.mjs';
 
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -644,6 +644,24 @@ describe('the link preview', () => {
   });
 });
 
+describe('a description holding quotes', () => {
+  const page = (content) => `<head>\n    <meta name="description" content="${content}">\n    <meta name="generator" content="VitePress v1.6.4">\n    <meta name="twitter:title" content="T">\n</head>`;
+
+  // covers unit: user-docs-description-is-escaped#1
+  it('is escaped as the title is, also where it holds what would end the tag', () => {
+    expect(escapeDescription(page('The "best" <tool> for a &amp; b & c">\n'))).toBe(
+      page('The &quot;best&quot; &lt;tool&gt; for a &amp; b &amp; c&quot;&gt;\n'),
+    );
+  });
+
+  // covers unit: user-docs-description-is-escaped#3
+  it('leaves a page with a plain description, or none VitePress wrote, as it is', () => {
+    expect(escapeDescription(page('Every tide, written down.'))).toBe(page('Every tide, written down.'));
+    const own = '<meta name="generator" content="VitePress v1.6.4">\n<meta name="description" content="A &quot;b&quot;">';
+    expect(escapeDescription(own)).toBe(own);
+  });
+});
+
 describe('the page at the site\'s root', () => {
   // Stands in for VitePress: each build writes a home page from the configuration it was given.
   const GENERATOR = `const { readFileSync, mkdirSync, writeFileSync } = require('node:fs');
@@ -687,6 +705,15 @@ writeFileSync(out + '/index.html', [
   };
   const tags = (html) => html.split('</head>')[0].split('\n')
     .filter((line) => /^<title>|^<meta (name="description"|property="og:|name="twitter:)/.test(line));
+
+  // covers integration: user-docs-description-is-escaped#1
+  // covers integration: user-docs-description-is-escaped#2
+  it('writes a quoted description whole on the version pages and the root page', () => {
+    const { index, latest } = built({ description: 'Every "tide", written down.' });
+    const tag = '<meta name="description" content="Every &quot;tide&quot;, written down.">';
+    expect(latest).toContain(tag);
+    expect(index).toContain(tag);
+  });
 
   // covers integration: user-docs-root-page-carries-the-link-preview#1
   // covers integration: user-docs-root-page-carries-the-link-preview#3
