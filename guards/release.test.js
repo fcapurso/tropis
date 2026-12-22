@@ -693,6 +693,7 @@ describe('the pipeline offer', () => {
   const bootstrap = text('commands/bootstrap.md');
   const update = text('commands/update.md');
   const workflow = text('framework/workflow.md');
+  const offers = text('templates/optional-features.yaml');
 
   it('tells bootstrap where the caller template and the host commands are', () => {
     expect(bootstrap).toContain('.tropis/templates/pipeline-caller.yml');
@@ -700,15 +701,15 @@ describe('the pipeline offer', () => {
   });
 
   it('tells an update how to offer the pipeline and how to adopt it', () => {
-    expect(update).toContain('tropis-pipeline.yml');
-    expect(update).toContain('project-pipeline.yml');
+    expect(update).toContain('node .tropis/scripts/optional-features.mjs');
+    expect(offers).toContain('(tropis|project)-pipeline');
     for (const step of [
-      "Move each check the project's CI runs today into",
-      'List the prose in',
-      'Push a branch, open a pull request, and read the run summary',
+      "move each check the project's CI runs today into",
+      'list the prose in',
+      'push a branch, open a pull request, and read the run summary',
       'Once it is green, delete the old workflows whose work moved',
     ]) {
-      expect(update).toContain(step);
+      expect(offers).toContain(step);
     }
   });
 
@@ -721,9 +722,12 @@ describe('the pipeline offer', () => {
     expect(bootstrap).toContain('never run it yourself');
   });
 
-  it('asks the update for the gate when the release brings the ruleset', () => {
-    expect(update).toContain('.tropis/templates/main-branch-ruleset.json');
-    expect(update).toContain('Never apply the ruleset yourself');
+  // covers unit: update-offers-how-to-adopt-each-new-feature#6
+  it('has the update offer the gate with the optional features, and never apply it', () => {
+    expect(update).not.toContain('main-branch-ruleset.json');
+    expect(offers).toContain('--input .tropis/templates/main-branch-ruleset.json');
+    expect(offers).toContain('Never apply the ruleset yourself');
+    expect(offers).toContain('"ungated": "<reason>"');
   });
 
   it('creates every branch in a worktree of its own, never in the main checkout', () => {

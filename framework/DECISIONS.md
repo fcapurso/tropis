@@ -5383,3 +5383,50 @@ of its own. The developer sees each line and declines those. An option the scrip
 holds for another use is missed, and so is a subcommand after a word the script does not
 know, an option on the line above its script, or a call wrapped over three lines. A page
 that happens to carry one of the two marks in its prose is skipped whole.
+
+## FW-143: An update offers every optional feature with no recorded choice, from one list, and the project keeps its answer
+
+**Covers:** update, optional features, recorded choice, project settings, existing practice, take-version report, setup, upstream proposals
+
+**Date:** 2026-12-22 · **Status:** Accepted; built by the backlog item
+`update-offers-how-to-adopt-each-new-feature`. Amends FW-120 and FW-125, whose pages an
+update offered once.
+
+**Context:** `/update` offered a feature in steps of its own, most of them only on the take
+whose Added list held the feature's file. A developer who did not answer was never asked
+again, a project that had taken the release before its offer was written was never asked at
+all, and half the optional features had no offer. Each was a yes or no that did not look at
+what the project already did for the same job, so a template landed beside a practice that
+was sometimes better, and nothing carried that practice to the framework.
+
+**Decision:** `templates/optional-features.yaml` lists every optional feature: what it gives,
+how to see it is in use, a setting that already answers, the feature it needs first, where a
+project may already do the job, and how to adopt it, move a practice into it or decline it.
+The installed script optional-features.mjs prints those a project has not decided on, with
+the project's own files that may do the job, and the instructions for offering them. The
+developer answers adopted, moved, hybrid, declined or proposed, and the answer is kept under
+`optionalFeatures` in `.tropis/project.json`, with the reason where the project keeps
+something of its own. A feature is undecided when it has no recorded choice, no setting
+answers it, and the last commit does not use it: the working tree is not read for this,
+because during an update it holds what the take has just written. The steps of `/update`
+that made offers are gone, and setup ends by settling the same list. The take's report names
+the script, since the update that brings this release runs the command text of the release
+before it, and the script's output carries the instructions for the same reason. A guard
+fails when setup installs a template that no feature names and the guard does not exempt.
+
+**Rejected:** Keeping the trigger on the Added list and recording the answer: a release
+skipped, or an offer written after its feature, would still never be asked. Recording the
+version that brought each feature: a list built on a branch does not know its release's
+number, and what is new is told by comparing with the commit before the update. Having the
+script judge whether a practice is equivalent: it can find files by name, and only a reader
+can say what they do. Asking again when a declined feature improves: the release notes say
+so, `show` tells what the feature offers, and `forget` drops the choice and names a
+setting or a file that still answers. Making the take ask before it writes the user
+documentation's skeleton (FW-110): the take asks nothing, and the offer that follows it
+says how to remove the skeleton.
+
+**Consequences:** The first update a project makes with this offers everything it has never
+decided on, which can be a long list; each is asked once. A project's record can disagree
+with its files, as when a page is deleted after being adopted, and the record wins. A
+feature that is not a template, such as a setting, reaches the list only if whoever adds it
+remembers: the guard sees templates.

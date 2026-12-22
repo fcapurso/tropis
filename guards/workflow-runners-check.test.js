@@ -2,7 +2,7 @@
 /**
  * Tests scripts/workflow-runners.mjs case by case on invented workflows, Tropis's own
  * workflow templates, the framework steps that pass TROPIS_RUNS_ON to the framework
- * checks, and the setup and update commands that run the script. Not installed: the
+ * checks, and the setup command and the optional features list that run the script. Not installed: the
  * installed guard, own-workflow-runners.test.js, runs the check on a project; this one
  * runs it on invented workflows. Reads files beside it, never FRAMEWORK_ROOT.
  */
@@ -189,7 +189,9 @@ describe("Tropis's own workflows", () => {
 
 describe('setup and update', () => {
   // covers unit: own-workflows-follow-the-chosen-runner#3
-  it.each(['commands/bootstrap.md', 'commands/update.md'])('%s run it', (path) => {
+  // covers unit: update-offers-how-to-adopt-each-new-feature#6
+  // An update runs it through the list of optional features.
+  it.each(['commands/bootstrap.md', 'templates/optional-features.yaml'])('%s runs it', (path) => {
     const text = read(path);
     expect(text).toContain('node .tropis/scripts/workflow-runners.mjs');
     expect(text).toContain('actions/variables/TROPIS_RUNS_ON');

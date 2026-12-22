@@ -97,6 +97,8 @@ paths:
     automated: guards/plan-dispatchable.test.js
   - path: scripts/plan-branches.mjs
     automated: guards/next-report.test.js
+  - path: scripts/optional-features.mjs
+    automated: guards/optional-features.test.js
   - path: scripts/plan-overlap.mjs
     automated: guards/plan-overlap.test.js
   - path: scripts/probe-hook-channels.sh
@@ -222,6 +224,8 @@ paths:
   - path: guards/next-report.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/operator-page-closeout.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/optional-features.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/own-workflow-runners.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy

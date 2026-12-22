@@ -171,22 +171,6 @@ update-names-a-changed-closed-skeleton:
   seen:
     status: idea
     blockers: []
-update-offers-how-to-adopt-each-new-feature:
-  band: B
-  value: 4
-  valueWhy: Every adopter's update would show what each release offers against what the
-    project already does, and better local practice would reach the framework.
-  effort: 5
-  effortWhy: A record of optional features per release, a search for local equivalents,
-    five ways to take each, a recorded choice per project, and today's one-off offers
-    moved onto it.
-  verdict: "Do next: criteria are written and no question stands, but it is large and
-    touches every adopter's update, so it wants a release of its own."
-  evidence: "2026-12-20: commands/update.md makes two one-off offers, for the test
-    strategy page and the architecture page, each asked once."
-  seen:
-    status: building
-    blockers: []
 user-docs-in-several-languages:
   band: B
   value: 3

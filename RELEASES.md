@@ -44,6 +44,14 @@ only failure listed, choose to update anyway and answer during the update.
   line of your entry files, README, operator guide and `docs/` that still names a file,
   command or script option the release removed, and proposes a correction for each before
   it commits. Until now nothing told you.
+- **Choose how your project takes each optional feature, and be asked only once.** An
+  update goes through every optional part of Tropis you neither use nor have decided on,
+  also those an earlier release brought without asking. For each it says what your project
+  already has that does the same job, and you choose: take it, move your own practice into
+  it, keep some of both, decline it, or propose your practice to Tropis. Your answer is kept
+  in `.tropis/project.json`. The first update lists everything still open, so it asks more
+  than usual. `node .tropis/scripts/optional-features.mjs show <id>` lets you look at a
+  declined feature again.
 
 ## [0.18.0] — 2026-12-22
 

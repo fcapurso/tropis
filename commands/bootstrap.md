@@ -220,6 +220,15 @@ the page, the generator and the area with the setup. `npm --prefix .tropis test`
 on a stale region, a path or decision the prose names that does not exist, or a diagram
 off the palette (`.claude/rules/architecture.md`).
 
+## Stage 3f — The optional features
+
+Run `npm --prefix .tropis ci`, then `node .tropis/scripts/optional-features.mjs`. It prints
+each optional feature of Tropis with no recorded choice, with what the project already has
+that may do the same job, and says how to offer them. Record first the choices the stages
+above settled: adopted for what was drafted, declined with the developer's reason for what
+they refused. Then offer the rest as it says. Commit `.tropis/project.json` with the setup,
+so the first update asks only about what was left open.
+
 ## Stage 4 — Fill the operator guide
 
 In `.tropis/README.md`, replace `{{BLUEPRINT_URL}}` from the Stage 1 answers.

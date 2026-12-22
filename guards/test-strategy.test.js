@@ -110,14 +110,18 @@ describe('setup and update draft the page', () => {
   });
 
   // covers unit: test-strategy-page-is-drafted#2
-  it('an update offers it once: on the take that adds the template, to a project without the page', () => {
+  // covers unit: update-offers-how-to-adopt-each-new-feature#5
+  // covers unit: update-offers-how-to-adopt-each-new-feature#6
+  it('an update offers it with the optional features, whichever take added the template', () => {
     const stage = section(read('commands/update.md'), '## Stage 6 — Finish what the take left');
-    const step = stage.slice(stage.indexOf('11. **The test strategy page'));
-    expect(step.startsWith('11. ')).toBe(true);
-    expect(step).toContain(TEMPLATE);
-    expect(step).toMatch(/Added list\s+includes/);
-    expect(step).toContain(PAGE);
-    expect(step).toMatch(/never offered again/);
+    expect(stage).toContain('node .tropis/scripts/optional-features.mjs');
+    expect(stage).not.toContain(TEMPLATE);
+    const list = read('templates/optional-features.yaml');
+    const from = list.indexOf('  - id: test-strategy-page\n');
+    expect(from).toBeGreaterThan(-1);
+    const offer = list.slice(from, list.indexOf('\n  - id: ', from));
+    expect(offer).toContain(TEMPLATE);
+    expect(offer).toContain(PAGE);
   });
 });
 

@@ -51,8 +51,12 @@ check that gives one of three verdicts:
 It shows the verdict, the steps the release notes ask of you, and whether the release is
 breaking, then asks whether to go on. On yes, it takes the release on a branch of its
 own, `update/<version>`, in a worktree beside your project, finishes what the take left
-for it, runs the checks again and commits. You then merge that branch as you would any
-other. Answering no, or any failure on the way, leaves the project exactly as it was.
+for it, runs the checks again and commits. On the way it goes through each optional feature
+you neither use nor have decided on, says what your project already has that does the same
+job, and asks whether to take it, move your practice into it, keep some of both, decline it,
+or propose your practice to Tropis. It records your answer and does not ask again. You
+then merge that branch as you would any other. Answering no, or any failure on the way,
+leaves the project exactly as it was.
 
 What to expect in the result:
 
