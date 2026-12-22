@@ -95,11 +95,10 @@ describes. Now and then:
 
 - `/refresh-readme` brings the README up to date as a whole page, at the level of
   involvement you chose at setup: it writes, it suggests, or you write it yourself.
-- When your subscription changes, record it with
-  `node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>"`, kept on
-  your machine only. Agents run only on models your subscriptions include, which each
-  release lists. A cloud session learns which subscriptions you hold from the
-  `TROPIS_SUBSCRIPTIONS` setting of its environment, such as `Claude Code: Max`.
+- Agents run on the Claude Code model alias that fits their work: `opus` by default,
+  `sonnet` for a well-scoped item, `haiku` for a simple one. Aliases move to newer
+  models over time, so there is nothing to keep up to date. No agent runs on `fable` unless
+  you name it for an item.
 - `/refresh-board` bands and ranks the ideas that arrived since the last time.
 - `/flush-upstream` sends what your project learnt to Tropis, as the
   [contributor's guide](contributor.md) describes. `/next` says when the queue is due.

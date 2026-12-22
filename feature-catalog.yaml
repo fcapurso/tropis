@@ -6211,6 +6211,7 @@
 # Criterion 1 (variable gives the lines, a local record wins): guards/subscriptions.test.js, 'reads the record from TROPIS_SUBSCRIPTIONS where no local record exists' and 'a local record wins over the variable'.
 # Criterion 2 (dispatch and the sprint name the pick; the no-record line names the variable): guards/subscriptions.test.js, 'dispatch names the included pick from the variable'; guards/sprint.test.js, case e; guards/dispatch.test.js, 'says so when no subscriptions are recorded'.
 # Criterion 3 (nothing personal committed; the documents say to set the variable): commands/refresh-model-tiers.md and templates/README.md; the tests use invented subscriptions.
+# 2026-12-22: what this built was withdrawn by agents-start-on-a-claude-code-model-alias (FW-139): Tropis keeps no record of subscriptions.
 - id: cloud-session-knows-the-subscriptions
   title: A cloud session can be told which subscriptions the developer holds
   status: shipped
@@ -6228,7 +6229,7 @@
   type: improvement
   layer: product
   modules:
-    - scripts/subscriptions.js
+    - framework/workflow.md
   refs:
     - docs/superpowers/specs/2026-11-03-cloud-sprint-design.md
     - docs/superpowers/plans/2026-11-03-cloud-session-starts-like-local.md
@@ -6451,7 +6452,7 @@
   type: feature
   layer: product
   modules:
-    - framework/included-models.md
+    - framework/workflow.md
   refs:
     - docs/superpowers/specs/2026-11-03-large-tier-evidence-finding.md
     - docs/superpowers/plans/2026-11-03-large-tier-anchors-on-the-best-pick.md
@@ -6492,7 +6493,7 @@
   type: improvement
   layer: product
   modules:
-    - framework/included-models.md
+    - framework/workflow.md
   refs:
     - docs/model-picks.md
     - docs/superpowers/plans/2026-11-04-picks-are-judged-at-the-default-effort.md
@@ -10006,6 +10007,7 @@
 # Criterion 2 by guards/dispatch.test.js, the shipped list parses, --models lists what a record includes and --model refuses a model that would cost extra.
 # Criterion 3 by guards/dispatch.test.js, the workflow carries the sentence and names no model of the list.
 # Criterion 4 by guards/sprint.test.js, start names one line per team member, the agreed model or the most capable included, and start and add refuse a model outside the list.
+# 2026-12-22: the list of included models and the refusal were withdrawn by agents-start-on-a-claude-code-model-alias (FW-139); the tiers stay gone.
 - id: agents-choose-their-model-without-tiers
   title: Agents run on a model the developer's plan includes, without tiers or a benchmark roster
   status: shipped
@@ -10025,11 +10027,14 @@
     - sprint.mjs names the model to start each team member on, from the included list -
       the one agreed for that team member, else the most capable included one - and
       refuses a model outside the list.
+  untested:
+    2: Withdrawn by agents-start-on-a-claude-code-model-alias (FW-139) - there is no list to refuse a model from.
+    3: Withdrawn by agents-start-on-a-claude-code-model-alias (FW-139) - the workflow's sentence now names the aliases.
+    4: Withdrawn by agents-start-on-a-claude-code-model-alias (FW-139) - a team member starts on opus by default and no name is refused.
   type: improvement
   layer: product
   modules:
-    - framework/included-models.md
-    - scripts/included-models.js
+    - framework/workflow.md
     - scripts/dispatch.mjs
     - scripts/sprint.mjs
   refs:
@@ -10693,7 +10698,7 @@
 # of included models ships with the framework and carries the day its sources were read,
 # and nothing brings a maintainer back to those sources.
 # 2026-12-20, superseded by the developer's choice that agents start on a Claude Code
-# model alias: an alias always points to the newest model, so nothing is read per release.
+# model alias: an alias moves to newer models over time, so nothing is read per release.
 - id: included-models-are-read-at-each-release
   supersededBy:
     - agents-start-on-a-claude-code-model-alias
@@ -10716,12 +10721,15 @@
 # that the planner never picks fable: sprint items are small and reviewed, opus costs
 # about half as much, and fable draws on a capped weekly allowance. No comparison run
 # is wanted.
+# 2026-12-22, shipped (FW-139). Criteria 1 to 3 by guards/dispatch.test.js and
+# guards/sprint.test.js, 4 by guards/dispatch.test.js. That an agent chooses by the purposes
+# is what three fresh agents did, in the plan's handover report.
 - id: agents-start-on-a-claude-code-model-alias
   title: Agents start on a Claude Code model alias chosen by its stated purpose
-  status: building
+  status: shipped
   value: Tropis keeps no list of models and no record of subscriptions, and nothing has
-    to be re-read at each release, because a Claude Code alias always points to the
-    newest model. Routine work runs on a cheaper model, and the capped Fable allowance
+    to be re-read at each release, because a Claude Code alias moves to newer
+    models over time. Routine work runs on a cheaper model, and the capped Fable allowance
     is spent only where the developer asks for it.
   acceptanceCriteria:
     - The sprint planner and dispatch name each agent's model as a Claude Code alias,
@@ -10735,7 +10743,14 @@
     - The workflow's sentence on choosing a model says the same as the planner.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - framework/workflow.md
+    - framework/dispatch.md
+    - commands/sprint.md
+    - commands/dispatch.md
+    - scripts/plan-binding.js
+    - scripts/dispatch.mjs
+    - scripts/sprint.mjs
   refs:
     - docs/superpowers/plans/2026-12-22-agents-start-on-a-claude-code-model-alias.md
 # Raised by the developer on 2026-12-20 ("for all items that are tested manually, how do

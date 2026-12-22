@@ -44,25 +44,35 @@ hands over, it decides one thing:
   checkable; **parent review** when correctness depends on context the specifying session
   holds, or when the change is hard to reverse.
 
-**Choose the model and effort that fit the work, from the models the developer's
-subscriptions include: a smaller, faster one for mechanical work that follows an
-explicit plan, and the most capable one for open-ended judgement, review and
-planning.** This holds for every agent a session starts: a plan's executor, a subagent,
-a reviewer, a probe, a sprint's team member. `node .tropis/scripts/dispatch.mjs
---models` lists the included models, most capable first, and `--model <name>` refuses
-one that would cost extra (FW-053). Where it can name none, start the agent on the
-tool's default model.
+**Name the model of every agent you start, as a Claude Code model alias chosen by what
+the work asks for: `opus` by default, for most coding and other complex, multi-step
+work; `sonnet` for lighter, well-scoped tasks; `haiku` for simple tasks.** These are the
+purposes Claude Code's model-configuration page gives them. Judgement, review and
+planning are `opus` work. Aliases move to newer models over time, so Tropis keeps no list
+of models (FW-139). Choose the effort to fit the work too, where the tool lets you. This
+holds for every agent a session starts: a plan's executor, a subagent, a reviewer, a
+probe, a sprint's team member.
+
+- **Never pick `fable`.** An agent runs on it only when the developer names it for that
+  item, and it can cost extra on their plan (FW-053).
+- **Pass on a model the developer names exactly as they named it.** Claude Code's Agent
+  call takes an alias only. For a full model name use the `model` field of a subagent
+  definition, `claude -p --model <name>`, which can bill Fable to usage credits without
+  asking, or a session of its own. Where none is there, tell the developer and ask, and
+  never start it on another model instead.
+- **Never leave the model out.** An agent started without one can run on the session's own
+  model, whatever that is.
 
 A plan that is handed over goes with the **thin prompt `/dispatch` prints** — see
 `framework/dispatch.md`.
-Prompts state capability, never vendor.
+Prompts state capability, never vendor, apart from the line that names the model.
 
 ### The fresh review
 
 Once the work and its handover report are committed, a session that built its own plan
 starts **one** agent that has seen none of the work, as a subagent where the tool has
-them, on a model chosen as above. The review needs no pull request, and nothing merges
-before it has reported.
+them, on `opus` unless the developer named another model for its review. The review needs
+no pull request, and nothing merges before it has reported.
 
 - **It gets the plan, the worktree and the committed diff**,
   `git diff origin/main...HEAD`, and is told to review them. The plan's handover report is
@@ -887,12 +897,11 @@ which version a result came from. A result that holds only on some versions is a
 finding about the framework — change it so it no longer depends on what varies — not
 a reason to require a version.
 
-**Run the probe on the most capable model the developer's subscriptions include.** A
-probe judges, with only the repository, whether a change reaches the agent it was written
-for, which is open-ended judgement. `node .tropis/scripts/dispatch.mjs --models` lists the
-included models, most capable first: pass the first as the probe's model, such as
-`claude -p --model <model>`; where it names none, run the probe on the tool's default
-model and say why in the record. Record the model with the tool and its version.
+**Run the probe on `opus`**, as `claude -p --model opus`, or on the model the developer
+named for it. A probe shows, with only the repository, whether a change reaches the agent
+it was written for, and `opus` is what those agents run on by default (*Who does what*).
+Record the model that ran, by its full name, with the tool and its version: an alias
+points to another model later.
 
 **Judge the check by what the agent did, not by what it says it did.** A run that prints
 only the agent's final reply hides the commands it ran and what answered them, so a

@@ -291,7 +291,7 @@ describe('take-version.mjs', () => {
 
   // covers integration: agents-choose-their-model-without-tiers#1
   it("deletes the project's model picks, once, and takes a changed framework document", () => inWorld({}, (w) => {
-    const line = 'docs/model-picks.md — model picks are no longer kept; .claude/framework/included-models.md lists the models each subscription includes';
+    const line = 'docs/model-picks.md — model picks are no longer kept; agents start on a Claude Code model alias';
     const picks = '# Model picks\n\n**Last verified: 2026-01-01.**\n\n| Tier | Models |\n|---|---|\n| **Small** | Example Model |\n';
     write(w.project, 'docs/model-picks.md', picks);
     expect(recordProblems(w.project)).toEqual([]);

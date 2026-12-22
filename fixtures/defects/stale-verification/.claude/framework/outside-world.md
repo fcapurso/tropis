@@ -1,4 +1,4 @@
-# Included models
+# The outside world
 <!-- layer: framework -->
 
 **Last verified: 2020-01-01.**
