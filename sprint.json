@@ -373,6 +373,9 @@
     ],
     "item-ships-only-with-every-criterion-covered": [
       "Pipeline now refuses moving an item to shipped with an uncovered criterion unless listed under untested; pre-tag items exempt. Fresh reviewer found 9, 5 fixed, 4 kept with reasons (PR 652)."
+    ],
+    "checks-by-hand-are-repeated-when-their-screen-changes": [
+      "PR 654 committed a .tropis/node_modules symlink via git add -A; removed by PR 656, which also makes Tropis's .gitignore match a link (setup's line for other projects unchanged)."
     ]
   },
   "models": {
