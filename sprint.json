@@ -3,7 +3,9 @@
   "budget": 7,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "agents-start-on-a-claude-code-model-alias"
+  ],
   "entries": [
     {
       "id": "agents-start-on-a-claude-code-model-alias",
