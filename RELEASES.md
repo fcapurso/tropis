@@ -17,75 +17,89 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.19.0] — 2026-12-22
+
+This release makes updates land well, also when you skip several versions: `/update` now
+offers every optional part of Tropis you have not decided on, and lists your own documents
+that a release left out of date. It also makes the version you check on staging the very one
+you ship, and has you prove that a new version reads the data older ones stored. Set aside
+some time for the first update: it can ask about up to 17 optional features. It keeps each
+answer you give and does not ask again.
+
 ### What to do by hand
 
-**1. Say whether your product keeps data between versions.** If your project has
+**1. Go on past "not now" when it names only these two checks.** The check `/update` runs
+first can advise against this release over something the update itself settles. One is *the
+data each released version stored*, which step 2 answers. The other is *framework integrity
+references no file that does not exist*, when your entry file names a file a release removed:
+the update lists that line and proposes its correction. When nothing else is listed as
+failing, choose to update anyway.
+
+**2. Say whether your product keeps data between versions.** If your project has
 `docs/playbooks/test-strategy.md` and has released a version, the framework checks fail
-until the page answers. Copy the section *Data kept between versions* from
-`.tropis/templates/test-strategy.md` into the page, before *What is deliberately not
-covered*. If an upgraded installation starts with nothing from the version before, keep
-only its first line, answering no and why. Otherwise answer yes and fill all four lines.
-Then, for each version already released, commit a sample of the data it stored in the
-folder you named, called after the version, such as `v1.2.0.json`, or name the version on
-the last line with why its sample can no longer be made. Copy the principle *A new version
-reads what every released version stored* and the table row *A change to what the product
-stores* from the template too, and write the unit test they ask for, which reads every
-sample with the current code. Run `node .tropis/scripts/stored-data.mjs` to see what is
-missing. Skip this step if you have no such page. Until the page answers, `/update` says
-"not now" and names this check, *the data each released version stored*: when it is the
-only failure listed, choose to update anyway and answer during the update.
+until that page answers. Skip this step if you have no such page.
 
-A project that does not deploy to staging, one with nothing in `pipeline/staging/`, skips
-steps 2 to 5.
+- Copy the section *Data kept between versions* from `.tropis/templates/test-strategy.md`
+  into the page, before *What is deliberately not covered*.
+- If an upgraded installation starts with nothing from the version before, keep only the
+  section's first line, answering no and why. You are done.
+- Otherwise answer yes and fill all four lines. For each version already released, commit a
+  sample of the data it stored in the folder you named, called after the version, such as
+  `v1.2.0.json`, or name the version on the last line with why its sample can no longer be
+  made.
+- Copy the principle *A new version reads what every released version stored* and the table
+  row *A change to what the product stores* from the template too, and write the unit test
+  they ask for, which reads every sample with the current code.
+- Run `node .tropis/scripts/stored-data.mjs` to see what is still missing.
 
-**2. Finish or drop a release that is under way.** This release changes how a release goes
-from the check on staging to production, so take it between two releases of yours. A release
-caught half way is drafted again by `/release`.
+**3. If you deploy to staging, finish or drop a release that is under way.** You deploy to
+staging when `pipeline/staging/` holds your scripts; otherwise skip this step and the next
+three. This release changes how a version goes from the check on staging to production, so
+take it between two releases of yours. `/release` drafts again one that is caught half way.
 
-**3. Let the staging workflow tag what it deploys.** It now takes the version and pushes a
-candidate tag such as `v1.5.0-rc.1`, and your caller, `.github/workflows/staging.yml`, must
-pass the one and allow the other. Copy `.tropis/templates/staging-caller.yml` over it, put
-back what you had changed, and add beside `contents: write` any other permission your
-deploy needs, because naming one takes away the rest. In `.claude/commands/release.md`, add
-`-f version=<version>` to the staging trigger.
+**4. If you deploy to staging, let the staging workflow tag what it deploys.** It now takes
+the version and pushes a candidate tag such as `v1.5.0-rc.1`, so your caller must pass the
+one and allow the other. Copy `.tropis/templates/staging-caller.yml` over
+`.github/workflows/staging.yml` and put back what you had changed. Beside `contents: write`,
+add any other permission your deploy needs, because naming one takes away the rest. In
+`.claude/commands/release.md`, add `-f version=<version>` to the staging trigger.
 
-**4. Have your promote pipeline tag the commit you checked.** The release is now the last
-candidate's own commit, so the pipeline takes the commit and the version, and no staged
-commit. Start it on the main branch, check out the main branch with its whole history and
-tags, and replace its `promote check` command, whose `--staged` and `--allow` are refused
-now, with
-`node .tropis/scripts/pipeline.mjs promote check <commit> --version <X.Y.Z> --message <file>`.
-Then check out `<commit>`, run your full suite on it, and tag it with
-`git tag -a v<X.Y.Z> <commit> -F <file>`. In `.claude/commands/release.md`,
-the promote trigger passes `<commit>` and `<version>`.
+**5. If you deploy to staging, have your promote pipeline tag the commit you checked.** The
+release is now the last candidate's own commit, so the pipeline takes the commit and the
+version, and no staged commit. Change it to do this, in order:
 
-**5. Show the candidate on staging.** `pipeline/staging/deploy.sh` now receives
-`TROPIS_STAGING_VERSION`, such as `1.5.0-rc.2`. Where your product shows its version, have
-that script put this one there, so whoever checks staging sees which candidate it is. The
-version files at that commit already say `1.5.0`.
+- Start on the main branch, checked out with its whole history and tags.
+- Run `node .tropis/scripts/pipeline.mjs promote check <commit> --version <X.Y.Z> --message <file>`
+  in place of its `promote check` command, whose `--staged` and `--allow` are refused now.
+- Check out `<commit>`, run your full suite on it, and tag it with
+  `git tag -a v<X.Y.Z> <commit> -F <file>`. The rest stays as it was.
+- In `.claude/commands/release.md`, have the promote trigger pass `<commit>` and `<version>`.
+
+**6. If you deploy to staging, show the candidate there.** `pipeline/staging/deploy.sh` now
+receives `TROPIS_STAGING_VERSION`, such as `1.5.0-rc.2`. Where your product shows its
+version, have that script put this one there, so whoever checks staging sees which candidate
+it is: the version files at that commit already say `1.5.0`.
 
 ### What you can now do
 
-- **Prove that a new version reads the data every released version stored.** `/release`
-  saves a sample of what each version stores, and the checks fail for a released version
-  that left none.
-- **Take a release without your own documents falling behind it.** `/update` lists each
-  line of your entry files, README, operator guide and `docs/` that still names a file,
-  command or script option the release removed, and proposes a correction for each before
-  it commits. Until now nothing told you.
-- **Choose how your project takes each optional feature, and be asked only once.** An
-  update goes through every optional part of Tropis you neither use nor have decided on,
-  also those an earlier release brought without asking. For each it says what your project
-  already has that does the same job, and you choose: take it, move your own practice into
-  it, keep some of both, decline it, or propose your practice to Tropis. Your answer is kept
-  in `.tropis/project.json`. The first update lists everything still open, so it asks more
-  than usual. `node .tropis/scripts/optional-features.mjs show <id>` lets you look at a
-  declined feature again.
+- **Decide on each optional feature once, whichever release brought it.** `/update` says
+  what your project already has that does the same job, and you take the feature, blend it
+  with your own practice, decline it, or propose your practice to Tropis.
+- **Take a release without your documents falling behind it.** `/update` lists each line of
+  your entry files, README, operator guide and `docs/` that still names something the release
+  removed, and proposes a correction for each.
 - **Ship exactly what you checked.** The version and its notes go in before staging, and
-  production gets the very commit you checked there, with no pull request in between.
+  production gets the very commit you checked there.
 - **See which candidate staging runs, and what is waiting.** Each deploy to staging is a
-  numbered candidate, the release's tag says how it was checked, and `/next` tells you when a
-  version is on staging and not released yet.
+  numbered candidate, and `/next` tells you when a version is on staging and not released yet.
+- **Trust an upgrade from any earlier version, not only the last one.** `/release` saves a
+  sample of what each version stores, and the checks fail for a released version that left
+  none.
+
+Tried on this repository: v0.19.0-rc.1, passed
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.18.0] — 2026-12-22
 
