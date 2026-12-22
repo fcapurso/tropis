@@ -6,7 +6,8 @@
   "archived": [
     "tropis-coverage-counts-child-processes",
     "checks-by-hand-are-repeated-when-their-screen-changes",
-    "shorter-workflow-is-compared-in-cloud-threads"
+    "shorter-workflow-is-compared-in-cloud-threads",
+    "testing-page-shows-all-of-testing"
   ],
   "entries": [
     {
