@@ -201,18 +201,3 @@ requested-work-has-a-backlog-item:
   seen:
     status: shaped
     blockers: []
-user-docs-build-behind-a-linked-folder:
-  band: B
-  value: 3
-  valueWhy: Building or previewing the user documentation stops with dead links wherever
-    the temporary folder is behind a link, as it is on every Mac.
-  effort: 1
-  effortWhy: Resolve the temporary folder in the two places that make it, and one test.
-  verdict: "Do next: a small fix with a known cause, in the same script as the user docs
-    sprint."
-  evidence: "2026-12-22: on Linux with TMPDIR behind a link the build stopped with 24 dead
-    links; with realpathSync on both folders it built. Two builds of the same pages differ
-    in their asset names, so a test compares pages, not bytes."
-  seen:
-    status: shaped
-    blockers: []

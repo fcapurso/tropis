@@ -132,3 +132,53 @@ Nothing.
 ### Outstanding
 
 It has not been run on a Mac.
+
+## Review record
+
+Written by the session that built the plan, from the report of one fresh Claude Code
+subagent on Opus (`opus`). Git 2.43.0, node v22, Linux x86_64, in a Claude Code cloud
+session.
+
+Subagent tokens: 101,095.
+
+### Checks re-run
+
+By the reviewer: `--guard user-docs` 54 passed; `--guard private-material` 30 passed; the
+full self-check passed; the plan check passes; with the unresolved path restored in
+`build` alone or `preview` alone, only that case fails; real VitePress 1.6.4 build and
+preview behind links; no scratch folder left behind; the diff's files are all in the
+table.
+
+### Found
+
+Public exposure: the reviewer read the whole diff for private material: none.
+
+1. The new cases failed where the machine's own temporary folder is behind a link, as on
+   a Mac: the fixture's root was unresolved, so the script was started through a link —
+   fixed with `realpathSync` on the fixture's root; 54 passed with `TMPDIR` behind a link
+   and without.
+2. `user-docs.mjs`, started by a path through a link, does nothing and exits 0, as it does
+   on the main branch — kept: outside this item's criteria, captured as
+   `a-script-started-through-a-link-still-runs`.
+3. The release note said Mac, where nothing was run on one — fixed: it leads with the
+   condition.
+
+### Outstanding disposition
+
+Not run on a Mac: the fault and the fix were both seen on Linux with `TMPDIR` behind a
+link, which is the mechanism a Mac's temporary folder uses.
+
+### Learnings routed
+
+No durable change: the two lessons (Jest's environment is not the one `os.tmpdir()` reads;
+a test that starts a script must use its real path) are in comments beside the cases.
+
+### Merged because
+
+The fresh review reported, each finding is answered above, its fixes are mechanical, and
+the checks pass.
+
+### Tests changed
+
+- `guards/user-docs.test.js` — **adapts**: two cases added for a linked temporary folder;
+  no existing case changed.
