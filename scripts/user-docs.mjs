@@ -256,12 +256,18 @@ export function sitePaths(root, version, isLatest) {
 }
 
 /**
- * Whether a line of a built head is a tag a link preview reads. The whole line is taken,
- * whatever the order of its attributes: VitePress writes a page's own front-matter tags as
- * given, and does not escape the description, so its `content` may hold a `"`.
+ * A `<meta>` tag of a built head, from its own line to the first `>` that ends a line:
+ * VitePress writes a value's newlines as they are, as a folded front-matter description
+ * ends in one, so a tag may run over several.
  */
-const isPreviewTag = (line) => /^\s*<meta\s/.test(line)
-  && /\s(?:name|property)="(?:description"|og:|twitter:)/.test(line);
+const META_TAG = /^[ \t]*<meta\s[\s\S]*?>$/gm;
+
+/**
+ * Whether a link preview reads a tag, whatever the order of its attributes: VitePress
+ * writes a page's own front-matter tags as given, and does not escape the description,
+ * so its `content` may hold a `"`.
+ */
+const isPreviewTag = (tag) => /\s(?:name|property)="(?:description"|og:|twitter:)/.test(tag);
 
 /**
  * The page at the site's root: it opens `redirect` at once. Crawlers read it without
@@ -277,7 +283,7 @@ export function rootPage({ home, redirect, address }) {
     '<!doctype html>',
     '<meta charset="utf-8">',
     /<title>[^<]*<\/title>/.exec(head)?.[0] ?? '<title>Documentation</title>',
-    ...head.split('\n').filter(isPreviewTag).map((line) => line.trim()),
+    ...(head.match(META_TAG) ?? []).filter(isPreviewTag).map((tag) => tag.trim()),
     `<link rel="canonical" href="${canonical}">`,
     `<meta http-equiv="refresh" content="0; url=${redirect}">`,
     `<a href="${redirect}">The documentation for the newest version</a>`,

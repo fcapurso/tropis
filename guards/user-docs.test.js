@@ -702,6 +702,12 @@ writeFileSync(out + '/index.html', [
     expect(index).toContain('<meta name="description" content="The "smart" tide log.">');
   });
 
+  // covers integration: user-docs-root-page-carries-the-link-preview#1
+  it('copies a tag whose value runs over lines whole', () => {
+    const { index } = built({ description: 'Every tide,\nwritten down.\n.' });
+    expect(index).toContain('<meta name="description" content="Every tide,\nwritten down.\n.">\n<meta property="og:type" content="website">\n');
+  });
+
   // covers unit: user-docs-root-page-carries-the-link-preview#1
   it('copies a tag whatever the order of its attributes', () => {
     const home = '<head>\n    <meta content="Reversed" property="og:description">\n    <meta name="viewport" content="x">\n</head>';
