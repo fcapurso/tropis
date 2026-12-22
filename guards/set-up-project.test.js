@@ -190,6 +190,7 @@ describe('set-up-project.sh', () => {
         '.tropis/templates/architecture-generator.mjs',
         '.tropis/templates/test-coverage.yaml',
         '.tropis/templates/prose.txt',
+        '.tropis/templates/optional-features.yaml',
         '.tropis/templates/main-branch-ruleset.json',
         '.tropis/templates/release-tag-ruleset.json',
         '.github/workflows/tropis-staging.yml',

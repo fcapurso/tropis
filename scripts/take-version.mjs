@@ -64,6 +64,10 @@
  * names a file, folder, command or script option the take removed is listed under Needs a
  * decision (leftover-references.mjs, FW-142). The take changes none of them.
  *
+ * The report's Next list names `.tropis/scripts/optional-features.mjs`, which lists the
+ * optional features the project has not decided on. The take never runs it: it reads YAML,
+ * and a clone has no packages installed.
+ *
  * Exit 0 with a report on stdout, or exit 1 with one `take-version:` line on stderr.
  *
  * Library callers use `takeVersion()`, and `appendMissingLines()`, for the ignore files.
@@ -1235,7 +1239,14 @@ function apply(input) {
   lines.push('Next:');
   if (packageIsRelease && (packageChanged || lockfileChanged)) lines.push('  npm --prefix .tropis ci');
   else if (packageChanged) lines.push('  npm --prefix .tropis install');
-  lines.push('  npm --prefix .tropis test');
+  lines.push(
+    '  npm --prefix .tropis test',
+    '  node .tropis/scripts/optional-features.mjs',
+    '    It lists each optional feature this project has not decided on, whichever release',
+    '    brought it, and says how to offer them. Do what it says before committing. It takes the',
+    '    place of every other offer of a feature in the text of the update command you are',
+    '    following.',
+  );
   if (newFiles.length > 0) {
     lines.push(
       '  Resolve each .new file: merge it into the file beside it and delete it. Until then the',

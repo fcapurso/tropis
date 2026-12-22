@@ -1,0 +1,478 @@
+# Every optional feature of Tropis: what a project may take, decline or replace with a
+# practice of its own. An update replaces this file. A project's choices are kept in
+# .tropis/project.json, under optionalFeatures, and never here.
+#
+#   node .tropis/scripts/optional-features.mjs
+#
+# prints each feature this project has not decided on, with what it already has that may do
+# the same job, and how to offer it. /update and /bootstrap run it.
+#
+# id          its name in the project's record; never reused
+# title       what the developer is asked about
+# gives       what the project gets
+# broughtBy   an installed file that arrived with the feature: an update that brings it
+#             says the feature is new
+# templates   the files of .tropis/templates/ the feature uses
+# inUse       optional, all must hold, read from the last commit. Each is a path pattern,
+#             with a text a matching file contains, or lacks: a page that still has its
+#             template's comment was never filled in. Or a setting of .tropis/project.json.
+# seenBy      optional: how to tell whether the project uses it, where no file shows it
+# settledBy   optional, any one: a setting of .tropis/project.json that already answers,
+#             by being there, by listing a value, or by equalling one: that last is a fact
+#             about the project, never undone to take a feature. undoing says what else
+#             removing the setting does
+# needs       optional: a feature to choose first; without it this one is not offered
+# onlyWhen    optional: what must be true of the project for the offer to make sense
+# candidates  path patterns, in any case, where a project may already do the same job; one
+#             starting ! leaves paths out
+# lookFor     what else to look for, in words
+# adopt       how to take it as it ships
+# move        how to bring the project's own practice into it
+# decline     optional: what declining needs besides the record
+features:
+  - id: pipeline
+    title: Tropis's pipeline
+    gives: >-
+      One workflow that runs the project's checks in stages on every pull request, skips the
+      stages a change cannot affect, and ends in one check the host can require.
+    broughtBy: .tropis/templates/pipeline-caller.yml
+    templates: [pipeline-caller.yml, workflow-triggers.yaml, prose.txt]
+    inUse:
+      - path: .github/workflows/*
+        contains: '^(?!\s*(- )?run:)[^#\n]*\buses["'']?\s*:\s*\S*(tropis|project)-pipeline\.yml'
+    candidates:
+      - .github/workflows/*
+      - .gitlab-ci.yml
+      - bitbucket-pipelines.yml
+      - azure-pipelines.yml
+      - Jenkinsfile
+      - .circleci/config.yml
+    lookFor: >-
+      The CI the project runs today: which checks, on which events, and whether anything
+      waits for them. The workflows whose names start with tropis- are Tropis's own.
+    adopt: >-
+      Write `.github/workflows/pipeline.yml` from `.tropis/templates/pipeline-caller.yml`,
+      `.github/workflow-triggers.yaml` from `.tropis/templates/workflow-triggers.yaml` and
+      `pipeline/prose.txt` from `.tropis/templates/prose.txt`. Then give the developer the
+      steps left: fill `pipeline/<stage>.sh` for each stage, list the prose in
+      `pipeline/prose.txt`, push a branch, open a pull request, and read the run summary. On
+      a host other than GitHub write no workflow: show
+      `node .tropis/scripts/pipeline.mjs commands`, whose lines go in that host's CI.
+    move: >-
+      The same files, and the steps left are: move each check the project's CI runs today
+      into `pipeline/<stage>.sh`, list the prose, push a branch, open a pull request, and
+      read the run summary. Once it is green, delete the old workflows whose work moved.
+
+  - id: main-branch-gate
+    title: A main branch that refuses an unchecked merge
+    gives: >-
+      The host refuses any change to the main branch that is not a pull request with a green
+      pipeline. Until the project applies it or says why not, the pipeline's `host` step
+      fails every run.
+    broughtBy: .tropis/templates/main-branch-ruleset.json
+    templates: [main-branch-ruleset.json]
+    seenBy: >-
+      On GitHub, `gh api repos/<owner>/<name>/rules/branches/<main branch>` lists a
+      `pull_request` and a `required_status_checks` rule. A classic branch protection rule
+      does not show there, and the pipeline does not count it.
+    settledBy:
+      - setting: ungated
+        undoing: the pipeline's `host` step then fails until the main branch has its gate
+    needs: pipeline
+    candidates: [.github/CODEOWNERS, CODEOWNERS]
+    lookFor: >-
+      Branch protection or a ruleset the host already has, and what the project's own entry
+      file says about pushing to the main branch.
+    adopt: >-
+      Only GitHub can take it, and not for a private repository on its free plan: on any
+      other host or there, decline it. Print, for the developer to run once this change has
+      merged,
+      `gh api repos/<owner>/<name>/rulesets -X POST --input .tropis/templates/main-branch-ruleset.json`,
+      and say to turn on *Allow auto-merge* and *Automatically delete head branches* under
+      Settings, General, Pull Requests, and, under *Allow squash merging* there, to set the
+      default commit message to *Pull request title and description*. Never apply the ruleset
+      yourself.
+    move: >-
+      Compare the project's own protection with `.tropis/templates/main-branch-ruleset.json`
+      and say what it lacks: a pull request for every change, the check `pipeline / gate`
+      required, on a branch up to date. A classic branch protection rule has to become a
+      ruleset. The developer changes it. Never change it yourself.
+    decline: >-
+      Ask why, and write the reason into `.tropis/project.json` as `"ungated": "<reason>"`,
+      keeping every key already there: the pipeline reads that key, not the recorded choice.
+
+  - id: release-tag-ruleset
+    title: Release tags nobody can move
+    gives: >-
+      The host stops anyone but a repository admin moving a release tag. Once the project
+      has released, the pipeline's `host` step fails until the ruleset is there.
+    broughtBy: .tropis/templates/release-tag-ruleset.json
+    templates: [release-tag-ruleset.json]
+    seenBy: >-
+      `gh api 'repos/<owner>/<name>/rulesets?targets=tag'` lists the tag rulesets, and
+      `gh api repos/<owner>/<name>/rulesets/<id>` prints one. It is in use only when one of
+      them is active, covers the `v*` tags, and has a rule of type `update`. A main branch
+      recorded as `"ungated"` says nothing about the tags: the two can stand together.
+    needs: pipeline
+    onlyWhen: >-
+      The repository is on GitHub, and not private on its free plan, and
+      `git tag --list 'v*'` names a `vX.Y.Z` tag or the project will release versions.
+    candidates: []
+    lookFor: Protection of tags the host already has.
+    adopt: >-
+      Print, for the developer to run once this change has merged,
+      `gh api repos/<owner>/<name>/rulesets -X POST --input .tropis/templates/release-tag-ruleset.json`.
+      Never apply it yourself.
+    move: >-
+      Compare the project's own tag protection with
+      `.tropis/templates/release-tag-ruleset.json` and say what it lacks. The developer
+      changes it. Never change it yourself.
+    decline: >-
+      Say that the pipeline's `host` step goes on failing once the project has released,
+      unless `.tropis/project.json` records `"ungated"` with a reason.
+
+  - id: own-runners
+    title: Pipeline jobs on machines of your own
+    gives: >-
+      The jobs of the workflows Tropis ships run on the project's own runners, so a private
+      repository's runs stop counting against GitHub's billed minutes.
+    broughtBy: .tropis/scripts/workflow-runners.mjs
+    templates: []
+    seenBy: >-
+      `gh api repos/<owner>/<name>/actions/variables/TROPIS_RUNS_ON --jq .value` prints a
+      value. A 404 means it is unset. Where it is set, the project's own workflows still owe
+      a choice per job: do the second half of *To adopt it*.
+    settledBy:
+      - setting: public
+        equals: true
+    needs: pipeline
+    onlyWhen: The repository is private and on GitHub.
+    candidates: []
+    lookFor: A `runs-on` in the project's own workflows that names a runner of its own.
+    adopt: >-
+      Tell the developer to register their machines as runners and set the repository
+      variable `TROPIS_RUNS_ON`, as `.tropis/README.md` says under *The pipeline*. Then run
+      `node .tropis/scripts/workflow-runners.mjs`, show its lines, and say that the variable
+      moves only the workflows Tropis ships. For each job it lists that has no reason yet,
+      propose one choice. A job started only by hand reads the variable, as that section
+      says. A scheduled or otherwise unattended job, or one that deploys to production or
+      does anything else that cannot be undone, keeps its runner, with the comment
+      `# Stays on GitHub's runners: <why>` above its `runs-on`. Apply each on yes. While the
+      variable is set, the framework checks fail on a job left with neither.
+    move: >-
+      Set `TROPIS_RUNS_ON` to the labels the project's own workflows already ask for, then go
+      on as for adopting it.
+
+  - id: test-strategy-page
+    title: A test strategy page
+    gives: >-
+      One page saying what is tested at which level, from which every plan names the tests
+      its change needs.
+    broughtBy: .tropis/templates/test-strategy.md
+    templates: [test-strategy.md]
+    inUse:
+      - path: docs/playbooks/test-strategy.md
+        lacks: 'Replace every <placeholder>'
+    candidates:
+      - '**/*test*strateg*'
+      - '**/*testing*.md'
+      - '**/TESTING*'
+      - '{test,tests,e2e}/**/README.md'
+    lookFor: >-
+      A section on testing in `AGENTS.md`, `CONTRIBUTING.md` or the README, a rule of the
+      project's own about tests, and decisions about what is tested where.
+    adopt: >-
+      Draft `docs/playbooks/test-strategy.md` from `.tropis/templates/test-strategy.md` as
+      Stage 3c of `.claude/commands/bootstrap.md` says, also where the page is here but was
+      never filled in, which that stage leaves alone. The developer confirms each row
+      and says whether the product keeps data between versions: once a version is
+      released, the framework checks fail while the page does not answer that.
+    move: >-
+      Draft the page the same way, filling it from what the project has already written
+      down. Then replace the old text with a link to the page, so there is one.
+
+  - id: test-coverage-file
+    title: A list of which test watches each endpoint, screen and source file
+    gives: >-
+      The framework checks fail when an endpoint, a screen or a source file has no test
+      watching it and no reason why.
+    broughtBy: .tropis/templates/test-coverage.yaml
+    templates: [test-coverage.yaml]
+    inUse:
+      - path: docs/playbooks/test-coverage.yaml
+    candidates:
+      - '**/*coverage*.{md,yaml,yml,json}'
+      - '**/*test*matrix*'
+      - '**/*test*inventory*'
+    lookFor: >-
+      A test, script or table that compares the project's routes, screens or files with its
+      tests, and a coverage threshold in the test tool's configuration.
+    adopt: >-
+      Copy `.tropis/templates/test-coverage.yaml` to `docs/playbooks/test-coverage.yaml` and
+      list the source paths, endpoints and screens, as `.tropis/README.md` says under *Your
+      test strategy*. Run `node .tropis/scripts/test-coverage.mjs` until it lists no
+      difference.
+    move: >-
+      Turn each entry of the project's own list into one of the file's, name the project's
+      own endpoint and screen readers under `testCoverage` in `.tropis/project.json`, and
+      remove the check this one replaces.
+
+  - id: screen-sources
+    title: Checks by hand that go stale when their screen changes
+    gives: >-
+      A passed check by hand stops counting once a file behind its screen changes, and
+      `/release` puts its steps into the check on staging.
+    broughtBy: .tropis/scripts/stale-checks.mjs
+    templates: []
+    inUse:
+      - path: docs/playbooks/test-coverage.yaml
+        contains: '^\s+(- )?sources:'
+    needs: test-coverage-file
+    onlyWhen: The product has screens.
+    candidates: ['**/*release*checklist*', '**/*regression*.md', '**/*smoke*.md']
+    lookFor: >-
+      A checklist gone through at each release, or screenshots compared in the end-to-end
+      tests, which do the same job.
+    adopt: >-
+      Give each screen in `docs/playbooks/test-coverage.yaml` a `sources` list of the paths
+      behind it.
+    move: >-
+      The same, and record each check of the project's own list with `/manual-check`, naming
+      its screens. Where the project compares screenshots instead, say so under Principles in
+      `docs/playbooks/test-strategy.md`, which `/release` reads.
+
+  - id: stage-test-lists
+    title: Lists of the tests the unit stage does not run
+    gives: >-
+      The replay of a changed test says it cannot run a browser or end-to-end test, instead
+      of reporting that one passed when nothing ran.
+    templates: []
+    inUse:
+      - path: pipeline/*-tests.txt
+    needs: pipeline
+    onlyWhen: The project has tests its unit stage does not run.
+    candidates:
+      - '**/{playwright,cypress,wdio}.config.*'
+      - '{e2e,integration}/**'
+      - '{test,tests}/{e2e,integration}/**'
+    lookFor: Which test files each `pipeline/<stage>.sh` runs.
+    adopt: >-
+      Write `pipeline/sanity-tests.txt`, `pipeline/integration-tests.txt` and
+      `pipeline/end-to-end-tests.txt`, those the project has tests for, one pattern per line
+      as in `pipeline/prose.txt`.
+    move: The same, from the patterns the test tools' own configuration names.
+
+  - id: branch-environments
+    title: An environment of its own for each pull request
+    gives: >-
+      Each pull request is deployed to an environment made for it, its end-to-end tests run
+      there, and closing it removes the environment.
+    broughtBy: .tropis/templates/branch-list.sh
+    templates: [branch-list.sh]
+    inUse:
+      - path: pipeline/branch/create.sh
+    needs: pipeline
+    onlyWhen: The platform the product runs on can create an environment cheaply.
+    candidates: ['**/*preview*', '**/*review-app*', app.json, vercel.json, netlify.toml]
+    lookFor: >-
+      A workflow, script or hosting service that already deploys a pull request, and what
+      removes that deployment.
+    adopt: >-
+      Fill `pipeline/branch/` with `create.sh`, `deploy.sh`, `remove.sh`, and `list.sh` from
+      `.tropis/templates/branch-list.sh`, as `.tropis/README.md` says under *The pipeline*.
+      Then run `node .tropis/scripts/pipeline.mjs branch check` and show its lines.
+    move: >-
+      Move the project's own deploy and removal commands into those scripts, and remove the
+      workflow that ran them.
+
+  - id: one-test-workflow
+    title: One end-to-end test on a pull request's environment, started by hand
+    gives: >-
+      A workflow that runs a single end-to-end test file against a pull request's
+      environment, without a whole pipeline run.
+    broughtBy: .tropis/templates/one-test-caller.yml
+    templates: [one-test-caller.yml]
+    inUse:
+      - path: .github/workflows/*
+        contains: '^(?!\s*(- )?run:)[^#\n]*\buses["'']?\s*:\s*\S*tropis-one-test\.yml'
+    needs: branch-environments
+    candidates: []
+    lookFor: A workflow of the project's own, started by hand, that runs chosen tests.
+    adopt: >-
+      Copy `.tropis/templates/one-test-caller.yml` to `.github/workflows/one-test.yml` and
+      write `pipeline/branch/deployed.sh`, as `.tropis/README.md` says under *The pipeline*.
+    move: >-
+      The same, and make `pipeline/end-to-end.sh` read `TROPIS_TEST_FILE` and
+      `TROPIS_TEST_TITLES` as the project's own workflow read its inputs. Then delete that
+      workflow.
+
+  - id: staging
+    title: A deploy to staging as the release's first step
+    gives: >-
+      `/release` puts staging on the version production runs, deploys the new one over it,
+      and has a person check it before anything is promoted.
+    broughtBy: .tropis/templates/staging-caller.yml
+    templates: [staging-caller.yml]
+    inUse:
+      - path: pipeline/staging/deploy.sh
+    needs: pipeline
+    onlyWhen: The project releases versions and has, or could have, a staging environment.
+    candidates: ['**/*staging*', '**/*deploy*', '**/*release*.{yml,yaml,sh}']
+    lookFor: >-
+      How a release is tried before production today, and what a person checks then.
+    adopt: >-
+      Fill `pipeline/staging/` with `reset.sh` and `deploy.sh` and copy
+      `.tropis/templates/staging-caller.yml` to `.github/workflows/staging.yml`, keeping its
+      `run-name`, as `.tropis/README.md` says under *The pipeline*. Never run a deploy to
+      staging yourself.
+    move: >-
+      Move the project's own staging deploy into those scripts, and remove the workflow that
+      ran it. Never run a deploy to staging yourself.
+
+  - id: user-docs
+    title: Versioned documentation for the product's users
+    gives: >-
+      The documentation in `docs/user/` is built into a site with a version picker, one
+      version per release.
+    broughtBy: .tropis/scripts/user-docs.mjs
+    templates: []
+    inUse:
+      - path: docs/user/index.md
+        lacks: 'Replace this comment with that'
+    settledBy:
+      - setting: userDocs.off
+        lists: all
+    candidates:
+      - '**/{mkdocs.yml,docusaurus.config.*,book.toml,antora.yml,_config.yml}'
+      - '**/.vitepress/config.*'
+      - '**/*user-guide*'
+      - '**/{manual,help,guide,guides,wiki}/**/*.md'
+      - '!docs/user/**'
+    lookFor: >-
+      Pages written for the product's users, a site generator, a wiki or a help centre, and
+      what publishes them. The update that brought this feature wrote a skeleton in
+      `docs/user/` and may have filed backlog items starting `user-docs-`: say so.
+    adopt: >-
+      Keep the `docs/user/` skeleton and fill its overview; where the folder is missing,
+      write each page the project needs there. Commit it.
+    move: >-
+      Keep the skeleton and the backlog items starting `user-docs-`, which move the existing
+      pages and retire each other way of publishing them; file with `/idea` what they miss.
+    decline: >-
+      Write `"userDocs": { "off": ["all"] }` into `.tropis/project.json`, keeping every key
+      already there. Remove the `docs/user/` skeleton if nothing in it was filled, and the
+      backlog items starting `user-docs-` that an update filed and nobody has started.
+
+  - id: user-docs-publishing
+    title: Documentation published by each release
+    gives: The release uploads the built documentation to the host the project chose.
+    broughtBy: .github/workflows/tropis-docs.yml
+    templates: []
+    inUse:
+      - path: pipeline/docs/publish.sh
+    settledBy:
+      - setting: userDocs.off
+        lists: publishing
+    needs: user-docs
+    onlyWhen: The project releases versions.
+    candidates: ['.github/workflows/*{doc,page,site}*', '**/CNAME']
+    lookFor: What uploads the project's documentation today, and to which host.
+    adopt: >-
+      Write `pipeline/docs/publish.sh` for the host the developer names, and have the promote
+      pipeline call `.github/workflows/tropis-docs.yml`, as `.tropis/README.md` says under
+      *The product's user documentation*.
+    move: >-
+      Put the project's own upload command in `pipeline/docs/publish.sh`, and remove the
+      workflow that ran it.
+    decline: >-
+      Add `publishing` to `userDocs.off` in `.tropis/project.json`, keeping every key and
+      name already there.
+
+  - id: user-docs-link-preview
+    title: A description and picture for links to the documentation
+    gives: >-
+      A link to the documentation previews with what the product does. The documentation
+      build warns until both are set.
+    templates: []
+    inUse:
+      - setting: userDocs.description
+      - setting: userDocs.image
+    needs: user-docs
+    candidates: ['docs/user/public/**', '**/*{social,og-image,opengraph}*']
+    lookFor: >-
+      A one-sentence description in the README, the package file or a store listing, and a
+      picture the project already shares.
+    adopt: >-
+      Ask for each key of `userDocs` in `.tropis/project.json` that is missing: `description`,
+      one sentence on what the product does; `image`, a picture saved in docs/user/public/;
+      and `address`, the full address the site is published at, whose path equals
+      `userDocs.root`. Write each answer in, keeping every key already there.
+    move: The same, from the sentence and the picture the project already has.
+    decline: >-
+      Only record it, and say that the documentation build goes on warning at each release.
+
+  - id: architecture-page
+    title: An architecture page whose lists are written from the code
+    gives: >-
+      One page showing how the project is built. Its lists of what exists are written from
+      the code, and the framework checks fail when one is out of date.
+    broughtBy: .tropis/templates/architecture.md
+    templates: [architecture.md, architecture-generator.mjs]
+    inUse:
+      - path: docs/architecture.md
+        contains: '<!-- generated: '
+        lacks: 'delete this comment once the prose is filled'
+    candidates: ['**/*architecture*', '**/*system-design*', '**/c4/**']
+    lookFor: >-
+      A page, a diagram or a section of the README or `AGENTS.md` that says how the project
+      is built, and any script that generates one.
+    adopt: >-
+      Draft `docs/architecture.md` and `pipeline/architecture.mjs` from the templates, as
+      Stage 3e of `.claude/commands/bootstrap.md` says, also where the page is here but was
+      never filled in, which that stage leaves alone. The developer confirms the prose.
+    move: >-
+      Draft them the same way, moving the project's own prose into the page's sections and
+      its own generator, if any, into `read()` in `pipeline/architecture.mjs`. Then replace
+      the old page, where it is another file, with a link.
+
+  - id: readme-upkeep
+    title: A README Tropis keeps up to date
+    gives: >-
+      `/refresh-readme` writes the README from a skeleton, or reports what is behind, at the
+      level the project chooses.
+    broughtBy: .tropis/templates/readme-skeleton.md
+    templates: [readme-skeleton.md, readme-skeleton-closed.md]
+    inUse:
+      - path: docs/readme/readme.yaml
+    candidates: ['README*']
+    lookFor: >-
+      Who keeps the README today, and a script or workflow that writes any part of it.
+    adopt: >-
+      Ask which level the project wants, as Stage 3a of `.claude/commands/bootstrap.md` says,
+      and write it to `docs/readme/readme.yaml` in the shape `.claude/commands/refresh-readme.md`
+      gives, committed with this change rather than on its own.
+    move: >-
+      Write the project's own page order into `docs/readme/skeleton.md` first, then the same.
+    decline: >-
+      Write `docs/readme/readme.yaml` the same way with `level: manual`, so `/next` and
+      `/release` leave the README alone.
+
+  - id: dependency-licences
+    title: Dependencies held to the licences you allow
+    gives: >-
+      The framework checks fail on a production dependency whose licence the project does not
+      allow, and a command writes the notices that credit each one.
+    broughtBy: .tropis/templates/allowed-licences.yaml
+    templates: [allowed-licences.yaml]
+    inUse:
+      - path: allowed-licences.yaml
+    onlyWhen: The product ships npm dependencies.
+    candidates: ['**/*licen{c,s}e*', '**/*NOTICE*', '**/.fossa.yml', '**/.licensee*']
+    lookFor: >-
+      A licence checker among the development dependencies or in the CI, and a notices file.
+    adopt: >-
+      Copy `.tropis/templates/allowed-licences.yaml` to the root of the repository. The
+      developer names each licence to allow: never add one yourself. Then run
+      `npm --prefix .tropis run notices` and commit `THIRD-PARTY-NOTICES.md`.
+    move: >-
+      The same, from the list the project's own checker holds, then remove that checker.

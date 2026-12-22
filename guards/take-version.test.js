@@ -280,6 +280,17 @@ describe('take-version.mjs', () => {
     expect(next.startsWith('Next:\n  npm --prefix .tropis test\n')).toBe(true);
   }), SLOW);
 
+  // covers integration: update-offers-how-to-adopt-each-new-feature#5
+  it('names the script that lists the undecided optional features, on a take that adds none', () => inWorld({}, (w) => {
+    w.release('v0.2.1', (root) => bumpNext(root));
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    const next = r.stdout.slice(r.stdout.indexOf('Next:'));
+    expect(next).toContain('\n  node .tropis/scripts/optional-features.mjs\n');
+    expect(next).toContain('It takes the\n    place of every other offer of a feature in the text of the update command');
+    expect(next.indexOf('optional-features.mjs')).toBeLessThan(next.indexOf('  Commit.'));
+  }), SLOW);
+
   it('records the Tropis checkout origin when the checkout has one', () => inWorld({}, (w) => {
     git(w.tropis, 'remote', 'add', 'origin', 'https://example.test/tropis.git');
     w.release('v0.2.1', (root) => bumpNext(root));

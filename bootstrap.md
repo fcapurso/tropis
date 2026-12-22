@@ -248,6 +248,15 @@ the page, the generator and the area with the setup. `npm --prefix .tropis test`
 on a stale region, a path or decision the prose names that does not exist, or a diagram
 off the palette (`.claude/rules/architecture.md`).
 
+## Step 3e — Settle the optional features
+
+Run `npm --prefix .tropis ci`, then `node .tropis/scripts/optional-features.mjs`. It prints
+each optional feature of Tropis with no recorded choice, with what the project already has
+that may do the same job, and says how to offer them. Record first the choices the steps
+above settled: adopted for what was drafted, declined with the developer's reason for what
+they refused. Then offer the rest as it says. Commit `.tropis/project.json` with the setup,
+so the first update asks only about what was left open.
+
 ## Step 4 — Fill the operator guide
 
 The setup copied `templates/README.md` to `.tropis/README.md` with the display name at
@@ -416,6 +425,7 @@ still empty.
 - [ ] README level chosen (`docs/readme/readme.yaml`)
 - [ ] `docs/playbooks/test-strategy.md` drafted from the pipeline and confirmed by the developer
 - [ ] `docs/architecture.md` drafted, its regions written by `npm --prefix .tropis run architecture`, its prose confirmed by the developer
+- [ ] Each optional feature offered, and each answer given recorded in `.tropis/project.json`
 - [ ] `.tropis/README.md` placeholders filled
 - [ ] Entry file written, gotchas section first (or an explicit "expected to grow" note)
 - [ ] Each first rule confirmed before writing, with a `paths:` header; `npm --prefix .tropis run rules` run

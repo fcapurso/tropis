@@ -411,14 +411,17 @@ describe('the rule, the setup and the update', () => {
   });
 
   // covers unit: architecture-page-stays-true#7
-  it('setup copies the templates and drafts the page; the update that brings them offers it once', () => {
+  // covers unit: update-offers-how-to-adopt-each-new-feature#6
+  it('setup copies the templates and drafts the page; an update offers it with the optional features', () => {
     const setup = read('scripts/set-up-project.sh');
     for (const file of ['architecture.md', 'architecture-generator.mjs']) expect(setup).toContain(`"$BP"/templates/${file}`);
     expect(setup).toContain('"$BP"/guards/architecture-page.test.js');
     expect(read('commands/bootstrap.md')).toMatch(/## Stage 3e — The architecture page\n/);
     expect(read('bootstrap.md')).toMatch(/## Step 3d — Draft the architecture page\n/);
     const update = read('commands/update.md');
-    expect(update).toMatch(/14\. \*\*The architecture page, when the take's Added list includes\s+`\.tropis\/templates\/architecture\.md`\*\*/);
+    expect(update).toContain('node .tropis/scripts/optional-features.mjs');
+    expect(update).not.toContain('.tropis/templates/architecture.md');
+    expect(read('templates/optional-features.yaml')).toContain('\n  - id: architecture-page\n');
     expect(read('templates/package.json')).toContain('"architecture": "node ./scripts/architecture.mjs write"');
   });
 });

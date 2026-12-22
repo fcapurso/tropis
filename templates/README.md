@@ -23,8 +23,9 @@ folder: two sessions sharing it would move each other's branch. A hook refuses
 that creates the worktree instead. Your own commands in a terminal are not affected.
 
 `.tropis/project.json` holds the project's own settings: `name`, `public`, `ungated`,
-`timeZone` and `testPatterns`, an array of globs for test files beyond the usual
-conventions, which a plan must mark when it edits one that exists.
+`optionalFeatures` (*Your choice of optional features*), `timeZone` and `testPatterns`, an
+array of globs for test files beyond the usual conventions, which a plan must mark when it
+edits one that exists.
 No update replaces it; an update moves an older `.claude/project.json` into it.
 
 The display name is `{ "name": "…" }`. Setup writes it when it is given one; the backlog
@@ -258,7 +259,8 @@ with the site title, the description and the picture, whose address is made abso
 from `address` and the version's own folder (a path picture without `address` writes no
 picture tag). While one is not set, or the picture's file is missing, `build` and
 `preview` print a warning saying how to set it, and the release run shows it as an
-annotation; the build still succeeds. Setup and `/update` ask for them.
+annotation; the build still succeeds. Setup asks for them, and `/update` while you have
+neither set nor declined them.
 
 The project can add its own styles. A file `docs/user/theme.css`, beside the pages, is
 loaded after the shipped theme's styles when it exists, in the build and the preview. It
@@ -393,6 +395,23 @@ the licence text it ships. Commit it; the checks fail while it credits other pac
 than the lock files hold, so run it again after each change to a lock file.
 `node .tropis/scripts/dependency-licences.mjs check` runs the check alone.
 
+## Your choice of optional features
+
+Some of Tropis is optional: the pipeline and its gate, the test strategy page, the
+architecture page, versioned user documentation, the licence check and more. An update
+offers each one you neither use nor have decided on, whichever release brought it. It first
+looks at what your project already does for the same job, then you choose: take the feature
+as it ships (`adopted`), bring your own practice into it (`moved`), keep part of each
+(`hybrid`), leave it (`declined`), or keep your practice and propose it to Tropis
+(`proposed`). The choice is recorded under `optionalFeatures` in `.tropis/project.json`, and
+no later update asks about it.
+
+    node .tropis/scripts/optional-features.mjs
+
+lists what is still open. With `show <id>` it says what one feature offers and what you
+chose, a declined one included. `forget <id>` drops the choice, so the next update offers
+it again, and says when a setting or a file must go too, such as `ungated`.
+
 ## Where the framework lives
 
 This project was set up from the framework at `{{BLUEPRINT_URL}}`. General adoption,
@@ -429,7 +448,7 @@ where an update merges one or moves it, its report says so.
 
 | File | What reads it | Format |
 |---|---|---|
-| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs` | JSON object, each key optional: *Setting up a working copy*, *The product's user documentation*, *Your test strategy* |
+| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs | JSON object, each key optional: *Setting up a working copy*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features* |
 | `.tropis/worktree-setup.txt` | the prompt `/dispatch` prints, for each worktree a plan creates | one command per line, `#` for comments: *Setting up a working copy* |
 | `AGENTS.md` | every agent session, through `CLAUDE.md`; the entry-file check; `generate-rules.mjs` for the files it imports | Markdown, starting with the workflow's `@` import |
 | `.claude/settings.json` | Claude Code; an update merges it, keeping your keys and hook entries | Claude Code's settings JSON |
