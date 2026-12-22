@@ -110,6 +110,7 @@ From `docs/playbooks/test-strategy.md`:
 | `guards/leftover-references.test.js` | new: the unit cases |
 | `guards/take-version.test.js` | **adapts** — cases added for a take that removes things |
 | `guards/update.test.js` | **adapts** — a case added for the command's text |
+| `guards/host-neutral.test.js` | **adapts** — the new script joins the list of files that name gh |
 | `docs/playbooks/test-coverage.yaml` | the new script and guard |
 | `framework/DECISIONS.md` | the new decision |
 | `templates/README.md` | operator guide: what the take lists |
@@ -271,6 +272,10 @@ by a new case, and got no fourth review.
 At the rebase onto `cb77132` only `RELEASES.md` and `framework/DECISIONS.md` conflicted,
 both sides' additions kept, and this decision became FW-142.
 
+The first pipeline run failed on `host-neutral`: the last fix names `gh` among the programs
+a script may run, and each file that names it is listed with a reason. Listed, a
+mechanical fix; the builder had not run that guard after the last fix.
+
 ### Outstanding disposition
 
 - The check before an update says `not now` over a line the update corrects: filed as
@@ -288,3 +293,5 @@ Three fresh reviews have reported, every finding is answered above, and the chec
 
 - `guards/take-version.test.js` — **adapts**: cases added, no expectation moved.
 - `guards/update.test.js` — **adapts**: a case added, no expectation moved.
+- `guards/host-neutral.test.js` — **adapts**: a file added to its list, no expectation
+  moved.
