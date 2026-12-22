@@ -33,6 +33,8 @@ rules`. Skip this step if you have no such file.
   own style from `.claude/rule-additions/user-docs.md`, which wins where they differ.
   `/update` offers to write that style with you. You can have the same guidance reach other
   text your users read, such as emails, by adding its path to the `user-docs` area.
+- Use double quotes in your documentation's description. Each page's description for search
+  engines is now written whole, where it used to end at the first quote.
 
 ## [0.19.0] — 2026-12-22
 

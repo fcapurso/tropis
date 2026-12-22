@@ -262,10 +262,35 @@ export function sitePaths(root, version, isLatest) {
  */
 const META_TAG = /^[ \t]*<meta\s[\s\S]*?>$/gm;
 
+// VitePress writes the meta description it takes from the settings or the front matter
+// unescaped, and the generator tag right after it: that neighbour ends the value, which
+// may itself hold `">`, and keeps a `head` tag, already escaped, from being matched.
+const META_DESCRIPTION = /(<meta name="description" content=")([\s\S]*?)(">\s*<meta name="generator" content="VitePress)/;
+
+/**
+ * A built page with its meta description escaped as VitePress escapes the title.
+ * @param {string} html
+ * @returns {string}
+ */
+export function escapeDescription(html) {
+  return html.replace(META_DESCRIPTION, (_, open, value, close) => open + value
+    .replace(/&(?![\w#]+;)/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;') + close);
+}
+
+function escapeDescriptions(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, e.name);
+    if (e.isDirectory()) escapeDescriptions(path);
+    else if (e.name.endsWith('.html')) writeIfChanged(path, escapeDescription(readFileSync(path, 'utf8')));
+  }
+}
+
 /**
  * Whether a link preview reads a tag, whatever the order of its attributes: VitePress
- * writes a page's own front-matter tags as given, and does not escape the description,
- * so its `content` may hold a `"`.
+ * writes a page's own front-matter tags as given.
  */
 const isPreviewTag = (tag) => /\s(?:name|property)="(?:description"|og:|twitter:)/.test(tag);
 
@@ -754,6 +779,7 @@ export function main(argv, root) {
       rmSync(join(dest, dir), { recursive: true, force: true });
       const r = vitepress(site, work, ['build', '.', '--outDir', join(dest, dir)], ['ignore', 'ignore', 'inherit']);
       if (r.status !== 0) refuse(`VitePress could not build ${dir}: see above.`);
+      escapeDescriptions(join(dest, dir));
     }
   } finally {
     rmSync(work, { recursive: true, force: true });
