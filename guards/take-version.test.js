@@ -1985,3 +1985,66 @@ describe('taking the release that brings the criteria check', () => {
     expect(strategySection(r.stdout)).toBeNull();
   }), SLOW);
 });
+
+describe('the lines that still name what a take removed', () => {
+  /** The report's Needs a decision lines that name something gone. */
+  const leftovers = (stdout) => stdout.split('\n').filter((l) => / — names .*, now gone: /.test(l));
+
+  // covers integration: update-lists-references-to-what-it-deleted#1
+  // covers integration: update-lists-references-to-what-it-deleted#2
+  it('lists each line, with its file and number, and changes none', () => inWorld({
+    v020: {
+      'commands/old-command.md': '---\ndescription: Old.\n---\n\nAn old command.\n',
+      'framework/old-guide.md': '# An old guide\n',
+    },
+  }, (w) => {
+    const stamp = stamped('---\nalwaysApply: true\n---\n\nA rule.\n');
+    write(w.project, '.cursor/rules/planning.mdc', stamp);
+    write(w.project, 'docs/backlog-board/BOARD.md', '# Board\n');
+    write(w.project, 'AGENTS.md', '# Entry\n\nCursor reads `.cursor/rules/`.\nRun `npm --prefix .tropis run next`.\n');
+    write(w.project, '.tropis/README.md', '# Guide\n\nThe commands are `/next`, `/old-command`.\n');
+    write(w.project, 'README.md', '# Project\n\nSee [the board](docs/backlog-board/BOARD.md).\n');
+    write(w.project, 'docs/how.md', '# How\n\nRun `node .tropis/scripts/sprint.mjs report --wide`.\nRead .claude/framework/old-guide.md.\n');
+    w.commit('documents that name what the next release removes');
+    // The held release's script takes an option the next one does not.
+    const held = read(w.project, '.tropis/scripts/sprint.mjs');
+    write(w.project, '.tropis/scripts/sprint.mjs', `${held}\nexport const WIDE = '--wide';\n`);
+    const record = recordOfProject(w.project);
+    record.files['.tropis/scripts/sprint.mjs'] = fingerprint(read(w.project, '.tropis/scripts/sprint.mjs'));
+    write(w.project, '.tropis/installed.json', `${JSON.stringify(record, null, 2)}\n`);
+    w.commit('as the held release shipped it');
+    w.release('v0.2.1', (root) => {
+      rmSync(join(root, 'commands/old-command.md'));
+      rmSync(join(root, 'framework/old-guide.md'));
+      edit(root, 'scripts/sprint.mjs', (t) => `${t}\n// Changed.\n`);
+    });
+    const documents = ['AGENTS.md', '.tropis/README.md', 'README.md', 'docs/how.md'];
+    const before = documents.map((rel) => read(w.project, rel));
+
+    const r = w.take('v0.2.1');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(leftovers(r.stdout)).toEqual([
+      '  AGENTS.md:3 — names .cursor/rules/, now gone: Cursor reads `.cursor/rules/`.',
+      '  README.md:3 — names docs/backlog-board/BOARD.md, now gone: See [the board](docs/backlog-board/BOARD.md).',
+      '  .tropis/README.md:3 — names /old-command, now gone: The commands are `/next`, `/old-command`.',
+      '  docs/how.md:3 — names sprint.mjs --wide, now gone: Run `node .tropis/scripts/sprint.mjs report --wide`.',
+      '  docs/how.md:4 — names .claude/framework/old-guide.md, now gone: Read .claude/framework/old-guide.md.',
+    ]);
+    const decisions = r.stdout.slice(r.stdout.indexOf('Needs a decision:\n')).split('\n\n')[0];
+    expect(leftovers(decisions)).toHaveLength(5);
+    expect(r.stdout).toContain('  Correct each line that names what is gone: the checks catch few of them.\n  Commit.\n');
+    expect(documents.map((rel) => read(w.project, rel))).toEqual(before);
+  }), SLOW);
+
+  // covers integration: update-lists-references-to-what-it-deleted#3
+  it('says nothing when the take removes nothing', () => inWorld({}, (w) => {
+    write(w.project, 'docs/how.md', 'Run /old-command, and read .claude/framework/old-guide.md.\n');
+    w.commit();
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    expect(leftovers(r.stdout)).toEqual([]);
+    expect(r.stdout).not.toContain('names what is gone');
+  }), SLOW);
+});

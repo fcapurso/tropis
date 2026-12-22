@@ -43,6 +43,7 @@ const GITHUB_ONLY = {
   'scripts/ci-minutes.mjs': 'counts GitHub Actions minutes',
   'scripts/closing-issues.mjs': "GitHub's issue-closing keywords",
   'scripts/coverage-reports.mjs': 'reads the coverage reports GitHub Actions keeps as artifacts',
+  'scripts/leftover-references.mjs': 'only names gh among the programs a script may run; it calls nothing on GitHub',
   'scripts/check-prerequisites.sh': 'reports gh as optional',
 };
 

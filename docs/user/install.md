@@ -62,6 +62,10 @@ What to expect in the result:
 - **Your own settings and additions are kept**: hook entries you added, your
   `.tropis/project.json`, your `pipeline/` scripts and your rule additions. A rule you
   had edited that the release no longer ships stays as a rule of your own.
+- **You are told which documents name what is gone.** `/update` lists the lines of your
+  entry files, README, operator guide and `docs/` that name a file, command or script option
+  the release removed, and proposes a correction for each. The ones you accept are in the
+  update's commit.
 - **A breaking release** asks for your yes only after its steps have been shown.
 
 The commands `/update` runs, `check-version.mjs` and `take-version.mjs`, can also be run

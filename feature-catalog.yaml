@@ -10920,7 +10920,7 @@
 # its template became operator-guide-follows-its-template.
 - id: update-lists-references-to-what-it-deleted
   title: Taking a release lists every project file that still names what it deleted
-  status: building
+  status: shipped
   value: After a release deletes a shipped file or command, the project's own files stop
     pointing at things that are gone. Today the take deletes them and the checks pass
     while the entry file, operator guide and README still name them, so only a reader
@@ -10939,9 +10939,26 @@
       commit carries the corrections the developer accepts.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/leftover-references.mjs
+    - scripts/take-version.mjs
+    - commands/update.md
   refs:
     - docs/superpowers/plans/2026-12-22-update-lists-references-to-what-it-deleted.md
+
+# Seen in the fresh-agent check of update-lists-references-to-what-it-deleted, 2026-12-22.
+- id: check-allows-for-lines-the-update-corrects
+  title: The check before an update does not advise against a release over a line the update itself corrects
+  status: idea
+  value: When an entry file names a framework file the new release deletes, the check
+    before the update answers not now, because the framework checks fail on that line in
+    its scratch copy. The update lists that line and proposes its correction, so the
+    developer is advised against a release that is safe once it is taken.
+  acceptanceCriteria: []
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
 
 # Split from update-lists-references-to-what-it-deleted when it was shaped, 2026-12-22.
 # Possibly part of update-offers-how-to-adopt-each-new-feature.

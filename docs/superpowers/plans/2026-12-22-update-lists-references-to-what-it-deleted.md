@@ -110,6 +110,7 @@ From `docs/playbooks/test-strategy.md`:
 | `guards/leftover-references.test.js` | new: the unit cases |
 | `guards/take-version.test.js` | **adapts** — cases added for a take that removes things |
 | `guards/update.test.js` | **adapts** — a case added for the command's text |
+| `guards/host-neutral.test.js` | **adapts** — the new script joins the list of files that name gh |
 | `docs/playbooks/test-coverage.yaml` | the new script and guard |
 | `framework/DECISIONS.md` | the new decision |
 | `templates/README.md` | operator guide: what the take lists |
@@ -148,3 +149,149 @@ From `docs/playbooks/test-strategy.md`:
 | 1, 2 | `guards/take-version.test.js`, `guards/leftover-references.test.js` |
 | 3 | `guards/leftover-references.test.js` |
 | 4 | `guards/update.test.js`, and the fresh-agent check |
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with git 2.43.0 and node
+v22.24.0 on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 5 are done, except the backlog's move to `shipped`, which is committed after
+the review.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh --guard leftover-references`: `Tests: 10 passed, 10
+  total`. `--guard update`: `17 passed`. `--guard decision-titles`: `17 passed`. `--guard
+  private-material`: `30 passed`. `--guard framework-integrity`: `1 passed`.
+- With the call in `take-version.mjs` replaced by an empty list and item 15 taken out of
+  the command, in a throwaway copy, the new cases of the two guards:
+  `2 failed, 107 skipped, 1 passed`. The one that passed says a take that removes nothing
+  lists nothing.
+- The whole self-check, `take-version` included, is in the review record.
+- A real take: a project set up from v0.16.1, with three lines added to its `AGENTS.md`,
+  took v0.18.0 with this branch's scripts. Listed under *Needs a decision*: the three
+  added lines, for docs/model-picks.md, for `sprint.mjs launch` with
+  `dispatch.mjs --subscriptions`, and for `/refresh-model-tiers`, and three lines nobody
+  planted: the template `AGENTS.md`'s own on `.cursor/rules/*.mdc`, and the operator
+  guide's on `sprint.mjs launch <id> --tool cursor` and on `/refresh-model-tiers`. Those
+  are the kinds of line the adopter found by reading.
+- Fresh-agent check: Claude Code, a subagent on `opus` (claude-opus-5-6), in a scratch
+  project whose invented next release removes a command, a framework document and a script
+  option. Given the command and the developer's answers, it put each of the five listed
+  lines to the developer with a proposal, took the replacement from the release notes, and
+  proposed leaving the one that tells what used to be. The commit on its update branch
+  holds the three accepted corrections; the refused one and the historical one are
+  unchanged, and its closing text names both. Judged from its commit and the file it wrote
+  its questions to.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-leftover-references`.
+
+### Judgment calls
+
+- What was removed is worked out by comparing the project before and after the take, not
+  from the take's own list, so a deletion added to the take later is covered.
+- `docs/backlog-board/` is left out with the records: its page is generated and its bands
+  judge open work.
+
+### What the plan got wrong
+
+- It says every check passes while a stale line is left. The fresh-agent check showed one
+  that fails: `framework-integrity` reads backticked paths under `.claude/` in the entry
+  file. The command, the report and the decision now say the checks catch few of them.
+
+### Outstanding
+
+- That failure makes `check-version.mjs` answer `not now` for a release whose only fault
+  is a line the update is about to correct. Older than this change; filed as an idea,
+  `check-allows-for-lines-the-update-corrects`.
+
+## Review record
+
+Written by the session that built the plan, from the reports of three fresh Claude Code
+subagents on Opus: the first reviewed the whole branch, the second and the third the fixes
+made after the one before. Git 2.43.0, node v22.24.0, Linux x86_64, in a Claude Code cloud
+session.
+
+Subagent tokens: 353761 (133,065, 115,152 and 105,563), and 98,314 for the fresh-agent
+check.
+
+### Checks re-run
+
+- By the first reviewer: `--guard leftover-references` `10 passed`, `take-version` passed,
+  `update` `17 passed`, `private-material` `30 passed`; the call and item 15 taken out,
+  one case failed in each guard; a real take from v0.16.1 to v0.18.0.
+- By the second and third: the module before and after each fix, on invented projects and
+  on the text of real releases, with no line gained or lost in the latter.
+- By the builder: the whole self-check on the first version, `Self-check passed`; after
+  the second fix, `take-version` `93 passed`, `update` `17 passed`; after the last,
+  `leftover-references` `14 passed`, and the same 43 lines on the real releases. The
+  pipeline runs the whole self-check on the merged code.
+
+### Found
+
+Public exposure: all three read their diff for names, home paths, hostnames and addresses:
+nothing.
+
+First review:
+
+1. A folder of the same name elsewhere in the project was listed as gone — fixed.
+2. An option of another program on the line was given to the script — fixed where a code
+   span, `&&` or a nearer script tells them apart; the rest kept, and in FW-142.
+3. A subcommand after another word, and other ways to write an npm call, were missed —
+   fixed for words the script knows, options, placeholders and `|`; the rest in FW-142.
+4. An option that moved into an imported file is listed — kept, in FW-142.
+5. A removed file that git ignored was not reported — fixed.
+6. The report cuts a line at 100 characters — kept: it names the file, the line and what
+   is gone. The marks count only under `docs/` — kept, now said in the guide and FW-142.
+   The user page promised too much — fixed.
+
+Second review:
+
+7. The fix for 2 lost an option named before its script, or in a span with the script's
+   own word, and the fix for 3 lost `--prefix ./.tropis` and `-C .tropis` — fixed.
+8. The project's own npm script could be blamed, and only the first of
+   `launch|watch` was named — fixed. A grammar slip in the user page — fixed.
+9. A file git ignores does not count as kept when a bare name is judged — kept: remote,
+   and the developer declines the line. The same for a folder — fixed.
+
+Third review:
+
+10. A wrapped call was missed when its second line named another script, and a span
+    calling git was given to a script that runs git — fixed.
+11. Prose about the `.tropis` folder read as an npm call, a line under a closing fence was
+    misread, and `docker … && node …` was listed — fixed.
+12. An option on the line above its script is missed — kept, in FW-142.
+
+The fixes for 10 and 11 are the ones the third reviewer described, mechanical, each held
+by a new case, and got no fourth review.
+
+At the rebase onto `cb77132` only `RELEASES.md` and `framework/DECISIONS.md` conflicted,
+both sides' additions kept, and this decision became FW-142.
+
+The first pipeline run failed on `host-neutral`: the last fix names `gh` among the programs
+a script may run, and each file that names it is listed with a reason. Listed, a
+mechanical fix; the builder had not run that guard after the last fix.
+
+### Outstanding disposition
+
+- The check before an update says `not now` over a line the update corrects: filed as
+  `check-allows-for-lines-the-update-corrects`.
+
+### Learnings routed
+
+Nothing generalises beyond FW-142.
+
+### Merged because
+
+Three fresh reviews have reported, every finding is answered above, and the checks pass.
+
+### Tests changed
+
+- `guards/take-version.test.js` — **adapts**: cases added, no expectation moved.
+- `guards/update.test.js` — **adapts**: a case added, no expectation moved.
+- `guards/host-neutral.test.js` — **adapts**: a file added to its list, no expectation
+  moved.

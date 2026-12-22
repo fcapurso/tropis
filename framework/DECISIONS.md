@@ -5345,3 +5345,41 @@ tag is merged, though `/release` stops for it earlier. A sample shows what the p
 stored for made-up data, so a shape only real data takes is still missed. Nothing stops
 a project naming a version as having no sample when it could have one, beyond the reason
 a reviewer reads.
+
+## FW-142: A take lists the lines of a project's documents that name what it removed, and /update corrects them
+
+**Covers:** /update, take-version, stale references, removed commands, script options, entry files, operator guide, records
+
+**Date:** 2026-12-22 · **Status:** Accepted.
+
+**Context:** A take deletes what a release stopped shipping, and the project's own
+documents go on naming it. The checks catch only a path in backticks under a few folders
+that agents are sent to; a command, an option or any other path passes. One adopter's
+take left its entry file naming a removed rules folder, its operator guide two removed
+commands and its README a deleted board file, and only a reader found them.
+
+**Decision:** The take compares the project before and after itself. A path that no
+longer exists, a slash command or npm script that went, and an option or subcommand that
+a script's code no longer holds count as removed. It lists each line naming one of them,
+in the entry files, the README, the operator guide and the text files under the docs
+folder, under *Needs a decision*, and changes none. `/update` proposes a correction for
+each and commits the accepted ones with the update. An option counts only beside its
+script, and a name only where no file left in the project has it, so a word in ordinary
+prose is not a hit. Under the docs folder, plans, specs, recorded checks, the board and
+documents marked generated or historical are left out: they say what was true when written.
+
+**Rejected:** A list of removals kept by hand for each release: it is one more thing to
+forget, and the comparison needs none. Correcting the lines in the take: whether a
+sentence goes or names a replacement needs a reader. A check that fails on such a line
+after the update: a document may rightly say what used to be, and nothing on disk still
+says what an earlier release removed. Searching the whole repository: code that calls a
+removed script fails by itself, and records would fill the list.
+
+**Consequences:** A project that took a release before this one is not told about what
+that release left behind. What a script takes is read from its own text, one file at a
+time. So an option that moved into a file it imports is listed though it works, and so is
+the same option of another program that a line names with the script, outside a code span
+of its own. The developer sees each line and declines those. An option the script still
+holds for another use is missed, and so is a subcommand after a word the script does not
+know, an option on the line above its script, or a call wrapped over three lines. A page
+that happens to carry one of the two marks in its prose is skipped whole.

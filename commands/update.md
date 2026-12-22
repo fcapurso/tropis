@@ -247,6 +247,17 @@ Do these in order. The take's report is the list: `Next:`, then *Needs a decisio
    no, write nothing. The template is Added only on the take that first brings it, so a
    declined offer is never offered again; the developer can draft the page later from
    the template and the skeleton in `.tropis/templates/`.
+15. **Each line that names something gone**, listed under *Needs a decision* as
+   `<file>:<line> — names <what>, now gone`: the project's own documents still point
+   at a file, command or script option this release removed. The checks catch few of
+   them, and no later update lists them again. Do this item last, since the items above edit
+   the same files, and find each line by its text where its number has moved. Read what
+   the release put in its place, in the clone's `RELEASES.md` for each version after
+   `held`. For each line propose the corrected text: name the replacement where there is
+   one, and otherwise take out the sentence or the list entry. When the line is right as
+   it stands, because it tells what used to be or names something of the project's own,
+   say so and propose leaving it. Show all the proposals together, ask which to apply,
+   and apply those, so they are committed with the update.
 
 ## Stage 7 — Check again
 
@@ -291,6 +302,7 @@ Then discard the clone. Print:
 - any required step not done
 - each version in `unread`, and what was done about its quoted section
 - files kept because the project changed them
+- each line that still names something gone and was left uncorrected, with its file
 - the files the take moved, from its *Moved* list: say that the project's settings and
   worktree setup now live under `.tropis/`, where releases before this one kept them in
   `.claude/`
