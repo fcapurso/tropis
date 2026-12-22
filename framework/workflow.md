@@ -295,9 +295,27 @@ when the framework half exists to serve the application half. Full rule:
   reads, so the pipeline runs for them, such as the release notes `/release` commits
   and a README a check reads. `node .tropis/scripts/pipeline.mjs to-main` answers for
   any path given on standard input.
+  **The paperwork queue is not for this project.** It lands through a pull request that
+  waits for a required check, and there is none. Make a paperwork step, a claim
+  included, as one commit on a branch in a worktree of its own (above):
+  - **Where `to-main` answers `yes` for every file in it, push it straight to the main
+    branch:** `git push origin HEAD:main`, with no queue, pull request or merge token.
+    Then run `node .tropis/scripts/main-status.mjs --wait HEAD`, as after any merge. A
+    step with any other file merges as *Merge and clean up* says.
+  - **Before each push run `node .tropis/scripts/merge-token.mjs`.** While it says
+    `(a hold)`, the developer is keeping `main` still, for a release say: run it again
+    until the hold is released, or where a session may not last, on a scheduled wake
+    (*Waiting where a session may not last*). Push at any other answer, one that could
+    not tell included, and where this session took the hold itself, as `/release` does.
+  - **When git refuses the push, run `git fetch origin && git rebase origin/main`** and
+    push again. For a claim, first run the overlap check again and amend the commit with
+    what it writes, so the claim is always checked against every claim already on `main`.
+    When the fetch brought nothing new, the host itself refuses the push: merge the step
+    as *Merge and clean up* says, and say so.
   **Anything under `.claude/rules/`, `.claude/rule-additions/` or `.claude/framework/`
-  needs a branch, and so does anything under `.claude/commands/`**: a command changes
-  how every later session behaves. A command edit needs a commit body but no fresh-agent
+  needs a branch, and so does anything under `.claude/commands/`**, merged as *Merge and
+  clean up* says and never pushed straight to `main`: a command changes how every later
+  session behaves. A command edit needs a commit body but no fresh-agent
   check, unless it changes what an agent is told to do.
 - **What may skip a pull request and what CI may skip are one list.** On Tropis's
   pipeline that holds by construction: `framework-commit-check.sh` and the pipeline's
@@ -682,8 +700,9 @@ time. A group is many things, so its pull request keeps one commit per contribut
 each with its contributor as author, and lands by rebase rather than squash: history
 shows each contribution, and each can be reverted alone. A plan for one backlog item
 still lands as one squash-merge.
-The paperwork queue lands by rebase too, for the same reason, in every project
-(*Branching*, *Paperwork waits in one queue and lands about once a day*).
+The paperwork queue lands by rebase too, for the same reason, in every project whose
+main branch is gated (*Branching*, *Paperwork waits in one queue and lands about once a
+day*).
 
 Parallel branches share a base, so `main` moves under them as siblings land. Before each
 merge:
@@ -748,7 +767,11 @@ session the developer started by hand — runs the whole of this document, in th
 2. Claim it: run the overlap check on the plan (*Plans that touch the same files*), then
    commit the plan, the shaping and the move to `building` as one step, add it to the
    paperwork queue and land the queue, under the merge token (*Branching*, *A claim
-   enters the queue only under the merge token*).
+   enters the queue only under the merge token*). Where the main branch is not gated,
+   there is no queue and no token: push that one commit straight to `main`, unless a hold
+   is in place, and when the push is refused, rebase, run the overlap check again and
+   push again (*Branching*, *The paperwork queue is not for this project*). Every later backlog edit this section
+   sends to the queue, or lands under the token, goes the same way there.
 3. Build the plan yourself. `bash .tropis/scripts/isolate-for-plan.sh <plan>` creates its
    worktree from its Repositories table; there, run the commands in
    `.tropis/worktree-setup.txt`, or `npm --prefix .tropis ci` where that file does not
@@ -914,8 +937,26 @@ proved nothing*.)
 **Where the tool's command line is not signed in**, as in a Claude Code cloud
 container, run the probe as a subagent of the session, with only the repository and a
 task, and record it as such: the tool and its version, the platform, "subagent", and
-the calls and answers quoted from the session's own transcript, which shows them. A
-probe run that way is not one that skipped the visible calls.
+the calls and answers quoted from where the tool keeps them, never from the subagent's
+report. The session receives only that report, so open the calls:
+
+- **In a Claude Code cloud session**, they are in the session's own event list, not in
+  the container. Call `list_events`, a tool of the `claude-code-remote` server, with the
+  session's own id, which `CLAUDE_CODE_REMOTE_SESSION_ID` holds, and `kinds` set to
+  `user` and `assistant`. An event of a subagent carries in `parent_tool_use_id` the id
+  of the Agent call that started it; the session's own events carry `null` there. A call
+  is a `tool_use` in an `assistant` event, and its answer the `tool_result` with the same
+  id in a `user` event. The first page holds the newest events. Pass `limit` 100, and
+  read back with `before_id` set to the page's `first_id`, while `has_more` is true, until
+  the Agent call itself appears: `kinds` filters a page after it is read, so a page can
+  come back empty before the end. A long page is saved to a file as one line of JSON:
+  pick the events out with a short script, not with `grep`.
+- **On a person's machine**, they are in the subagent's transcript,
+  `~/.claude/projects/<project>/<session id>/subagents/agent-<agent id>.jsonl`.
+
+**Where neither can be opened, say so in the record.** The check then rests on what the
+subagent left behind, its files and commits, and a check that depends on a refusal, a
+hook's or a command's, is inconclusive, never a pass.
 
 **Keep the probe to the route the clause watches.** A clause that acts on one tool — a
 hook on file writes, say — is tested only by a probe that does the work through that

@@ -10311,9 +10311,12 @@
 # x86_64), and the session received each one's final reply only, with no transcript of
 # its calls it could open. The workflow's fresh-agent check says such a probe's calls and
 # answers are quoted from the session's own transcript.
+# 2026-12-22, shipped (FW-140). The calls are in the cloud session's own event list, read
+# with list_events. Criteria 1 and 2 by guards/release.test.js; 3 by a fresh agent, in the
+# plan's handover report.
 - id: subagent-probe-calls-can-be-read
   title: A probe run as a subagent leaves calls its dispatcher can read
-  status: building
+  status: shipped
   value: Someone judging a fresh-agent check run as a subagent, where the tool's command
     line is not signed in, can read what the agent ran and what answered, as the workflow
     asks, instead of judging from the agent's own account. Either a way to read a
@@ -10327,9 +10330,13 @@
       depending on a refusal is then inconclusive, never a pass.
     - A session told to record such a check quotes a call and its answer from that place,
       not from the agent's own account.
+  untested:
+    3: No test can tell what an agent does with the text - a fresh agent recorded such a check from the event list, in the plan's handover report.
   type: bug
   layer: product
-  modules: []
+  modules:
+    - framework/workflow.md
+    - guards/release.test.js
   refs:
     - docs/superpowers/specs/2026-12-20-rule-with-and-without-finding.md
     - docs/superpowers/plans/2026-12-22-probe-calls-and-ungated-claims.md
@@ -11013,9 +11020,11 @@
 # backlog item, step 2, says without condition to land the claim through the paperwork
 # queue, which opens a pull request. Branching sends an ungated project's paperwork
 # straight to main. Both agents worked it out, after reading three sections.
+# 2026-12-22, shipped (FW-140). Criterion 1 by guards/release.test.js; 2 by a fresh agent
+# that claimed an invented item while another claim landed first.
 - id: claim-steps-cover-an-ungated-project
   title: The steps for claiming a backlog item say what to do where the main branch is not gated
-  status: building
+  status: shipped
   value: A session in a project whose main branch is not gated claims an item without
     working out from three sections that the paperwork queue is not for it.
   acceptanceCriteria:
@@ -11023,9 +11032,13 @@
       branch is not gated, with no paperwork queue, pull request or merge token.
     - A session told to claim an item in such a project lands it that way, and runs the
       overlap check again when another claim reached the main branch first.
+  untested:
+    2: No test can tell what an agent does with the text - a fresh agent claimed an invented item that way, in the plan's handover report.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - framework/workflow.md
+    - guards/release.test.js
   refs:
     - docs/superpowers/plans/2026-12-22-probe-calls-and-ungated-claims.md
 

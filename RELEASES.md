@@ -59,6 +59,13 @@ For the full development history, see the git log.
   changed. `/release` lists the stale checks, repeats their steps in the check on
   staging, and names each step that asks for more than a look as one to turn into an
   end-to-end test.
+- Claim a backlog item in a project whose main branch is not gated without working out
+  the route: the workflow now says to push the claim straight to the main branch, with no
+  paperwork queue, pull request or merge token, and to check it again when another claim
+  got there first.
+- Trust a fresh-agent check run as a subagent: the workflow now says where Claude Code
+  keeps what that agent ran and what answered, in a cloud session and on your own
+  machine, so the record quotes it instead of the agent's own account.
 
 ### What to do by hand
 
