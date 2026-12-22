@@ -17,7 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import {
-  PARTS, SKELETON, adoptionFindings, main, metaOf, previewOf, previewWarning, publishedNotes, publishedVersions, rootOf, settingsOf, shownAsWritten, sidebarOf, sitePaths, stage, themeEntry, titleOf,
+  PARTS, SKELETON, adoptionFindings, main, metaOf, previewOf, previewWarning, publishedNotes, publishedVersions, rootOf, rootPage, settingsOf, shownAsWritten, sidebarOf, sitePaths, stage, themeEntry, titleOf,
 } from '../scripts/user-docs.mjs';
 
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -633,5 +633,98 @@ describe('the link preview', () => {
     mkdirSync(join(root, '.tropis'), { recursive: true });
     writeFileSync(join(root, '.tropis/project.json'), settings({ description: '' }));
     expect(() => main(['build', '--out', join(root, 'out'), '--version', '1.0'], root)).toThrow(/"userDocs.description"/);
+  });
+});
+
+describe('the page at the site\'s root', () => {
+  // Stands in for VitePress: each build writes a home page from the configuration it was given.
+  const GENERATOR = `const { readFileSync, mkdirSync, writeFileSync } = require('node:fs');
+const config = JSON.parse(readFileSync('.vitepress/config.mjs', 'utf8').replace(/^export default /, '').replace(/;\\s*$/, ''));
+const out = process.argv[process.argv.indexOf('--outDir') + 1];
+const attrs = (a) => Object.entries(a).map(([k, v]) => \` \${k}="\${v}"\`).join('');
+mkdirSync(out, { recursive: true });
+writeFileSync(out + '/index.html', [
+  '<!DOCTYPE html>', '<html>', '<head>',
+  \`<title>Overview | \${config.title}</title>\`,
+  \`<meta name="description" content="\${config.description ?? 'A VitePress site'}">\`,
+  '<meta name="generator" content="VitePress">',
+  ...config.head.map(([tag, a]) => \`<\${tag}\${attrs(a)}>\`),
+  '</head>', '<body><meta property="og:title" content="not in the head"></body>', '</html>',
+].join('\\n'));
+`;
+
+  const built = (userDocs) => {
+    const root = mkdtempSync(join(tmpdir(), 'user-docs-root-'));
+    const put = (path, text) => {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    };
+    put('docs/user/index.md', '# Overview\n');
+    put('.tropis/project.json', `${JSON.stringify({ name: 'Harbour Log', userDocs })}\n`);
+    put('.tropis/docs-site/package.json', '{}\n');
+    put('.tropis/docs-site/node_modules/vitepress/package.json', '{}\n');
+    put('.tropis/docs-site/node_modules/vitepress/bin/vitepress.js', GENERATOR);
+    const saved = [process.stdout.write, process.stderr.write, process.env.GITHUB_ACTIONS];
+    process.stdout.write = () => true;
+    process.stderr.write = () => true;
+    delete process.env.GITHUB_ACTIONS;
+    try {
+      expect(main(['build', '--out', join(root, 'site'), '--version', '1.4'], root)).toBe(0);
+    } finally {
+      [process.stdout.write, process.stderr.write] = saved;
+      if (saved[2] !== undefined) process.env.GITHUB_ACTIONS = saved[2];
+    }
+    const read = (path) => readFileSync(join(root, 'site', path), 'utf8');
+    return { index: read('index.html'), latest: read('latest/index.html') };
+  };
+  const tags = (html) => html.split('</head>')[0].split('\n')
+    .filter((line) => /^<title>|^<meta (name="description"|property="og:|name="twitter:)/.test(line));
+
+  // covers integration: user-docs-root-page-carries-the-link-preview#1
+  // covers integration: user-docs-root-page-carries-the-link-preview#3
+  it('carries the home page\'s title and preview tags, the picture absolute, and opens latest/ at once', () => {
+    const { index, latest } = built({
+      root: '/log/', description: 'Every tide, written down.', image: 'preview.png', address: 'https://docs.example.org/log/',
+    });
+    expect(tags(index)).toEqual(tags(latest));
+    expect(tags(index)).toContain('<meta property="og:image" content="https://docs.example.org/log/latest/preview.png">');
+    expect(index).toContain('<title>Overview | Harbour Log</title>');
+    expect(index).not.toContain('not in the head');
+    expect(index).not.toContain('name="generator"');
+    expect(index).toContain('<link rel="canonical" href="https://docs.example.org/log/latest/">');
+    expect(index).toContain('<meta http-equiv="refresh" content="0; url=/log/latest/">');
+  });
+
+  // covers integration: user-docs-root-page-carries-the-link-preview#1
+  it('carries a description holding quotes, which VitePress writes unescaped', () => {
+    const { index, latest } = built({ description: 'The "smart" tide log.' });
+    expect(tags(index)).toEqual(tags(latest));
+    expect(index).toContain('<meta name="description" content="The "smart" tide log.">');
+  });
+
+  // covers integration: user-docs-root-page-carries-the-link-preview#1
+  it('copies a tag whose value runs over lines whole', () => {
+    const { index } = built({ description: 'Every tide,\nwritten down.\n.' });
+    expect(index).toContain('<meta name="description" content="Every tide,\nwritten down.\n.">\n<meta property="og:type" content="website">\n');
+  });
+
+  // covers unit: user-docs-root-page-carries-the-link-preview#1
+  it('copies a tag whatever the order of its attributes', () => {
+    const home = '<head>\n    <meta content="Reversed" property="og:description">\n    <meta name="viewport" content="x">\n</head>';
+    const page = rootPage({ home, redirect: '/latest/', address: null });
+    expect(page).toContain('\n<meta content="Reversed" property="og:description">\n');
+    expect(page).not.toContain('viewport');
+  });
+
+  // covers integration: user-docs-root-page-carries-the-link-preview#2
+  // covers integration: user-docs-root-page-carries-the-link-preview#3
+  it('without the address, carries the title and description and no picture tag', () => {
+    const { index } = built({ description: 'Every tide, written down.', image: 'preview.png' });
+    expect(index).toContain('<title>Overview | Harbour Log</title>');
+    expect(index).toContain('<meta name="description" content="Every tide, written down.">');
+    expect(index).toContain('<meta property="og:description" content="Every tide, written down.">');
+    expect(index).not.toMatch(/og:image|twitter:image/);
+    expect(index).toContain('<link rel="canonical" href="/latest/">');
+    expect(index).toContain('<meta http-equiv="refresh" content="0; url=/latest/">');
   });
 });

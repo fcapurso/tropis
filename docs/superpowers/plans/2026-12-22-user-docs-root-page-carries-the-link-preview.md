@@ -99,3 +99,102 @@ catches it):
 |---|---|
 | 1, 2, 3 | `guards/user-docs.test.js` |
 | 4 | `untested`: a decision record entry, read at review |
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with git 2.43.0 and
+node v22.24.0 on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 3 are done.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh --guard user-docs`: `Tests: 46 passed, 46 total`.
+- The same with `scripts/user-docs.mjs` as it was before the fix, in a throwaway commit:
+  `Tests: 2 failed, 44 passed, 46 total`, the two new cases.
+- A real build (VitePress 1.6.4) of this repository's documentation, by a copy of the
+  source script run from `.tropis/scripts/`: `index.html` holds `<title>Overview |
+  Tropis</title>`, the description, `og:type`, `og:site_name`, `og:title`,
+  `twitter:card` and `twitter:title`, each as `latest/index.html` has it, and
+  `<link rel="canonical" href="/tropis/latest/">`. This repository sets no description,
+  picture or address, so the description is VitePress's default and no picture tag is
+  written.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-root-preview`.
+
+### Judgment calls
+
+- The canonical link without `userDocs.address` is the path the refresh opens.
+
+### What the plan got wrong
+
+Nothing found.
+
+### Outstanding
+
+None.
+
+## Review record
+
+Written by the session that built the plan, from the reports of two fresh Claude Code
+subagents on Opus. The first reviewed the whole branch, the second the fix made after it.
+Git 2.43.0, node v22.24.0, Linux x86_64, in a Claude Code cloud session.
+
+Subagent tokens: 193714 (102,832 and 90,882).
+
+### Checks re-run
+
+- By the first reviewer: `--guard user-docs` `46 passed`, and `2 failed, 44 passed` with
+  the main branch's script; `--guard private-material` `30 passed`;
+  `--guard decision-titles` `17 passed`; `npm --prefix .tropis test` 327 passed; seven
+  real VitePress 1.6.4 builds; the diff's files are all in the File Structure table.
+- By the second reviewer: `--guard user-docs` `48 passed`, and real builds on six inputs.
+- By the builder, after the last fix: `--guard user-docs` `49 passed`, and a real build
+  with a folded description and a reversed tag, both copied as `latest/` has them.
+
+### Found
+
+Public exposure: the first reviewer read the diff for names, home paths, hostnames and
+addresses: nothing.
+
+First review:
+
+1. A description holding a `"` lost its meta description on the root page, since
+   VitePress does not escape it — fixed: the whole tag is copied. A description holding
+   the text `</head>` still cuts the head short — kept: no real description holds it.
+2. A front-matter tag with its attributes in another order was dropped — fixed, with a
+   case for each of 1 and 2.
+3. A header comment line was left unwrapped — fixed.
+4. The builder's real build set no description, picture or address — fixed: built again
+   with all three, and the reviewer's own builds had them.
+
+Second review:
+
+5. Taking one line per tag, the fix for 1 and 2, cut a value that holds a newline, as a
+   folded front-matter description does — fixed: a tag runs from its line's `<meta` to
+   the first `>` that ends a line, with a case. A value with a `>` ending an inner line
+   would still be cut — kept: rare. This fix is the reviewer's own suggestion, mechanical,
+   checked by the new case and a real build, and got no third review.
+
+### Outstanding disposition
+
+- VitePress writes the meta description unescaped on every page, older than this
+  change: filed as `user-docs-description-is-escaped`.
+
+### Learnings routed
+
+A stand-in for a generator hides how the real one escapes and wraps: both findings came
+from real builds. It is in the plan's Traps; nothing new is routed.
+
+### Merged because
+
+Two fresh reviews have reported, every finding is answered above, and the checks pass.
+
+### Tests changed
+
+- `guards/user-docs.test.js` — **adapts**: cases added for the root page, no expectation
+  moved.
