@@ -91,3 +91,44 @@ catches it):
 | Criterion | Backed by |
 |---|---|
 | 1, 2, 3 | `guards/user-docs.test.js` |
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with git 2.43.0 and
+node v22 on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 3 are done.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh --guard user-docs`: `Tests: 54 passed, 54 total`.
+- The same with the tests committed and the script unchanged: `2 failed, 52 passed`,
+  the two new cases.
+- A real build (VitePress 1.6.4) of a three-page site by a copy of the source script:
+  before the fix, with `TMPDIR` behind a link, `4 dead link(s) found`; after it, with
+  `TMPDIR` and `--out` both behind links, exit 0, and the HTML pages, with asset hashes
+  normalised, equal to a build with the same folder named without the link. A temporary
+  folder at another depth changes Vue's scoped-style ids (`data-v-…`), with or without a
+  link.
+- A real preview with `TMPDIR` behind a link served its three pages and the compiled
+  module of one.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-docs-behind-link`.
+
+### Judgment calls
+
+- The new cases run the script in a process of its own: Jest's copy of the environment is
+  not the one `os.tmpdir()` reads, so setting `TMPDIR` inside the test changed nothing and
+  the first build case passed without the fix.
+
+### What the plan got wrong
+
+Nothing.
+
+### Outstanding
+
+It has not been run on a Mac.
