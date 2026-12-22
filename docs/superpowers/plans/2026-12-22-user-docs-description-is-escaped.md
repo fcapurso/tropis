@@ -1,0 +1,96 @@
+# A documentation description holding quotes stays a valid tag — Implementation Plan
+
+**Goal:** every page the documentation build writes holds its whole meta description,
+whatever characters it has.
+
+**Backlog item:** `user-docs-description-is-escaped`.
+
+**Built by its author, reviewed fresh.** A few lines in one script.
+
+**Merge authority: self-merge.** After the fresh review, the session that built it writes
+the review record and merges.
+
+## Why
+
+VitePress 1.6.4 writes `<meta name="description" content="${description}">` with no
+escaping, in its page template (`dist/node`, the render step), so a `"` ends the
+attribute. It escapes the title and every tag from `head`, which is why the Open Graph and
+Twitter tags are right. The description is `userDocs.description`, or a page's own
+front-matter `description`.
+
+## Decisions
+
+1. `scripts/user-docs.mjs` escapes the tag in the built HTML, after VitePress has written
+   each version's folder. Handing VitePress an escaped value instead would show the
+   entities on the page after a client-side navigation, where it sets the attribute as
+   text, and would miss front-matter descriptions.
+2. The tag is found by what VitePress writes right after it, the generator meta tag, so a
+   description holding `">` is still read whole, and a `head` tag is never touched.
+3. It escapes as VitePress escapes the title: `<`, `>`, `"`, and an `&` that starts no
+   entity.
+4. A fixed defect with no choice between designs worth recording: no decision entry.
+
+## Delivers
+
+user-docs-description-is-escaped
+
+## Repositories
+
+| Checkout | Role | Isolation |
+|---|---|---|
+| `tropis` | execute here | `git worktree add ../tropis-description -b plan/user-docs-description-is-escaped origin/main` |
+
+## Global Constraints
+
+- Edit the source folders only, never `.claude/` or `.tropis/`.
+
+## Traps
+
+- The self-check reads committed content only: commit before `--guard`.
+- VitePress is not installed for the guards. The build cases run `main` against a
+  stand-in generator, so the fix must also be seen once in a real build.
+
+## Test levels
+
+From `docs/playbooks/test-strategy.md` (a fixed defect takes the lowest level that
+catches it):
+
+- `integration`: `build` in a real folder, with a quoted description and a stand-in that
+  writes the tag as VitePress does, writes the escaped tag on the version pages and the
+  root page. Seen to fail before the fix.
+- Once, by the builder: a real VitePress build with a quoted description and a quoted
+  front-matter description.
+- `end-to-end`: nothing here changes a take.
+- `by hand`: no screen.
+
+## File Structure
+
+| File | Change |
+|---|---|
+| `scripts/user-docs.mjs` | escape the meta description in the built pages |
+| `guards/user-docs.test.js` | **adapts** — cases added |
+| `RELEASES.md` | one line under what you can now do |
+| `feature-catalog.yaml` | shipped, modules |
+| `docs/backlog-board/bands.yaml` | the item's band entry |
+| `docs/superpowers/plans/2026-12-22-user-docs-description-is-escaped.md` | handover report, review record |
+
+## Tasks
+
+1. Add the failing cases to `guards/user-docs.test.js`.
+2. Escape the tag in `scripts/user-docs.mjs` and mend the comment that says the root page's
+   description may hold a `"`.
+3. Add the release note.
+4. Append the handover report, then one fresh reviewer, then the review record.
+
+## Verification
+
+| Check | Passes | Fails |
+|---|---|---|
+| `bash scripts/check-blueprint.sh --guard user-docs` | all cases pass | names the failing case |
+| the same before task 2 is committed | the new cases fail | they pass |
+| the real build | each `content` holds `&quot;` and no bare `"` | the tag ends at the quote |
+| `git diff --stat origin/main...HEAD` | only files in the table | any other file |
+
+| Criterion | Backed by |
+|---|---|
+| 1, 2, 3 | `guards/user-docs.test.js` |

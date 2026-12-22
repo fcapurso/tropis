@@ -166,7 +166,7 @@ user-docs-description-is-escaped:
     with a quote in it.
   verdict: "Do next: a small bug found by a review, fixed in the user docs sprint."
   seen:
-    status: idea
+    status: building
     blockers: []
 user-docs-in-several-languages:
   band: B
