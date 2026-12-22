@@ -784,6 +784,37 @@ describe('the gate in the workflow', () => {
     expect(workflow).toContain('Where it is not gated, what may go directly to');
   });
 
+  // covers unit: claim-steps-cover-an-ungated-project#1
+  it('says how a claim lands where the main branch is not gated, in the claim step and in Branching', () => {
+    const delivering = workflow.slice(workflow.indexOf('## Delivering a backlog item'));
+    const claim = delivering.slice(delivering.indexOf(' 2. Claim it'), delivering.indexOf(' 3. Build the plan'));
+    expect(claim).toContain('Where the main branch is not gated, there is no queue and no token');
+    expect(claim).toContain('run the overlap check again and push again');
+    const branching = workflow.slice(workflow.indexOf('**Where it is not gated, what may go'), workflow.indexOf('**What may skip a pull request'));
+    expect(branching).toContain('**The paperwork queue is not for this project.**');
+    for (const said of [
+      'Where `to-main` answers `yes` for every file in it',
+      '`git push origin HEAD:main`',
+      '`git fetch origin && git rebase origin/main`** and push again',
+      'first run the overlap check again and amend the commit with what it writes',
+      'While it says `(a hold)`',
+      'the host itself refuses the push',
+      'never pushed straight to `main`',
+    ]) expect(branching).toContain(said);
+  });
+
+  // covers unit: subagent-probe-calls-can-be-read#1
+  // covers unit: subagent-probe-calls-can-be-read#2
+  it('says where the calls of a probe run as a subagent are read, and what the check rests on without them', () => {
+    const from = workflow.indexOf("**Where the tool's command line is not signed in**");
+    const clause = workflow.slice(from, workflow.indexOf('**Keep the probe to the route', from));
+    for (const said of ['`list_events`', '`CLAUDE_CODE_REMOTE_SESSION_ID`', '`parent_tool_use_id`', '/subagents/agent-<agent id>.jsonl']) {
+      expect(clause).toContain(said);
+    }
+    expect(clause).toContain('**Where neither can be opened, say so in the record.**');
+    expect(clause).toContain('is inconclusive, never a pass');
+  });
+
   it('calls a check that passes on a rerun with nothing changed a bug', () => {
     expect(workflow).toContain('A check that passes on a rerun with nothing changed is a bug');
   });

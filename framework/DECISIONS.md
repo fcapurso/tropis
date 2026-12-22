@@ -85,7 +85,8 @@ it is the Cursor generator's glob table.
 **Covers:** plan, dispatch, executor, specifying session, review
 
 **Date:** 2026-07-26 · **Status:** Accepted. Amended by FW-138: the session that writes a
-plan builds it by default, and the separation is its fresh reviewer's.
+plan builds it by default, and the separation is its fresh reviewer's. Amended by FW-140:
+where a fresh-agent check's calls are read.
 
 **Decision:** The session that shapes a change and writes its plan does not execute it.
 Execution is dispatched to a separate agent, which receives the plan and a kick-off
@@ -3842,6 +3843,7 @@ rejection of folding the gate into the plan job.
 
 **Date:** 2026-12-10 · **Status:** Accepted; built by the backlog item
 `paperwork-lands-once-a-day-unless-work-waits`. Amends FW-076.
+Amended by FW-140: without a gate a step is pushed straight to `main`.
 
 **Decision:** On a gated main branch every session's paperwork waits in one queue: the
 branch `tropis/paperwork` on `origin`, its steps the commits on top of a main-branch
@@ -5263,3 +5265,44 @@ include it is billed for it, and Tropis does not warn. The developer's organisat
 provider may point an alias at an older model, and a session on an older model of the same
 family gives a subagent that one. A record an earlier release wrote on a
 machine is no longer read, and may be deleted.
+
+## FW-140: Without a gate a claim is pushed straight to main, and a subagent probe's calls are read from the session's event list
+
+**Covers:** claims, ungated main branch, paperwork queue, merge token, overlap check, fresh-agent check, subagent, list_events
+
+**Date:** 2026-12-22 · **Status:** Accepted. Amends FW-105 and FW-004.
+
+**Context:** Two steps of the workflow named a route some sessions do not have. The claim
+step sent every claim through the paperwork queue, whose pull request waits for a
+required check, so two agents in a project without a gate had to work out from three
+sections that the queue was not for them. The fresh-agent check told a session to quote a
+subagent's calls from its own transcript, and nine probes in a cloud session found none
+to open, so they were judged from the agents' own reports.
+
+Looked at again with Claude Code 2.1.355 on Linux x86_64, in a cloud session: the
+container holds no transcript, and the session's event list, read with `list_events`,
+holds each call of a subagent and each answer, a failed command's included, marked with
+the id of the Agent call that started it. On a person's machine the documentation of
+Claude Code gives the subagent's transcript a file of its own; that was read, not
+observed.
+
+**Decision:** Where the main branch is not gated, a paperwork step is one commit on a
+branch in a worktree of its own, pushed straight to `main` with no queue, pull request or
+token, where `to-main` allows every file in it. A refused push means `main` moved: the
+session rebases, and for a claim runs the overlap check again, before pushing again. When
+`main` did not move, the host refused it, and the step merges like any change. A
+developer's hold on the token still stops the push, since a release takes one to keep
+`main` still. A probe run as a subagent is recorded with calls quoted from the event
+list or the transcript file. Where neither opens, the record says so, and a check that
+depends on a refusal is inconclusive.
+
+**Rejected:** Committing the claim in the main checkout: sessions share it. Taking the
+merge token for the push: git already refuses the second of two claims made on the same
+commit, which is the order the token keeps on a gated branch. Having every probe keep its
+commands with `script`: it records the shell only, and changes what the probe is told to
+do. A hook that logs a subagent's calls: the tool already keeps them.
+
+**Consequences:** Claims without a gate are ordered by git alone, so a session that
+force-pushes `main` could undo one. The cloud route depends on a tool of the cloud
+session and on the shape of its events, which can change without notice; the last
+paragraph of the clause says what a record rests on then.

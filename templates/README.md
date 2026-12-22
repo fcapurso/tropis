@@ -159,7 +159,9 @@ commit of prose by the pipeline's own plan, on one queue on `origin`, the branch
 `tropis/paperwork`; `paperwork.mjs land` rebases the queue on `main`, opens its pull
 request and sets it to merge itself by rebase; `paperwork.mjs` alone says how many
 steps wait and whether the oldest is a day old, when the queue is due to land
-(`.claude/framework/workflow.md`, *Branching*).
+(`.claude/framework/workflow.md`, *Branching*). The queue is for a gated main branch:
+where yours is not, a session pushes such a step straight to `main` when
+`pipeline.mjs to-main` allows every file in it, and merges it like any change otherwise.
 
 `node .tropis/scripts/ci-minutes.mjs <from> <to>` says what the pipeline cost per
 merged pull request between two dates: the billed minutes of every run created in

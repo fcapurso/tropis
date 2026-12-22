@@ -38,23 +38,6 @@ backlog-file-holds-open-work:
   seen:
     status: idea
     blockers: []
-claim-steps-cover-an-ungated-project:
-  band: B
-  value: 2
-  valueWhy: Saves a session in an ungated project from working the claim out of three
-    sections; both agents that met it got there.
-  effort: 1
-  effortWhy: One condition added to step 2 of Delivering a backlog item, with its
-    fresh-agent check.
-  bundle: workflow-wording
-  verdict: "Do next: a small wording fix with no open question. It matters only to a
-    project whose main branch is not gated, so it can ride with other workflow work."
-  evidence: "2026-12-22: framework/workflow.md, Delivering a backlog item, step 2 says to
-    use the paperwork queue without condition; Branching sends an ungated project's
-    paperwork straight to main."
-  seen:
-    status: idea
-    blockers: []
 document-rule-reaches-a-new-document:
   band: C
   value: 3
@@ -187,20 +170,6 @@ staging-checks-a-tagged-release-candidate:
     notes were set only after the check; a cloud session cannot push a tag."
   seen:
     status: shaped
-    blockers: []
-subagent-probe-calls-can-be-read:
-  band: B
-  value: 3
-  valueWhy: Every fresh-agent check in this project runs as a subagent of a cloud
-    session, and today it is judged from the agent's own account of what it did.
-  effort: 2
-  effortWhy: A search for a readable record of a subagent's calls, then a workflow
-    paragraph either way.
-  bundle: workflow-wording
-  verdict: "Do next: the workflow already admits the gap, and either outcome is a short
-    workflow change its plan can choose."
-  seen:
-    status: idea
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D

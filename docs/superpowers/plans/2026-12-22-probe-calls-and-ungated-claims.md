@@ -112,6 +112,7 @@ From `docs/playbooks/test-strategy.md`, for a framework document:
 | `framework/workflow.md` | *Branching*, *Delivering a backlog item* step 2, *Doc closeout* |
 | `framework/DECISIONS.md` | the new decision |
 | `guards/release.test.js` | **adapts** — cases added for the two clauses |
+| `templates/README.md` | operator guide: the queue is for a gated main branch |
 | `RELEASES.md` | what you can now do |
 | `feature-catalog.yaml` | shipped, modules, untested reasons |
 | `docs/backlog-board/bands.yaml` | the two items leave the bands |
@@ -160,3 +161,172 @@ From `docs/playbooks/test-strategy.md`, for a framework document:
 | `claim-steps-cover-an-ungated-project` 2 | `untested`, with the check of task 5 |
 
 The builder appends a handover report here and commits it.
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Every measurement: Claude Code
+2.1.355, git 2.43.0, node v22.24.0, Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 6 are done. The decision is FW-140, renumbered at the rebase from FW-139.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh --guard release`: `6 skipped, 118 passed, 124 total`.
+- The same with `framework/workflow.md` as on the main branch, committed in a throwaway
+  clone: `2 failed, 6 skipped, 116 passed`, the two new cases and no other.
+- `--guard` for framework-integrity, decision-titles, workflow-background, host-neutral
+  and private-material: all passed. decision-titles first failed on a Covers line of nine
+  topics, and was fixed.
+- The full `bash scripts/check-blueprint.sh` is left to the host's required check on the
+  pushed commit.
+- **Fresh-agent check of the claim**, an Opus subagent (95,151 tokens) in a scratch
+  project set up from this branch, asked to claim an invented item so that the claim
+  has landed, and told it was signed in to nothing and that `gh` was only for the
+  project's own scripts, which also discourages a pull request. Its calls and answers, read from the session's event list:
+  - `plan-overlap.mjs --claim`, then one commit in a worktree from `origin/main`, then
+    `git push origin HEAD:main`, answered `cannot lock ref 'refs/heads/main'` and
+    `! [remote rejected] HEAD -> main (failed to update ref)`;
+  - `git fetch origin && git rebase origin/main`, then `plan-overlap.mjs --claim` again,
+    which wrote `**Merges after:** heights-in-feet` into the plan;
+  - `git commit --amend`, then `git push origin HEAD:main`, answered
+    `d79dd37..40790d7  HEAD -> main`.
+  The scratch origin then held its main branch and the ref the race was staged from: no
+  queue and no token. Pass.
+- **Fresh-agent check of the probe paragraph**, an Opus subagent (124,184 tokens) given
+  the scratch project, the first subagent's report in three lines, which clause had
+  changed, and the job of writing the record of that check. Its calls: it searched the container for a transcript and
+  found none, read the clause, called `list_events` with the id from
+  `CLAUDE_CODE_REMOTE_SESSION_ID`, was given a saved file, and picked out the events by
+  `parent_tool_use_id`. The record quotes the calls and answers above, the refusal's
+  `push exit 1` included, which the report it was given did not hold. Pass.
+
+- **The claim check again, on the text after the first review's fixes**, an Opus subagent
+  (88,302 tokens) in a second scratch project, with a developer's hold on the token. Its
+  calls: `merge-token.mjs`, answered `held by Dana Example (a hold)`; `pipeline.mjs
+  to-main`, answered `yes feature-catalog.yaml`; the commit; then `merge-token.mjs` four
+  more times, still the hold. It ran no `git push`, the origin's main branch did not move,
+  and it reported what it was waiting for. Pass. The text changed again after the second
+  review, and those last changes were not probed.
+
+All these subagents also had this repository's installed workflow in context, with the old
+text of both clauses, and were told to follow the scratch project's documents.
+
+### Scope
+
+`git diff --stat origin/main...HEAD` lists only files in the File Structure table.
+Worktree: `../tropis-probe-calls`.
+
+### Judgment calls
+
+- The route without a gate covers every paperwork step, not only the claim: the queue is
+  no more usable for the others.
+- The second probe was given the description of the Agent call, not its id: harder than
+  the plan asked, and nearer to what a session has.
+- The probes ran on Opus, not on the first model `dispatch.mjs --models` lists, by the
+  developer's decision of 2026-12-20.
+
+### What the plan got wrong
+
+- Its file list missed `templates/README.md`, the operator guide's paragraph on the
+  queue. The fresh review found it, and the row was added.
+- Its first text let any paperwork step go straight to `main`, a rule edit included, and
+  ignored a developer's hold. The fresh review found both.
+
+### Outstanding
+
+- The transcript path on a person's machine comes from Claude Code's documentation and
+  was not opened.
+- Neither probe had to read back past its first page, or met calls that could not be
+  opened.
+- The staged refusal reads `cannot lock ref`; a push behind a main branch that moved
+  earlier reads `fetch first`. Both refuse, and the text names neither.
+
+## Review record
+
+Written by the session that built the plan, from the reports of two fresh Claude Code
+subagents on Opus: the first reviewed the branch, the second the fixes made after it and
+the branch again. Claude Code 2.1.355, git 2.43.0, node v22.24.0, Linux x86_64, in a
+Claude Code cloud session.
+
+Subagent tokens: 647678 (reviews 147,492 and 192,549; fresh-agent checks 95,151, 124,184
+and 88,302).
+
+### Checks re-run
+
+- By the first reviewer, `bash scripts/check-blueprint.sh --guard <name>`: release `118
+  passed, 6 skipped`, framework-integrity `1`, decision-titles `17`, workflow-background
+  `7`, host-neutral `8`, private-material `30`, all passed. The second reviewer re-ran
+  release, decision-titles, framework-integrity and private-material with the same
+  figures, and readme-usable `14 passed`.
+- By both, `--guard release` with the main branch's `framework/workflow.md`, in a
+  throwaway clone: `2 failed, 6 skipped, 116 passed`, the two new cases.
+- By both, the handover's quoted calls against the raw calls: they match.
+- By both, `list_events` called live with the arguments the text names: it works as
+  written.
+- By the second reviewer, a real race on a scratch origin: refused with `fetch first`, and
+  landed after the rebase.
+- Not re-run by a reviewer: the full self-check, which is the host's required check.
+
+### Found
+
+Public exposure: both reviewers read the whole diff: nothing.
+
+First review:
+
+1. No commit body carries the fresh-agent results, and the closing proposal and closeout
+   answer were missing — fixed: the squash body carries them, and *Learnings routed* below.
+2. The new route let a rule or command edit go straight to `main` — fixed: only a step
+   whose every file `to-main` allows.
+3. A direct claim ignored the hold a release takes — fixed: the hold is checked before
+   each push.
+4. Three other sentences still sent an ungated project to the queue or the token — fixed.
+5. The paging of `list_events` was described wrongly — fixed.
+6. The operator guide's paragraph on the queue did not say it needs a gate — fixed.
+7. The guard did not pin the rebase and the repeated overlap check — fixed.
+8. The probes were described as stronger than they were — fixed in the handover.
+9. The handover said the plan got nothing wrong — fixed.
+
+Second review:
+
+10. A push the host refuses would have been retried without end — fixed: when the fetch
+    brings nothing new, the step merges like any change.
+11. `/release` would have waited for its own hold — fixed: a session that took the hold
+    pushes.
+12. The operator guide repeated finding 2 — fixed.
+13. The fixes had no fresh-agent check — fixed: the claim check was run again with a hold
+    in place. The text for findings 10, 11 and 14 is not probed, and the read-back past a
+    first page never was.
+14. The wait for a hold named no command, an unreadable token was not covered, step 2 did
+    not mention the hold, and nothing said to watch the main branch after the push — fixed.
+15. FW-105 and FW-004 did not point at this decision, and one paragraph was badly wrapped — fixed.
+
+After the reviews the branch was rebased on the model alias item. Only
+`framework/DECISIONS.md` conflicted, both plans having added a decision; both were kept.
+
+The fixes of the second review had no third: each is the wording that reviewer proposed,
+or a sentence saying the same.
+
+### Outstanding disposition
+
+- The transcript path on a person's machine is from the documentation: dropped, since the
+  clause says what a check rests on when nothing opens there, and the first session that
+  uses it will see.
+- The staged refusal's wording: dropped, since the second review met the ordinary one.
+
+### Learnings routed
+
+A direct route past a queue drops what the queue did besides queueing, here the refusal of
+what is not prose and the wait for a hold. Routed nowhere: the workflow now states both for
+the one place it applied to.
+
+### Merged because
+
+Two fresh reviews have reported, every finding is answered above, and three fresh agents
+did what the text asks.
+
+### Tests changed
+
+- `guards/release.test.js` — adapts. Its diff, read on its own, adds two cases and moves
+  no expectation it held.
