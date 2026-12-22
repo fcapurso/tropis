@@ -784,7 +784,8 @@ if (process.argv[2] === 'build') {
 `;
 
   const project = () => {
-    const root = mkdtempSync(join(tmpdir(), 'user-docs-linked-'));
+    // By its real path: started through a link, the script sees it was imported and does nothing.
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'user-docs-linked-')));
     const put = (path, text) => {
       mkdirSync(dirname(join(root, path)), { recursive: true });
       writeFileSync(join(root, path), text);
