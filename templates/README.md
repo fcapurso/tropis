@@ -348,6 +348,18 @@ more than how a screen looks as one to turn into an end-to-end test. A screen wi
 has not yet moved into `docs/verification/` never go stale. Your test strategy page
 says whether the project tunes this.
 
+**Data kept between versions.** The page's section of that name says whether your product
+keeps data an installation still has after it upgrades: records, settings, saved files, a
+database's rows. Where it does, each released version leaves a sample of what it stored in
+the folder the section names, and a unit test of yours reads every sample there with the
+current code, so an installation that skipped versions is covered too. `/release` makes
+the new version's sample, the way the section says, and commits it with the notes. The
+framework checks fail while a released version has no sample, a released version being a
+`vX.Y.Z` tag or a version heading in `RELEASES.md`. A version whose sample can no longer
+be made is named there with why, and a product that keeps nothing says no.
+`node .tropis/scripts/stored-data.mjs` lists what is missing. Make samples from made-up
+data, never from a real installation.
+
 ## Your architecture page
 
 `docs/architecture.md` shows how your project is built: hand-written prose for what

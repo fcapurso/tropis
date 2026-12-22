@@ -47,3 +47,4 @@ criteria-covered.mjs
 criteria-history.mjs
 coverage-reports.mjs
 build-testing-page.mjs
+stored-data.mjs

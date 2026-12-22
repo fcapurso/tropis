@@ -181,6 +181,18 @@ answer or write "Not used yet" in it with the reason. Keep the level names and t
 the tests' `covers` tags use. Fill *Where tests and test data live* from the repository,
 and add the project's own kinds of change to *Which levels a change needs*.
 
+**Data kept between versions.** Ask whether the product keeps data between versions:
+stored records, settings, saved files, a database's rows, anything an installation still
+has after it upgrades. Say what you found in the repository, and let the developer answer.
+Write the answer in the page's *Data kept between versions* section. On no, keep its first
+line only, saying no and why. On yes, fill the four lines: what it keeps; the folder for
+the samples; how a sample is made, from made-up data; and, where versions are already
+released, make each one's sample from its tag in a scratch worktree, or name the version
+with why it cannot be made. Then say that the project needs a unit test that reads every
+sample in that folder with the current code: write it now where there are samples, or
+file it in the backlog. The framework checks fail once a version is released with no
+answer here, or with no sample.
+
 Then show the page and ask the developer to confirm or correct each row of the levels
 table and *What is deliberately not covered*, which only they can answer: do not
 invent what is left out. Apply their answers, delete the template's comment and any

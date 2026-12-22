@@ -5306,3 +5306,42 @@ do. A hook that logs a subagent's calls: the tool already keeps them.
 force-pushes `main` could undo one. The cloud route depends on a tool of the cloud
 session and on the shape of its events, which can change without notice; the last
 paragraph of the clause says what a record rests on then.
+
+## FW-141: Each released version leaves a sample of the data it stored, and the test strategy page says whether there is any
+
+**Covers:** stored data, upgrades, migrations, fixtures, samples, stored-data.mjs, test strategy page, /release
+
+**Date:** 2026-12-22 · **Status:** Accepted
+
+**Context:** An adopter asked for it. The only proof of an upgrade was the check on
+staging: one version back, by hand, on what a person looks at. An installation that
+skipped several versions was covered by nothing, and nothing in the framework asked
+whether a product keeps data at all.
+
+**Decision:** The test strategy page has a section, Data kept between versions, that says
+whether the product keeps data, where its samples are, how one is made, and which released
+versions can no longer have one, with why. `/release` makes the new version's sample and
+commits it with the notes, so it is in the commit staging runs and in the one that is
+tagged. An installed check fails while a released version has neither a sample nor a
+reason, or while the page of a project that has released something does not answer. A
+released version is a merged `vX.Y.Z` tag or a version heading of `RELEASES.md`: the
+heading fails the pull request that names a version, before its tag exists. A sample is a
+tracked, non-empty file named for its version.
+
+**Rejected:** A setting in `.tropis/project.json`: the answer is part of what is tested
+where, and would then be written twice. Adding the sample in the promotion pull request:
+that one may change only the notes and the version files, and staging would have run
+without it. Counting every tag, merged or not: a branch cut before a release would fail
+for a sample it cannot have. Allowing no exception: a project with years of releases
+could then pass only by inventing samples or by saying it stores nothing. Checking that a
+test reads the samples: no check can tell that across languages, so the page's table asks
+for the test and `/release` stops when there is none.
+
+**Consequences:** A project that has the page and has released something must answer
+before its checks pass again. Until then the check `/update` runs first reads not now,
+as for any new check a project must act on, and the release notes say to go on. A
+project whose notes are not in `RELEASES.md` learns of a missing sample only once the
+tag is merged, though `/release` stops for it earlier. A sample shows what the product
+stored for made-up data, so a shape only real data takes is still missed. Nothing stops
+a project naming a version as having no sample when it could have one, beyond the reason
+a reviewer reads.

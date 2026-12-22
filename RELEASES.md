@@ -17,7 +17,29 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+### What to do by hand
+
+**1. Say whether your product keeps data between versions.** If your project has
+`docs/playbooks/test-strategy.md` and has released a version, the framework checks fail
+until the page answers. Copy the section *Data kept between versions* from
+`.tropis/templates/test-strategy.md` into the page, before *What is deliberately not
+covered*. If an upgraded installation starts with nothing from the version before, keep
+only its first line, answering no and why. Otherwise answer yes and fill all four lines.
+Then, for each version already released, commit a sample of the data it stored in the
+folder you named, called after the version, such as `v1.2.0.json`, or name the version on
+the last line with why its sample can no longer be made. Copy the principle *A new version
+reads what every released version stored* and the table row *A change to what the product
+stores* from the template too, and write the unit test they ask for, which reads every
+sample with the current code. Run `node .tropis/scripts/stored-data.mjs` to see what is
+missing. Skip this step if you have no such page. Until the page answers, `/update` says
+"not now" and names this check, *the data each released version stored*: when it is the
+only failure listed, choose to update anyway and answer during the update.
+
+### What you can now do
+
+- **Prove that a new version reads the data every released version stored.** `/release`
+  saves a sample of what each version stores, and the checks fail for a released version
+  that left none.
 
 ## [0.18.0] — 2026-12-22
 
