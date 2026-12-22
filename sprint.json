@@ -364,6 +364,9 @@
   "notes": {
     "tropis-coverage-counts-child-processes": [
       "Pilot data: built by the team member itself while measuring the approach, reviewed by a fresh Opus subagent (3 defects: 2 worth fixing, 1 nit; 116,217 subagent tokens); review record says Pilot: dispatched but had no executor and no first-review sha."
+    ],
+    "shorter-workflow-is-compared-in-cloud-threads": [
+      "Three fresh Opus threads named all 41 steps; none followed a Background pointer; no defect filed; second round recorded in docs/verification (PR 650)."
     ]
   },
   "models": {
