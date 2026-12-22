@@ -160,19 +160,6 @@ release-notes-stay-a-readable-size:
   seen:
     status: idea
     blockers: []
-same-task-built-both-ways-is-compared:
-  band: A
-  value: 4
-  valueWhy: Decides, on like-for-like evidence, how every later item is built.
-  effort: 5
-  effortWhy: Three invented tasks with planted defects, six team members, a blind judge
-    and a written finding; no framework code changes.
-  verdict: "Decided by the developer on 2026-12-22 - the next sprint is this spike alone.
-    It follows the pilot answered in
-    docs/superpowers/specs/2026-12-22-author-builds-pilot-finding.md."
-  seen:
-    status: idea
-    blockers: []
 setup-offers-to-create-the-repository:
   band: C
   value: 2
