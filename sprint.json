@@ -321,12 +321,19 @@
     "sessions-build-what-they-plan",
     "claim-steps-cover-an-ungated-project"
   ],
-  "marks": {},
+  "marks": {
+    "agents-start-on-a-claude-code-model-alias": {
+      "state": "planning"
+    }
+  },
   "notes": {},
   "models": {
     "agents-start-on-a-claude-code-model-alias": "Claude Opus 5.5",
     "subagent-probe-calls-can-be-read": "Claude Opus 5.5",
     "claim-steps-cover-an-ungated-project": "Claude Opus 5.5",
     "user-docs-root-page-carries-the-link-preview": "Claude Sonnet 5.5"
+  },
+  "moved": {
+    "agents-start-on-a-claude-code-model-alias": "2026-12-22T14:18:18Z"
   }
 }
