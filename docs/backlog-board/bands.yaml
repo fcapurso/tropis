@@ -156,6 +156,18 @@ update-names-a-changed-closed-skeleton:
   seen:
     status: idea
     blockers: []
+user-docs-description-is-escaped:
+  band: B
+  value: 2
+  valueWhy: A description with a double quote cuts the search engines' description of
+    every page at that quote; the preview tags are already right.
+  effort: 1
+  effortWhy: Escape the description where the documentation build writes it, and a test
+    with a quote in it.
+  verdict: "Do next: a small bug found by a review, fixed in the user docs sprint."
+  seen:
+    status: idea
+    blockers: []
 user-docs-in-several-languages:
   band: B
   value: 3
@@ -170,21 +182,6 @@ user-docs-in-several-languages:
     with one title and one sidebar."
   seen:
     status: shaped
-    blockers: []
-user-docs-root-page-carries-the-link-preview:
-  band: B
-  value: 3
-  valueWhy: The bare address is the link people share, and today it previews with no
-    description or picture.
-  effort: 1
-  effortWhy: One page the build already writes gains the tags the version pages carry,
-    and FW-124 gains a sentence.
-  verdict: "Do next: a small, clear fix; the adopter that found it patches the page in
-    its own publish script meanwhile, so it is not urgent."
-  evidence: "2026-12-21: scripts/user-docs.mjs line 725 writes the root index.html as a
-    bare refresh titled Documentation, with no description or preview tags."
-  seen:
-    status: shipped
     blockers: []
 user-docs-writing-reaches-every-agent:
   band: B
