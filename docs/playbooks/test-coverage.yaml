@@ -75,6 +75,8 @@ paths:
     manual: no guard runs it; it is used by hand when a plan is dispatched
   - path: scripts/isolate-for-plan.sh
     automated: guards/dispatch.test.js
+  - path: scripts/leftover-references.mjs
+    automated: guards/leftover-references.test.js
   - path: scripts/load-yaml.mjs
     automated: guards/backlog-board.test.js
   - path: scripts/main-status.mjs
@@ -210,6 +212,8 @@ paths:
   - path: guards/host-neutral.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/installed-files.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/leftover-references.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/main-status.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy

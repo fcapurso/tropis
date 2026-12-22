@@ -60,6 +60,10 @@
  * the page says it already (framework/DECISIONS.md, FW-136), and says so under Test
  * strategy; a page with no Principles section is named under Needs a decision instead.
  *
+ * Every line of the project's entry files, README, operator guide and docs/ that still
+ * names a file, folder, command or script option the take removed is listed under Needs a
+ * decision (leftover-references.mjs, FW-142). The take changes none of them.
+ *
  * Exit 0 with a report on stdout, or exit 1 with one `take-version:` line on stderr.
  *
  * Library callers use `takeVersion()`, and `appendMissingLines()`, for the ignore files.
@@ -77,6 +81,7 @@ import { fileURLToPath } from 'node:url';
 import {
   blocks, carryBlocks, carryFillIns, fingerprint, recordOf,
 } from './installed-files.js';
+import { leftoverReferences, stateOf } from './leftover-references.mjs';
 import { checkStamp, joinAdditions } from './rule-areas.js';
 import { projectToday } from './today.js';
 import { SKELETON, adoptionFindings, settingsOf } from './user-docs.mjs';
@@ -921,12 +926,19 @@ function carryHookList(project, hookText, nextHookText, version) {
   return { lines, decision };
 }
 
+/** A leftover reference as the report prints it, the document's line cut to 100 characters. */
+function leftoverLine({ file, line, names, text }) {
+  const shown = text.length > 100 ? `${text.slice(0, 99)}…` : text;
+  return `${file}:${line} — names ${names.join(', ')}, now gone: ${shown}`;
+}
+
 function apply(input) {
   const {
     project, target, held, fromRecord, baseline, next, nextFiles, projectSettings,
   } = input;
   const projectAreas = input.projectAreas ?? {};
   const move = input.move ?? { settings: null, setup: false };
+  const before = stateOf(project);
   const replaced = [];
   const added = [];
   const deleted = [];
@@ -1180,6 +1192,9 @@ function apply(input) {
     };
   }
 
+  // After the rules are generated: that is what deletes a dropped rule's generated file.
+  const leftovers = leftoverReferences(project, before);
+
   writeFileSync(
     join(project, '.tropis/installed.json'),
     `${JSON.stringify(withReplayFrom(recordOf(next, target, checkoutSource(tropis)), input.replayDay), null, 2)}\n`,
@@ -1211,6 +1226,7 @@ function apply(input) {
     ...(entry.decision ? [entry.decision] : []),
     ...(hookList?.decision ? [hookList.decision] : []),
     ...(shipLine.decision ? [shipLine.decision] : []),
+    ...leftovers.map(leftoverLine),
   ]);
   if (entry.reports.length > 0) lines.push(...entry.reports, '');
   if (input.replayDayNew) {
@@ -1231,6 +1247,9 @@ function apply(input) {
   }
   if (fillIns.some((n) => ['purpose', 'removed', 'unplaced'].includes(n.kind))) {
     lines.push('  Read Fill-ins: put back any text it printed where it belongs, and check each fill-in whose purpose changed.');
+  }
+  if (leftovers.length > 0) {
+    lines.push('  Correct each line that names what is gone: the checks catch few of them.');
   }
   lines.push('  Commit.');
   return { status: 0, text: `${lines.join('\n')}\n`, result };

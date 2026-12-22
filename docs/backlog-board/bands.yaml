@@ -246,16 +246,3 @@ user-docs-are-found-by-search:
   seen:
     status: shaped
     blockers: []
-update-lists-references-to-what-it-deleted:
-  band: B
-  value: 3
-  valueWhy: A project's own entry file, operator guide and README would stop naming
-    files and commands a release removed.
-  effort: 3
-  effortWhy: A search of the project's documents for each deleted path or name during
-    the take, listed under Needs a decision, and proposed corrections in the update.
-  verdict: "Do next: one adopter's take left three documents naming removed things; the
-    operator guide question is left in a comment for shaping."
-  seen:
-    status: shaped
-    blockers: []

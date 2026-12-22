@@ -40,6 +40,10 @@ only failure listed, choose to update anyway and answer during the update.
 - **Prove that a new version reads the data every released version stored.** `/release`
   saves a sample of what each version stores, and the checks fail for a released version
   that left none.
+- **Take a release without your own documents falling behind it.** `/update` lists each
+  line of your entry files, README, operator guide and `docs/` that still names a file,
+  command or script option the release removed, and proposes a correction for each before
+  it commits. Until now nothing told you.
 
 ## [0.18.0] — 2026-12-22
 

@@ -486,3 +486,19 @@ describe("Tropis's own release notes", () => {
     expect(fallback.text.endsWith('```')).toBe(true);
   });
 });
+
+describe('/update and the lines that name what a release removed', () => {
+  // covers unit: update-lists-references-to-what-it-deleted#4
+  it('proposes a correction for each listed line in Stage 6, before the commit of Stage 8', () => {
+    const text = readFileSync(join(blueprint, 'commands/update.md'), 'utf8');
+    const stage = (n) => text.slice(text.indexOf(`## Stage ${n} — `), text.indexOf(`## Stage ${n + 1} — `)).replace(/\s+/g, ' ');
+    const item = stage(6).slice(stage(6).indexOf('**Each line that names something gone**'));
+    expect(stage(6)).toContain('**Each line that names something gone**');
+    // The words the take prints, so the item is found from the report.
+    expect(item).toContain('names <what>, now gone');
+    expect(readFileSync(join(blueprint, 'scripts/take-version.mjs'), 'utf8')).toContain(', now gone: ');
+    expect(item).toContain('For each line propose the corrected text');
+    expect(item).toContain('committed with the update');
+    expect(stage(8)).toContain('each line that still names something gone and was left uncorrected');
+  });
+});
