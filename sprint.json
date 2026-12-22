@@ -307,9 +307,16 @@
     "update-lists-references-to-what-it-deleted",
     "same-task-built-both-ways-is-compared"
   ],
-  "marks": {},
+  "marks": {
+    "same-task-built-both-ways-is-compared": {
+      "state": "planning"
+    }
+  },
   "notes": {},
   "models": {
     "same-task-built-both-ways-is-compared": "Claude Opus 5.5"
+  },
+  "moved": {
+    "same-task-built-both-ways-is-compared": "2026-12-22T07:05:54Z"
   }
 }
