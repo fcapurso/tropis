@@ -17,7 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import {
-  PARTS, SKELETON, adoptionFindings, main, metaOf, previewOf, previewWarning, publishedNotes, publishedVersions, rootOf, rootPage, settingsOf, shownAsWritten, sidebarOf, sitePaths, stage, themeEntry, titleOf,
+  PARTS, SKELETON, adoptionFindings, escapeDescription, main, metaOf, previewOf, previewWarning, publishedNotes, publishedVersions, rootOf, rootPage, settingsOf, shownAsWritten, sidebarOf, sitePaths, stage, themeEntry, titleOf,
 } from '../scripts/user-docs.mjs';
 
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -644,6 +644,24 @@ describe('the link preview', () => {
   });
 });
 
+describe('a description holding quotes', () => {
+  const page = (content) => `<head>\n    <meta name="description" content="${content}">\n    <meta name="generator" content="VitePress v1.6.4">\n    <meta name="twitter:title" content="T">\n</head>`;
+
+  // covers unit: user-docs-description-is-escaped#1
+  it('is escaped as the title is, also where it holds what would end the tag', () => {
+    expect(escapeDescription(page('The "best" <tool> for a &amp; b & c">\n'))).toBe(
+      page('The &quot;best&quot; &lt;tool&gt; for a &amp; b &amp; c&quot;&gt;\n'),
+    );
+  });
+
+  // covers unit: user-docs-description-is-escaped#3
+  it('leaves a page with a plain description, or none VitePress wrote, as it is', () => {
+    expect(escapeDescription(page('Every tide, written down.'))).toBe(page('Every tide, written down.'));
+    const own = '<meta name="generator" content="VitePress v1.6.4">\n<meta name="description" content="A &quot;b&quot;">';
+    expect(escapeDescription(own)).toBe(own);
+  });
+});
+
 describe('the page at the site\'s root', () => {
   // Stands in for VitePress: each build writes a home page from the configuration it was given.
   const GENERATOR = `const { readFileSync, mkdirSync, writeFileSync } = require('node:fs');
@@ -658,6 +676,12 @@ writeFileSync(out + '/index.html', [
   '<meta name="generator" content="VitePress">',
   ...config.head.map(([tag, a]) => \`<\${tag}\${attrs(a)}>\`),
   '</head>', '<body><meta property="og:title" content="not in the head"></body>', '</html>',
+].join('\\n'));
+// A page in a folder, with its own front-matter description.
+mkdirSync(out + '/guides', { recursive: true });
+writeFileSync(out + '/guides/index.html', [
+  '<meta name="description" content="A "guide" of its own">',
+  '<meta name="generator" content="VitePress">',
 ].join('\\n'));
 `;
 
@@ -683,7 +707,7 @@ writeFileSync(out + '/index.html', [
       if (saved[2] !== undefined) process.env.GITHUB_ACTIONS = saved[2];
     }
     const read = (path) => readFileSync(join(root, 'site', path), 'utf8');
-    return { index: read('index.html'), latest: read('latest/index.html') };
+    return { root, index: read('index.html'), latest: read('latest/index.html') };
   };
   const tags = (html) => html.split('</head>')[0].split('\n')
     .filter((line) => /^<title>|^<meta (name="description"|property="og:|name="twitter:)/.test(line));
@@ -704,10 +728,13 @@ writeFileSync(out + '/index.html', [
   });
 
   // covers integration: user-docs-root-page-carries-the-link-preview#1
-  it('carries a description holding quotes, which VitePress writes unescaped', () => {
-    const { index, latest } = built({ description: 'The "smart" tide log.' });
+  // covers integration: user-docs-description-is-escaped#1
+  // covers integration: user-docs-description-is-escaped#2
+  it('writes a quoted description whole on the version pages and the root page', () => {
+    const { root, index, latest } = built({ description: 'The "smart" tide log.' });
     expect(tags(index)).toEqual(tags(latest));
-    expect(index).toContain('<meta name="description" content="The "smart" tide log.">');
+    expect(index).toContain('<meta name="description" content="The &quot;smart&quot; tide log.">');
+    expect(readFileSync(join(root, 'site/latest/guides/index.html'), 'utf8')).toContain('content="A &quot;guide&quot; of its own"');
   });
 
   // covers integration: user-docs-root-page-carries-the-link-preview#1
