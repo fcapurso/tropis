@@ -5,7 +5,8 @@
   "archive": true,
   "archived": [
     "agents-start-on-a-claude-code-model-alias",
-    "subagent-probe-calls-can-be-read"
+    "subagent-probe-calls-can-be-read",
+    "claim-steps-cover-an-ungated-project"
   ],
   "entries": [
     {
