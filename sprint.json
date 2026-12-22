@@ -347,6 +347,9 @@
     },
     "user-docs-build-behind-a-linked-folder": {
       "state": "planning"
+    },
+    "requested-work-has-a-backlog-item": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -363,6 +366,7 @@
     "user-docs-writing-reaches-every-agent": "2026-12-22T21:26:11Z",
     "user-docs-in-several-languages": "2026-12-22T21:26:15Z",
     "user-docs-are-found-by-search": "2026-12-22T21:26:19Z",
-    "user-docs-build-behind-a-linked-folder": "2026-12-22T22:32:49Z"
+    "user-docs-build-behind-a-linked-folder": "2026-12-22T22:32:49Z",
+    "requested-work-has-a-backlog-item": "2026-12-22T22:32:53Z"
   }
 }
