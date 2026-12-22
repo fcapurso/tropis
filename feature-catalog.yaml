@@ -11116,3 +11116,43 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-22). Completes FW-136, keeps FW-022,
+# and replaces the last clause of kept-findings-go-to-the-catalog's second criterion.
+- id: requested-work-has-a-backlog-item
+  title: Work the developer asks for has a backlog item before it is built, and the pipeline holds it
+  status: shaped
+  value: Every change to a product has acceptance criteria, is seen by other sessions and
+    is on the board, whoever thought of it. Today the catalog rule exempts work the
+    developer asks for directly, and the workflow says to relate a change to its backlog
+    item "if one exists". The exception was meant to say that a request needs no second
+    go-ahead, and it reads as saying that a request needs no item. Without one no criteria
+    are written, the check that refuses an uncovered criterion reports that the change
+    ships no backlog item and passes, and the overlap check and the board never show the
+    work. In one adopter an agent told the developer on the strength of that sentence that
+    a change to version numbers and published documentation needed no item, and a fix to
+    its promote pipeline had merged with no item, no plan and no test.
+  acceptanceCriteria:
+    - The catalog rule says that work the developer asks for has a backlog item with
+      acceptance criteria before any branch or plan, like any other work. The request
+      already answers whether it is done, so the agent captures and shapes the item in the
+      same sitting without asking again, and a small fix gets a small item with one or two
+      criteria.
+    - The two kinds of finding that need no item (FW-022) stay as they are, since they are
+      about what an agent finds and not what it is asked to do.
+    - The first step of The cycle in the workflow says to find the backlog item or make
+      one, not to name one if it exists.
+    - The pipeline refuses a pull request that is not prose and names no backlog item, in
+      its plan's Delivers or in its description, unless the description gives a one-line
+      reason, which the run's summary repeats. An id counts only when the catalog at the
+      pull request's head holds it with acceptance criteria.
+    - Taking a framework release and a product's own release give their reason by
+      themselves, because a command already governs them.
+    - The repair of a red main branch has no exception. Its own pull request may add its
+      item, so nothing has to land on the main branch first.
+    - A fresh agent asked directly for a small fix, with only the repository, makes the
+      item before it makes a branch.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
