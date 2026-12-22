@@ -53,10 +53,13 @@ Taking the merge token for a plan — what did it teach, and what did it build?
 - Where was it written: a rule, a decision record, the blueprint upstream, a backlog item?
 - If nothing generalises, say so in the review record's Learnings routed section rather than leaving it blank.
 - The doc-closeout table applies now too — see .claude/framework/workflow.md.
-- The Review record is owed BEFORE this merge, on the plan file. If you are
-  self-merging, you are the merging party and it is yours to write — there is no
-  separate reviewer coming. A plan whose handover is on main and has no record
-  turns the suite red, and not on your branch: on the next one to rebase.
+- If you wrote this plan and built it yourself, a fresh agent has to have reviewed the
+  work: nothing merges before it reports (.claude/framework/workflow.md, The fresh review).
+- The Review record is owed BEFORE this merge, on the plan file, written by whoever
+  merges, with every finding as fixed or as kept with the reason. If you are self-merging
+  a plan you were handed, no separate reviewer is coming and the record is still yours to
+  write. A plan whose handover is on main and has no record turns the suite red, and
+  not on your branch: on the next one to rebase.
 EOF
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)

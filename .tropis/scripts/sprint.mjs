@@ -25,11 +25,10 @@
  *       [--model <id>=<model> ...]               writes the record; exit 1 when
  *                                                one exists or an id is unknown
  *   sprint.mjs add <id> [--model <model>] | drop <id>   change the sprint; exit 1 on a bad id
- *       --model records the model the developer agreed for a team member, refused unless
- *       the developer's subscriptions include it (FW-053), in the record's
- *       `models: { <team member id>: <model> }`; drop removes the entry's. For a `session`
- *       sprint, start and add name the model each team member starts on: the agreed one,
- *       else the most capable included one (.claude/framework/included-models.md).
+ *       --model records the model the developer agreed for a team member, exactly as
+ *       given, in the record's `models: { <team member id>: <model> }`; drop removes the
+ *       entry's. For a `session` sprint, start and add name the model each team member
+ *       starts on: the agreed one, else the default, `opus`.
  *   sprint.mjs mark <id> planning|parked|stopped|clear [<reason> ...]
  *   sprint.mjs note <id> <text> ...              a decision a team member reports
  *   sprint.mjs archive <id>   records that the team member carrying <id> (a backlog item
@@ -71,12 +70,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from './load-yaml.mjs';
 import { bandBundles, bandLetters, bandScores } from './board-bands.js';
-import { mergesAfterIds } from './plan-binding.js';
+import { DEFAULT_MODEL, mergesAfterIds } from './plan-binding.js';
 import { bandOf, inRankOrder, isClosed } from './next-work.js';
-import { readSubscriptions } from './subscriptions.js';
-import {
-  INCLUDED_MODELS, checkModel, modelChoice, modelLine,
-} from './included-models.js';
 import { originOnGitHub } from './main-status.mjs';
 import { tokenStatus } from './merge-token.mjs';
 
@@ -208,38 +203,12 @@ function sprintPath(root, env) {
   return resolve(root, r.stdout.trim(), 'tropis/sprint.json');
 }
 
-// The list the framework ships and the subscriptions record, as text; null where absent.
-function modelTexts(root, env) {
-  const path = resolve(root, INCLUDED_MODELS);
-  return { list: existsSync(path) ? readFileSync(path, 'utf8') : null, subscriptions: readSubscriptions(root, env) };
-}
-
-/**
- * The list's name for `given`, refused unless the developer's subscriptions include it.
- * @returns {string}
- */
-function agreedModel(texts, given) {
-  const checked = checkModel(texts.list, texts.subscriptions, given);
-  if (checked.ok) return checked.entry.model;
-  if (checked.reason !== null) throw new Refusal(`Sprint: ${given} cannot be checked: ${checked.reason}`);
-  throw new Refusal(`Sprint: ${given} is not a model the developer's subscriptions include, and a model that costs `
-    + `extra is not used (FW-053). Included: ${checked.models.map((m) => m.model).join(', ')}.`);
-}
-
 // The line naming the model each of `ids` starts on, for a session sprint: the one agreed
-// for it, else the most capable the developer's subscriptions include; one line for all
-// of them when no model can be named.
-function teamModelLines(root, env, sprint, ids) {
-  const texts = modelTexts(root, env);
-  const { models, reason } = modelChoice(texts.list, texts.subscriptions);
-  if (reason !== null) return [`Sprint: team members start on the tool's default model — ${reason}`];
-  return ids.map((id) => {
-    const agreed = models.find((m) => m.model === sprint.models?.[id]);
-    return agreed
-      ? `Sprint: ${id} starts on ${modelLine(agreed)}.`
-      : `Sprint: ${id} starts on ${modelLine(models[0])}, the most capable model the developer's subscriptions include.`;
-  });
-}
+// for it, as it was given, else the default.
+const teamModelLines = (sprint, ids) => ids.map((id) => {
+  const agreed = sprint.models?.[id];
+  return agreed ? `Sprint: ${id} starts on ${agreed}.` : `Sprint: ${id} starts on ${DEFAULT_MODEL}, the default.`;
+});
 
 const hasOrigin = (root, env) => git(root, env, ['remote', 'get-url', 'origin']).status === 0;
 
@@ -606,7 +575,7 @@ function start(ctx, opts) {
     });
     const twice = opts.ids.find((id, i) => opts.ids.indexOf(id) !== i);
     if (twice) throw new Refusal(`Sprint: ${twice} is listed twice.`);
-    const models = startModels(ctx, opts, entries);
+    const models = startModels(opts, entries);
     return {
       started: isoSeconds(ctx.now()),
       budget,
@@ -625,7 +594,7 @@ function start(ctx, opts) {
     out.push(opts.archive === 'yes'
       ? "Sprint: each team member's session is archived once its work ships."
       : "Sprint: each team member's session is left open once its work ships.");
-    out.push(...teamModelLines(ctx.root, ctx.env, sprint, teamMembers({ entries }).map((m) => m.id)));
+    out.push(...teamModelLines(sprint, teamMembers({ entries }).map((m) => m.id)));
   }
   return out;
 }
@@ -633,7 +602,7 @@ function start(ctx, opts) {
 const MODEL_FOR = 'Sprint: --model takes <team member id>=<model>, once per team member.';
 
 /** The models agreed at start, by team member id; refuses before anything is written. */
-function startModels(ctx, opts, entries) {
+function startModels(opts, entries) {
   const given = opts.models ?? [];
   if (!given.length) return {};
   const leaders = new Set(teamMembers({ entries }).map((m) => m.id));
@@ -641,12 +610,11 @@ function startModels(ctx, opts, entries) {
     const at = value.indexOf('=');
     const id = at === -1 ? '' : value.slice(0, at).trim();
     const model = at === -1 ? '' : value.slice(at + 1).trim();
-    if (!leaders.has(id) || model === '') throw new Refusal(MODEL_FOR);
+    if (!leaders.has(id) || model === '' || model.startsWith('--')) throw new Refusal(MODEL_FOR);
     return [id, model];
   });
   if (new Set(pairs.map(([id]) => id)).size !== pairs.length) throw new Refusal(MODEL_FOR);
-  const texts = modelTexts(ctx.root, ctx.env);
-  return Object.fromEntries(pairs.map(([id, model]) => [id, agreedModel(texts, model)]));
+  return Object.fromEntries(pairs);
 }
 
 function add(ctx, opts) {
@@ -663,8 +631,7 @@ function add(ctx, opts) {
     if (leader !== id) {
       throw new Refusal(`Sprint: ${id} joins ${leader}'s team member, whose model was agreed at its start; add it without --model.`);
     }
-    const model = agreedModel(modelTexts(ctx.root, ctx.env), opts.model);
-    return { ...current, entries, models: { ...(current.models ?? {}), [id]: model } };
+    return { ...current, entries, models: { ...(current.models ?? {}), [id]: opts.model } };
   });
   const backlog = ctx.backlog();
   const total = pointsOf(sprint);
@@ -686,7 +653,7 @@ function add(ctx, opts) {
   }
   if (sprint.way === 'session') {
     const leader = teamMembers(sprint).find((m) => m.carried.includes(id)).id;
-    out.push(...teamModelLines(ctx.root, ctx.env, sprint, [leader]));
+    out.push(...teamModelLines(sprint, [leader]));
   }
   return out;
 }
@@ -1007,6 +974,8 @@ function parseArgs(argv) {
       else if (word === '--way') opts.way = value;
       else if (word === '--archive') opts.archive = value;
       else if (word === '--model') {
+        // `add` takes the name bare, so an empty one or the next option is no model.
+        if (command === 'add' && (value.trim() === '' || value.startsWith('--'))) return null;
         opts.model = value;
         opts.models = [...(opts.models ?? []), value];
       }

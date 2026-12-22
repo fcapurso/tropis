@@ -1,7 +1,12 @@
 # Dispatching a plan
 <!-- layer: framework -->
 
-Every plan is handed over with the **thin prompt `/dispatch` prints**, not a prompt
+**Most plans are not dispatched.** The session that writes a plan builds it, and hands it
+over only when the work is too large for its own context or mechanical enough for a
+smaller model (`workflow.md`, *Who does what*). The plan check is made of every plan
+either way: *Checking a plan* below.
+
+A plan that is handed over goes with the **thin prompt `/dispatch` prints**, not a prompt
 written by hand and stored with the plan. Never dispatch by saying "execute this plan"
 and leaving the agent to infer the rest, and never by writing a reading list from memory.
 
@@ -14,7 +19,8 @@ what the plan cannot.
 
 **State the capability a plan needs, never the vendor.** Tool access and whether a human
 must be available are legitimate requirements. "Use Claude" is not,
-except in the one case below.
+except in the one case below. The Model line is not a requirement of the plan: it is the
+dispatching session's choice, printed for whoever starts the executor.
 
 You will not always know which tool ends up running a prompt, and the mechanisms that
 deliver context differ between them — how rules are loaded, entry-file names, and slash
@@ -32,14 +38,10 @@ belongs with the parent session. It is never a constraint on the executor.
   line. Each field is read to the end of its paragraph, and a field that is there but
   reads empty stops the dispatch, naming its line. A plan's `Merges after` field is read
   and refused the same way; the prompt does not carry it, since the executor does not
-  merge. A plan carries no model: the dispatching session chooses one by the workflow's
-  sentence (`workflow.md`, *Who does what*) and passes it with `--model <name>`, by its
-  name in `.claude/framework/included-models.md` or its command-line name. The Model
-  line then names it, the tool to run it in and the subscription that includes it. A
-  model no subscription recorded on this machine includes is refused, and nothing is
-  printed to paste (FW-053). Without `--model` the line lists the included models, most
-  capable first; where none can be named — no list, no subscription recorded, or none
-  included — it says to start on the tool's default model, and why. A plan written
+  merge. A plan carries no model: the dispatching session chooses one by its purpose
+  (`workflow.md`, *Who does what*) and passes it with `--model <name>`. The Model line
+  then holds that name exactly as given, and `opus` without `--model`. Start the executor
+  on the model the line names. The command looks no model up and refuses none. A plan written
   while plans named a model tier still dispatches; the field is not read.
 - **The plan and its checkouts:** which plan, and which checkouts it may edit.
 - **Attaching the other checkouts:** when the plan isolates in more than one checkout, a
@@ -63,17 +65,27 @@ belongs with the parent session. It is never a constraint on the executor.
 Everything else — traps, prohibitions, what to report, how to merge — is on the plan,
 under its headings, and is not repeated.
 
+## Checking a plan
+
+`node .tropis/scripts/dispatch.mjs --check <plan-path>` makes every check a dispatch would
+and prints no prompt. Run it on every plan before its claim, whoever builds it. It exits 0
+with `The plan passes`, or exits 1 naming every problem. Where `origin/main` cannot be
+read it cannot tell an existing test from a new one, and the line says so: fetch it and
+run the check again. The framework checks hold a plan to the same from its claim to its
+handover report.
+
 ## Handing over in chat
 
 From the project root, run `npm --prefix .tropis run dispatch -- <plan-path> --model <name>`
-and paste what it prints into a **new** session.
+and paste what it prints into a **new** session, started on that model.
 
 **If it exits non-zero, the plan is not dispatchable.** It prints nothing to paste and
 names each problem — a missing heading, a header field that reads empty, no checkout
-anyone may edit, or isolation that is not a sibling worktree. Fix the plan; do not write a prompt by hand instead. The rules it
+anyone may edit, isolation that is not a sibling worktree, an existing test left
+unmarked, or a rule source listed without its generated file. Fix the plan; do not write
+a prompt by hand instead. The rules it
 applies live in one module, `plan-binding.js`, which the plan-dispatchable guard reads
-too, so a plan the guard accepts is a plan the command accepts. A model the developer's
-subscriptions do not include exits non-zero too, its refusal naming those they do.
+too, so a plan the guard accepts is a plan the command accepts.
 
 ## Rules
 

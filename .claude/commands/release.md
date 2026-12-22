@@ -279,7 +279,7 @@ anything. Where the log and the backlog disagree about what shipped, the log dec
 2. **What they must do by hand comes next, before the changes**, under its own
    heading — every breaking change, and any change that alters a default they may want
    back. Number the steps. Start a step a project may skip with "Optional:" inside its
-   bold lead, as in **3. Optional: record which subscription you hold.**, and leave every other
+   bold lead, as in **3. Optional: draft your test strategy page.**, and leave every other
    step unmarked: /update does each unmarked step, or asks the user about it. Leave the
    heading out when there is nothing to do.
    Each says in one sentence why it is needed, then exactly what to do and where, in the
@@ -386,8 +386,13 @@ replace `## [Unreleased]` and its body with a fresh `## [Unreleased]` holding
 `_Nothing yet._`, above `## [<version>] — <date>` holding the confirmed draft, its last
 line `Checked on staging: no — this project does not deploy to staging`. Commit with
 `chore(release): <version>`. Stop if the commit would touch any file other than the
-notes file and the version files. Then go to *Step 2*, with `<commit>` the commit that
-landed on `main` and no `<staged>`.
+notes file and the version files. Before *Step 2*, run
+`node .tropis/scripts/stale-checks.mjs` (with `--all` where the test strategy page says
+every screen is re-checked at each release) and list what it prints in your report,
+the steps it names as asking more included, each offered as a backlog idea through
+`/idea`: with no staging there is no check to repeat them in, so the stale checks stay
+stale, and say so. Then go to *Step 2*, with `<commit>` the commit that landed on
+`main` and no `<staged>`.
 
 **Filled slot — the notes alone, then step 1.** Replace the body of `## [Unreleased]`
 with the confirmed draft, keeping the heading, its last line
@@ -434,7 +439,31 @@ naming the run's URL. The notes stay. Say that once a fix has merged, `/release`
 
 ## Stage 6 — The check on staging
 
-In the same sitting, draft and record the check with the developer by following
+**First, the checks by hand gone stale.** A passed check by hand that names a screen
+goes stale once a file behind that screen changes (the screen's `sources` in
+docs/playbooks/test-coverage.yaml), and the check on staging repeats it. Run
+
+```bash
+node .tropis/scripts/stale-checks.mjs
+```
+
+— with `--all` where the project's test strategy page, `docs/playbooks/test-strategy.md`,
+says every screen is re-checked at each release — and report what it prints. Then:
+
+- **Each stale check's steps go into the check on staging**, after the *By hand* list,
+  under a line naming the entry they come from (its file and heading). The staging
+  entry's `- **Screens:**` line names every screen they named, so its pass makes them
+  current again.
+- **Each step it names as asking more than how a screen looks** (`step <n> asks more
+  …: turn it into an end-to-end test`) is reported to the developer as one to turn into
+  an end-to-end test, and offered as a backlog idea through `/idea`. It stays in the
+  check only as far as it asks how the screen looks.
+- **Where the test strategy page says screenshots are compared in the end-to-end stage
+  instead**, list the stale checks and add none of their steps.
+- **An `unknown screen:` line** names a screen the coverage file does not list with
+  sources: report it; that check cannot go stale until the screen lists them.
+
+Then, in the same sitting, draft and record the check with the developer by following
 `/manual-check`'s stages: it decides the kind, drafts the steps, writes the entry as
 `pending` before anything is run, waits for the developer, and records what they found.
 The check runs on staging. The entry's *Change* line reads

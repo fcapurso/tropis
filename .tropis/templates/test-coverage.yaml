@@ -26,11 +26,21 @@
 # run from the repository root and printing one id per line. Until a reader is named,
 # that list is not compared with the code, and the checks say so once.
 #
+# A screen may also list its sources: patterns, in the same syntax, naming the tracked
+# files behind it, each of which must match one. They tell when a check by hand of the
+# screen goes stale: a passed check whose entry in docs/verification/ names the screen
+# stops counting once one of those files changes, and /release repeats it on staging
+# (node .tropis/scripts/stale-checks.mjs lists the stale ones). A screen without
+# sources never goes stale.
+#
 # endpoints:
 #   - id: GET /api/items
 #     automated: test/integration/items.test.js
 # screens:
 #   - id: settings
+#     sources:
+#       - src/settings/
+#       - src/shared/form.ts
 #     journeys:
 #       - journey: change the display name
 #         automated: e2e/settings.spec.ts

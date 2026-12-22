@@ -21,14 +21,13 @@ says none is under way, plan one.
 Run `node .tropis/scripts/sprint.mjs propose`, or `propose --points <n>` when the
 developer names a budget; 20 effort points is where it starts. Show the proposal as
 `propose` prints it, one entry per team member with a bundle's backlog items beneath it,
-and say how team members will start (below). Propose a model for each team member, by
-the workflow's sentence (`workflow.md`, *Who does what*), from what
-`node .tropis/scripts/dispatch.mjs --models` lists: a team member shapes, plans and
-reviews, so the most capable included model unless its backlog item is routine enough
-for a smaller one. The developer agrees the models with the sprint. Where `--models`
-says no subscription is recorded, ask the developer which subscription they hold in each
-tool and record it with
-`node .tropis/scripts/dispatch.mjs --subscriptions "<tool>: <subscription>"`. The developer adds, drops, reorders and
+and say how team members will start (below). Propose a model for each team member, as a
+Claude Code model alias by its purpose (`workflow.md`, *Who does what*): `opus` by
+default, since a team member shapes, plans, builds and has its work reviewed; `sonnet`
+where the backlog item is well scoped; `haiku` where it is simple. Never propose `fable`:
+a team member runs on it only when the developer names it for that backlog item. The
+developer agrees the models with the sprint, and one they name is passed on exactly as
+they named it. The developer adds, drops, reorders and
 resizes it; run `propose` again for a new budget. A backlog item you find missing a
 `blockedBy` while looking is proposed to the developer like any backlog edit. What the developer agrees is
 what the team is approved to do: each backlog item, in that order, carried through the
@@ -57,9 +56,7 @@ its team member waits by itself until that backlog item ships. Pass each team me
 brief `node .tropis/scripts/sprint.mjs brief <id>` prints, as it stands, and run
 `node .tropis/scripts/sprint.mjs mark <id> planning` for it. Where the tool lets you name a session, name each team
 member's after the backlog item it carries, so you can find it again from `status`. For `session`, start each
-team member on the model its line of `start` names: the one agreed for it, else the most
-capable the developer's subscriptions include. Where `start` says no model can be named,
-start each on the tool's default model.
+team member on the model its line of `start` names: the one agreed for it, else `opus`.
 
 | `--way` | How | Where |
 |---|---|---|

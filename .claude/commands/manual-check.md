@@ -59,9 +59,17 @@ grep -l "plan/<branch>" docs/verification/*.md docs/verification-log.md 2>/dev/n
   lower case with each run of other characters made one `-`, cut to 60 characters, and
   `-2`, `-3` before `.md` when the name is taken. One entry to a file, so a plan built at
   the same time never writes the same lines.
+
+  Fill its `- **Screens:**` line, after *Pre-conditions*, with the ids, each in
+  backticks, of the screens the steps look at, taken from the `screens` of
+  docs/playbooks/test-coverage.yaml where the project keeps that file, and `none`
+  otherwise. A passed check that names a screen goes stale once a file behind it (the
+  screen's `sources`) changes, stops counting as covering its criterion, and `/release`
+  repeats its steps on staging; a check that names none never goes stale.
 - **Found** — this is a re-check after a fix. Add `#### Round N` under the existing
   entry, in the file that holds it, N one more than the last round there, saying what
-  changed since the previous round. Do not edit earlier rounds. An entry found in a
+  changed since the previous round, with its own `- **Screens:**` line where it looks
+  at other screens. Do not edit earlier rounds. An entry found in a
   verification log an update has not yet moved into `docs/verification/` gets its round
   there.
 

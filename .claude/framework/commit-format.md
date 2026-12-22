@@ -62,8 +62,8 @@ this file holds under both.
 
 Under squash-merge, the plan is the unit that reaches `main`, as a single commit with a
 single message. So the only question is whether a plan is one unit of work — and it is
-decided by the **specifying session when the plan is written**, never by the executing
-agent and never at merge time. There is no splitting a squash.
+decided by the **specifying session when the plan is written**, never by whoever builds
+it and never at merge time. There is no splitting a squash.
 
 **The test:** state what becomes true in one sentence. If you need the words *"and
 also"*, it is two plans.

@@ -18,7 +18,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CODE_LEVELS } from './coverage.js';
+import { CODE_LEVELS, lcovRows } from './coverage.js';
 
 const USAGE = `coverage-summary: usage: node .tropis/scripts/coverage-summary.mjs <stage>, a stage of ${CODE_LEVELS.join(', ')}`;
 const MAX_ROWS = 100;
@@ -30,61 +30,10 @@ function repositoryRoot() {
   return top || resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 }
 
-const number = (line, key) => {
-  const value = Number(line.slice(key.length + 1));
-  return Number.isFinite(value) ? value : 0;
-};
-
-/** Records from `SF:` to `end_of_record`, each with only the figures it states. */
-function readRecords(text) {
-  const records = [];
-  let record = null;
-  for (const raw of String(text ?? '').split('\n')) {
-    const line = raw.trim();
-    if (line.startsWith('SF:')) {
-      record = { path: line.slice(3) };
-      records.push(record);
-    } else if (line === 'end_of_record') {
-      record = null;
-    } else if (record) {
-      for (const key of ['LF', 'LH', 'BRF', 'BRH']) {
-        if (line.startsWith(`${key}:`)) record[key] = number(line, key);
-      }
-    }
-  }
-  return records;
-}
-
-/** When every path is absolute, strips the longest run of whole directories they share. */
-function shownPaths(paths) {
-  const slashed = paths.map((p) => p.replace(/\\/g, '/'));
-  const absolute = (p) => p.startsWith('/') || /^[A-Za-z]:\//.test(p);
-  if (slashed.length === 0 || !slashed.every(absolute)) return slashed;
-  const dirs = slashed.map((p) => p.split('/').slice(0, -1));
-  let shared = dirs[0].length;
-  for (const d of dirs) {
-    let i = 0;
-    while (i < shared && i < d.length && d[i] === dirs[0][i]) i += 1;
-    shared = i;
-  }
-  return slashed.map((p) => p.split('/').slice(shared).join('/'));
-}
-
-/** hit/found as a share, or null when nothing was found. */
-const share = (hit, found) => (found !== undefined && found > 0 ? (hit ?? 0) / found : null);
-const cell = (hit, found) => (share(hit, found) === null ? '—' : `${hit ?? 0} of ${found} (${((hit ?? 0) / found * 100).toFixed(1)}%)`);
-const byShare = (a, b) => (a === null ? (b === null ? 0 : 1) : (b === null ? -1 : a - b));
+const cell = (hit, found) => (found !== undefined && found > 0 ? `${hit ?? 0} of ${found} (${((hit ?? 0) / found * 100).toFixed(1)}%)` : '—');
 
 function summary(stage, text) {
-  const records = readRecords(text);
-  const shown = shownPaths(records.map((r) => r.path));
-  const rows = records.map((r, i) => ({
-    path: shown[i],
-    lines: share(r.LH, r.LF),
-    branches: share(r.BRH, r.BRF),
-    cells: [cell(r.LH, r.LF), cell(r.BRH, r.BRF)],
-  }));
-  rows.sort((a, b) => byShare(a.lines, b.lines) || byShare(a.branches, b.branches) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const rows = lcovRows(text).map((r) => ({ path: r.path, cells: [cell(r.LH, r.LF), cell(r.BRH, r.BRF)] }));
   const out = [
     `### Coverage — ${stage}`,
     '',
