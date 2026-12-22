@@ -156,18 +156,6 @@ update-names-a-changed-closed-skeleton:
   seen:
     status: idea
     blockers: []
-user-docs-description-is-escaped:
-  band: B
-  value: 2
-  valueWhy: A description with a double quote cuts the search engines' description of
-    every page at that quote; the preview tags are already right.
-  effort: 1
-  effortWhy: Escape the description where the documentation build writes it, and a test
-    with a quote in it.
-  verdict: "Do next: a small bug found by a review, fixed in the user docs sprint."
-  seen:
-    status: building
-    blockers: []
 user-docs-in-several-languages:
   band: B
   value: 3

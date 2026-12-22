@@ -677,6 +677,12 @@ writeFileSync(out + '/index.html', [
   ...config.head.map(([tag, a]) => \`<\${tag}\${attrs(a)}>\`),
   '</head>', '<body><meta property="og:title" content="not in the head"></body>', '</html>',
 ].join('\\n'));
+// A page in a folder, with its own front-matter description.
+mkdirSync(out + '/guides', { recursive: true });
+writeFileSync(out + '/guides/index.html', [
+  '<meta name="description" content="A "guide" of its own">',
+  '<meta name="generator" content="VitePress">',
+].join('\\n'));
 `;
 
   const built = (userDocs) => {
@@ -701,7 +707,7 @@ writeFileSync(out + '/index.html', [
       if (saved[2] !== undefined) process.env.GITHUB_ACTIONS = saved[2];
     }
     const read = (path) => readFileSync(join(root, 'site', path), 'utf8');
-    return { index: read('index.html'), latest: read('latest/index.html') };
+    return { root, index: read('index.html'), latest: read('latest/index.html') };
   };
   const tags = (html) => html.split('</head>')[0].split('\n')
     .filter((line) => /^<title>|^<meta (name="description"|property="og:|name="twitter:)/.test(line));
@@ -725,9 +731,10 @@ writeFileSync(out + '/index.html', [
   // covers integration: user-docs-description-is-escaped#1
   // covers integration: user-docs-description-is-escaped#2
   it('writes a quoted description whole on the version pages and the root page', () => {
-    const { index, latest } = built({ description: 'The "smart" tide log.' });
+    const { root, index, latest } = built({ description: 'The "smart" tide log.' });
     expect(tags(index)).toEqual(tags(latest));
     expect(index).toContain('<meta name="description" content="The &quot;smart&quot; tide log.">');
+    expect(readFileSync(join(root, 'site/latest/guides/index.html'), 'utf8')).toContain('content="A &quot;guide&quot; of its own"');
   });
 
   // covers integration: user-docs-root-page-carries-the-link-preview#1

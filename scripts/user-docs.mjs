@@ -262,9 +262,10 @@ export function sitePaths(root, version, isLatest) {
  */
 const META_TAG = /^[ \t]*<meta\s[\s\S]*?>$/gm;
 
-// VitePress writes the meta description it takes from the settings or the front matter
-// unescaped, and the generator tag right after it: that neighbour ends the value, which
-// may itself hold `">`, and keeps a `head` tag, already escaped, from being matched.
+// VitePress 1.6.4, the version templates/docs-site/package.json pins, writes a page's meta
+// description unescaped, whether it comes from the settings or the page's front matter, and
+// the generator tag right after it: that neighbour ends the value, which may itself hold
+// `">`. An upgrade that reorders that head would leave the pattern matching nothing.
 const META_DESCRIPTION = /(<meta name="description" content=")([\s\S]*?)(">\s*<meta name="generator" content="VitePress)/;
 
 /**
@@ -288,10 +289,7 @@ function escapeDescriptions(dir) {
   }
 }
 
-/**
- * Whether a link preview reads a tag, whatever the order of its attributes: VitePress
- * writes a page's own front-matter tags as given.
- */
+/** Whether a link preview reads a tag, whatever the order of its attributes. */
 const isPreviewTag = (tag) => /\s(?:name|property)="(?:description"|og:|twitter:)/.test(tag);
 
 /**
