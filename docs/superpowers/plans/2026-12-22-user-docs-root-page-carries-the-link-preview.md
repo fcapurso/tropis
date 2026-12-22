@@ -99,3 +99,41 @@ catches it):
 |---|---|
 | 1, 2, 3 | `guards/user-docs.test.js` |
 | 4 | `untested`: a decision record entry, read at review |
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with git 2.43.0 and
+node v22.24.0 on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 3 are done.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh --guard user-docs`: `Tests: 46 passed, 46 total`.
+- The same with `scripts/user-docs.mjs` as it was before the fix, in a throwaway commit:
+  `Tests: 2 failed, 44 passed, 46 total`, the two new cases.
+- A real build (VitePress 1.6.4) of this repository's documentation, by a copy of the
+  source script run from `.tropis/scripts/`: `index.html` holds `<title>Overview |
+  Tropis</title>`, the description, `og:type`, `og:site_name`, `og:title`,
+  `twitter:card` and `twitter:title`, each as `latest/index.html` has it, and
+  `<link rel="canonical" href="/tropis/latest/">`. This repository sets no description,
+  picture or address, so the description is VitePress's default and no picture tag is
+  written.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-root-preview`.
+
+### Judgment calls
+
+- The canonical link without `userDocs.address` is the path the refresh opens.
+
+### What the plan got wrong
+
+Nothing found.
+
+### Outstanding
+
+None.
