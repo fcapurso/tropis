@@ -11172,3 +11172,25 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-22). Both mkdtempSync calls in
+# scripts/user-docs.mjs pass on an unresolved path; realpathSync on each is the likely fix.
+- id: user-docs-build-behind-a-linked-folder
+  title: The user documentation builds where the temporary folder is behind a link
+  status: shaped
+  value: A developer can build and preview the user documentation on a Mac, where the
+    temporary folder is reached through a link (/var links to /private/var). Today the
+    build hands VitePress the unresolved path, VitePress resolves the pages' real paths,
+    finds them outside the folder it was given and reports every link between pages as
+    dead, so the build stops. One adopter found it by building on Linux with TMPDIR
+    pointing at a link. It has not been seen on a Mac itself, and a build in CI is not
+    affected.
+  acceptanceCriteria:
+    - With TMPDIR pointing at a link to a folder, the build of documentation whose pages
+      link to each other succeeds and writes the same pages as without the link.
+    - The preview works from the resolved folder in the same way.
+    - A test builds with TMPDIR behind a link, and fails with the unresolved path restored.
+  type: bug
+  layer: product
+  modules: []
+  refs: []
