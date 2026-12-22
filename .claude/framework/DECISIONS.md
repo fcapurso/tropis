@@ -1102,6 +1102,11 @@ the release pipeline: it sits on the promotion commit the main branch already ho
 which /release's pull request put there, per FW-044. The text above is kept as it was
 decided.
 
+**Amended 2026-12-22 — the candidate itself is tagged, per FW-144.** What this entry
+rejected first, tagging the candidate, is now the rule: the version and the notes are set
+before staging, so the candidate carries them. The release tag sits on the candidate's own
+commit. Resetting to the highest vX.Y.Z tag, never to a candidate's, stays.
+
 ## FW-031: A project's entry instructions live in AGENTS.md, and CLAUDE.md points at it
 
 **Covers:** entry file, imports, update, Cursor, Claude Code
@@ -1558,6 +1563,11 @@ and takes the commit and the staged commit instead. Anything merged after stagin
 checked needs a new deploy to staging before promotion; `/release` and `promote check`
 both refuse to carry it. FW-037's condition that a project stays ungated until its
 release only tags is met by following the workflow's release section.
+
+**Amended 2026-12-22 — no promotion pull request, per FW-144.** The two steps, who starts
+them, and a promote pipeline that only tags all stay. The promotion pull request, the
+commit it made, and the staged commit beside it go: the version and the notes reach the
+main branch before step 1, and step 2 tags the last candidate's own commit.
 
 ## FW-045: A project's own settings live under .tropis/, and an update moves them there
 
@@ -5306,3 +5316,178 @@ do. A hook that logs a subagent's calls: the tool already keeps them.
 force-pushes `main` could undo one. The cloud route depends on a tool of the cloud
 session and on the shape of its events, which can change without notice; the last
 paragraph of the clause says what a record rests on then.
+
+## FW-141: Each released version leaves a sample of the data it stored, and the test strategy page says whether there is any
+
+**Covers:** stored data, upgrades, migrations, fixtures, samples, stored-data.mjs, test strategy page, /release
+
+**Date:** 2026-12-22 · **Status:** Accepted
+
+**Context:** An adopter asked for it. The only proof of an upgrade was the check on
+staging: one version back, by hand, on what a person looks at. An installation that
+skipped several versions was covered by nothing, and nothing in the framework asked
+whether a product keeps data at all.
+
+**Decision:** The test strategy page has a section, Data kept between versions, that says
+whether the product keeps data, where its samples are, how one is made, and which released
+versions can no longer have one, with why. `/release` makes the new version's sample and
+commits it with the notes, so it is in the commit staging runs and in the one that is
+tagged. An installed check fails while a released version has neither a sample nor a
+reason, or while the page of a project that has released something does not answer. A
+released version is a merged `vX.Y.Z` tag or a version heading of `RELEASES.md`: the
+heading fails the pull request that names a version, before its tag exists. A sample is a
+tracked, non-empty file named for its version.
+
+**Rejected:** A setting in `.tropis/project.json`: the answer is part of what is tested
+where, and would then be written twice. Adding the sample in the promotion pull request:
+that one may change only the notes and the version files, and staging would have run
+without it. Counting every tag, merged or not: a branch cut before a release would fail
+for a sample it cannot have. Allowing no exception: a project with years of releases
+could then pass only by inventing samples or by saying it stores nothing. Checking that a
+test reads the samples: no check can tell that across languages, so the page's table asks
+for the test and `/release` stops when there is none.
+
+**Consequences:** A project that has the page and has released something must answer
+before its checks pass again. Until then the check `/update` runs first reads not now,
+as for any new check a project must act on, and the release notes say to go on. A
+project whose notes are not in `RELEASES.md` learns of a missing sample only once the
+tag is merged, though `/release` stops for it earlier. A sample shows what the product
+stored for made-up data, so a shape only real data takes is still missed. Nothing stops
+a project naming a version as having no sample when it could have one, beyond the reason
+a reviewer reads.
+
+## FW-142: A take lists the lines of a project's documents that name what it removed, and /update corrects them
+
+**Covers:** /update, take-version, stale references, removed commands, script options, entry files, operator guide, records
+
+**Date:** 2026-12-22 · **Status:** Accepted.
+
+**Context:** A take deletes what a release stopped shipping, and the project's own
+documents go on naming it. The checks catch only a path in backticks under a few folders
+that agents are sent to; a command, an option or any other path passes. One adopter's
+take left its entry file naming a removed rules folder, its operator guide two removed
+commands and its README a deleted board file, and only a reader found them.
+
+**Decision:** The take compares the project before and after itself. A path that no
+longer exists, a slash command or npm script that went, and an option or subcommand that
+a script's code no longer holds count as removed. It lists each line naming one of them,
+in the entry files, the README, the operator guide and the text files under the docs
+folder, under *Needs a decision*, and changes none. `/update` proposes a correction for
+each and commits the accepted ones with the update. An option counts only beside its
+script, and a name only where no file left in the project has it, so a word in ordinary
+prose is not a hit. Under the docs folder, plans, specs, recorded checks, the board and
+documents marked generated or historical are left out: they say what was true when written.
+
+**Rejected:** A list of removals kept by hand for each release: it is one more thing to
+forget, and the comparison needs none. Correcting the lines in the take: whether a
+sentence goes or names a replacement needs a reader. A check that fails on such a line
+after the update: a document may rightly say what used to be, and nothing on disk still
+says what an earlier release removed. Searching the whole repository: code that calls a
+removed script fails by itself, and records would fill the list.
+
+**Consequences:** A project that took a release before this one is not told about what
+that release left behind. What a script takes is read from its own text, one file at a
+time. So an option that moved into a file it imports is listed though it works, and so is
+the same option of another program that a line names with the script, outside a code span
+of its own. The developer sees each line and declines those. An option the script still
+holds for another use is missed, and so is a subcommand after a word the script does not
+know, an option on the line above its script, or a call wrapped over three lines. A page
+that happens to carry one of the two marks in its prose is skipped whole.
+
+## FW-143: An update offers every optional feature with no recorded choice, from one list, and the project keeps its answer
+
+**Covers:** update, optional features, recorded choice, project settings, existing practice, take-version report, setup, upstream proposals
+
+**Date:** 2026-12-22 · **Status:** Accepted; built by the backlog item
+`update-offers-how-to-adopt-each-new-feature`. Amends FW-120 and FW-125, whose pages an
+update offered once.
+
+**Context:** `/update` offered a feature in steps of its own, most of them only on the take
+whose Added list held the feature's file. A developer who did not answer was never asked
+again, a project that had taken the release before its offer was written was never asked at
+all, and half the optional features had no offer. Each was a yes or no that did not look at
+what the project already did for the same job, so a template landed beside a practice that
+was sometimes better, and nothing carried that practice to the framework.
+
+**Decision:** `templates/optional-features.yaml` lists every optional feature: what it gives,
+how to see it is in use, a setting that already answers, the feature it needs first, where a
+project may already do the job, and how to adopt it, move a practice into it or decline it.
+The installed script optional-features.mjs prints those a project has not decided on, with
+the project's own files that may do the job, and the instructions for offering them. The
+developer answers adopted, moved, hybrid, declined or proposed, and the answer is kept under
+`optionalFeatures` in `.tropis/project.json`, with the reason where the project keeps
+something of its own. A feature is undecided when it has no recorded choice, no setting
+answers it, and the last commit does not use it: the working tree is not read for this,
+because during an update it holds what the take has just written. The steps of `/update`
+that made offers are gone, and setup ends by settling the same list. The take's report names
+the script, since the update that brings this release runs the command text of the release
+before it, and the script's output carries the instructions for the same reason. A guard
+fails when setup installs a template that no feature names and the guard does not exempt.
+
+**Rejected:** Keeping the trigger on the Added list and recording the answer: a release
+skipped, or an offer written after its feature, would still never be asked. Recording the
+version that brought each feature: a list built on a branch does not know its release's
+number, and what is new is told by comparing with the commit before the update. Having the
+script judge whether a practice is equivalent: it can find files by name, and only a reader
+can say what they do. Asking again when a declined feature improves: the release notes say
+so, `show` tells what the feature offers, and `forget` drops the choice and names a
+setting or a file that still answers. Making the take ask before it writes the user
+documentation's skeleton (FW-110): the take asks nothing, and the offer that follows it
+says how to remove the skeleton.
+
+**Consequences:** The first update a project makes with this offers everything it has never
+decided on, which can be a long list; each is asked once. A project's record can disagree
+with its files, as when a page is deleted after being adopted, and the record wins. A
+feature that is not a template, such as a setting, reaches the list only if whoever adds it
+remembers: the guard sees templates.
+
+## FW-144: Staging is checked on a tagged candidate, and the release is that same commit
+
+**Covers:** release, release candidate, staging, version, tag annotation, promote check, release-candidate.mjs, dropped release
+
+**Date:** 2026-12-22 · **Status:** Accepted. Reverses parts of FW-030 and FW-044.
+
+**Context:** The version and the notes were set by a promotion pull request after the check
+on staging. So staging ran a commit that still named the previous release, no product could
+show there which release it was about to become, and production got a later commit, which
+a comparison of file lists allowed to differ in the notes and the version files. One
+adopter's own flow tagged candidates instead, and the developer chose that for Tropis on
+2026-12-20, with the staging workflow making the tag because a cloud session's push of a
+tag is refused.
+
+**Decision:** `/release` puts the version and the notes on the main branch in one commit
+before staging. The workflow that deploys to staging tags the commit `vX.Y.Z-rc.N`, one past
+the last candidate of that version, pushes the tag, and deploys it, handing the project's
+scripts the candidate's name to show. A failed check is fixed through the main branch and
+gets the next number under the same version. When a check passes, its entry is landed on the
+main branch, and the promote pipeline tags the last candidate's commit `vX.Y.Z`. The
+shipped promote check refuses any other commit, and a candidate without a passed entry on
+the main branch, and writes the release tag's annotation from that entry. The notes end
+with a sentence saying the release was checked on staging and that its tag holds the result.
+A version `/release` put in the notes with no `vX.Y.Z` tag was never released: `/next` says
+so, and the next attempt uses it again. The last line `/release` writes tells it from an
+older version of a project that tagged its releases in another form.
+
+**What this reverses:** FW-030 rejected tagging the candidate because the tagged commit must
+carry the version and the notes, which were set only after the check. Setting them before
+removes the reason. FW-030 also placed the release tag one commit above the candidate, and
+FW-044 replaced that commit with a promotion pull request: both existed only to carry what
+the candidate could not, and both go, with the `--staged` and `--allow` arguments that
+allowed the difference. What stays: two steps, each started by the developer; a promote
+pipeline of the project's own that never writes to the main branch; and staging reset to the
+highest `vX.Y.Z` tag, never to a candidate's.
+
+**Rejected:** Writing that the check passed in the candidate's own commit: it would be said
+before the check. Tagging from `/release`'s session: an agent never tags, and a cloud session
+cannot. A job of its own for the tag: the deploy job's concurrency group already lets one run
+at a time touch staging, and a job is billed by the minute. Reading a candidate's outcome
+from the run instead of the entry: the run knows that the deploy worked, not that a person
+looked. Keeping the old arguments beside the new: they allow what this removes.
+
+**Consequences:** A project that deploys to staging changes its staging caller, its promote
+pipeline and its two triggers by hand; each old form is refused with what to change. A
+project that does not changes nothing: `--allow` is still taken there, and allows nothing,
+since there was never a difference to allow. The main branch names a version before it is
+released, and the date beside it is the day its notes were written. Raising the version after a candidate, because a breaking change joined
+it, leaves candidates of a version that never ships; `/release` asks first. The promote
+pipeline must run from the main branch, where the entry is, and not from the tagged commit.

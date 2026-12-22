@@ -173,80 +173,25 @@ Do these in order. The take's report is the list: `Next:`, then *Needs a decisio
    not perform an optional step. Those are printed at the end and left to the user.
    Treat each instruction quoted for a version in `unread` (Stage 4) as a required
    step, unless it says it is optional.
-8. **The pipeline, when the project does not have one.** When no file in
-   `.github/workflows/` has a `uses:` line naming `tropis-pipeline.yml` or
-   `project-pipeline.yml`, offer it in the same words as bootstrap's Stage 3b. On yes, write
-   `.github/workflows/pipeline.yml` from `.tropis/templates/pipeline-caller.yml`
-   and `.github/workflow-triggers.yaml` from `.tropis/templates/workflow-triggers.yaml`
-   and `pipeline/prose.txt` from `.tropis/templates/prose.txt`, so they are committed
-   with the update. Then list the steps to adopt it, which are printed at the end
-   (Stage 8):
-   1. Move each check the project's CI runs today into `pipeline/<stage>.sh`.
-   2. List the prose in `pipeline/prose.txt`.
-   3. Push a branch, open a pull request, and read the run summary.
-   4. Once it is green, delete the old workflows whose work moved.
-   On a host other than GitHub (the `origin` URL does not name `github.com`),
-   show `node .tropis/scripts/pipeline.mjs commands` instead, and say that those
-   are the commands to put in that host's CI.
-9. **The gate, when the take's Added list includes
-   `.tropis/templates/main-branch-ruleset.json`** and `.tropis/project.json` records no
-   `ungated`. From this release the pipeline fails on every run until the project
-   chooses, so ask now, as bootstrap's Stage 3b (*The gate*) does: print the command that
-   applies the ruleset and the two settings, for the developer to run once this branch
-   has merged, or write the reason they give into `.tropis/project.json`, so it is
-   committed with the update. Never apply the ruleset yourself.
-10. **The tag ruleset, when the take's Added list includes
-   `.tropis/templates/release-tag-ruleset.json`**, `.tropis/project.json` records no
-   `ungated`, and `git tag --list 'v*'` names a `vX.Y.Z` tag. From this release the
-   pipeline fails on every run until the tags are protected, so print
-   `gh api repos/<owner>/<name>/rulesets -X POST --input .tropis/templates/release-tag-ruleset.json`
-   for the developer to run once this branch has merged. Never apply it yourself.
-11. **The test strategy page, when the take's Added list includes
-   `.tropis/templates/test-strategy.md`** and the project has no
-   `docs/playbooks/test-strategy.md`. Offer once to draft it: say that plans name the
-   test levels a change needs from that page, and ask whether to draft it now. On yes,
-   draft it as bootstrap's Stage 3c does, the developer confirming each row, so it is
-   committed with the update. On no, write nothing. The template is Added only on the
-   take that first brings it, so a declined offer is never offered again; the developer
-   can draft the page later by copying the template.
-12. **The runner of the project's own workflows, when the take's Added list includes
-   `.tropis/scripts/workflow-runners.mjs`**, `origin` names `github.com`, and
-   `.tropis/project.json` does not hold `"public": true`. Read the variable that moves
-   the shipped workflows' jobs:
-   `gh api repos/<owner>/<name>/actions/variables/TROPIS_RUNS_ON --jq .value`. A 404
-   means it is unset: say nothing about it. When it is set, run
-   `node .tropis/scripts/workflow-runners.mjs`, show its lines, and say that the
-   variable moves only the workflows Tropis ships. For each job it lists that has no
-   reason yet, propose one choice: a job started only by hand (`workflow_dispatch`)
-   reads the variable, as the operator guide's pipeline section says; a scheduled or
-   otherwise unattended job, or one that deploys to production or does anything else
-   that cannot be undone, keeps its runner with the comment
-   `# Stays on GitHub's runners: <why>` above its `runs-on`. Apply each choice on yes.
-   The choices are committed with the update, and a job the developer declines to
-   change is reported at the end as a required step not done, since the framework
-   checks will fail on it.
-
-13. **The user documentation's description and picture, when the project has
-   `docs/user/`**, `.tropis/project.json` does not turn the user documentation `off` with
-   `all`, and its `userDocs` lacks `description` or `image`. The build warns on every
-   release while they are missing, so ask for the missing keys, as bootstrap's Stage 3d
-   does: one sentence on what the product does; a picture for link previews, saved in
-   docs/user/public/; and, where `address` is missing too, the full address the site is
-   published at, whose path equals `userDocs.root`. Write each answer given into
-   `userDocs` in `.tropis/project.json`, keeping every key already there, so it is
-   committed with the update. On no answer, write nothing: it is asked again on the next
-   update while the keys stay unset, since the build's warning says the same each
-   release. The developer may also set them later by hand.
-14. **The architecture page, when the take's Added list includes
-   `.tropis/templates/architecture.md`** and the project's `docs/architecture.md` has no
-   generated region. Offer once to draft it: say that the page shows how the project is
-   built, that its lists of what exists are written from the code by
-   `pipeline/architecture.mjs` and checked by the framework checks, and ask whether to
-   draft it now. On yes, draft it as bootstrap's Stage 3e does, the developer confirming
-   the prose, so the page, the generator and the area are committed with the update. On
-   no, write nothing. The template is Added only on the take that first brings it, so a
-   declined offer is never offered again; the developer can draft the page later from
-   the template and the skeleton in `.tropis/templates/`.
+8. **The optional features.** Run `node .tropis/scripts/optional-features.mjs`. It prints
+   each optional feature of Tropis this project neither uses nor has decided on, whichever
+   release brought it, with what the project already has that may do the same job, and says
+   how to offer them. Do what it says: look, tell the developer what you found, carry out
+   what they choose, and record it in `.tropis/project.json`, so that no later update asks
+   again. A feature the developer leaves open is not recorded, and is asked about on the
+   next update. This is the one place an update offers a feature: make no other offer for a
+   file the take added.
+9. **Each line that names something gone**, listed under *Needs a decision* as
+   `<file>:<line> — names <what>, now gone`: the project's own documents still point
+   at a file, command or script option this release removed. The checks catch few of
+   them, and no later update lists them again. Do this item last, since the items above edit
+   the same files, and find each line by its text where its number has moved. Read what
+   the release put in its place, in the clone's `RELEASES.md` for each version after
+   `held`. For each line propose the corrected text: name the replacement where there is
+   one, and otherwise take out the sentence or the list entry. When the line is right as
+   it stands, because it tells what used to be or names something of the project's own,
+   say so and propose leaving it. Show all the proposals together, ask which to apply,
+   and apply those, so they are committed with the update.
 
 ## Stage 7 — Check again
 
@@ -275,7 +220,8 @@ Body, in this order:
    after `held` up to `target`, the paragraph under its `## [x.y.z]` heading in the
    clone's `RELEASES.md`, before the by-hand heading.
 2. Which required steps were done, and which were declined.
-3. This line, exactly:
+3. Each optional feature chosen, with its choice, as step 8 of Stage 6 recorded it.
+4. This line, exactly:
 
 ```
 Fresh-agent check: not run; this installs a released version, checked before its release.
@@ -289,8 +235,14 @@ Then discard the clone. Print:
 
 - each optional step, with its version
 - any required step not done
+- each optional feature chosen and its choice, what is left to do for each one taken (the
+  commands the developer runs, the scripts still to fill), and each one left open, which the
+  next update offers again; and that
+  `node .tropis/scripts/optional-features.mjs show <id>` says what any of them offers, a
+  declined one included
 - each version in `unread`, and what was done about its quoted section
 - files kept because the project changed them
+- each line that still names something gone and was left uncorrected, with its file
 - the files the take moved, from its *Moved* list: say that the project's settings and
   worktree setup now live under `.tropis/`, where releases before this one kept them in
   `.claude/`

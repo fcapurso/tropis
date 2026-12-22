@@ -17,7 +17,7 @@
  * `vX.Y.Z`, as `X.Y`. A version is published when its newest release tag's tree holds
  * `docs/user/index.md`. The release notes page is built from the notes file, `RELEASES.md`
  * unless `--notes` names another, without its `## [Unreleased]` section or the
- * `Checked on staging` lines. `build` refuses a shallow clone: the picker lists every
+ * `Checked on staging:` lines. `build` refuses a shallow clone: the picker lists every
  * published version from the release tags, so it needs the whole history and its tags.
  *
  * `publish` hands a built `<dir>` to the project's own upload script,
@@ -314,7 +314,8 @@ export function publishedVersions(tags, hasDocs, version) {
 /**
  * The release notes as published: without the `## [Unreleased]` section, which holds what
  * no release has shipped, and without the `Checked on staging:` lines /release writes for
- * the maintainer (and `Checked on the release candidate:`, from earlier releases). The page
+ * the maintainer (and `Checked on the release candidate:`, from earlier releases). The line
+ * `Checked on staging before release; …` is for the reader too, and stays. The page
  * starts at the first release: of what sits between the title and the first `## ` heading
  * only the first-level title is kept. A file with no first-level heading gets
  * `# Release notes`; one with no `## ` heading left is published whole, there being no

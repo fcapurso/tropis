@@ -43,6 +43,14 @@
   staging. <Say here if this project tunes that: every screen re-checked at each
   release, or screenshots compared in the end-to-end stage instead of by hand.
   `/release` reads this line.>
+- **A new version reads what every released version stored.** Data the product keeps
+  between versions (its stored records, settings, saved files, a database's rows) is
+  upgraded when it is read, or by a migration, never assumed to be in the newest shape.
+  Each release saves a sample of what it stores as a fixture in the repository, and a
+  test reads every past fixture with the current code, so an installation that skipped
+  versions is covered, not only the last one. The staging check stays, as the one
+  upgrade a person sees, but it is never the only proof. A project with nothing stored
+  between versions says so on its test strategy page.
 
 ## Test levels
 
@@ -63,18 +71,37 @@ A level with no stage script says "Not used yet" in each cell, and why.
 | A rule or calculation the code applies by itself | `unit` |
 | Code that talks to a service outside it: an API, a database, a queue | `unit` for the code's own side, `integration` for what it sends and makes of the answers, against recorded answers or a local stand-in; the real service is watched on a schedule, outside these levels |
 | A screen, or a journey a person takes through the product | `unit` for the logic behind it, `end-to-end` for the journey, `by hand` for how it looks |
+| A change to what the product stores: a record's shape, a setting, a saved file, a database table | `unit` tests that read every past release's fixture with the current code, from the folder *Data kept between versions* names |
 | A change to how the code is built, linted or typed | `sanity` |
 | A fixed defect | the lowest of `sanity`, `unit`, `integration` or `end-to-end` that would have caught it |
 | Prose only | none |
 
-<Add a row for each kind of change this project makes often, such as a database
-migration or a new report, and the levels it needs.>
+<Add a row for each kind of change this project makes often, such as a new report, and
+the levels it needs.>
 
 ## Where tests and test data live
 
 <Where each level's tests are, how a test's file is named, where fixtures and other test
 data live, and how a test gets the accounts or services it needs without a secret in the
 repository.>
+
+## Data kept between versions
+
+<!-- The framework checks and `/release` read these four lines: keep their bold labels and
+     the backticks. When the answer is no, keep the first line only. -->
+
+- **Keeps data between versions:** <yes or no, and what: the records, settings, saved
+  files or database rows an installation still has after it upgrades.>
+- **Fixtures:** <`tests/fixtures/stored-data/`: first on this line, the folder with one
+  file or subfolder per released version, named for it, such as `v1.2.0.json`. The test
+  that reads them lists the folder, so a new one is covered without changing the test,
+  and checks what each sample becomes in today's shape, not only that it loads.>
+- **How a sample is made:** <the command or the steps `/release` follows to save what the
+  version stores, from made-up data, never a copy of a real installation's.>
+- **Versions with no sample:** <none. Or each released version whose sample can no longer
+  be made, in backticks, then a dash and why, such as: before `v1.2.0` — those versions
+  no longer build. Only `before` covers several versions: name any others one by one. For
+  different reasons, write a list under this line, one reason to an item.>
 
 ## What is deliberately not covered
 
