@@ -5,5 +5,6 @@
   "rules/harness-scripts.md": 1300,
   "rules/learnings.md": 1200,
   "rules/planning.md": 5700,
-  "rules/tests.md": 2100
+  "rules/tests.md": 2100,
+  "rules/user-docs.md": 400
 }

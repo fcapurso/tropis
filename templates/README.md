@@ -270,8 +270,26 @@ screenshots, or dimming them in dark mode:
     .vp-doc img { border: 1px solid var(--vp-c-divider); }
     .dark .vp-doc img { filter: brightness(0.85); }
 
-A release publishes it. Your promote pipeline calls `.github/workflows/tropis-docs.yml`
-after it pushes the tag, with a job such as
+**How it should read.** An agent that touches a page of `docs/user/` is handed a short
+rule with Tropis's baseline for writing to a product's users: one task per short page, in
+the words of the platform your product lives in, with nothing on it addressed to the
+people who build the product. Your own style goes in `.claude/rule-additions/user-docs.md`,
+as plain text with no header. It is handed over with the baseline, and wins where the two
+differ. Write there what you agree about tone, wording and spelling, and each correction
+you do not want to make twice.
+
+Text for your users that lives elsewhere, such as email templates or a video's narration,
+gets the same rule once its path is in the rule's area. Add it in
+`.claude/rule-areas.json`, keeping what is there:
+
+    "user-docs": ["docs/user/**", "emails/**", "video/narration/**"]
+
+After changing either file run `npm --prefix .tropis run rules`, and commit the rule it
+writes. Once the project uses this documentation, setup and `/update` offer to write the
+style with you, while you have neither written nor declined one.
+
+A release publishes the documentation. Your promote pipeline calls
+`.github/workflows/tropis-docs.yml` after it pushes the tag, with a job such as
 
       docs:
         needs: <the job that pushes the tag>

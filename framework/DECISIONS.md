@@ -5491,3 +5491,36 @@ since there was never a difference to allow. The main branch names a version bef
 released, and the date beside it is the day its notes were written. Raising the version after a candidate, because a breaking change joined
 it, leaves candidates of a version that never ships; `/release` asks first. The promote
 pipeline must run from the main branch, where the entry is, and not from the tagged commit.
+
+## FW-145: Agents writing for a product's users get a shipped baseline, and the project's own style as its addition
+
+**Covers:** user documentation, writing style, tone of voice, rule areas, rule additions, customer-facing text, emails, optional features
+
+**Date:** 2026-12-22 · **Status:** Accepted; built by the backlog item
+`user-docs-writing-reaches-every-agent`. Builds on FW-108, FW-012 and FW-143.
+
+**Context:** Tropis shipped a place for a product's user documentation and a closeout row
+that has every plan update it, and nothing on how to write it. A style the developer agreed
+stayed in the plan or backlog comment where it was agreed, so the next agent never saw it.
+One adopter's developer corrected the same faults twice, in the manual and in a product
+video's narration.
+
+**Decision:** A shipped rule, `user-docs`, is delivered for docs/user/** and holds only what
+is true of any product: write to its user and not its makers, one task per short page, in
+the host platform's own register. The project's style is its addition to that rule, which
+wins. A project adds the paths of other text its users read to the area. Setup and every
+update offer to write the addition, through one entry of the optional features list, until
+the project has one or declines it; `/capture-learning` sends a style agreed anywhere there.
+
+**Rejected:** A style page under docs/playbooks/ that the rule points at: an agent handed a
+pointer may not follow it, while an addition arrives with the rule. A setting in
+.tropis/project.json: a style is prose with examples. Shipping a fuller style: what is right
+for one product's readers is wrong for another's, and a project would spend its addition
+undoing it. Putting the release notes file or common email folders in the default area:
+the release notes have their own guidance in `/release`, and a folder's name does not say
+who reads it.
+
+**Consequences:** A project with a rule of its own named `user-docs` renames it before
+taking the release, since the rules command refuses two of one name. A new page's first
+draft is written before the rule arrives, as in any area, so the rule asks the agent to
+reread what it wrote. No check reads whether a page follows the style.

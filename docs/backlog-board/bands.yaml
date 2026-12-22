@@ -183,22 +183,6 @@ user-docs-in-several-languages:
   seen:
     status: shaped
     blockers: []
-user-docs-writing-reaches-every-agent:
-  band: B
-  value: 4
-  valueWhy: An agreed style for customer-facing text would reach every agent that writes
-    it, instead of being found wrong again page after page.
-  effort: 3
-  effortWhy: A new shipped rule area within the word budget, setup and update offering
-    the project's addition, an operator guide paragraph and a probe.
-  verdict: "Do next: no question stands and one adopter has hit it twice; the search item
-    builds on it. Decided on 2026-12-21: the document rule counts these pages as kept
-    current by the doc closeout row, so the two rules do not clash."
-  evidence: "2026-12-21: rules/ holds no area for docs/user/; the areas are architecture,
-    catalogs, dependencies, harness-scripts, learnings, planning and tests."
-  seen:
-    status: shaped
-    blockers: []
 user-docs-are-found-by-search:
   band: B
   value: 3

@@ -412,6 +412,41 @@ features:
     decline: >-
       Only record it, and say that the documentation build goes on warning at each release.
 
+  - id: user-docs-style
+    title: Your own writing style for the documentation
+    gives: >-
+      How the project's text for its users should read, handed to every agent that writes
+      it. Without one, agents get only Tropis's own baseline, `.tropis/rules/user-docs.md`.
+    broughtBy: .tropis/rules/user-docs.md
+    templates: []
+    inUse:
+      - path: .claude/rule-additions/user-docs.md
+    needs: user-docs
+    candidates:
+      - '**/*{style,writing,editorial,content}*guid*'
+      - '**/*style*guid*/**'
+      - '**/style.md'
+      - '**/{voice,tone,glossary,terminology}*.md'
+      - '**/*{-,_}{voice,tone,glossary,terminology}.md'
+      - '!docs/user/**'
+    lookFor: >-
+      A rule of the project's own about documentation or wording, a section on tone in
+      `AGENTS.md` or `CONTRIBUTING.md`, and corrections to such text that the developer made
+      in plans, review records or comments in the backlog.
+    adopt: >-
+      Read `.tropis/rules/user-docs.md` and two or three pages the project already has. Ask
+      the developer what to add or change: how formal the text is, words to use or avoid,
+      what they keep having to correct, and which language or spelling. Write the answers to
+      `.claude/rule-additions/user-docs.md`, plain text with no header, each as an
+      instruction with an example. Ask too where else the product's users read text, such as
+      email templates or a video's narration, and add those paths to `user-docs` in
+      `.claude/rule-areas.json`. Then run `npm --prefix .tropis run rules`, and commit both
+      files with the rule it writes.
+    move: >-
+      Move what the project already says about it into that file, the same way, and leave a
+      link where it was. A rule of its own about this becomes the addition: move its text
+      there and its paths into the area, then delete it.
+
   - id: architecture-page
     title: An architecture page whose lists are written from the code
     gives: >-

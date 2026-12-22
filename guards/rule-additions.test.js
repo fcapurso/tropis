@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ADDITIONS_SEPARATOR } from '../scripts/rule-areas.js';
+import { ADDITIONS_SEPARATOR, parseRule } from '../scripts/rule-areas.js';
 
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const setup = join(blueprint, 'scripts/set-up-project.sh');
@@ -75,6 +75,33 @@ describe('rule additions on a set-up project', () => {
       expect(containsInOrder(text, [shipped, ADDITIONS_SEPARATOR, 'Ours: marker A.'])).toBe(true);
       expect(readdirSync(join(dir, '.claude/rules')).sort()).toEqual(namesBefore);
       expect(generate(dir, '--check').status).toBe(0);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  // covers integration: user-docs-writing-reaches-every-agent#1, user-docs-writing-reaches-every-agent#3, user-docs-writing-reaches-every-agent#4
+  it("delivers the project's writing style after the shipped one, to its documentation and each path it adds", () => {
+    const { parent, dir } = repository();
+    try {
+      expect(runSetup(dir).status).toBe(0);
+      const rule = join(dir, '.claude/rules/user-docs.md');
+      expect(parseRule(readFileSync(rule, 'utf8')).paths).toEqual(['docs/user/**']);
+
+      const areasPath = join(dir, '.claude/rule-areas.json');
+      const areas = JSON.parse(readFileSync(areasPath, 'utf8'));
+      areas['user-docs'].push('emails/**');
+      writeFileSync(areasPath, JSON.stringify(areas));
+      const style = '.claude/rule-additions/user-docs.md';
+      mkdirSync(join(dir, '.claude/rule-additions'));
+      writeFileSync(join(dir, style), 'Ours: marker A.\n');
+      expect(generate(dir).status).toBe(0);
+
+      const text = readFileSync(rule, 'utf8');
+      const shipped = readFileSync(join(dir, '.tropis/rules/user-docs.md'), 'utf8').trimEnd();
+      expect(shipped).toContain(`\`${style}\``);
+      expect(parseRule(text).paths).toEqual(['docs/user/**', 'emails/**']);
+      expect(containsInOrder(text, [shipped, ADDITIONS_SEPARATOR, 'Ours: marker A.'])).toBe(true);
     } finally {
       rmSync(parent, { recursive: true, force: true });
     }

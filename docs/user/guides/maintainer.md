@@ -93,6 +93,9 @@ preview picture there, so a link to the documentation previews with them, and ad
 `docs/user/theme.css` of your own styles. Details: *The product's user
 documentation*.
 
+Say once how that text should read, in `.claude/rule-additions/user-docs.md`, and run
+`npm --prefix .tropis run rules`: every agent that writes a page is then given it.
+
 ## Hold dependencies to the licences you allow
 
 List the licences your product may ship in `allowed-licences.yaml` at the root, and the

@@ -10866,7 +10866,7 @@
 # Raised by adopter-053214's upstream flush (2026-12-21). A new shipped rule area.
 - id: user-docs-writing-reaches-every-agent
   title: Every agent writing user documentation gets the project's writing style
-  status: building
+  status: shipped
   value: What the developer agrees about customer-facing text reaches every agent that
     writes it, not only the plan where it was agreed. Today the framework ships the user
     documentation but no rule area for it, so an agreed style lives in a plan or a backlog
@@ -10888,7 +10888,14 @@
       project's addition.
   type: feature
   layer: product
-  modules: []
+  modules:
+    - rules/user-docs.md
+    - templates/rule-areas.json
+    - templates/optional-features.yaml
+    - commands/capture-learning.md
+  untested:
+    2: The rule's words are read at review; only its word budget is checked.
+    5: Tried with fresh agents before the merge, as the plan's handover records.
   refs:
     - docs/superpowers/plans/2026-12-22-user-docs-writing-reaches-every-agent.md
 
