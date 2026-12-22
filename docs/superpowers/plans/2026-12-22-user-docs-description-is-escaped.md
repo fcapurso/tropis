@@ -68,7 +68,7 @@ catches it):
 | File | Change |
 |---|---|
 | `scripts/user-docs.mjs` | escape the meta description in the built pages |
-| `guards/user-docs.test.js` | **adapts** — cases added |
+| `guards/user-docs.test.js` | **changes** — the root page's quoted-description case now expects the escaped tag; unit cases added |
 | `RELEASES.md` | one line under what you can now do |
 | `feature-catalog.yaml` | shipped, modules |
 | `docs/backlog-board/bands.yaml` | the item's band entry |

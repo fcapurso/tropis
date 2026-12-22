@@ -706,15 +706,6 @@ writeFileSync(out + '/index.html', [
   const tags = (html) => html.split('</head>')[0].split('\n')
     .filter((line) => /^<title>|^<meta (name="description"|property="og:|name="twitter:)/.test(line));
 
-  // covers integration: user-docs-description-is-escaped#1
-  // covers integration: user-docs-description-is-escaped#2
-  it('writes a quoted description whole on the version pages and the root page', () => {
-    const { index, latest } = built({ description: 'Every "tide", written down.' });
-    const tag = '<meta name="description" content="Every &quot;tide&quot;, written down.">';
-    expect(latest).toContain(tag);
-    expect(index).toContain(tag);
-  });
-
   // covers integration: user-docs-root-page-carries-the-link-preview#1
   // covers integration: user-docs-root-page-carries-the-link-preview#3
   it('carries the home page\'s title and preview tags, the picture absolute, and opens latest/ at once', () => {
@@ -731,10 +722,12 @@ writeFileSync(out + '/index.html', [
   });
 
   // covers integration: user-docs-root-page-carries-the-link-preview#1
-  it('carries a description holding quotes, which VitePress writes unescaped', () => {
+  // covers integration: user-docs-description-is-escaped#1
+  // covers integration: user-docs-description-is-escaped#2
+  it('writes a quoted description whole on the version pages and the root page', () => {
     const { index, latest } = built({ description: 'The "smart" tide log.' });
     expect(tags(index)).toEqual(tags(latest));
-    expect(index).toContain('<meta name="description" content="The "smart" tide log.">');
+    expect(index).toContain('<meta name="description" content="The &quot;smart&quot; tide log.">');
   });
 
   // covers integration: user-docs-root-page-carries-the-link-preview#1
