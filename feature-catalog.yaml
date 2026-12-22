@@ -10893,9 +10893,15 @@
 # docs/superpowers/specs/2026-12-22-author-builds-pilot-finding.md, whose halves built
 # different items and which had one dispatched item against three. The developer wants
 # this spike as the next sprint's only work.
+# 2026-12-22, shipped: three invented tasks were each built twice in isolated cloud
+# threads. A blind judge preferred the author-built result in all three, with 10 defects
+# left against 13, and the fresh reviews found 36 things against 17. Dispatch was faster
+# and spent fewer measured tokens. The finding recommends author-building with a fresh
+# reviewer as the default, with dispatch's plan check kept for every plan. Changing the
+# workflow is the developer's decision.
 - id: same-task-built-both-ways-is-compared
   title: Find out, on the same invented tasks, whether building an item yourself with a fresh reviewer beats dispatching it
-  status: idea
+  status: shipped
   value: The developer can decide from a like-for-like comparison whether the default way
     to build an item changes. In the first pilot each flow built a different item and
     one flow had a single item, so the flow could not be told apart from the item.
@@ -10915,8 +10921,16 @@
       caught, the review findings, the time from start to finished branch and the
       subagent tokens of each flow, and recommends a default to the developer.
     - No framework code changes until the result is in.
+  untested:
+    1: A spike - the three tasks, their plans and the six builds are recorded in the finding.
+    2: A spike - the finding records how the team members were isolated.
+    3: A spike - the planted defects and where they were kept are recorded in the finding.
+    4: A spike - the blind judging is described in the finding, and its report is kept with the evidence.
+    5: A spike - the comparison and the recommendation are the finding itself.
+    6: A spike - its only change is the finding and this entry, so there is no code to test.
   type: spike
   layer: product
   modules: []
   refs:
     - docs/superpowers/specs/2026-12-22-author-builds-pilot-finding.md
+    - docs/superpowers/specs/2026-12-22-same-task-built-both-ways-finding.md
