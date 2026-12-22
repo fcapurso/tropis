@@ -324,12 +324,19 @@
     "claim-steps-cover-an-ungated-project",
     "user-docs-description-is-escaped"
   ],
-  "marks": {},
+  "marks": {
+    "user-docs-description-is-escaped": {
+      "state": "planning"
+    }
+  },
   "notes": {},
   "models": {
     "user-docs-description-is-escaped": "sonnet",
     "user-docs-writing-reaches-every-agent": "opus",
     "user-docs-in-several-languages": "opus",
     "user-docs-are-found-by-search": "opus"
+  },
+  "moved": {
+    "user-docs-description-is-escaped": "2026-12-22T21:26:07Z"
   }
 }
