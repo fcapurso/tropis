@@ -10710,7 +10710,7 @@
 # is wanted.
 - id: agents-start-on-a-claude-code-model-alias
   title: Agents start on a Claude Code model alias chosen by its stated purpose
-  status: idea
+  status: building
   value: Tropis keeps no list of models and no record of subscriptions, and nothing has
     to be re-read at each release, because a Claude Code alias always points to the
     newest model. Routine work runs on a cheaper model, and the capped Fable allowance
@@ -10728,7 +10728,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-22-agents-start-on-a-claude-code-model-alias.md
 # Raised by the developer on 2026-12-20 ("for all items that are tested manually, how do
 # we know that there's no regression?"). A /manual-check pass is recorded once in
 # docs/verification/ and never repeated, and the board counts it as covering its
