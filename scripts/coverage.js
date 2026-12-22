@@ -175,12 +175,16 @@ export function untestedProblems(catalog) {
  * `### ` heading and the lines up to the next; it counts when its last Result line reads
  * pass. On its Closes lines a quoted criterion belongs to the nearest backticked catalog
  * id before it, and matches a criterion whose text is the same once whitespace is
- * collapsed. Fenced blocks, the log's template among them, are ignored.
+ * collapsed. Fenced blocks, the log's template among them, are ignored. An entry whose
+ * `### ` heading line, exactly as in the text, is in `skip` does not count: the stale
+ * checks (stale-checks.mjs). The match is by heading alone, so an entry in another file
+ * with the same heading as a stale one does not count either.
  * @param {string} logText
  * @param {object[]} catalog
+ * @param {Set<string>} [skip]
  * @returns {Set<string>}
  */
-export function manualCovers(logText, catalog) {
+export function manualCovers(logText, catalog, skip = new Set()) {
   const byId = new Map(itemsOf(catalog).map((e) => [e.id, e]));
   const entries = [];
   let fenced = false;
@@ -193,7 +197,7 @@ export function manualCovers(logText, catalog) {
     if (fenced) continue;
     if (line.startsWith('### ')) {
       entry = [];
-      entries.push(entry);
+      if (!skip.has(line)) entries.push(entry);
     } else if (entry) {
       entry.push(line);
     }

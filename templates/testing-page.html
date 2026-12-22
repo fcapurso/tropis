@@ -54,6 +54,7 @@ details.item li{margin:6px 0}
 .empty{color:var(--faint);font-size:13px}
 .stage{margin-top:18px}.stage h3{font-size:15px;margin:0 0 8px}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:var(--greyb);padding:0 3px;border-radius:3px}
+.stale{display:block;font-size:12px;color:var(--red);font-weight:500}
 .pass{color:var(--green);font-weight:500}.fail{color:var(--red);font-weight:500}.pending{color:var(--amber);font-weight:500}
 @media (max-width:640px){.meta{text-align:left}details.item>summary{grid-template-columns:1fr}}
 </style>
@@ -96,7 +97,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
     </section>
   <section class="sec" aria-labelledby="h-checks">
     <h2 id="h-checks">Checks by hand</h2>
-    <p class="q">The latest checks recorded in docs/verification/, newest first.</p>
+    <p class="q">The latest checks recorded in docs/verification/, newest first. A passed check whose screen has changed since is stale, and no longer counts as covering its criteria.</p>
     <div id="checks"></div>
   </section>
 </div>
@@ -244,13 +245,14 @@ document.getElementById("code").innerHTML =
     T.rows.map((r) => '<tr>' + r.map((c) => '<td>' + md(c) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>';
 })();
 
-// The latest checks by hand.
-document.getElementById("checks").innerHTML = DATA.checks.length
+// The latest checks by hand, a stale one marked with the files that changed since.
+const staleMark = (s) => "stale: " + s.changed.slice(0, 3).join(", ") + (s.changed.length > 3 ? " and " + (s.changed.length - 3) + " more" : "") + " changed since " + s.since;
+document.getElementById("checks").innerHTML = (DATA.staleUnknown ? '<p class="note" style="margin:0 0 8px">' + esc(DATA.staleUnknown) + '</p>' : "") + (DATA.checks.length
   ? '<table><thead><tr><th>Date</th><th>Check</th><th>Result</th></tr></thead><tbody>' + DATA.checks.map((c) => {
       const k = /^pass/.test(c.result) ? "pass" : /^fail/.test(c.result) ? "fail" : "pending";
-      return '<tr><td class="n" style="white-space:nowrap">' + esc(c.date) + '</td><td>' + md(c.subject) + '</td><td class="' + k + '">' + md(c.result) + '</td></tr>';
+      return '<tr><td class="n" style="white-space:nowrap">' + esc(c.date) + '</td><td>' + md(c.subject) + '</td><td class="' + k + '">' + md(c.result) + (c.stale ? '<span class="stale">' + esc(staleMark(c.stale)) + '</span>' : "") + '</td></tr>';
     }).join("") + '</tbody></table>'
-  : '<p class="empty">No checks by hand recorded yet.</p>';
+  : '<p class="empty">No checks by hand recorded yet.</p>');
 </script>
 </body>
 </html>

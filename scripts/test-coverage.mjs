@@ -15,6 +15,10 @@
  * the project root, each printing one id per line. A reader not named is skipped, and
  * the check says so once.
  *
+ * A screen entry may carry `sources`, the path patterns of the tracked files behind the
+ * screen, which stale-checks.mjs reads to tell when a check by hand of it goes stale;
+ * each must match a tracked file.
+ *
  * A paths entry is a pattern over tracked files: `**` any number of whole segments,
  * `*` any characters but `/`, `?` one character but `/`, a trailing `/` everything under
  * that folder. Each file belongs to the first entry, in file order, that matches it.
@@ -125,6 +129,7 @@ function findingParts({ text: source, found, exists, backlog }) {
   };
 
   const listed = {};
+  const sources = [];
   for (const kind of KINDS) {
     const noun = NOUN[kind];
     const ids = [];
@@ -146,10 +151,7 @@ function findingParts({ text: source, found, exists, backlog }) {
         return;
       }
       const journeys = Array.isArray(entry.journeys) ? entry.journeys : [];
-      if (journeys.length === 0) {
-        shape.push(`${F}: screen ${id} names no journey`);
-        return;
-      }
+      if (journeys.length === 0) shape.push(`${F}: screen ${id} names no journey`);
       for (const j of journeys) {
         const name = isMap(j) ? text(j.journey) : '';
         if (name === '') {
@@ -159,6 +161,11 @@ function findingParts({ text: source, found, exists, backlog }) {
         const mark = markOf(j, ['automated', 'manual', 'planned']);
         if (mark === null) shape.push(`${F}: screen ${id}, journey ${name} must be marked with exactly one of automated, manual or planned`);
         else checkValue(`screen ${id}, journey ${name}`, j, mark);
+      }
+      if (Object.hasOwn(entry, 'sources')) {
+        const ok = Array.isArray(entry.sources) && entry.sources.every((p) => typeof p === 'string' && p.trim() !== '');
+        if (ok) sources.push({ id, patterns: entry.sources.map((p) => p.trim()) });
+        else shape.push(`${F}: screen ${id}: sources must be a list of path patterns`);
       }
     });
     listed[kind] = ids;
@@ -204,6 +211,14 @@ function findingParts({ text: source, found, exists, backlog }) {
     patterns.forEach((p, i) => {
       if (!taken.has(i)) compared.push(`${F}: paths entry ${p} matches no tracked file an earlier entry does not: remove it`);
     });
+  }
+  if (found.paths) {
+    for (const { id, patterns: own } of sources) {
+      for (const p of own) {
+        const r = pathPattern(p);
+        if (!found.paths.some((file) => r.test(file))) compared.push(`${F}: screen ${id}: sources pattern ${p} matches no tracked file`);
+      }
+    }
   }
 
   return { checked: [...shape, ...values], compared };

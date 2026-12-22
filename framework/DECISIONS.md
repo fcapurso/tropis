@@ -5121,3 +5121,46 @@ unexplained criterion once it takes the release, including items already buildin
 Reasons are the escape hatch and are visible on both pages, so a reviewer sees each one.
 The check reads the whole history at the head, which the plan job's full fetch gives.
 
+
+## FW-137: A passed check by hand goes stale when a file behind its screen changes after the newest pass of that screen, and the release repeats it
+
+**Covers:** checks by hand, stale checks, screen sources, Screens line, stale-checks.mjs, check on staging, testing page, test strategy principle
+
+**Date:** 2026-12-21 · **Status:** Accepted
+
+**Context:** A passed check by hand counted as covering its criterion for good. A later
+change to the screen it looked at could break what it saw, and the board and the testing
+page still showed the criterion covered by hand, so nothing said the check was owed
+again.
+
+**Decision:** A screen in a project's coverage file, docs/playbooks/test-coverage.yaml,
+may list `sources`, path patterns in the paths entries' syntax, each of which must
+match a tracked file. A verification entry, and each of its rounds, names the screens
+its steps look at on a `- **Screens:**` line. A passed entry naming a screen with
+sources is stale once a file matching those sources has changed between the commit
+that last changed its file and HEAD, unless a passed entry naming the same screen has
+had no such change: the newest pass of a screen makes every check of it current. An
+entry whose file is not committed as it stands was checked now. The shipped script
+stale-checks.mjs answers this with one git log, status and diff per file; the board and
+the testing page leave the stale entries out of the by-hand level, and the testing page
+marks each with the files that changed. `/release`, before the check on staging, runs
+the script, puts each stale check's steps into that check, whose Screens line names
+their screens so its pass makes them current again, and names each step that asks more
+than how a screen looks (another account, signing in as someone, a log, developer tools,
+an email, a timer) as one to turn into an end-to-end test. Entries in the old single
+verification log, which cannot be dated by file, never go stale. The ship check,
+criteria-covered.mjs, is left as it is: it judges a pull request that ships an item,
+whose checks are new.
+
+**Rejected:** Staleness by date: a screen nobody touched would be re-checked for
+nothing, and one changed the day after would not be. Staleness on any change to the
+repository: every check would go stale at every merge. Making a check current again only
+by a new round on its own entry: the release's check on staging covers many entries at
+once, and a later pass of the screen proves the same thing. Blocking a merge on a stale
+check: the change that makes a check stale is usually not the one that should repeat
+it, and the release is the moment a person checks screens on a deployed build.
+
+**Consequences:** A project gets stale checks only once it lists `sources` and its checks
+name screens; until then nothing changes. A criterion covered only by a stale check
+shows as a gap on the board and the testing page until a later pass names the screen.
+Steps that need more than a look surface at each release as end-to-end tests owed.

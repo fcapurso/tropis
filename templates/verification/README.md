@@ -15,6 +15,7 @@ recorded through `/manual-check`.
 
 - **Change:** `plan/<branch>` at `<short sha>`, <where it runs>
 - **Pre-conditions:** <what must exist before step 1>
+- **Screens:** `<screen id>`, … · or none
 
 | # | Step | Expected |
 |---|---|---|
@@ -37,3 +38,12 @@ subject (the heading after `— `, without the kinds in brackets) in lower case,
 of characters other than `a-z` and `0-9` made one `-`, cut to 60 characters. A name
 already taken gets `-2`, `-3` before `.md`. A later round is added to the same file.
 This file is never an entry.
+
+## Screens, and a check that goes stale
+
+The *Screens* line names, in backticks, the screens the steps look at, by their ids in
+`docs/playbooks/test-coverage.yaml`. A passed check that names a screen goes stale once
+a file behind it (the screen's `sources` there) changes after the newest passed check
+of that screen: it no longer counts as covering its criterion, and `/release` repeats
+its steps in the check on staging, whose pass makes it current again. A check that
+names no screen never goes stale.

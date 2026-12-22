@@ -89,6 +89,7 @@ function fill(dir) {
   for (const f of [
     'build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js',
     'install-board-hooks.mjs', 'coverage.js', 'criteria-history.mjs', 'pipeline.mjs', 'verification.js',
+    'stale-checks.mjs', 'test-coverage.mjs',
   ]) {
     copyFileSync(join(scripts, f), join(fw, 'scripts', f));
   }

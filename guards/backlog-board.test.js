@@ -76,6 +76,7 @@ function stage(catalog, bands) {
   for (const file of [
     'build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'coverage.js',
     'pipeline.mjs', 'verification.js', 'paperwork.mjs', 'auto-merge.mjs', 'main-status.mjs', 'criteria-history.mjs',
+    'stale-checks.mjs', 'test-coverage.mjs',
   ]) {
     copyFileSync(join(shipped, file), join(fw, 'scripts', file));
   }
@@ -635,6 +636,55 @@ describe('the page carries each criterion\'s test levels', () => {
     const byId = Object.fromEntries(grab(page(dir), 'ENTRIES').map((e) => [e.id, e]));
     expect(byId.done.cl).toEqual({ k: 'shipped' });
     expect(byId.done.cv).toEqual([['unit', 'by hand']]);
+  }));
+
+  // covers integration: checks-by-hand-are-repeated-when-their-screen-changes#1
+  it('stops counting a passed check by hand once a file behind its screen changes', () => withStage((dir) => {
+    const env = {
+      ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))),
+      GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
+      GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.com', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.com',
+    };
+    const git = (...args) => {
+      const r = spawnSync('git', args, { cwd: dir, env, encoding: 'utf8' });
+      if (r.status !== 0) throw new Error(r.stderr);
+    };
+    const commitAll = () => {
+      git('add', '-A');
+      git('commit', '-q', '--no-verify', '-m', 'x');
+    };
+    mkdirSync(join(dir, 'docs/playbooks'), { recursive: true });
+    writeFileSync(join(dir, 'docs/playbooks/test-coverage.yaml'), [
+      'screens:',
+      '  - id: done-page',
+      '    sources: [src/done/]',
+      '    journeys: [{ journey: read it, manual: by eye }]',
+      '',
+    ].join('\n'));
+    mkdirSync(join(dir, 'src/done'), { recursive: true });
+    writeFileSync(join(dir, 'src/done/page.ts'), 'one\n');
+    mkdirSync(join(dir, 'docs/verification'), { recursive: true });
+    writeFileSync(join(dir, 'docs/verification/2026-12-16-done-is-done.md'), [
+      '### 2026-12-16 — Done is done (visual)',
+      '',
+      '- **Screens:** `done-page`',
+      '- **Result:** pass',
+      '- **Closes:** `done` — "Done."',
+      '',
+    ].join('\n'));
+    git('init', '-q', '-b', 'main');
+    commitAll();
+    const done = () => grab(page(dir), 'ENTRIES').find((e) => e.id === 'done').cv;
+    expect(build(dir).status).toBe(0);
+    expect(done()).toEqual([['by hand']]);
+    writeFileSync(join(dir, 'src/other.ts'), 'one\n');
+    commitAll();
+    expect(build(dir).status).toBe(0);
+    expect(done()).toEqual([['by hand']]);
+    writeFileSync(join(dir, 'src/done/page.ts'), 'two\n');
+    commitAll();
+    expect(build(dir).status).toBe(0);
+    expect(done()).toEqual([[]]);
   }));
 
   // covers unit: board-has-no-markdown-file#4

@@ -36,6 +36,13 @@
   `docs/verification/`, or a reason under the item's `untested` saying why no level
   tests it. The pipeline refuses a pull request that ships an item otherwise. Items
   shipped before the first `covers` tag are legacy and are not refused.
+- **A check by hand goes stale when its screen changes, and the release repeats it.**
+  A passed check names the screens it looked at; once a file behind one of them (the
+  screen's `sources` in `docs/playbooks/test-coverage.yaml`) changes, the check no
+  longer covers its criterion, and `/release` puts its steps into the check on
+  staging. <Say here if this project tunes that: every screen re-checked at each
+  release, or screenshots compared in the end-to-end stage instead of by hand.
+  `/release` reads this line.>
 
 ## Test levels
 
@@ -45,7 +52,7 @@
 | `unit` | <Each module's own behaviour, in-process, with no outside service.> | <The unit stage, `pipeline/unit.sh`, on each pull request that changes code.> | Yes | <Beside the module each tests.> |
 | `integration` | <That what the code sends to each outside service, and makes of its answers, matches approved results, against recorded answers or a local stand-in such as a database in a container.> | <The integration stage, `pipeline/integration.sh`.> | Yes | <One top-level folder named for the kind.> |
 | `end-to-end` | <That a person's journey works on the deployed product.> | <The end-to-end stage, `pipeline/end-to-end.sh`, against the environment it deploys to.> | Yes | <One top-level folder.> |
-| `by hand` | How a screen looks and reads, which only a person can judge. | Once for each change with a screen, through `/manual-check`. | Yes: a change with a screen merges only on a recorded pass | `docs/verification-log.md` |
+| `by hand` | How a screen looks and reads, which only a person can judge. | Once for each change with a screen, through `/manual-check`, and again at release once its screen has changed. | Yes: a change with a screen merges only on a recorded pass | `docs/verification/` |
 
 A level with no stage script says "Not used yet" in each cell, and why.
 

@@ -181,6 +181,14 @@ describe('the verification log', () => {
 `;
     expect([...manualCovers(log, CATALOG)].sort()).toEqual(['alpha#1', 'beta#1']);
   });
+
+  // covers unit: checks-by-hand-are-repeated-when-their-screen-changes#1
+  it('leaves out an entry whose heading line is in skip, and only that one', async () => {
+    const { manualCovers } = await load();
+    expect([...manualCovers(LOG, CATALOG, new Set(['### 2026-11-30 — Passed']))].sort()).toEqual(['beta#1', 'gamma#1']);
+    expect([...manualCovers(LOG, CATALOG, new Set(['### 2026-11-30 — Passed in a later round', '2026-11-25 — Two items on one line']))].sort())
+      .toEqual(['alpha#2', 'beta#1', 'gamma#1']);
+  });
 });
 
 describe('the figures', () => {

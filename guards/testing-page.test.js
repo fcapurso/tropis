@@ -308,6 +308,88 @@ describe('the page shows the coverage file, the strategy and the checks by hand'
   });
 });
 
+describe('a check by hand whose screen changed since', () => {
+  const SCREENS = [
+    'screens:',
+    '  - id: home',
+    '    sources: [src/start/]',
+    '    journeys: [{ journey: read it, manual: by eye }]',
+    '',
+  ].join('\n');
+  const ENTRY = 'docs/verification/2026-11-02-home-reads-well.md';
+  const staged = () => {
+    const dir = project();
+    put(dir, 'docs/playbooks/test-coverage.yaml', SCREENS);
+    put(dir, 'src/start/page.ts', 'one\n');
+    put(dir, ENTRY, [
+      '### 2026-11-02 — Home reads well (page look)', '',
+      '- **Screens:** `home`', '- **Result:** pass', '- **Closes:** `fresh` — "Fresh two."', '',
+    ].join('\n'));
+    put(dir, 'docs/verification/2026-11-01-unrelated.md', '### 2026-11-01 — Unrelated (page look)\n\n- **Result:** pass\n');
+    commit(dir, '2026-11-03', 'check');
+    return dir;
+  };
+  const fresh2 = (data) => data.items.find((i) => i.id === 'fresh').c[1].lv;
+
+  // covers integration: checks-by-hand-are-repeated-when-their-screen-changes#1
+  it('counts the check while its screen is unchanged, and marks nothing stale', () => {
+    const dir = staged();
+    put(dir, 'src/other.ts', 'one\n');
+    commit(dir, '2026-11-04', 'elsewhere');
+    expect(build(dir, ['--offline']).status).toBe(0);
+    const data = dataOf(dir);
+    expect(fresh2(data)).toEqual(['by hand']);
+    expect(data.checks.map((c) => c.stale)).toEqual([undefined, undefined]);
+    expect(data.staleUnknown).toBe(null);
+  });
+
+  // covers integration: checks-by-hand-are-repeated-when-their-screen-changes#1
+  it('stops counting it once a file behind its screen changes, and marks it stale with the files', () => {
+    const dir = staged();
+    const at = git(dir, ['rev-parse', '--short=7', 'HEAD']);
+    for (const f of ['a', 'b', 'c', 'd', 'e']) put(dir, `src/start/${f}.ts`, 'new\n');
+    put(dir, 'src/start/page.ts', 'two\n');
+    commit(dir, '2026-11-04', 'home changed');
+    expect(build(dir, ['--offline']).status).toBe(0);
+    const data = dataOf(dir);
+    expect(fresh2(data)).toEqual([]);
+    expect(data.checks).toEqual([
+      {
+        date: '2026-11-02', subject: 'Home reads well (page look)', result: 'pass',
+        stale: { since: at, changed: ['src/start/a.ts', 'src/start/b.ts', 'src/start/c.ts', 'src/start/d.ts', 'src/start/e.ts', 'src/start/page.ts'] },
+      },
+      { date: '2026-11-01', subject: 'Unrelated (page look)', result: 'pass' },
+    ]);
+  });
+
+  // covers unit: checks-by-hand-are-repeated-when-their-screen-changes#1
+  it('draws the mark after the result in the gap colour, at most three files, and says what stale means', () => {
+    const template = readFileSync(resolve(here, '../templates/testing-page.html'), 'utf8');
+    const line = template.split('\n').find((l) => l.startsWith('const staleMark = '));
+    // eslint-disable-next-line no-new-func
+    const staleMark = new Function(`${line}\nreturn staleMark;`)();
+    expect(staleMark({ since: 'abc1234', changed: ['a', 'b'] })).toBe('stale: a, b changed since abc1234');
+    expect(staleMark({ since: 'abc1234', changed: ['a', 'b', 'c', 'd', 'e'] })).toBe('stale: a, b, c and 2 more changed since abc1234');
+    expect(template).toContain('.stale{display:block;font-size:12px;color:var(--red);font-weight:500}');
+    expect(template).toContain("md(c.result) + (c.stale ? '<span class=\"stale\">' + esc(staleMark(c.stale)) + '</span>' : \"\")");
+    expect(template).toContain('A passed check whose screen has changed since is stale, and no longer counts as covering its criteria.');
+  });
+
+  // covers integration: checks-by-hand-are-repeated-when-their-screen-changes#1
+  it('says when it cannot tell which checks are stale, and leaves every passed check counted', () => {
+    const dir = staged();
+    put(dir, 'docs/playbooks/test-coverage.yaml', 'screens: [\n');
+    put(dir, 'src/start/page.ts', 'two\n');
+    commit(dir, '2026-11-04', 'broken coverage file');
+    expect(build(dir, ['--offline']).status).toBe(0);
+    const data = dataOf(dir);
+    expect(data.staleUnknown).toBe('Cannot tell which checks are stale: docs/playbooks/test-coverage.yaml does not parse.');
+    expect(fresh2(data)).toEqual(['by hand']);
+    const template = readFileSync(resolve(here, '../templates/testing-page.html'), 'utf8');
+    expect(template).toContain("(DATA.staleUnknown ? '<p class=\"note\" style=\"margin:0 0 8px\">' + esc(DATA.staleUnknown) + '</p>' : \"\")");
+  });
+});
+
 describe('the newest report for the code on the main branch', () => {
   const LCOV = (file, lf, lh) => `SF:/w/${file}\nLF:${lf}\nLH:${lh}\nend_of_record\n`;
 

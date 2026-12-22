@@ -34,6 +34,12 @@ For the full development history, see the git log.
   with a reason as untested by choice, not as a gap. Items shipped before your first
   covers tag are not checked, and taking this release adds the principle to your own
   test strategy page, `docs/playbooks/test-strategy.md`, where you have one.
+- Know when a check by hand has gone stale: a passed check that names the screens it
+  looked at stops counting as covering its criterion once a file behind one of them
+  changes, on the board and the testing page, which marks it stale with the files that
+  changed. `/release` lists the stale checks, repeats their steps in the check on
+  staging, and names each step that asks for more than a look as one to turn into an
+  end-to-end test.
 
 ### What to do by hand
 
@@ -43,6 +49,13 @@ item to shipped, items already building included, while a criterion has no tag, 
 passed check by hand and no reason under `untested`. Commit the move to shipped, run
 `node .tropis/scripts/criteria-covered.mjs check`, and tag a test, record a check with
 `/manual-check`, or write the reason for each criterion it names.
+
+**For checks by hand to go stale, name what is behind each screen.** In
+`docs/playbooks/test-coverage.yaml`, give each screen a `sources` list of the paths
+behind it, and from now on `/manual-check` writes a `- **Screens:**` line on each new
+check. Until a screen lists its sources, no check of it goes stale. Say in your test
+strategy page's Principles whether your project re-checks every screen at each release
+or compares screenshots in its end-to-end stage instead; `/release` reads it.
 
 ## [0.17.0] — 2026-12-20
 
