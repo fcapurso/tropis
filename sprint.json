@@ -324,6 +324,9 @@
   "marks": {
     "agents-start-on-a-claude-code-model-alias": {
       "state": "planning"
+    },
+    "subagent-probe-calls-can-be-read": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -334,6 +337,7 @@
     "user-docs-root-page-carries-the-link-preview": "Claude Sonnet 5.5"
   },
   "moved": {
-    "agents-start-on-a-claude-code-model-alias": "2026-12-22T14:18:18Z"
+    "agents-start-on-a-claude-code-model-alias": "2026-12-22T14:18:18Z",
+    "subagent-probe-calls-can-be-read": "2026-12-22T14:18:21Z"
   }
 }
