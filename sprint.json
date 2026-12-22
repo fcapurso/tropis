@@ -312,7 +312,11 @@
       "state": "planning"
     }
   },
-  "notes": {},
+  "notes": {
+    "same-task-built-both-ways-is-compared": [
+      "Shipped PR 658; whether author-builds becomes the default is still Filippo's open decision."
+    ]
+  },
   "models": {
     "same-task-built-both-ways-is-compared": "Claude Opus 5.5"
   },
