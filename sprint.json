@@ -344,6 +344,9 @@
     },
     "user-docs-are-found-by-search": {
       "state": "planning"
+    },
+    "user-docs-build-behind-a-linked-folder": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -359,6 +362,7 @@
     "user-docs-description-is-escaped": "2026-12-22T21:26:07Z",
     "user-docs-writing-reaches-every-agent": "2026-12-22T21:26:11Z",
     "user-docs-in-several-languages": "2026-12-22T21:26:15Z",
-    "user-docs-are-found-by-search": "2026-12-22T21:26:19Z"
+    "user-docs-are-found-by-search": "2026-12-22T21:26:19Z",
+    "user-docs-build-behind-a-linked-folder": "2026-12-22T22:32:49Z"
   }
 }
