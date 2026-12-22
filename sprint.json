@@ -20,6 +20,10 @@
     {
       "id": "user-docs-are-found-by-search",
       "points": 4
+    },
+    {
+      "id": "user-docs-build-behind-a-linked-folder",
+      "points": 1
     }
   ],
   "baseline": [
@@ -343,7 +347,8 @@
     "user-docs-description-is-escaped": "sonnet",
     "user-docs-writing-reaches-every-agent": "opus",
     "user-docs-in-several-languages": "opus",
-    "user-docs-are-found-by-search": "opus"
+    "user-docs-are-found-by-search": "opus",
+    "user-docs-build-behind-a-linked-folder": "sonnet"
   },
   "moved": {
     "user-docs-description-is-escaped": "2026-12-22T21:26:07Z",
