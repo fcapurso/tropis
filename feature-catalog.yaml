@@ -11107,12 +11107,18 @@
 # 2026-12-22, found by the review of user-docs-root-page-carries-the-link-preview.
 - id: user-docs-description-is-escaped
   title: A documentation description holding quotes stays a valid tag
-  status: idea
+  status: building
   value: A project whose description holds a double quote gets pages whose meta
     description ends at that quote, because VitePress writes it unescaped. The Open Graph
     and Twitter tags are right.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - Every built page's meta description holds the whole description, with quotes and
+      angle brackets escaped, whether it comes from the settings or from the page's front
+      matter.
+    - The page at the site's root carries the same tag as the newest version's home page.
+    - A description with none of those characters is written as before.
   type: bug
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-22-user-docs-description-is-escaped.md
