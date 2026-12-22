@@ -4,30 +4,46 @@ when_to_use: When the developer asks to ship a new version, such as "release", "
 ---
 
 You are running `/release`. A release is two steps: **step 1, deploy to staging** — every
-stage runs on one commit of the main branch, staging is put back on production's version,
-that commit is deployed there, and the developer checks it by hand — and **step 2,
-promote to production** — the project's promote pipeline tags a commit the main branch
-holds and deploys the tag to production. A project whose `pipeline/staging/` is empty
-has only step 2. This command drafts the notes, carries the developer through both
-steps, and picks up where the last run stopped. **You never run a trigger, deploy, or
-tag** — the person releasing starts each step, after reading what you drafted.
+stage runs on one commit of the main branch that already carries the version and its
+notes, staging is put back on production's version, the commit is tagged as a release
+candidate, `v<version>-rc.<N>`, that candidate is deployed there, and the developer checks
+it by hand — and **step 2, promote to production** — the project's promote pipeline tags
+that same commit `v<version>` and deploys the tag to production. A project whose
+`pipeline/staging/` is empty has only step 2. This command drafts the notes, carries the
+developer through both steps, and picks up where the last run stopped. **You never run a
+trigger, deploy, or tag** — the person releasing starts each step, after reading what you
+drafted, and the workflow each trigger starts makes its tag.
 
-**Where to start.** Read `## [Unreleased]` in the notes file and the version sections
-below it before anything else:
+**Where to start.** Run `git fetch origin --tags`, then read `## [Unreleased]` in the notes
+file on `origin/main` and the version sections below it before anything else. A version is
+released only when `git tag --list v<version>` prints it; a candidate tag such as
+`v1.5.0-rc.2` never makes one.
 
-- It ends with `Checked on staging: (after staging)`, or with the line an earlier
-  release of this command wrote,
-  `Checked on the release candidate: (after the candidate)`:
-  the notes are drafted and committed. Go to *Resume at staging*.
-- The newest version's section ends with `Checked on staging: yes`, or the earlier
-  `Checked on the release candidate: yes`, and `git tag --list v<version>` prints
-  nothing: the promotion has merged and nothing is tagged yet. Go to *Step 2*, with
-  `<commit>` the commit on `origin/main` that last changed the notes file
-  (`git log -1 --format=%H origin/main -- <notes file>`), and `<staged>` the staged
-  commit read as *Resume at staging* says. Where the section instead ends with
-  `Checked on staging: no — this project does not deploy to staging` and no tag names
-  it, go to *Step 2* the same way, with no `<staged>`.
+- The newest version's section has no `v<version>` tag and ends with `Checked on staging
+  before release; the tag v<version> holds the result.`: that release is under way. Go to
+  *Resume at staging*.
+- The same, ending with `Checked on staging: no — this project does not deploy to staging`:
+  that release was never promoted. Where nothing has merged since its notes commit, go to
+  *Step 2* with that commit as `<commit>`. Where anything has, such as the fix for a
+  promotion that failed, list it and ask the developer: release the notes commit without
+  it, by *Step 2*, or take it in, by *Back to staging for a newer commit*.
+- `## [Unreleased]` ends with `Checked on staging: (after staging)` or `Checked on the
+  release candidate: (after the candidate)`, or the newest version has no tag and its
+  section ends with `Checked on staging: yes` or `Checked on the release candidate: yes`:
+  an earlier version of this command started that release, and staging was given a commit
+  that is not a candidate. Say so and start at Stage 1. What it drafted is the draft
+  Stage 3 works from, without its last line.
 - Otherwise start at Stage 1.
+
+**The notes commit** of a version is the last one on `origin/main` that `/release` made for
+it, whatever has edited the notes file since:
+`git log -1 --format=%H --basic-regexp --grep='^chore(release): <version>' origin/main -- <notes file>`.
+Where that prints nothing, it is the last commit that changed the version's section.
+
+**A release dropped after a candidate keeps its version.** When the developer wants the
+release under way drafted again rather than resumed, go *Back to staging for a newer
+commit* and redraft there, by its step 3, whatever has merged: the notes are drafted again
+under the same version, and the next candidate takes the next number.
 
 **Delete this command if the project does not ship versioned releases.**
 
@@ -92,7 +108,7 @@ an empty one adds nothing.
 <!-- project-owned: begin first-release — the version a first release takes. -->
 <!-- e.g. - First release: 1.0.0 -->
 <!-- project-owned: end -->
-<!-- project-owned: begin promote-trigger (was trigger, release-trigger) — the command that starts the project's promote pipeline, with <commit> and, where the project deploys to staging, <staged>. -->
+<!-- project-owned: begin promote-trigger (was trigger, release-trigger) — the command that starts the project's promote pipeline, with <commit> and <version>. -->
 - Trigger: `gh workflow run ci.yml --ref main -f version=<version> -f commit=<commit>`,
   once the notes are on main. `<commit>` is the full hash of the commit that carries the
   promoted notes: where the notes went through a pull request, its merge commit,
@@ -101,7 +117,7 @@ an empty one adds nothing.
   tags that commit, refusing one not on main or whose notes do not name the version, and
   pushes only the tag; anything merged after it waits for the next release.
 <!-- project-owned: end -->
-<!-- project-owned: begin staging-trigger (was candidate-trigger) — where the project deploys to staging, the command that starts it, with <commit>. -->
+<!-- project-owned: begin staging-trigger (was candidate-trigger) — where the project deploys to staging, the command that starts it, with <commit> and <version>. -->
 <!-- e.g. - Staging trigger: gh workflow run staging.yml --ref main -f commit=<commit> -->
 <!-- project-owned: end -->
 <!-- project-owned: begin staging-workflow — the file name of the staging workflow. -->
@@ -117,12 +133,13 @@ A release holds the merge token (workflow.md, *The merge token*) in the develope
 name: their running `/release` is their word for it. Take it with
 `node .tropis/scripts/merge-token.mjs take --hold` right before the first pull request
 this command opens, Stage 1b's or Stage 5's, or where the main branch is not gated,
-before the first push to `main`. Keep it through *Step 1* and Stage 6, so nothing
-merges between the staged commit and the promotion. Give it back with
+before the first push to `main`. Keep it through *Step 1* and Stage 6, so that when the
+check fails, the next candidate carries the fix and nothing else. Give it back with
 `node .tropis/scripts/merge-token.mjs release --hold` once the last pull request has
-reported — Stage 7's, or Stage 5's on an empty slot — and whenever this command stops
-on a failure or a refusal, so a fix can merge. On *Resume at staging*, take it again
-first. Say each take and release in your report.
+reported — Stage 7's, or Stage 5's on an empty slot — before *Step 2* in any case, and
+whenever this command stops on a failure or a refusal, so a fix can merge. On *Resume at
+staging*, and on *Back to staging for a newer commit*, take it again first where it is not
+held. Say each take and release in your report.
 
 ## Pull requests
 
@@ -189,6 +206,17 @@ node .tropis/scripts/pipeline.mjs staging slot
 Stop on exit 1 and show its message: it names a missing script, or a layout an earlier
 release used and the command that moves it. Remember whether it printed `filled` or
 `empty`.
+
+```bash
+node .tropis/scripts/stored-data.mjs
+```
+
+It reads the *Data kept between versions* section of the project's test strategy page.
+Stop on exit 1 and show its lines: a released version left no sample of the data it
+stored, or the page does not say whether the product keeps any. Fixing that is a change of
+its own, merged before the release. Where it exits 0 but says the page does not answer,
+ask the developer the question now, and stop for the page to be changed the same way.
+Remember whether the page says the product keeps data (*it keeps data* below).
 
 ## Stage 1b — The README
 
@@ -322,16 +350,24 @@ While writing:
 every shipped backlog item that passes the test above, in the shape above, with no by-hand
 section unless there is something to do.
 
+If the newest version's section has a line starting `Checked on staging` or `Checked on the
+release candidate` and no `v<version>` tag, that version was drafted and never released: its
+text belongs to this draft too, and Stage 5 replaces the section. Without such a line it is
+not this command's draft: a project that released before it tagged `v<version>` has such
+sections. Leave it as it is, and never reuse its version.
+
 If `## [Unreleased]` already has content other than its placeholder, it was most likely
 written change by change as each landed, in the voice of whoever built it. Keep its facts,
 fill the gaps, and rewrite the whole section to the shape above; otherwise replace
-the placeholder. End the draft with the line
-`Checked on staging: no — this project does not deploy to staging` when the slot is
-empty, and `Checked on staging: (after staging)` when it is filled; once the check on
-staging has passed, the promotion pull request replaces that with
-`Checked on staging: yes`. That line is the developer's record, not part of the notes:
-it stays as the last line of the version's section, and the promote pipeline leaves it
-out of anything it publishes.
+the placeholder. The draft's last line says how the release is checked, with the version
+Stage 4 confirms:
+
+- **Filled slot:** `Checked on staging before release; the tag v<version> holds the
+  result.` It is part of the notes, and is published with them. It is true of every
+  release there is, because the promote pipeline refuses to tag a version whose candidate
+  has no passed check, and until that tag exists there is no release.
+- **Empty slot:** `Checked on staging: no — this project does not deploy to staging`. It is
+  the developer's record: it stays in the file, and is left out of anything published.
 
 <!-- project-owned: begin notes-also — anything else this project's notes carry. -->
 <!-- project-owned: end -->
@@ -343,6 +379,11 @@ versioning — from 1.0, major raises the first number, minor the second, patch 
 below 1.0 a breaking change raises the middle number and anything else the last. With no
 previous release there is nothing to count from: ask the developer for the first version,
 unless the first-release fill-in names it.
+
+**A version drafted and never released, as Stage 3 tells it, is used again**, so that no
+version number is skipped. Only where the bump over the whole window gives a higher
+version than that one — a breaking change merged into what was a minor release — say so
+and ask the developer whether to raise it.
 
 Print, before any further tool call:
 
@@ -358,7 +399,7 @@ Staging: step 1, then promote · none — pipeline/staging/ is empty, promote on
 
 Draft notes:
 ─────────────────────────────────────
-<the full [Unreleased] body>
+<the full draft, its last line included>
 ─────────────────────────────────────
 ```
 
@@ -370,36 +411,56 @@ wait. Do not treat silence as confirmation. Loop until they confirm.
 Stop if `(ask)` is still in the draft: the section is promoted as written, and a
 placeholder would become the permanent record.
 
+**Where it keeps data, save this version's sample first**, so it is in the commit staging
+runs and the release tag names. `git rm` any sample an earlier draft of this release
+committed: the one named for the version whose section this commit replaces, whether or not
+the version stays the same, and any whose version has neither a tag nor a section in the
+notes file. In the checkout the commit below is made in, follow *How a sample is made* on
+the test strategy page, with the code being released and made-up data, never a copy of a
+real installation's. Save it in the folder its *Fixtures* line names, as `v<version>` with
+the extension the earlier samples have, or as a subfolder of that name. Where the page does
+not say how, or a step needs a person, ask the developer. Then `git add` it: it goes in the
+same commit as the version and the notes, below, and is checked just before that commit.
+
 The main branch is gated unless `.tropis/project.json` records `"ungated"` (workflow.md,
-*Branching*). Where it is gated, every commit below goes on a branch in a worktree of
-its own —
-`git worktree add ../<repo>-release-<version> -b release/<version> origin/main` — is
-pushed, gets a pull request set so it merges itself with the commit's subject and body
-(*Pull requests*), then `node .tropis/scripts/main-status.mjs --pull-request <N>`; go on only once
-it reports the main branch green, and on any other line show it and stop. The commit
-the next step names is then the one the merge made on `main`
-(*Pull requests*). Remove the worktree after.
+*Branching*). Where it is gated, every commit below goes on a branch in a worktree of its
+own — `git worktree add ../<repo>-release-<version> -b release/<version> origin/main`,
+once any worktree and local branch of that name an earlier stop left are removed, set up
+with the commands in `.tropis/worktree-setup.txt` where that file exists — is pushed, gets
+a pull request set so it merges itself with the commit's subject and body (*Pull
+requests*), then `node .tropis/scripts/main-status.mjs --pull-request <N>`; go on only
+once it reports the main branch green, and on any other line show it and stop. The commit
+the next step names is then the one the merge made on `main` (*Pull requests*). Remove the
+worktree and delete its local branch after, since a later step may use the name again.
 Where it is not gated, commit on `main` and push.
 
-**Empty slot — one commit, then step 2.** Set the version in every version file;
+**One commit, with the version and the notes.** Set the version in every version file;
 replace `## [Unreleased]` and its body with a fresh `## [Unreleased]` holding
-`_Nothing yet._`, above `## [<version>] — <date>` holding the confirmed draft, its last
-line `Checked on staging: no — this project does not deploy to staging`. Commit with
-`chore(release): <version>`. Stop if the commit would touch any file other than the
-notes file and the version files. Before *Step 2*, run
-`node .tropis/scripts/stale-checks.mjs` (with `--all` where the test strategy page says
-every screen is re-checked at each release) and list what it prints in your report,
-the steps it names as asking more included, each offered as a backlog idea through
-`/idea`: with no staging there is no check to repeat them in, so the stale checks stay
-stale, and say so. Then go to *Step 2*, with `<commit>` the commit that landed on
-`main` and no `<staged>`.
+`_Nothing yet._`, above `## [<version>] — <date>` holding the confirmed draft with its last
+line. Where the newest version was drafted and never released, whether this draft keeps its
+version or raises it, replace that section instead of adding a second.
 
-**Filled slot — the notes alone, then step 1.** Replace the body of `## [Unreleased]`
-with the confirmed draft, keeping the heading, its last line
-`Checked on staging: (after staging)`. Stop if the commit would include any file other
-than the notes file. Commit with `docs(release): draft notes for the next release` and
-a body line `Bump: <bump>`. Then go to *Step 1*, with `<commit>` the commit that landed
-on `main`.
+Where it keeps data, check the sample now, with the new section in place:
+
+```bash
+node .tropis/scripts/stored-data.mjs --version <version>
+```
+
+Stop on exit 1 and show its lines. Run the project's test that reads the samples, and stop
+when it fails or there is none: say that nothing proves the new version reads them.
+
+Commit with `chore(release): <version>` and a body line `Bump: <bump>`. Stop if the commit
+would touch any file other than the notes file, the version files and this version's sample,
+an earlier draft's sample it replaces included. `<commit>` is the commit that landed on
+`main`.
+
+**Filled slot — then step 1.** Go to *Step 1*.
+
+**Empty slot — then step 2.** First run `node .tropis/scripts/stale-checks.mjs` (with
+`--all` where the test strategy page says every screen is re-checked at each release) and
+list what it prints in your report, the steps it names as asking more included, each
+offered as a backlog idea through `/idea`: with no staging there is no check to repeat them
+in, so the stale checks stay stale, and say so. Then go to *Step 2*.
 
 ## Step 1 — Deploy to staging
 
@@ -407,9 +468,14 @@ Print:
 
 ```
 Step 1 of 2 — deploy to staging
-<the staging trigger, with the full hash of <commit>>
+<the staging trigger, with the full hash of <commit> and <version>>
 Watch it at: <where the run is watched>
 ```
+
+A staging trigger that does not pass `<version>` was written for an earlier release of this
+command. Stop, and say what it must become: the trigger passes the version, and
+`.github/workflows/staging.yml` takes it, as `.tropis/templates/staging-caller.yml` shows.
+The run tags the commit; you do not.
 
 Ask the developer to say when they have started it, and wait: silence is not a yes. If
 they say a run for this commit has already finished, find that one instead.
@@ -428,16 +494,21 @@ started it, and say that is how it was found.
 run it in the background, or run it again: each run waits for the same run.
 
 **Read it:** `gh run view <id> --log`, and report its `### Deploy to staging` block —
-the commit, the reset, the deploy, and the **By hand** list, numbered.
+the commit, the candidate, the reset, the deploy, and the **By hand** list, numbered. The
+candidate is the tag the run gave the commit, such as `v1.5.0-rc.2`: `<candidate>` below.
 
 **A failed run** — `gh run watch` exits non-zero, or the block says something failed:
 write an entry for this commit as a file of its own in `docs/verification/`, named as
 `docs/verification/README.md` says, its *Change* line
-``staging deploy at `<short hash>` ``, *Result* `fail — <what the summary says failed>`,
-naming the run's URL. The notes stay. Say that once a fix has merged, `/release` goes
+``staging deploy of `<candidate>` at `<short hash>` ``, *Result* `fail — <what the summary
+says failed>`, naming the run's URL. A run that failed before it tagged a candidate gets no
+entry: say what failed. Land the entry as paperwork (workflow.md, *Branching*). The version
+and the notes stay. Say that once a fix has merged, `/release` goes
 *Back to staging for a newer commit*, and from there to step 1. Stop.
 
 ## Stage 6 — The check on staging
+
+Run `git pull --ff-only` first, so that what follows reads the code staging runs.
 
 **First, the checks by hand gone stale.** A passed check by hand that names a screen
 goes stale once a file behind that screen changes (the screen's `sources` in
@@ -467,39 +538,68 @@ Then, in the same sitting, draft and record the check with the developer by foll
 `/manual-check`'s stages: it decides the kind, drafts the steps, writes the entry as
 `pending` before anything is run, waits for the developer, and records what they found.
 The check runs on staging. The entry's *Change* line reads
-``staging deploy at `<short hash>` ``. The run's *By hand* list comes first in the
-steps: what must be upgraded or approved before anything else can be judged.
+``staging deploy of `<candidate>` at `<short hash>` ``, exactly: the promote pipeline looks
+for it. Each candidate gets an entry of its own, never a round on an earlier candidate's;
+only a second check of the same candidate is a round. The run's *By hand* list comes first
+in the steps: what must be upgraded or approved before anything else can be judged. The
+next step is that staging shows the candidate, `<version>-rc.<N>`, wherever the product
+shows its version, which is how the developer knows what they are checking.
 
 On `fail`, the entry records it; stop as for a failed run. On `pass`, go to Stage 7.
 
 ## Resume at staging
 
-1. `git status --porcelain` must print nothing, then `git fetch origin`.
-2. Find the newest entry whose *Change* line names `staging deploy at`, or `release
-   candidate at` as an earlier release of this command wrote it, among the files of
-   `docs/verification/` and in a verification log an update has not yet moved there:
-   `grep -l -e "staging deploy at" -e "release candidate at" docs/verification/*.md
-   docs/verification-log.md 2>/dev/null`. The newest is the one with the latest date, in
-   its file's name or, in the old log, its heading; between files of one date, the one
-   git added last (`git log -1 --format=%ct -- <file>`, the larger number). Read its
-   short hash — the staged commit; resolve it to the full hash with
-   `git rev-parse <short hash>^{commit}` — and its latest round's *Result*.
-3. No such entry: go to *Step 1*, with `<commit>` the commit on `origin/main` that last
-   changed the notes file (`git log -1 --format=%H origin/main -- <notes file>`).
-4. `pending`: the check was started and not finished. Resume Stage 6 on that entry.
-5. `fail`: say what it reported. Once the developer says the fix has merged, go *Back
+`<version>` is the newest version in the notes.
+
+1. `git status --porcelain` must print nothing except an entry in `docs/verification/` that
+   an unfinished check left, and the checkout must be on the main branch. Then
+   `git fetch origin --tags` and `git pull --ff-only`: what merged since is what the steps
+   below read, and commit on. Run
+   `node .tropis/scripts/stored-data.mjs`: unless it says that no data is kept between
+   versions, or that there is no test strategy page, the product keeps data (*it keeps
+   data* below). Where it says the page does not answer, ask and stop as Stage 1 does; stop
+   on exit 1 too, showing its lines.
+2. Find the last candidate, the one with the highest number:
+   `git tag --list 'v<version>-rc.*' --sort=-v:refname | head -n 1`. Its commit is
+   `git rev-parse <candidate>^{commit}`.
+3. No candidate: step 1 was never started, or its run failed before it tagged one. Where
+   nothing has merged since the version's notes commit, go to *Step 1* with it as
+   `<commit>`. Where anything has, a fix for such a run among it, go *Back to staging for a
+   newer commit*.
+4. Find its entry: `grep -lF 'staging deploy of `<candidate>`' docs/verification/*.md` in
+   this checkout, and the same text with `git grep -lF` in `docs/verification/` on
+   `origin/main` and, where they exist, on `origin/tropis/paperwork`, where a failed run's
+   entry can still be waiting, and on `origin/release/<version>-check`, where Stage 7's pull
+   request did not finish: go on with that pull request then, and never repeat the check for
+   it. Read its latest round's *Result*.
+5. No entry, `pending`, or `skipped`: the candidate was tagged, which its run does before
+   it deploys, so the run may have failed since or still be going. Find it as *Step 1*
+   does, by the commit's hash, wait for it, and read it. Where it failed, do what *Step 1*
+   says of a failed run; otherwise go to Stage 6, and carry on in the entry where there is
+   one.
+6. `fail`: say what it reported. Once the developer says the fix has merged, go *Back
    to staging for a newer commit*.
-6. `pass`: go to Stage 7, with `<staged>` that full hash.
+7. `pass`: go to Stage 7, or, where the entry is already on `origin/main`, to *Step 2*, with
+   `<commit>` the candidate's commit. In the second case, where anything but the entry has
+   merged since the candidate, such as the fix for a promotion that failed, list it and ask
+   the developer first: release the candidate without it, or take it in, by *Back to staging
+   for a newer commit*.
 
 ## Back to staging for a newer commit
 
-Every path that sends the developer back to staging for a newer commit comes here
-first: a failed run or check whose fix has since merged, and Stage 7 finding that
-something merged after staging was checked. The notes were drafted for an earlier
-commit, so anything merged since is in the release and not yet in its notes.
+Every path that sends the developer back to staging for a newer commit comes here first: a
+failed run or check whose fix has since merged, and a release dropped after a candidate and
+taken up again. So does a project with an empty slot whose release was not promoted: for
+it, read *Step 2* wherever this section says *Step 1*. Do step 1 of *Resume at staging*
+first, unless this run has just done it.
 
-1. **List what merged since the notes were drafted.** The notes commit is
-   `git log -1 --format=%H origin/main -- <notes file>`. Then:
+The notes were drafted for an earlier commit, so anything merged since is in the release and
+not yet in its notes. The version stays, and staging's run gives the newer commit the next
+candidate number. A version raised below starts again at `rc.1`; the lower one's candidates
+stay as they are, and never ship.
+
+1. **List what merged since the notes were drafted**, which is since the version's notes
+   commit:
 
    ```bash
    git log <notes commit>..origin/main --format='%h|%s|%(trailers:key=Implements,valueonly)'
@@ -508,75 +608,79 @@ commit, so anything merged since is in the release and not yet in its notes.
    Map it onto the backlog as Stage 2 does, residue included. In a public project, read
    `git diff <notes commit>..origin/main` for private material first, as Stage 3 says.
 2. **Nothing in it changes anything for the notes' readers** (Stage 3's test) — a fix
-   for the check that failed often does not: say so, naming each commit and why, keep
-   the notes, and go to *Step 1* with `<commit>` the head of `origin/main`.
-3. **Otherwise redraft.** Write those changes into the body of `## [Unreleased]` to
-   Stage 3's shape, keeping the facts already there and its last line. Work the bump
-   out again over the whole window, `<last-tag>..origin/main` with the last release as
-   Stage 2 finds it: a `feat:` merged after a draft of fixes raises it. Confirm with the developer as Stage 4 does, with
-   `Dropped:` covering the new commits too, and wait. Commit it as Stage 5's filled
-   slot does, with a fresh `Bump:` line, and go to *Step 1* with `<commit>` the commit
-   that landed the redraft on `main`. Where this command gave the merge token back on
-   the failure, take it again before that pull request.
+   for the check that failed often does not, nor does one to something no release has had
+   yet: say so, naming each commit and why, keep the notes, and go to *Step 1* with
+   `<commit>` the head of `origin/main`. Not where the developer asked for a new draft: that
+   is step 3.
+3. **Otherwise redraft.** Write those changes into the version's section to Stage 3's
+   shape, with anything `## [Unreleased]` has gained, keeping the facts already there and
+   ending with Stage 3's last line for the version confirmed. Work the bump out again over
+   the whole window, `<last-tag>..origin/main` with the last release as Stage 2 finds it,
+   and settle the version as Stage 4 says: the same one, unless the window now needs a
+   higher one and the developer raises it. Confirm with the developer as Stage 4 does,
+   with `Dropped:` covering the new commits too, and wait. Commit it as Stage 5 does,
+   replacing the section, with a fresh `Bump:` line and today's date, and go to *Step 1*
+   with `<commit>` the commit that landed the redraft on `main`.
 
-## Stage 7 — The promotion pull request
+**Where it keeps data, this version's sample is made again** before *Step 1*, since what
+merged may have changed what is stored. On a redraft, Stage 5 does it, in the redraft's own
+commit. Where step 2 keeps the notes, make the sample again as Stage 5 says, under the same
+version: where it comes out different, check it as Stage 5 does and land it alone, the way
+Stage 5 lands the notes, with the subject `test(release): the sample of <version> is made
+again`. That commit is then the head of `origin/main`, and so `<commit>`. Where it comes out
+the same, there is nothing to land: remove the worktree it was made in.
 
-**First, compare with the staged commit:**
+## Stage 7 — Record the check on the main branch
 
-```bash
-git diff --name-only <staged> origin/main
-```
+The promote pipeline reads the check from the main branch, so its entry lands there first,
+alone. It changes nothing in the release: the version and the notes are already in the
+candidate, and the release is the candidate's own commit. **No pull request sets a version
+or moves notes after the check.** Run `git fetch origin --tags` first: the candidate's tag
+was made by the run.
 
-If it names anything but the notes file and the version files, something merged after
-staging was checked, and production would get code nobody checked. Say which paths, do
-not prepare the pull request, and go *Back to staging for a newer commit*: staging
-must be deployed and checked again. Production waits.
+Commit the entry with `docs(verification): <candidate> passed its check on staging`. Stop
+if the commit would touch any file outside `docs/verification/`. Where the main branch is
+gated, make it on a branch `release/<version>-check` in a worktree of its own from
+`origin/main`, moving the file there so this checkout is left clean, push it, open the
+pull request, set it so it merges itself (*Pull requests*), then
+`node .tropis/scripts/main-status.mjs --pull-request <N>`, and go on only once it reports
+the main branch green; on any other line, show it and stop. Remove the worktree and delete
+its local branch, since a later candidate uses the name again. Where the main branch is
+not gated, commit it on `main` and push.
 
-**Otherwise**, read the bump from the newest `Bump:` line in
-`git log <staged> --format=%b`, work out the version as Stage 4 does, and ask the
-developer to confirm it; wait. Then, where the main branch is gated, in a worktree of
-its own:
+What merged into the main branch after the candidate, this entry included, is not in the
+release, and waits for the next one.
 
-```bash
-git worktree add ../<repo>-release-<version> -b release/<version> origin/main
-```
-
-There, set the version in every version file; replace `## [Unreleased]` and its body
-with a fresh `## [Unreleased]` holding `_Nothing yet._`, above `## [<version>] — <date>`
-holding that body, with its last line replaced by `Checked on staging: yes`. Commit with
-`chore(release): <version>`, then check again:
-
-```bash
-git diff --name-only <staged> HEAD
-```
-
-If it names anything but the notes file and the version files, refuse: something merged
-since staging was checked. Say so, remove the worktree and the branch, and go *Back
-to staging for a newer commit*.
-
-Then push, open the pull request, set it so it merges itself with that subject
-and the commit's body (*Pull requests*), then `node .tropis/scripts/main-status.mjs --pull-request <N>`, and go on only
-once it reports the main branch green; on any other line, show it and stop. Remove the
-worktree. Where the main branch is not gated, make the same commit on `main`, run the
-same check, and push.
+Then go to *Step 2*, with `<commit>` the candidate's commit:
+`git rev-parse <candidate>^{commit}`.
 
 ## Step 2 — Promote to production
 
-Print:
+Give the merge token back first where this command still holds it. Then print:
 
 ```
 Step 2 of 2 — promote to production
-<the promote trigger, with <commit> and, where the project deploys to staging, <staged>>
+<the promote trigger, with <commit> and <version>>
 Watch it at: <where the run is watched>
 ```
 
-`<commit>` is the full hash of the commit the promotion put on `main` —
-read as *Pull requests* says, or the pushed commit — and
-`<staged>` the staged commit's full hash. Say what the promote pipeline does: it runs
-`node .tropis/scripts/pipeline.mjs promote check` first and stops on a refusal, tags
-`<commit>`, pushes only the tag, and deploys the tag to production. It then publishes
-the user documentation through `.github/workflows/tropis-docs.yml`. Anything merged
-after `<commit>` waits for the next release.
+`<commit>` is a full hash: the last candidate's commit where the project deploys to staging,
+and otherwise the commit this command landed the version on, or the later one *Back to
+staging for a newer commit* chose. Where the project deploys to staging and
+the promote trigger still asks for a staged commit, or passes no version, it was written for
+an earlier release of this command: stop, and say that the promote pipeline must change as
+the workflow's release section says.
+
+Say what the promote pipeline does: from a checkout of the main branch it runs
+`node .tropis/scripts/pipeline.mjs promote check <commit> --version <version> --message <file>`
+first and stops on a refusal — a commit that is not the version's last candidate, or a
+candidate with no passed check recorded on the main branch. It then checks out `<commit>`
+and runs the full suite on it, tags it
+`v<version>`, with that file as the tag's message, which says how staging was checked,
+pushes only the tag, and deploys the tag to production, where the product shows
+`<version>`. It then publishes the user documentation through
+`.github/workflows/tropis-docs.yml`. Anything merged after `<commit>` waits for the next
+release.
 
 Before printing, read `userDocs.off` in `.tropis/project.json` and whether
 `pipeline/docs/publish.sh` exists, and say which holds: the documentation will be

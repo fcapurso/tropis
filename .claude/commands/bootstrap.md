@@ -154,6 +154,18 @@ or write "Not used yet" in it with the reason. Keep the level names and the
 *Principles* as shipped. Fill *Where tests and test data live* from the repository, and
 add the project's own kinds of change to *Which levels a change needs*.
 
+**Data kept between versions.** Ask whether the product keeps data between versions:
+stored records, settings, saved files, a database's rows, anything an installation still
+has after it upgrades. Say what you found in the repository, and let the developer answer.
+Write the answer in the page's *Data kept between versions* section. On no, keep its first
+line only, saying no and why. On yes, fill the four lines: what it keeps; the folder for
+the samples; how a sample is made, from made-up data; and, where versions are already
+released, make each one's sample from its tag in a scratch worktree, or name the version
+with why it cannot be made. Then say that the project needs a unit test that reads every
+sample in that folder with the current code: write it now where there are samples, or
+file it in the backlog. The framework checks fail once a version is released with no
+answer here, or with no sample.
+
 Then show the page and ask the developer to confirm or correct each row of the levels
 table and *What is deliberately not covered*, which only they can answer: do not
 invent what is left out. Apply their answers, delete the template's comment and any
@@ -207,6 +219,15 @@ answers, delete the template's comment and every placeholder still standing, and
 the page, the generator and the area with the setup. `npm --prefix .tropis test` fails
 on a stale region, a path or decision the prose names that does not exist, or a diagram
 off the palette (`.claude/rules/architecture.md`).
+
+## Stage 3f — The optional features
+
+Run `npm --prefix .tropis ci`, then `node .tropis/scripts/optional-features.mjs`. It prints
+each optional feature of Tropis with no recorded choice, with what the project already has
+that may do the same job, and says how to offer them. Record first the choices the stages
+above settled: adopted for what was drafted, declined with the developer's reason for what
+they refused. Then offer the rest as it says. Commit `.tropis/project.json` with the setup,
+so the first update asks only about what was left open.
 
 ## Stage 4 — Fill the operator guide
 
