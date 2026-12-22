@@ -330,6 +330,9 @@
     },
     "claim-steps-cover-an-ungated-project": {
       "state": "planning"
+    },
+    "user-docs-root-page-carries-the-link-preview": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -342,6 +345,7 @@
   "moved": {
     "agents-start-on-a-claude-code-model-alias": "2026-12-22T14:18:18Z",
     "subagent-probe-calls-can-be-read": "2026-12-22T14:18:21Z",
-    "claim-steps-cover-an-ungated-project": "2026-12-22T14:18:23Z"
+    "claim-steps-cover-an-ungated-project": "2026-12-22T14:18:23Z",
+    "user-docs-root-page-carries-the-link-preview": "2026-12-22T14:18:26Z"
   }
 }
