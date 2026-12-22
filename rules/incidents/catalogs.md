@@ -29,3 +29,12 @@ its report nor its board could see it.
 In the framework's own repository, before the rule was written, defects found by a
 model-tier refresh were taken straight to a branch and then a plan, until the developer
 had asked twice where the entry was.
+
+## A request read as needing no entry
+
+The rule on fixes an agent proposes once ended by saying that it did not apply to work the
+developer asks for directly. It meant that a request needs no second go-ahead. In one
+adopter an agent read it as saying that a request needs no entry, and told the developer so
+about a change to version numbers and published documentation. A fix to the same project's
+promote pipeline had already merged with no entry, no plan and no test, and every check
+passed, because none of them asked.

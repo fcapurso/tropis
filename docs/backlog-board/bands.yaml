@@ -184,20 +184,3 @@ user-docs-are-found-by-search:
   seen:
     status: shaped
     blockers: []
-requested-work-has-a-backlog-item:
-  band: B
-  value: 4
-  valueWhy: Work asked for directly can be built today with no criteria, plan or test, and
-    the check meant to stop that passes; one adopter merged a pipeline fix that way.
-  effort: 4
-  effortWhy: A rule and a workflow change, a new refusal on pull requests with its
-    exceptions, tests for each, a by-hand step for updates and a fresh-agent probe.
-  verdict: "Do next: best shipped in the release the adopters take, since it changes what
-    their pull requests need. The plan settles what bot-opened pull requests, such as
-    Dependabot's, and reverts must say."
-  evidence: "2026-12-22: rules/catalogs.md exempts work the developer asks for directly,
-    framework/workflow.md step 1 of The cycle says \"if one exists\", and
-    scripts/criteria-covered.mjs exits 0 when a change ships no backlog item."
-  seen:
-    status: shaped
-    blockers: []

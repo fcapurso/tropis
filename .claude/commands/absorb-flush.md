@@ -147,7 +147,9 @@ In this order, from the group's worktree:
    ```
 
    with a body listing every pull request in the group and what became of it:
-   taken, taken with a change (say which), or declined (say why).
+   taken, taken with a change (say which), or declined (say why). Its last line is
+   `No backlog item: takes in the contributions listed above, each decided on its own`,
+   since the pipeline refuses a pull request that names neither an item nor a reason.
 5. Wait for its checks:
 
    ```bash

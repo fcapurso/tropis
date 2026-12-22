@@ -16,7 +16,8 @@ what the project learned or built. Or you change the framework here, in this rep
   you as it will be sent, with the project's own details taken out, for your approval.
 - **Pull requests open.** The plan the flush drafts, once dispatched, opens one pull request
   per flushed entry. Each starts from a fresh clone of the framework's `main`, and opens only
-  after the framework's self-check passes in that clone. The branch goes to the framework
+  after the framework's self-check passes in that clone. A lesson's description says in one
+  line, `No backlog item: <why>`, why it has none, which the pipeline asks for. The branch goes to the framework
   repository or, if you cannot push there, to your fork. From a Claude Code cloud session it
   goes to the framework repository only, since a cloud session cannot fork it, so that session
   needs the framework's repository attached with push access.
@@ -40,7 +41,8 @@ The mechanism is decided in `framework/DECISIONS.md` (FW-011) and written out in
 
 Each step is defined in the document it points at.
 
-1. A backlog item in the backlog, started with `/idea`.
+1. A backlog item in the backlog, started with `/idea`. The pipeline refuses a pull request
+   that changes more than prose and names none (`framework/workflow.md`, *Merging*).
 2. A plan, written to `rules/planning.md`.
 3. A branch in a worktree of its own: `framework/workflow.md`, *Branching*.
 4. The self-check: `bash scripts/check-blueprint.sh`. It reads committed content only.

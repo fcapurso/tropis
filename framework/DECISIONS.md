@@ -5578,3 +5578,41 @@ of the site needs its translations in the words module, user-docs-words.mjs, and
 refuses a language that lacks one. VitePress looks for a language's name anywhere in a page's path,
 so a folder inside another may not carry one, and the build refuses it. The picker does
 not know when a version had another default language, and opens that version's default.
+
+## FW-147: A pull request that changes more than prose names its backlog item, or says why it has none
+
+**Covers:** requested work, small fixes, pull request description, Implements line, backlog-item-named.mjs, Dependabot, reverts
+
+**Date:** 2026-12-22 · **Status:** Accepted. Amends the reading of FW-022, whose two kinds
+of finding stay as they are.
+
+**Context:** The catalog rule said its paragraphs on an agent's own proposals did not apply
+to work the developer asks for, meaning that a request needs no second go-ahead. Agents read
+it as saying a request needs no backlog item, and *The cycle* asked for one only "if one
+exists". In one adopter a fix to the promote pipeline merged with no item, no plan and no
+test. No check could see it: the one that refuses an uncovered criterion passes a change
+that ships no item.
+
+**Decision:** Requested work has an item with acceptance criteria before its branch or plan,
+made without asking again. The pipeline's plan job runs backlog-item-named.mjs on each pull
+request that its own rules do not count as prose. The pull request names an item in the
+Delivers of a plan it adds or changes, or on an `Implements:` line of its description, the
+trailer `/release` already reads; the catalog at its head must hold the item with criteria.
+Otherwise one line, `No backlog item: <why>`, lets it through and is repeated in the run's
+summary. Taking a framework release, and raising the version in the product's notes, are
+recognised from the files they change, and `/release` writes the line in every pull request
+it opens, since redrafting a candidate's notes raises no version. Nothing else is
+exempt: a red main branch's repair adds its item in its own pull request, and whoever
+takes a bot's pull request or a revert adds the line.
+
+**Rejected:** Having `/update` write the line, as `/release` does: the update that
+brings this check is made by the command before it, and would be refused. Exempting bots by author: a dependency update can break a product like any change,
+and the one line costs less than a list of trusted names to keep. Refusing an item already
+shipped: at the head of the pull request that ships it, it is shipped. Accepting an id
+anywhere in the description: ids are ordinary words often enough to pass by accident.
+
+**Consequences:** The refusal stops an omission, not a bad faith: a reason is not judged,
+only shown, and a pull request that raises the notes' version or the installed release
+passes whatever else it carries. Pull requests open when a project takes this are refused
+until their description says. Where the main branch is not gated by a host the pipeline runs
+on, only the rule asks.

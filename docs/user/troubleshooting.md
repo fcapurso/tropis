@@ -61,5 +61,6 @@ the line names one of these reasons.
 | `Main branch: could not tell — <reason>.`, or the same after a pull request's number | it could not ask GitHub, for example `gh` is missing or signed out. Treat the state as unknown, not as green, and fix the reason |
 | `/next` says the main branch failed | the change that broke it is fixed through a pull request of its own before anything else merges. Nothing else starts on top of a red main branch |
 | a `.new` file after `/update` | you had changed a file the release also changed. Merge what you want from the `.new` file into the file beside it, then delete it |
+| `this pull request changes more than prose and names no backlog item` | add a line `Implements: <id>` to the pull request's description, naming an item the backlog holds with acceptance criteria, or `No backlog item: <why>` where there is none, as for a bot's pull request. Then re-run the failed run, `gh run rerun <run id> --failed`: editing a description starts none |
 | the installed-files check fails | a file under `.claude/` or `.tropis/` differs from what the installed release shipped. Put your change in a rule addition or your own file instead, or take it back |
 | a check names a backlog item, plan or document as out of date | the record has drifted from what is true. Correct the record: the message names what it expected |

@@ -624,6 +624,18 @@ without those lines, naming the issue. Editing a description starts no run, so a
 fixing it re-run the failed run with `gh run rerun <run id> --failed`. An item without
 `issues` is not checked.
 
+**A pull request says which backlog item it is for.** On every pull request run the plan
+job refuses one that changes more than prose and names no item, whoever opened it. It reads
+the `## Delivers` of a plan the pull request adds or changes, then the description, for a
+line `Implements: <id>`. The backlog at the pull request's head must hold the item with
+acceptance criteria, and the pull request may add the item itself. A pull request that has
+no item says why on a line of its description, `No backlog item: <why>`, and the run's
+summary repeats it. Taking a framework release needs no line, and `/release` writes its own. A
+pull request opened by a bot such as Dependabot, or by GitHub's *Revert* button, comes
+without one: add the line, or an item, when you take it, then re-run the failed run as
+above. `node .tropis/scripts/backlog-item-named.mjs check --body-file <file>` gives the
+same answer for your branch's commits and a description you have written to a file.
+
 A plan that has a handover report and no review record does not stop the code stages.
 The framework checks leave that finding to the gate: the stages run, and the gate holds
 the run, naming the plan, until the review record is committed.
