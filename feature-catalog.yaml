@@ -11243,17 +11243,31 @@
 # FW-146. The rule of user-docs-writing-reaches-every-agent is where the clause would go.
 - id: missing-translation-is-seen-before-a-release
   title: A page missing or out of date in one language is seen before the release
-  status: idea
+  status: building
   value: A project whose documentation is in several languages learns while planning, not
     after the version is tagged, that a page lacks its translation. Today only the build
     in the release's documentation job refuses it, no rule tells an agent to write a page
     in every language, and a page changed in one language and not in the others is never
     noticed.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - While a page exists in one language of the user documentation and not in another,
+      the project's checks fail on the pull request, naming the missing file.
+    - The documentation's check, build and preview each warn of a translation whose page
+      in the default language has changed since, and name the command that shows what
+      changed. A translation changed in the same commit, or later, is not named.
+    - A translation that needs no change is cleared by one line in its front matter, and
+      is named again only when its page changes again.
+    - An agent that plans or writes a change to a page of a project with several languages
+      is told to make it in each of them.
+    - /release runs the documentation's check before it drafts anything. It stops on a
+      missing page, and asks whether to go on with translations out of date.
   type: feature
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-23-missing-translation-is-seen-before-a-release.md
+  after:
+    - user-docs-in-several-languages
 
 # Found by the fresh review of user-docs-build-behind-a-linked-folder (2026-12-22). The
 # main-module check compares resolve(process.argv[1]) with fileURLToPath(import.meta.url),
