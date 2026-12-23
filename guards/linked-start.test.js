@@ -16,13 +16,12 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FOLDERS = ['scripts', '.github/scripts'];
+// The usual comparison, or any other of a script's own address with something.
+const ASKS = /process\.argv\[1\][\s\S]*import\.meta|import\.meta\.main|===.*import\.meta|import\.meta\.\w+ ===/;
 const SCRIPTS = FOLDERS.flatMap((folder) => readdirSync(join(ROOT, folder))
   .filter((name) => name.endsWith('.mjs'))
   .map((name) => `${folder}/${name}`)
-  .filter((file) => {
-    const text = readFileSync(join(ROOT, file), 'utf8');
-    return text.includes('process.argv[1]') && text.includes('import.meta');
-  }));
+  .filter((file) => ASKS.test(readFileSync(join(ROOT, file), 'utf8'))));
 
 let dir;
 beforeAll(() => {
