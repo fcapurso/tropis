@@ -17,8 +17,8 @@
  * repository variable in; on a computer it is unset. Run from the project root, it lists
  * the jobs that do not read the variable, for setup and update.
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from './load-yaml.mjs';
 
@@ -125,7 +125,16 @@ export function projectRunnerFindings(root, env = process.env) {
   return runnerFindings(projectWorkflows(root));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const ranDirectly = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+
+if (ranDirectly) {
   const jobs = workflowJobs(projectWorkflows(process.cwd()));
   const lines = [];
   for (const j of jobs) {

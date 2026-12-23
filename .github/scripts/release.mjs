@@ -2,9 +2,9 @@
 // /release runs before its notes commit, and the check the release job in ci.yml
 // runs before it tags, and whether the docs job after it can publish the release's
 // documentation. Tested by guards/release.test.js. Not shipped to projects.
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const BUMPS = ['patch', 'minor', 'major'];
 const PLACEHOLDER = '_Nothing yet._';
@@ -110,7 +110,16 @@ export async function docsReady(dir) {
   return { publish: false, why: `the installed release, ${version}, cannot build the site under ${root}` };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+const ranDirectly = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+
+if (ranDirectly) {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'version') {
     console.log(nextVersion(args[0], args[1] ?? ''));

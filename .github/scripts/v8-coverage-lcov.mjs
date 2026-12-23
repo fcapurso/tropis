@@ -24,7 +24,7 @@
 // source it does not match. Prints what it counted and skipped on stdout, and exits 1
 // when it counted nothing, so a run that collected no coverage cannot read as a report.
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -136,7 +136,16 @@ function parseArgs(argv) {
   return opts.raw && opts.scripts && opts.out ? opts : null;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const ranDirectly = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+
+if (ranDirectly) {
   const opts = parseArgs(process.argv.slice(2));
   if (!opts) {
     console.error('v8-coverage-lcov: usage: node .github/scripts/v8-coverage-lcov.mjs --raw <dir> --scripts <dir> --out <dir> [--tools <node_modules>]');

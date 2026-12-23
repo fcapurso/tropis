@@ -61,6 +61,10 @@ needs no line.
   the page's text and no longer hides the button that closes the menu.
 - **Build and preview your user documentation where the temporary folder is a link**, as it
   is on a Mac. The build stopped there with every link between pages reported as dead.
+- **Start a Tropis script by a path that goes through a link.** Named that way, the scripts
+  for user documentation, the architecture page, licence notices, test coverage and
+  workflow runners did nothing and still reported success. Started from inside the folder,
+  or through `npm --prefix .tropis run`, they already worked.
 - **Have your manual found by search.** Give each page its own description, by writing
   `description:` at the top of the file. Each version you publish from now on points search
   engines to the newest one and tells them which pages are translations of each other.

@@ -229,6 +229,8 @@ paths:
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/leftover-references.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/linked-start.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/main-status.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/merge-token.test.js

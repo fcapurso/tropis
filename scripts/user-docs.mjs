@@ -902,7 +902,16 @@ export function main(argv, root) {
   return 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const ranDirectly = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+
+if (ranDirectly) {
   // .tropis/scripts/, two levels below the project root.
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
   try {
