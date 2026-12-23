@@ -4,7 +4,8 @@
   "way": "session",
   "archive": true,
   "archived": [
-    "user-docs-description-is-escaped"
+    "user-docs-description-is-escaped",
+    "user-docs-writing-reaches-every-agent"
   ],
   "entries": [
     {
