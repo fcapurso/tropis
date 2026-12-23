@@ -10,19 +10,6 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
-a-script-started-through-a-link-still-runs:
-  band: B
-  value: 3
-  valueWhy: A developer whose folder is reached through a link is told a command
-    succeeded when it did nothing.
-  effort: 2
-  effortWhy: One shared main-module check that compares real paths, used by every script
-    that checks it, and a test that starts a script through a link.
-  verdict: "Do next: decided by the developer on 2026-12-23 for the release adopters
-    take."
-  seen:
-    status: idea
-    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3

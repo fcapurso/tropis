@@ -11293,7 +11293,7 @@
 # do nothing, and so do the seven of .github/scripts/; load-yaml only names its caller.
 - id: a-script-started-through-a-link-still-runs
   title: A framework script started through a link does its work
-  status: building
+  status: shipped
   value: A developer whose project folder is reached through a link is not told that a
     command succeeded when it did nothing. Today user-docs.mjs started by such a path
     prints nothing, writes nothing and exits 0, and so do four more shipped scripts and
@@ -11308,6 +11308,18 @@
       links.
   type: bug
   layer: product
-  modules: []
+  modules:
+  - .github/scripts/absorb-flush.mjs
+  - .github/scripts/open-pulls.mjs
+  - .github/scripts/release.mjs
+  - .github/scripts/rule-budget.mjs
+  - .github/scripts/trigger-probe.mjs
+  - .github/scripts/try-candidate.mjs
+  - .github/scripts/v8-coverage-lcov.mjs
+  - scripts/architecture.mjs
+  - scripts/dependency-licences.mjs
+  - scripts/test-coverage.mjs
+  - scripts/user-docs.mjs
+  - scripts/workflow-runners.mjs
   refs:
   - docs/superpowers/plans/2026-12-23-a-script-started-through-a-link-still-runs.md

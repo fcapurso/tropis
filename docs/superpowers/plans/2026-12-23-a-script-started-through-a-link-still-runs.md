@@ -174,3 +174,58 @@ Nothing.
 
 It has not been run on a Mac or on Windows. `try-candidate.mjs` was started only as far as
 its usage, since its work needs a release candidate.
+
+## Review record
+
+Written by the session that built the plan, from the report of one fresh Claude Code
+subagent on Opus (`opus`). Node v22.24.0, git 2.43.0, Linux x86_64, in a Claude Code
+cloud session.
+
+Subagent tokens: 120,505.
+
+### Checks re-run
+
+By the reviewer: `--guard linked-start` 31 passed, and the fifteen other guards the
+handover names, all with its figures; before the fix `12 failed, 19 passed`; with the old
+check restored in `user-docs.mjs` 1 failed, and in `release.mjs` and
+`v8-coverage-lcov.mjs` 2 failed, each named; all 38 scripts of a set-up project started
+both ways with no arguments, the same output, exit and files; the plan check passes; the
+diff's files are all in the table. It did not reproduce the rewrite of
+`docs/architecture.md`, having no such page in its project.
+
+By this session: the full `bash scripts/check-blueprint.sh` on the reviewed commit,
+`Self-check passed`; `--guard linked-start` again after the review fixes and the rebase,
+31 passed.
+
+### Found
+
+Public exposure: the reviewer read the whole diff for private material: none.
+
+1. The release note said the commands did nothing in a linked folder, where only a start
+   whose own path goes through the link did nothing — fixed: the note says which starts
+   failed and which already worked.
+2. The guard found a script only by the text `process.argv[1]`, so one that asks in
+   another way escaped it — fixed: it also finds a comparison with `import.meta` and
+   `import.meta.main`. The scripts found today are the same.
+3. The plan says the other scripts compare inside a `try`, and `scripts/stored-data.mjs`
+   has none, so importing it under `node -e` with an argument that names no file throws —
+   kept: it follows links, nothing imports it that way, and whoever does sees the error at
+   once.
+4. The new guard's entry in the coverage file says the self-check proves it can fail, and
+   nothing plants a defect for it — kept: every guard's entry carries that sentence. Its
+   failure was seen by hand, as above.
+
+### Outstanding disposition
+
+Not run on a Mac or on Windows: the fault and the cure were both seen on Linux through a
+link. `try-candidate.mjs` runs in full at the next release.
+
+### Learnings routed
+
+No durable change: the guard holds the lesson for every script of the two folders, and its
+header says why the plain comparison fails.
+
+### Merged because
+
+The fresh review reported, each finding is answered above, its fixes are mechanical, and
+the checks pass.
