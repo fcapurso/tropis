@@ -6,7 +6,8 @@
   "archived": [
     "check-allows-for-lines-the-update-corrects",
     "a-script-started-through-a-link-still-runs",
-    "missing-translation-is-seen-before-a-release"
+    "missing-translation-is-seen-before-a-release",
+    "operator-guide-follows-its-template"
   ],
   "entries": [
     {
