@@ -321,10 +321,11 @@ way.
   `.tropis/scripts/user-docs-words.mjs`. For the default language put `labels` in
   `docs/user/language.json`.
 - **A few words are the same in every language.** VitePress, which builds the site, has one
-  setting for the whole site for the headings *TIP*, *WARNING* and the like and for *Copy
-  code*: they are in the default language. Give a box its own title to have it in the
-  page's language, `::: tip Conseil`. Some labels only a screen reader speaks, such as
-  *Sidebar Navigation*, VitePress has in English alone.
+  setting for the whole site for the headings of `:::` boxes, such as *TIP*, and for *Copy
+  code*: they are in the default language, and a further language's `language.json` that
+  names one fails the build. A `> [!NOTE]` box is headed in English. Give a box its own
+  title to have it in the page's language, `::: tip Conseil` or `> [!NOTE] Remarque`. Some
+  labels only a screen reader speaks, such as *Sidebar Navigation*, are always English.
 - **Pictures, videos and other files are shared.** A translated page keeps the relative
   address of the page it translates, such as `images/export.png`. To replace a file for one
   language, put yours at the same path in its folder: `docs/user/nl-NL/images/export.png`.

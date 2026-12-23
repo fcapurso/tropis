@@ -85,13 +85,13 @@ paragraphs on releases, and `.claude/framework/workflow.md`, *Optional — relea
 
 ## Publish your product's user documentation
 
-Your product's own documentation lives in `docs/user/`, one Markdown page per section,
-and each release can build it into a site with a version picker and publish it to the
-host you choose. Tropis names no host: you write `pipeline/docs/publish.sh`. Any part of
-it can be turned off in `.tropis/project.json`. You can also set a description and a
-preview picture there, so a link to the documentation previews with them, and add a
-`docs/user/theme.css` of your own styles. To publish it in another language too, put the
-translated pages in a folder named for the language, such as `docs/user/nl-NL/`. Details: *The product's user
+Your product's own documentation lives in `docs/user/`, one Markdown page per section, and
+each release can build it into a site with a version picker and publish it to the host you
+choose. Tropis names no host: you write `pipeline/docs/publish.sh`. Any part of it can be
+turned off in `.tropis/project.json`. You can also set a description and a preview picture
+there, so a link to the documentation previews with them, and add a `docs/user/theme.css`
+of your own styles. To publish it in another language too, put the translated pages in a
+folder named for the language, such as `docs/user/nl-NL/`. Details: *The product's user
 documentation*.
 
 Say once how that text should read, in `.claude/rule-additions/user-docs.md`, and run

@@ -4,8 +4,7 @@
  * project's `language.json` replaces any of them, or gives them for another language.
  *
  * `{version}` and `{latest}` stand for a version number. In every language a word is a
- * short label or one plain sentence, and addresses nobody by name or by "you" where the
- * language would make that a choice between formal and informal.
+ * short label or one plain sentence, in the form screens in that language use.
  */
 
 /** In English, by the key a `language.json` translates them under. */
@@ -19,6 +18,10 @@ export const LABELS = {
   searchSelect: 'to select',
   searchNavigate: 'to navigate',
   searchDismiss: 'to close',
+  searchSelectKey: 'enter',
+  searchUpKey: 'up arrow',
+  searchDownKey: 'down arrow',
+  searchDismissKey: 'escape',
   onThisPage: 'On this page',
   previousPage: 'Previous page',
   nextPage: 'Next page',
@@ -39,11 +42,8 @@ export const LABELS = {
   copied: 'Copied',
   copyCode: 'Copy code',
   info: 'INFO',
-  note: 'NOTE',
   tip: 'TIP',
-  important: 'IMPORTANT',
   warning: 'WARNING',
-  caution: 'CAUTION',
   danger: 'DANGER',
   details: 'Details',
 };
@@ -52,7 +52,7 @@ export const LABELS = {
  * The words VitePress has one setting for on the whole site, whatever the page's language:
  * the site's default language decides them.
  */
-export const SITE_WIDE = ['copyCode', 'info', 'note', 'tip', 'important', 'warning', 'caution', 'danger', 'details'];
+export const SITE_WIDE = ['copyCode', 'info', 'tip', 'warning', 'danger', 'details'];
 
 const WORDS = {
   de: {
@@ -65,6 +65,10 @@ const WORDS = {
     searchSelect: 'zum Auswählen',
     searchNavigate: 'zum Navigieren',
     searchDismiss: 'zum Schließen',
+    searchSelectKey: 'Eingabetaste',
+    searchUpKey: 'Pfeil nach oben',
+    searchDownKey: 'Pfeil nach unten',
+    searchDismissKey: 'Escape',
     onThisPage: 'Auf dieser Seite',
     previousPage: 'Vorherige Seite',
     nextPage: 'Nächste Seite',
@@ -85,11 +89,8 @@ const WORDS = {
     copied: 'Kopiert',
     copyCode: 'Code kopieren',
     info: 'INFO',
-    note: 'HINWEIS',
     tip: 'TIPP',
-    important: 'WICHTIG',
     warning: 'WARNUNG',
-    caution: 'VORSICHT',
     danger: 'GEFAHR',
     details: 'Details',
   },
@@ -103,6 +104,10 @@ const WORDS = {
     searchSelect: 'para seleccionar',
     searchNavigate: 'para navegar',
     searchDismiss: 'para cerrar',
+    searchSelectKey: 'Intro',
+    searchUpKey: 'flecha arriba',
+    searchDownKey: 'flecha abajo',
+    searchDismissKey: 'Escape',
     onThisPage: 'En esta página',
     previousPage: 'Página anterior',
     nextPage: 'Página siguiente',
@@ -123,11 +128,8 @@ const WORDS = {
     copied: 'Copiado',
     copyCode: 'Copiar el código',
     info: 'INFORMACIÓN',
-    note: 'NOTA',
     tip: 'CONSEJO',
-    important: 'IMPORTANTE',
     warning: 'ADVERTENCIA',
-    caution: 'PRECAUCIÓN',
     danger: 'PELIGRO',
     details: 'Detalles',
   },
@@ -141,6 +143,10 @@ const WORDS = {
     searchSelect: 'pour sélectionner',
     searchNavigate: 'pour naviguer',
     searchDismiss: 'pour fermer',
+    searchSelectKey: 'Entrée',
+    searchUpKey: 'flèche vers le haut',
+    searchDownKey: 'flèche vers le bas',
+    searchDismissKey: 'Échap',
     onThisPage: 'Sur cette page',
     previousPage: 'Page précédente',
     nextPage: 'Page suivante',
@@ -153,7 +159,7 @@ const WORDS = {
     darkTheme: 'Passer au thème sombre',
     version: 'Version de la documentation',
     latest: 'la plus récente',
-    olderVersion: 'Ceci est la documentation de la version {version}. La version {latest} est la plus récente :',
+    olderVersion: 'Ceci est la documentation de la version {version}. La version {latest} est la plus récente\u00a0:',
     readNewest: 'lire la documentation de la {latest}',
     notFound: 'Page introuvable',
     notFoundText: 'Il n’y a aucune page à cette adresse.',
@@ -161,11 +167,8 @@ const WORDS = {
     copied: 'Copié',
     copyCode: 'Copier le code',
     info: 'INFO',
-    note: 'REMARQUE',
     tip: 'ASTUCE',
-    important: 'IMPORTANT',
     warning: 'AVERTISSEMENT',
-    caution: 'ATTENTION',
     danger: 'DANGER',
     details: 'Détails',
   },
@@ -179,6 +182,10 @@ const WORDS = {
     searchSelect: 'per selezionare',
     searchNavigate: 'per spostarsi',
     searchDismiss: 'per chiudere',
+    searchSelectKey: 'Invio',
+    searchUpKey: 'freccia su',
+    searchDownKey: 'freccia giù',
+    searchDismissKey: 'Esc',
     onThisPage: 'In questa pagina',
     previousPage: 'Pagina precedente',
     nextPage: 'Pagina successiva',
@@ -199,11 +206,8 @@ const WORDS = {
     copied: 'Copiato',
     copyCode: 'Copia il codice',
     info: 'INFORMAZIONE',
-    note: 'NOTA',
     tip: 'SUGGERIMENTO',
-    important: 'IMPORTANTE',
     warning: 'AVVISO',
-    caution: 'ATTENZIONE',
     danger: 'PERICOLO',
     details: 'Dettagli',
   },
@@ -217,6 +221,10 @@ const WORDS = {
     searchSelect: 'om te kiezen',
     searchNavigate: 'om te bladeren',
     searchDismiss: 'om te sluiten',
+    searchSelectKey: 'Enter',
+    searchUpKey: 'pijl omhoog',
+    searchDownKey: 'pijl omlaag',
+    searchDismissKey: 'Escape',
     onThisPage: 'Op deze pagina',
     previousPage: 'Vorige pagina',
     nextPage: 'Volgende pagina',
@@ -237,11 +245,8 @@ const WORDS = {
     copied: 'Gekopieerd',
     copyCode: 'Code kopiëren',
     info: 'INFO',
-    note: 'OPMERKING',
     tip: 'TIP',
-    important: 'BELANGRIJK',
     warning: 'WAARSCHUWING',
-    caution: 'LET OP',
     danger: 'GEVAAR',
     details: 'Details',
   },
@@ -255,6 +260,10 @@ const WORDS = {
     searchSelect: 'para selecionar',
     searchNavigate: 'para navegar',
     searchDismiss: 'para fechar',
+    searchSelectKey: 'Enter',
+    searchUpKey: 'seta para cima',
+    searchDownKey: 'seta para baixo',
+    searchDismissKey: 'Escape',
     onThisPage: 'Nesta página',
     previousPage: 'Página anterior',
     nextPage: 'Página seguinte',
@@ -275,15 +284,15 @@ const WORDS = {
     copied: 'Copiado',
     copyCode: 'Copiar o código',
     info: 'INFORMAÇÃO',
-    note: 'NOTA',
     tip: 'DICA',
-    important: 'IMPORTANTE',
     warning: 'AVISO',
-    caution: 'CUIDADO',
     danger: 'PERIGO',
     details: 'Detalhes',
   },
 };
+
+/** Languages in which VitePress 1.6.4 has "Copied" itself, in its `styles/vars.css`. */
+export const COPIED_BY_VITEPRESS = ['es', 'fa', 'ko', 'pt', 'ru', 'zh'];
 
 /** The languages Tropis has the words in, beside English. */
 export const TRANSLATED = Object.keys(WORDS);

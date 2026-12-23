@@ -146,6 +146,9 @@ describe('a language\'s own words', () => {
     ]);
     // The words VitePress has one setting for are not asked of a further language.
     const { tip: _tip, ...others } = full;
+    const { copied: _copied, ...uncopied } = full;
+    expect(warn('en-US', {}, [{ code: 'ko', labels: uncopied }])).toEqual([]);
+    expect(warn('en-US', {}, [{ code: 'ja', labels: uncopied }])).toHaveLength(1);
     expect(warn('en-US', {}, [{ code: 'ja', labels: others }])).toEqual([]);
     expect(warn('ja', others)[0]).toMatch(/on the ja pages, for: tip\./);
     expect(warn('fr', most)[0]).toMatch(/on the fr pages, for: search\. .* in docs\/user\/language\.json\.$/);
@@ -224,9 +227,18 @@ describe('the configuration', () => {
     const { site, theme } = localesOf(only({ others }), () => ({ sidebar: [], head: [] }));
     expect(theme.notFound).toBeUndefined();
     expect(site.locales.nl.themeConfig.notFound).toEqual({ title: 'Weg', quote: LABELS.notFoundText, linkText: 'Terug', linkLabel: 'Terug' });
-    expect(copiedStyles(only({ others }))).toBe(':lang(en-US) { --vp-code-copy-copied-text-content: "Copied"; }\n:lang(nl) { --vp-code-copy-copied-text-content: "Gekopieerd"; }\n');
+    expect(copiedStyles(only({ others }))).toBe(':lang(nl) { --vp-code-copy-copied-text-content: "Gekopieerd"; }\n');
     expect(copiedStyles(only())).toBeNull();
+    // Chinese keeps VitePress's own word, and a region's word wins over its language's.
+    const regions = [{ code: 'zh-Hans', labels: {} }, { code: 'pt-BR', labels: { copied: 'A' } }, { code: 'pt', labels: { copied: 'B' } }];
+    expect(copiedStyles(only({ others: regions })).match(/:lang\([^)]*\)/g)).toEqual([':lang(pt)', ':lang(pt-BR)']);
     expect(markdownLabels({})).toBeNull();
+    // Every word reaches a setting, but the title of the release notes page.
+    const all = Object.fromEntries(Object.keys(LABELS).map((k) => [k, `<${k}>`]));
+    const one = { code: 'nl', set: true, labels: all, others: [] };
+    const given = JSON.stringify([localesOf(one, () => ({})), markdownLabels(all)]) + copiedStyles(one);
+    expect(Object.keys(LABELS).filter((k) => !given.includes(`<${k}>`))).toEqual(['releaseNotes']);
+    expect(localesOf(one, () => ({})).theme).toMatchObject({ langMenuLabel: '<changeLanguage>', skipToContentLabel: '<skipToContent>' });
     expect(markdownLabels({ search: 'Zoeken', copyCode: 'Kopieer', tip: 'TIP' })).toEqual({ codeCopyButtonTitle: 'Kopieer', container: { tipLabel: 'TIP' } });
   });
 
@@ -439,6 +451,12 @@ describe('the theme', () => {
   // covers unit: user-docs-in-several-languages#3
   it('changes VitePress\'s look through its own variables and slots, never its classes', () => {
     for (const file of ['NewerVersion.vue', 'VersionPicker.vue']) expect(theme(file)).not.toMatch(/\.VP|!important|:deep/);
+  });
+
+  // covers unit: user-docs-in-several-languages#8
+  it('says a version is older above the bars, and above the text of each kind of page', () => {
+    const entry = theme('index.mjs');
+    for (const slot of ['layout-top', 'doc-before', 'page-top', 'home-hero-before']) expect(entry).toContain(`'${slot}': () => h(NewerVersion`);
   });
 
   // Without a target, VitePress's router takes the click and looks for the page in this

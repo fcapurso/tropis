@@ -22,7 +22,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { LABELS, SITE_WIDE, wordsFor } from './user-docs-words.mjs';
+import { COPIED_BY_VITEPRESS, LABELS, SITE_WIDE, wordsFor } from './user-docs-words.mjs';
 
 export { LABELS } from './user-docs-words.mjs';
 
@@ -234,7 +234,8 @@ export function languageWarnings(docs, languages) {
   const all = [{ code: languages.code, labels: languages.labels, at: '' },
     ...languages.others.map((l) => ({ ...l, at: `${l.code}/` }))];
   const lines = all.filter((l) => !isEnglish(l.code)).flatMap(({ code, labels, at }) => {
-    const missing = Object.keys(LABELS).filter((k) => labels[k] === undefined && (at === '' || !SITE_WIDE.includes(k)));
+    const missing = Object.keys(LABELS).filter((k) => labels[k] === undefined && (at === '' || !SITE_WIDE.includes(k))
+      && !(k === 'copied' && COPIED_BY_VITEPRESS.includes(new Intl.Locale(code).language)));
     return missing.length === 0 ? [] : [`the site's own words are in English on the ${code} pages, for: ${missing.join(', ')}. Translate them under "labels" in docs/user/${at}${LANGUAGE_FILE}.`];
   });
   for (const { name, code } of misnamedLanguages(docs, languages.others.map((l) => l.code))) {
@@ -307,6 +308,10 @@ export function searchLabels(labels) {
           selectText: labels.searchSelect,
           navigateText: labels.searchNavigate,
           closeText: labels.searchDismiss,
+          selectKeyAriaLabel: labels.searchSelectKey,
+          navigateUpKeyAriaLabel: labels.searchUpKey,
+          navigateDownKeyAriaLabel: labels.searchDownKey,
+          closeKeyAriaLabel: labels.searchDismissKey,
         }),
       },
     },
@@ -328,13 +333,15 @@ export function markdownLabels(labels) {
 
 /**
  * The word that shows a code block was copied, which VitePress keeps in a CSS variable, for
- * each of the site's languages. Null where every language leaves it as VitePress has it.
- * @returns {string|null} A stylesheet.
+ * each of the site's languages that has it; another keeps VitePress's own. `:lang(zh)` also
+ * matches a `zh-TW` page, so the shorter codes come first.
+ * @returns {string|null} A stylesheet, or null when no language has the word.
  */
 export function copiedStyles({ code, labels, others }) {
-  const all = [{ code, labels }, ...others];
-  if (all.every((l) => l.labels.copied === undefined)) return null;
-  return all.map((l) => `:lang(${l.code}) { --vp-code-copy-copied-text-content: ${JSON.stringify(l.labels.copied ?? LABELS.copied)}; }\n`).join('');
+  const rules = [{ code, labels }, ...others].filter((l) => l.labels.copied !== undefined)
+    .sort((a, b) => a.code.length - b.code.length)
+    .map((l) => `:lang(${l.code}) { --vp-code-copy-copied-text-content: ${JSON.stringify(l.labels.copied)}; }\n`);
+  return rules.length ? rules.join('') : null;
 }
 
 /**

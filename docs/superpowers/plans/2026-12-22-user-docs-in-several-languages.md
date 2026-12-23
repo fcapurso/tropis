@@ -96,8 +96,8 @@ user-docs-in-several-languages
 ## Global Constraints
 
 - Edit the source folders only, never `.claude/` or `.tropis/`.
-- No language is named as an adopter's. No shipped translation of the labels: Tropis
-  would have to keep them true.
+- No language is named as an adopter's. No shipped translation of the labels, until
+  decision 12.
 
 ## Traps
 
@@ -157,19 +157,7 @@ From `docs/playbooks/test-strategy.md`, a generated page:
    browser at a computer's and a phone's width.
 4. The documents, the optional feature, the decision, the release note.
 5. Append `## Handover report`, then one fresh reviewer, the developer's look, and
-   `
-
-### After the developer's look
-
-Decision 12, built and tried in the browser again on the same three-language site, whose
-French folder has no `language.json` and whose Dutch one replaces one word. Every address,
-page language and search result as in *Verification results*. The page for a wrong address,
-the search box and its pop-up, the page links and "Copied" after a click are Dutch and
-French on their pages; "Copy Code" and "TIP" are English on all three. At 1360 and 960
-pixels wide the older-version line is above the bars, at 800 and 390 above the page's text,
-and the phone's menu opens and closes.
-
-## Review record`.
+   `## Review record`.
 
 ## Verification
 
@@ -205,11 +193,12 @@ Tasks 1 to 4 are done.
   copy of the source: `Tests: 77 passed, 77 total`.
 - A site in one language, built with the script on `main` and with this one: every HTML
   page is the same once the hashes in file names are taken out, and `versions.json` is the
-  same file. The theme's own script and stylesheet differ.
+  same file. The theme's own script and stylesheet differ. Since decision 12 the theme's
+  two further slots also leave empty comment marks in each page.
 - A real site in English, Dutch and French, versions 1.0 (English), 1.1 (and Dutch) and
   1.2 (and French), opened in a browser by `.evidence/check.js`. Every address and page
-  language was as expected: the switcher keeps the page; an address starting with `/` stays
-  in the language; `ankerketting` finds the Dutch page and `anchor` finds nothing there;
+  language was as expected: the switcher keeps the page; an address starting with `/` stayed
+  in the language, before decision 12; `ankerketting` finds the Dutch page and `anchor` finds nothing there;
   1.2 to 1.1 to 1.2 stays Dutch, and 1.0 opens English; French to 1.1 opens English; the
   notes of 1.1 open the Dutch notes under `latest/`. An Arabic folder, in an earlier run,
   read from right to left.
@@ -228,8 +217,8 @@ Only files in the File Structure table. Worktree:
   `src`, `bin` and `new` are language codes too.
 - A language's description and labels are in a file in its folder, not in the settings,
   so the folders stay the only list.
-- Labels are not shipped in any language but English; a warning names the missing ones.
-- An address starting with `/` in a translated page stays in its language.
+- Labels were not shipped in any language but English, and an address starting with `/` in
+  a translated page stayed in its language: decision 12 changed both.
 - A preview warns of a missing page where a build refuses it.
 
 ### What the plan got wrong
@@ -242,6 +231,16 @@ Only files in the File Structure table. Worktree:
 
 The developer's look, `docs/verification/2026-12-22-user-documentation-in-several-languages.md`.
 
+### After the developer's look
+
+Decision 12, built and tried in the browser again on the same three-language site, whose
+French folder has no `language.json` and whose Dutch one replaces one word. Every address,
+page language and search result as in *Verification results*. The page for a wrong address,
+the search box and its pop-up, the page links and "Copied" after a click are Dutch and
+French on their pages; "Copy Code" and "TIP" are English on all three. At 1360 and 960
+pixels wide the older-version line is above the bars, at 800 and 390 above the page's text,
+and the phone's menu opens and closes.
+
 ## Review record
 
 Written by the session that built the plan, from the reports of two fresh Claude Code
@@ -249,7 +248,8 @@ subagents on Opus. The first reviewed the whole branch, the second the commit th
 answered the first. Git 2.43.0, node v22.24.0, VitePress 1.6.4 and Chromium through
 Playwright, Linux x86_64, in a Claude Code cloud session.
 
-Subagent tokens: 333848 (190,752 and 143,096).
+A third reviewed the commit of decision 12. Subagent tokens: 508821 (190,752, 143,096 and
+174,973).
 
 ### Checks re-run
 
@@ -264,6 +264,10 @@ Subagent tokens: 333848 (190,752 and 143,096).
   `50 passed`, `release` `121 passed`, `optional-features` `23 passed`,
   `private-material` `30 passed`, `decision-titles` `17 passed`; four real builds, a
   preview, and the browser check; eight breaks, three caught.
+- By the third reviewer: `--guard user-docs-languages` `30 passed`, `user-docs`
+  `52 passed`, `release` `121 passed`, `optional-features` `24 passed`, `private-material`
+  `30 passed`, `decision-titles` `17 passed`; the three-language site and its browser
+  check, every line `ok`; three further real sites; five breaks, three caught.
 - By the builder, after the last fix: the real build and the browser check, every line
   `ok`, and `bash scripts/check-blueprint.sh`
   `Self-check passed`, exit 0, on the branch rebased over both plans.
@@ -315,7 +319,24 @@ Second review, of those fixes:
 6. The wording of a refusal and an unwrapped line — fixed.
 
 The second review's fixes are mechanical, each as the reviewer described it, and got no
-third review.
+review of their own.
+
+Third review, of decision 12:
+
+1. The headings of `> [!NOTE]` boxes have no setting in VitePress, so three of the words did
+   nothing — fixed: the words are gone, and the guide says such a box takes a title.
+2. A Chinese, Korean, Persian or Russian page lost VitePress's own "Copied" — fixed.
+3. On a phone, pages with the layouts `page` and `home` lacked the older-version line or had it
+   edge to edge — fixed. The page for a wrong address has no such place and goes without.
+4. Four words a screen reader speaks in the search box could be translated — fixed.
+5. This file was damaged and contradicted decision 12 — fixed.
+6. Pages of a one-language site differ by empty comment marks — kept, harmless, and said in
+   the handover report.
+7. Two parts had no guard — fixed, a case each.
+8. "Copied" could come from the wrong region — fixed.
+9. Wording, and a space before a French colon — fixed.
+
+These fixes are as the reviewer described them too, and got no review of their own.
 
 ### Outstanding disposition
 
@@ -333,7 +354,7 @@ third review.
 
 ### Merged because
 
-Two fresh reviews have reported, every finding is answered above, the checks pass, and the
+Three fresh reviews have reported, every finding is answered above, the checks pass, and the
 developer has looked at the pages.
 
 ### Tests changed

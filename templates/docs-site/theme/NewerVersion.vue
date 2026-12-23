@@ -64,6 +64,10 @@ if (props.place === 'top') {
   padding: 8px 16px;
   border-radius: 8px;
 }
+/* Where VitePress gives the page no margin of its own. */
+.tropis-newer.wide {
+  margin: 16px 24px;
+}
 @media (max-width: 959px) {
   .tropis-newer.top {
     display: none;
