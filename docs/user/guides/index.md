@@ -1,3 +1,7 @@
+---
+description: >-
+  Choose the guide for your part in a project run with Tropis: developer, maintainer or contributor.
+---
 # Guides
 
 Three kinds of people work with Tropis, and each has a guide. One person is often all

@@ -1,3 +1,7 @@
+---
+description: >-
+  What each line a stopped session or an unmerged pull request prints means, and what to do about it.
+---
 # Troubleshooting
 
 A session that cannot go on ends its work with one line, `SHIPPED`, `PARKED: <why>` or

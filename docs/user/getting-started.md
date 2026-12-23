@@ -1,3 +1,7 @@
+---
+description: >-
+  Set Tropis up in an empty folder and have a team of agent sessions deliver the first backlog item, in about an hour.
+---
 # Getting started
 
 This page takes you from an empty folder to a first backlog item delivered by a team of

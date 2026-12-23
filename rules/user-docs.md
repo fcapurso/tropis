@@ -29,3 +29,35 @@ area, such as email templates or a video's narration.
   `user-docs` in `.claude/rule-areas.json` first.
 - **Reread what you wrote before this arrived.** An area's rule is delivered with the
   first touch of a file in it, so a new page may already be written by then.
+
+## Being found by search
+
+For the published pages of `docs/user/`. The build adds the links to the newest version and
+between languages, and the sitemap: write none of them.
+
+- **Give each page a title no other page could carry.** In search results it stands alone:
+  "Export a report as PDF", not "Exporting". Where newcomers use another word than the
+  product does, work it once into the opening sentence, and never list synonyms. Make each
+  heading say what its section holds. A section's first page may keep its plain name, such
+  as "Troubleshooting": the site adds the product's name to every title.
+- **Write each page its own `description` in its front matter.** Search results may show it
+  under the title. In a sentence or two, say what the reader can do here and what could
+  rule them out, such as "Needs an administrator account".
+- **Name the file in a few plain words joined by hyphens, then leave it alone.**
+  `export-report.md`, not `page2.md`. The path is the page's address, so moving or renaming
+  it breaks bookmarks and search results; a reworded title is no reason to. If you must,
+  rename it in every language, update the links to it, and have the host redirect the old
+  address for good. Where the host cannot, keep the name.
+- **Make link text name what it opens.** It should make sense read alone: "set up single
+  sign-on", not "read more".
+- **Write alt text that says what the picture tells the reader here.** "Export menu with PDF
+  selected", not "screenshot". Explain a drawing in the text beside it and keep its alt text
+  short; an inline SVG takes a `<title>` that its `aria-labelledby` names. Write a picture
+  that is only decoration as `<img src="./…" alt="">`: without the `./` the build fails.
+- **Translate everything the reader sees**, title, description, link text, alt text and the
+  words inside drawings included, in the words people search with in that language. File
+  names stay the same.
+- **Review page by page what no check can judge.** `node .tropis/scripts/user-docs.mjs check`
+  finds a missing title, not a vague one. Ask whether the title and description fit only
+  this page, each link opens what it promises, the alt text matches the picture as it is
+  now, and each translation reads naturally.

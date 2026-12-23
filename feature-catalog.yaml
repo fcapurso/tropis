@@ -10909,7 +10909,7 @@
 # Raised by adopter-053214's upstream flush (2026-12-21). Builds on FW-108 and FW-124.
 - id: user-docs-are-found-by-search
   title: A project's user documentation is written and checked to be found by search
-  status: building
+  status: shipped
   value: The published documentation is how many people first find a product. Today
     nothing reviews a page's title, description, address, headings, link text or alt
     text, nothing handles several languages for search, and nothing checks again when a
@@ -10934,9 +10934,16 @@
       docs/user/ says the guidance was checked.
     - A project taking this release gets one backlog item, filed once, to review its whole
       documentation against the guidance.
+  # Criterion 1's trial of the rule on a fresh agent is in the plan's handover report.
+  untested:
+    1: Guidance for people and agents, judged by reading - the maintainer reviewed it, and a fresh agent followed it.
   type: feature
   layer: product
-  modules: []
+  modules:
+    - scripts/user-docs-search.mjs
+    - scripts/user-docs.mjs
+    - scripts/take-version.mjs
+    - rules/user-docs.md
   refs:
     - docs/superpowers/plans/2026-12-23-user-docs-are-found-by-search.md
   after:

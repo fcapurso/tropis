@@ -1,3 +1,7 @@
+---
+description: >-
+  What Tropis stores, where it stores it and what leaves your machine. It has no server, no account and no telemetry.
+---
 # Data and security
 
 Tropis has no server, no account and no telemetry. Everything it keeps is a file in your

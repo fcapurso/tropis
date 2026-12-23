@@ -1,3 +1,7 @@
+---
+description: >-
+  Look up Tropis's commands, scripts, files and folders, and who changes each of them.
+---
 # Reference
 
 Tables to look things up in. Every setting, and every command's options, is described in

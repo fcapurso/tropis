@@ -235,3 +235,158 @@ From `docs/playbooks/test-strategy.md`, a generated page:
 | 6 | `guards/take-version.test.js` |
 
 Append `## Handover report` to this file when the work is committed.
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with git 2.43.0, node
+v22.24.0 and VitePress 1.6.4, on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 6 are done.
+
+### Verification results
+
+- The four `guards/user-docs*.test.js`, run together from a copy of the source:
+  `Tests: 99 passed, 99 total`. The take's cases on user documentation and search:
+  `9 passed`.
+- `node .github/scripts/rule-budget.mjs report`: `rules/user-docs.md` 730 of 760, before the review,
+  `rules/planning.md` 5667 of 5700.
+- A real site under `/log/`, version 1.0 in English, 1.1 in English, Dutch and French,
+  five pages each. In every built page but `404.html` exactly one canonical link, to
+  `latest/`; four alternates in each page of 1.1 and `latest/`, none in 1.0; one
+  `og:description`. `latest/sitemap.xml` lists 15 pages, each with its three languages, and
+  neither version folder has one. A page with its own description carries it, a quoted one
+  whole, as its meta, Open Graph and Twitter descriptions, and the root page copies the
+  home page's.
+- `user-docs.mjs check` on this repository's own pages names nothing but the three settings
+  not set.
+
+### Fresh-agent check
+
+A subagent of Claude Code 2.1.357 on `opus` (claude-opus-5-6), Linux x86_64, with only a
+project set up from this branch, asked to add a help page on an invented feature in English
+and Dutch with a picture and a decorative one. Read from the session's event list. It read
+`.claude/rules/user-docs.md` before writing, ran `node .tropis/scripts/user-docs.mjs check`,
+and wrote `guides/export-tides-csv.md` under the same name in both languages, each with a
+title and a description of its own ("Needs an administrator account"), the newcomers' word
+"Export" once in the opening sentence, translated alt text, `<img … alt="">` for the wave,
+and "RFC 4180, the description of the CSV format" as link text where the task gave a bare
+address. The clause for reviewers was not probed: the fresh review of this plan exercises
+it, since the plan changes `docs/user/`.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-user-docs-are-found-by-search`.
+
+### Judgment calls
+
+- `check` is a command the criteria do not ask for: without it the warnings show only at a
+  release or in a preview, which an agent does not open.
+- The release notes page keeps its front matter, so that it can have a description too.
+
+### What the plan got wrong
+
+- `guards/user-docs.test.js` also reads the configuration as plain JSON; its row was added
+  before the claim landed.
+
+### Outstanding
+
+The maintainer's review of the guidance.
+
+## Review record
+
+Written by the session that built the plan, from the reports of two fresh Claude Code
+subagents on Opus. The first reviewed the whole branch, the second the commit that answered
+the first. Git 2.43.0, node v22.24.0 and VitePress 1.6.4, Linux x86_64, in a Claude Code
+cloud session. Subagent tokens: 299159 (178,375 and 120,784).
+
+### Checks re-run
+
+- By the first reviewer: single guards on the branch, all passing but `decision-titles`
+  (finding 1), and a real site built in several languages and versions.
+- By the second reviewer: the guards of user documentation, the plan check and the cases of
+  its own findings, each tried on a page.
+- By the builder, after the last fix: the four `guards/user-docs*.test.js`, `Tests: 99
+  passed, 99 total`; `--guard decision-titles` passes; the rule budget holds.
+- By the builder, after the last fix: the real site again, 35 pages with one
+  canonical link each, four alternates on each page of 1.1 and `latest/`, none on 1.0, and a
+  sitemap of 15 addresses, all under `latest/`.
+- By the builder, over the rebased branch: `bash scripts/check-blueprint.sh` failed first on
+  two cases of `guards/user-docs.test.js` that a plan merged meanwhile had brought, whose
+  stand-in generator also read the configuration as plain JSON — adapted as the other one.
+  Run again: `Self-check passed`, exit 0.
+- The rebase over `requested-work-has-a-backlog-item` conflicted in `framework/DECISIONS.md`
+  alone, both sides adding an entry: both kept, this one renumbered FW-148.
+
+### Found
+
+Public exposure: both reviewers read the added lines for names, home paths, hostnames and
+addresses: nothing.
+
+Search guidance: the first reviewer read each changed page of `docs/user/` against it, in
+the one language there is, and `user-docs.mjs check` names none of them. Standard section
+pages such as "Troubleshooting" broke the advice on titles: finding 4.
+
+First review:
+
+1. FW-148's topics line named nine topics where eight are allowed, so the self-check was
+   red — fixed.
+2. The guidance wrote a decorative picture without `./`, which fails the build — fixed, and
+   said there.
+3. The release note and the operator guide said versions already published get the links —
+   fixed: only those built from now on.
+4. The guidance refused plain titles that every project's section pages have — fixed: a
+   section's first page may keep its name.
+5. Indented code was read as text by the check — fixed.
+6. Underlined headings, quoted keys and empty front matter were misread by the check —
+   fixed.
+7. The build's stand-in text for missing release notes was warned about — fixed.
+8. A row of this plan's criteria table was damaged — fixed.
+9. The claim had not landed when the review ran — resolved: it landed before this merge.
+10. The pages of a new project's skeleton are warned about — kept: they have no description
+    yet, and the warning is how the project learns to write one.
+
+Second review, of those fixes:
+
+1. A list item's unindented second line, and a bare list marker, ended the list for the
+   check, so what followed read as code — fixed, with a case.
+2. A comment that closed on an indented line was not seen to close — fixed, with a case.
+3. The release note still overstated the effect on versions already online — fixed.
+4. The operator guide and FW-148 said an older version is never rebuilt, where a project may
+   rebuild one — fixed.
+5. A title that is only code was read as no title — fixed. An underlined title is read as a
+   title by the check but not by the sidebar, and a few odd rows of `===` are misread —
+   kept: rare, and at worst a wrong warning.
+6. Some rare forms of front matter are misread by the check — kept, for the same reason.
+7. Code indented straight under a heading is read as text — kept, for the same reason.
+
+The second review's fixes are mechanical, each as the reviewer described it, and got no
+review of their own.
+
+### Outstanding disposition
+
+- The maintainer's review of the guidance: done on 2026-12-23, "guidance is fine", with no
+  change asked.
+
+### Learnings routed
+
+- `transformPageData` is VitePress's hook for a tag that differs from page to page, and
+  unlike `transformHead` it holds when the reader moves between pages: in FW-148 and beside
+  the code.
+- Nothing for another project beyond what this item ships.
+
+### Merged because
+
+Two fresh reviews have reported, every finding is answered above and the checks pass. The
+maintainer has reviewed the guidance.
+
+### Tests changed
+
+- `guards/user-docs-languages.test.js` — **changes**: the configuration may hold the page
+  hook, and nothing else that is a function; criterion 3 allows it.
+  replay `guards/user-docs-languages.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/user-docs.test.js` — **adapts**: its stand-in generator reads the settings from
+  the new form of the file.
+- `guards/release.test.js` — **adapts**: its scratch project copies the new script too.
+- `guards/take-version.test.js` — **adapts**: new cases, none moved.

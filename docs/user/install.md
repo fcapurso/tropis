@@ -1,3 +1,7 @@
+---
+description: >-
+  What your machine and repository need before you set Tropis up, and how to take a newer release.
+---
 # Install and update
 
 ## What it needs

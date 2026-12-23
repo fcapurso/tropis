@@ -1,3 +1,7 @@
+---
+description: >-
+  What Tropis does and who it is for: a framework in your project's own repository that lets AI agents do most of the work without the project losing its shape.
+---
 # Overview
 
 Tropis is a framework you install inside a project's own repository so that AI agents

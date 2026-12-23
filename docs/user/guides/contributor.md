@@ -1,3 +1,7 @@
+---
+description: >-
+  Send a lesson, a fix or a script your project built back to Tropis, and see what stays private to your project.
+---
 # The contributor's guide
 
 Every project that uses Tropis learns things that would help the others: a lesson an

@@ -485,6 +485,10 @@ Five sections, and a sixth where the plan marks a test:
   hostnames) and what was found, or `nothing`. A guard knows only the names it was
   given; the reviewer is the one reader who sees every line before it lands on `main`.
 
+  **Where the diff changes a page of `docs/user/`**, *Found* also has a line
+  `Search guidance:` saying each changed page was read against the user documentation
+  rule's *Being found by search*, in every language, and what was found, or `nothing`.
+
 - **Outstanding disposition** — every item in the handover's Outstanding section, each
   with either a backlog id or a reason for dropping it — the backlog rule's *What does
   not become a backlog item* says when dropping is right. An item with neither is not

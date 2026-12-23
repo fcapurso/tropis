@@ -288,6 +288,34 @@ After changing either file run `npm --prefix .tropis run rules`, and commit the 
 writes. Once the project uses this documentation, setup and `/update` offer to write the
 style with you, while you have neither written nor declined one.
 
+**Being found by search.** The same rule ends with guidance on titles, descriptions, file
+names, headings, link text, alt text and translations. Give each page its own description,
+which search results and link previews show, at the top of the file; a page without one has
+the project's:
+
+    ---
+    description: Save a report as a PDF and send it. Needs an administrator account.
+    ---
+
+The release notes page keeps the one you write in its file. The rest is done for you. Every
+page names the same page of the newest version as the one to show, so that old versions do
+not compete with it, and names its other languages. A version you published
+before Tropis did this does neither, until you build and upload it again. When you rename
+or remove a page, older versions still name its old address: have your host redirect it. Once
+`userDocs.address` is set, `latest/sitemap.xml` lists the newest version's pages in every
+language; `build` prints its address. Give that address once to each search engine, in its
+webmaster tools or in the `robots.txt` at the root of your domain. The language links need
+the address too.
+
+    node .tropis/scripts/user-docs.mjs check
+
+names each page without a title or a description of its own, each picture without alt
+text, and each link whose text is a bare address or the word "here". `build` and `preview`
+print the same, and still work. It exits 1 only for what `build` refuses. What no check
+can judge, such as whether a title is clear, the reviewer of a plan that changes a page
+reads for, and the plan's review record has a `Search guidance:` line saying what was
+found.
+
 The documentation can be in several languages, on one site. Give each language beside
 the default one a folder directly under `docs/user/`, named for its code, `nl`, `nl-NL`
 or `zh-Hans`, that holds every page again at the same relative path, translated:
@@ -371,8 +399,10 @@ leave that page to you. The section names are `overview`, `install`, `getting-st
 A project that took the release bringing this, rather than being set up with it, got the
 skeleton where it had no `docs/user/`, and backlog items, filed once by `/update`, to
 move the user documentation it already had into `docs/user/` and to retire each other
-way it built or published documentation. `migration` turns those items off; `all` turns
-off the skeleton as well. A later update files none of them again.
+way it built or published documentation. One that already had `docs/user/` when it took the
+release bringing the guidance on search got one more, to review every page against it.
+`migration` turns those items off; `all` turns off the skeleton as well. A later update
+files none of them again.
 
 ## Your test strategy
 

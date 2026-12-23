@@ -1,3 +1,7 @@
+---
+description: >-
+  Run a Tropis project day to day: note ideas, agree a sprint, answer the agent sessions and check by hand what only a person can.
+---
 # The developer's guide
 
 Once Tropis is set up, your part is small: you decide what is worth doing and you judge

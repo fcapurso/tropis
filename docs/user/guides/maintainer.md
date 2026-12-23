@@ -1,3 +1,7 @@
+---
+description: >-
+  Set up and look after a Tropis project: the main branch's gate, the pipeline, releases, published documentation, updates and what they cost.
+---
 # The maintainer's guide
 
 The maintainer looks after what every session relies on: the host that refuses
@@ -91,7 +95,10 @@ choose. Tropis names no host: you write `pipeline/docs/publish.sh`. Any part of 
 turned off in `.tropis/project.json`. You can also set a description and a preview picture
 there, so a link to the documentation previews with them, and add a `docs/user/theme.css`
 of your own styles. To publish it in another language too, put the translated pages in a
-folder named for the language, such as `docs/user/nl-NL/`. Details: *The product's user
+folder named for the language, such as `docs/user/nl-NL/`. So that people find it by
+search, set the site's address there too and give search engines the address of the sitemap
+each release prints; `node .tropis/scripts/user-docs.mjs check` names pages that lack a
+description, and pictures and links that say too little. Details: *The product's user
 documentation*.
 
 Say once how that text should read, in `.claude/rule-additions/user-docs.md`, and run
