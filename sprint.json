@@ -3,7 +3,9 @@
   "budget": 10,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "check-allows-for-lines-the-update-corrects"
+  ],
   "entries": [
     {
       "id": "check-allows-for-lines-the-update-corrects",
