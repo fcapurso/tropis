@@ -47,6 +47,8 @@ rules`. Skip this step if you have no such file.
 - **Follow the line on an older version's pages to the newest.** Its link did nothing when
   clicked, and now opens the newest version. On a phone, the line now stands above
   the page's text and no longer hides the button that closes the menu.
+- **Build and preview your user documentation where the temporary folder is a link**, as it
+  is on a Mac. The build stopped there with every link between pages reported as dead.
 
 ## [0.19.0] — 2026-12-22
 

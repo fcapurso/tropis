@@ -91,3 +91,103 @@ catches it):
 | Criterion | Backed by |
 |---|---|
 | 1, 2, 3 | `guards/user-docs.test.js` |
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with git 2.43.0 and
+node v22 on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 3 are done.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh --guard user-docs`: `Tests: 54 passed, 54 total`.
+- The same with the tests committed and the script unchanged: `2 failed, 52 passed`,
+  the two new cases.
+- A real build (VitePress 1.6.4) of a three-page site by a copy of the source script:
+  before the fix, with `TMPDIR` behind a link, `4 dead link(s) found`; after it, with
+  `TMPDIR` and `--out` both behind links, exit 0, and the HTML pages, with asset hashes
+  normalised, equal to a build with the same folder named without the link. A temporary
+  folder at another depth changes Vue's scoped-style ids (`data-v-…`), with or without a
+  link.
+- A real preview with `TMPDIR` behind a link served its three pages and the compiled
+  module of one.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-docs-behind-link`.
+
+### Judgment calls
+
+- The new cases run the script in a process of its own: Jest's copy of the environment is
+  not the one `os.tmpdir()` reads, so setting `TMPDIR` inside the test changed nothing and
+  the first build case passed without the fix.
+
+### What the plan got wrong
+
+Nothing.
+
+### Outstanding
+
+It has not been run on a Mac.
+
+## Review record
+
+Written by the session that built the plan, from the report of one fresh Claude Code
+subagent on Opus (`opus`). Git 2.43.0, node v22, Linux x86_64, in a Claude Code cloud
+session.
+
+Subagent tokens: 101,095.
+
+### Checks re-run
+
+By the reviewer: `--guard user-docs` 54 passed; `--guard private-material` 30 passed; the
+full self-check passed; the plan check passes; with the unresolved path restored in
+`build` alone or `preview` alone, only that case fails; real VitePress 1.6.4 build and
+preview behind links; no scratch folder left behind; the diff's files are all in the
+table.
+
+### Found
+
+Public exposure: the reviewer read the whole diff for private material: none.
+
+1. The new cases failed where the machine's own temporary folder is behind a link, as on
+   a Mac: the fixture's root was unresolved, so the script was started through a link —
+   fixed with `realpathSync` on the fixture's root; 54 passed with `TMPDIR` behind a link
+   and without.
+2. `user-docs.mjs`, started by a path through a link, does nothing and exits 0, as it does
+   on the main branch — kept: outside this item's criteria, captured as
+   `a-script-started-through-a-link-still-runs`.
+3. The release note said Mac, where nothing was run on one — fixed: it leads with the
+   condition.
+
+### Outstanding disposition
+
+Not run on a Mac: the fault and the fix were both seen on Linux with `TMPDIR` behind a
+link, which is the mechanism a Mac's temporary folder uses.
+
+### Learnings routed
+
+No durable change: the two lessons (Jest's environment is not the one `os.tmpdir()` reads;
+a test that starts a script must use its real path) are in comments beside the cases.
+
+### Merged because
+
+The fresh review reported, each finding is answered above, its fixes are mechanical, and
+the checks pass.
+
+### After the rebase on the several-languages work
+
+The rebase (onto `0c7f36e`) conflicted in the preview block of `main()`, resolved by
+keeping the main branch's block with `scratchFolder()` for its folder. The new cases then
+copy the script's two language modules too. A second fresh Claude Code subagent on Opus
+reviewed the resolution and found no defect: the guard 54 passed with and without
+`TMPDIR` behind a link, and a real two-language build and preview worked behind a link.
+Subagent tokens: 104,727.
+
+### Tests changed
+
+- `guards/user-docs.test.js` — **adapts**: two cases added for a linked temporary folder;
+  no existing case changed.

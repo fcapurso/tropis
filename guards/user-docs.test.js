@@ -10,7 +10,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import {
-  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -761,5 +761,83 @@ writeFileSync(out + '/guides/index.html', [
     expect(index).not.toMatch(/og:image|twitter:image/);
     expect(index).toContain('<link rel="canonical" href="/latest/">');
     expect(index).toContain('<meta http-equiv="refresh" content="0; url=/latest/">');
+  });
+});
+
+describe('a temporary folder reached through a link', () => {
+  // Stands in for VitePress, which resolves each page's real path and reports every link
+  // between pages as dead when the srcDir it was given reaches them through a link.
+  const GENERATOR = `const { readFileSync, readdirSync, realpathSync, mkdirSync, writeFileSync } = require('node:fs');
+const config = JSON.parse(readFileSync('.vitepress/config.mjs', 'utf8').replace(/^export default /, '').replace(/;\\s*$/, ''));
+if (process.env.DOCS_SEEN) writeFileSync(process.env.DOCS_SEEN, config.srcDir);
+if (realpathSync(config.srcDir) !== config.srcDir) {
+  process.stderr.write('dead link(s) found\\n');
+  process.exit(1);
+}
+if (process.argv[2] === 'build') {
+  const out = process.argv[process.argv.indexOf('--outDir') + 1];
+  mkdirSync(out, { recursive: true });
+  for (const name of readdirSync(config.srcDir).filter((f) => f.endsWith('.md'))) {
+    writeFileSync(out + '/' + name.replace(/md$/, 'html'), readFileSync(config.srcDir + '/' + name));
+  }
+}
+`;
+
+  const project = () => {
+    // By its real path: started through a link, the script sees it was imported and does nothing.
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'user-docs-linked-')));
+    const put = (path, text) => {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    };
+    put('docs/user/index.md', '# Overview\n\n[Install](./install.md)\n');
+    put('docs/user/install.md', '# Install\n\n[Overview](./index.md)\n');
+    for (const script of ['user-docs.mjs', 'user-docs-languages.mjs', 'user-docs-words.mjs']) {
+      put(`.tropis/scripts/${script}`, readFileSync(join(blueprint, 'scripts', script), 'utf8'));
+    }
+    put('.tropis/docs-site/package.json', '{}\n');
+    put('.tropis/docs-site/node_modules/vitepress/package.json', '{}\n');
+    put('.tropis/docs-site/node_modules/vitepress/bin/vitepress.js', GENERATOR);
+    return root;
+  };
+
+  const written = (dir) => readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.html')).sort()
+    .map((f) => [f, readFileSync(join(dir, f), 'utf8')]);
+
+  /**
+   * The command run with TMPDIR set, to a link to a folder when `linked`: in a process of
+   * its own, because Jest's copy of the environment is not the one os.tmpdir() reads.
+   */
+  const run = (root, linked, args) => {
+    const scratch = mkdtempSync(join(tmpdir(), 'user-docs-tmp-'));
+    mkdirSync(join(scratch, 'real'));
+    symlinkSync(join(scratch, 'real'), join(scratch, 'link'));
+    const env = { ...process.env, TMPDIR: join(scratch, linked ? 'link' : 'real'), DOCS_SEEN: join(scratch, 'seen') };
+    delete env.GITHUB_ACTIONS;
+    const r = spawnSync(process.execPath, [join(root, '.tropis/scripts/user-docs.mjs'), ...args], { env, encoding: 'utf8', timeout: 30000 });
+    const seen = existsSync(env.DOCS_SEEN) ? readFileSync(env.DOCS_SEEN, 'utf8') : null;
+    return { status: r.status, stderr: r.stderr, seen, real: join(realpathSync(scratch), 'real') };
+  };
+
+  // covers integration: user-docs-build-behind-a-linked-folder#1
+  // covers integration: user-docs-build-behind-a-linked-folder#3
+  it('builds the same pages as without the link', () => {
+    const root = project();
+    const build = (linked) => {
+      const out = join(root, linked ? 'linked' : 'plain');
+      const r = run(root, linked, ['build', '--out', out, '--version', '1.0']);
+      expect({ status: r.status, stderr: r.stderr }).toMatchObject({ status: 0 });
+      return written(out);
+    };
+    const plain = build(false);
+    expect(plain.map(([f]) => f)).toContain('latest/install.html');
+    expect(build(true)).toEqual(plain);
+  });
+
+  // covers integration: user-docs-build-behind-a-linked-folder#2
+  it('previews from the resolved folder', () => {
+    const r = run(project(), true, ['preview']);
+    expect({ status: r.status, stderr: r.stderr }).toMatchObject({ status: 0 });
+    expect(r.seen.startsWith(r.real)).toBe(true);
   });
 });

@@ -49,8 +49,8 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 import {
-  appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync,
-  watch, writeFileSync,
+  appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync,
+  rmSync, statSync, watch, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -608,6 +608,13 @@ export function themeEntry(sharedTheme, stylesheet, words = null) {
   return stylesheet === null ? reexport : `import ${JSON.stringify(stylesheet)};\n${reexport}`;
 }
 
+/**
+ * A new folder under the temporary one, by its real path. On a Mac the temporary folder
+ * is reached through a link, and VitePress resolves each page's real path: given the
+ * link's path as `srcDir`, it finds every page outside it and reports their links dead.
+ */
+const scratchFolder = () => realpathSync(mkdtempSync(join(tmpdir(), 'tropis-docs-')));
+
 function writeIfChanged(path, text) {
   if (existsSync(path) && readFileSync(path, 'utf8') === text) return;
   writeFileSync(path, text);
@@ -769,7 +776,7 @@ export function main(argv, root) {
   if (command === 'preview') {
     const port = option(args, '--port') ?? '5173';
     install(site);
-    const work = mkdtempSync(join(tmpdir(), 'tropis-docs-'));
+    const work = scratchFolder();
     // Read again each time: a language's folder or labels may be what changed.
     const again = () => {
       const now = readLanguages(docs, settingsText);
@@ -827,7 +834,7 @@ export function main(argv, root) {
   if (languages.others.length) spoken[version] = languages.others.map((l) => l.code);
   if (Object.keys(spoken).length) published.languages = spoken;
   const dest = resolve(out);
-  const work = mkdtempSync(join(tmpdir(), 'tropis-docs-'));
+  const work = scratchFolder();
   const { builds, redirect } = sitePaths(siteRoot.root, version, published.latest === version);
   try {
     for (const [base, dir] of builds) {
