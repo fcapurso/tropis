@@ -26,8 +26,20 @@ its text into `.claude/rule-additions/user-docs.md` without the header, add its 
 `user-docs` in `.claude/rule-areas.json`, delete it, and run `npm --prefix .tropis run
 rules`. Skip this step if you have no such file.
 
+**2. Say what your open pull requests are for.** Once this release is on your main branch,
+the pipeline refuses a pull request that changes more than prose and names no backlog item.
+For each one still open, add a line to its description: `Implements: <id>`, or `No backlog
+item: <why>` where it has none. Then re-run its failed run, `gh run rerun <run id>
+--failed`. Do the same from now on when you take a pull request a bot opened, such as
+Dependabot's, or one made with GitHub's *Revert* button. The update's own pull request
+needs no line.
+
 ### What you can now do
 
+- **Trust that work you ask for is on the backlog.** An agent you ask for a fix now writes
+  its backlog item, with what must be true when it is done, before it starts, without
+  asking you again. The pipeline holds it: a pull request that names no item is refused
+  unless its description says why in one line, which you see in the run's summary.
 - **Say once how your documentation should read.** Every agent that touches a page of
   `docs/user/` now gets a short baseline for writing to a product's users, followed by your
   own style from `.claude/rule-additions/user-docs.md`, which wins where they differ.

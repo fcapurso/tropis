@@ -100,9 +100,16 @@ matters now. (Incident:
 any branch or plan is made for it.** That holds for a fix to the project's own process
 machinery too; work the upstream framework must do goes to the upstream queue instead
 (*Layers*). The developer then decides whether and when it is done, rather than finding it
-under way. Work the developer asks for directly is not proposed by the agent, and neither
-paragraph applies to it. (Incident:
+under way. (Incident:
 `.tropis/rules/incidents/catalogs.md#a-refresh-taken-straight-to-a-branch`)
+
+## Work the developer asks for
+
+**Work the developer asks for has a backlog item with acceptance criteria before any
+branch or plan, like any other work.** The request already says to do it, so capture and
+shape the item in the same sitting without asking again; one or two criteria are enough
+for a small fix. Only the repair of a red main branch may add its item in its own pull
+request. (Incident: `.tropis/rules/incidents/catalogs.md#a-request-read-as-needing-no-entry`)
 
 ## Status transitions
 

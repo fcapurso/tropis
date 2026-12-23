@@ -49,7 +49,7 @@ jobs:
       pull-requests: read
     outputs:
       framework: ${{ steps.plan.outputs.framework }}
-      framework-result: ${{ (steps.issues.outcome == 'failure' || steps.criteria.outcome == 'failure') && 'failure' || steps.framework.outcome }}
+      framework-result: ${{ (steps.issues.outcome == 'failure' || steps.criteria.outcome == 'failure' || steps.item.outcome == 'failure') && 'failure' || steps.framework.outcome }}
       review-record: ${{ steps.framework.outputs.review-record }}
       gated: ${{ steps.gate.outputs.gated }}
       sanity: ${{ steps.plan.outputs.sanity }}
@@ -173,7 +173,7 @@ jobs:
       # The framework checks, in this job rather than one of their own, so a run pays
       # for one job before its stages. Skipped when the plan says framework=skipped: a
       # push whose files are those its pull request's green run checked. The stages
-      # read this step's outcome, or the issues or criteria step's failure, as
+      # read this step's outcome, or the issues, criteria or item step's failure, as
       # framework-result.
       # A plan with a handover report and no review record does not fail it: the step
       # writes the plan to review-record, the code stages run, and the gate holds the run.
@@ -210,18 +210,31 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: node .tropis/scripts/criteria-covered.mjs check --base "$PR_BASE" --head "$PR_HEAD"
+      # The backlog item a pull request is for: it fails when the pull request changes
+      # more than prose and names no item, in its plan's Delivers or on an Implements
+      # line of its description, and gives no reason on a "No backlog item" line (FW-147).
+      # It reads the description through the API, as the issues step does, so a re-run
+      # sees a corrected one. Its failure counts as the framework checks' failure.
+      - id: item
+        if: ${{ github.event_name == 'pull_request' && steps.framework.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node .tropis/scripts/backlog-item-named.mjs check --base "$PR_BASE" --head "$PR_HEAD" --pull-request "$PR_NUMBER" --summary "$GITHUB_STEP_SUMMARY"
       # The gate, in this job, when the plan starts no stage job: the run then bills
       # one job. It writes gated=yes only when the gate passed and deploys nothing, and
       # the gate job is then skipped, which the required check pipeline / gate counts
-      # as passing. Anything else, a failed framework, issues or criteria step included, leaves
-      # gated unset and the gate job decides as it always did.
+      # as passing. Anything else, a failed framework, issues, criteria or item step included,
+      # leaves gated unset and the gate job decides as it always did.
       - id: gate
         name: gate
-        if: ${{ !cancelled() && steps.plan.outputs.branch != '' && steps.plan.outputs.sanity != 'run' && steps.plan.outputs.unit != 'run' && steps.plan.outputs.integration != 'run' && steps.plan.outputs.end-to-end != 'run' && steps.plan.outputs.end-to-end-on != 'environment' && steps.framework.outcome != 'failure' && steps.issues.outcome != 'failure' && steps.criteria.outcome != 'failure' && steps.framework.outputs.review-record == '' }}
+        if: ${{ !cancelled() && steps.plan.outputs.branch != '' && steps.plan.outputs.sanity != 'run' && steps.plan.outputs.unit != 'run' && steps.plan.outputs.integration != 'run' && steps.plan.outputs.end-to-end != 'run' && steps.plan.outputs.end-to-end-on != 'environment' && steps.framework.outcome != 'failure' && steps.issues.outcome != 'failure' && steps.criteria.outcome != 'failure' && steps.item.outcome != 'failure' && steps.framework.outputs.review-record == '' }}
         env:
           EVENT_NAME: ${{ github.event_name }}
           BRANCH: ${{ steps.plan.outputs.branch }}
-          FRAMEWORK: ${{ (steps.issues.outcome == 'failure' || steps.criteria.outcome == 'failure') && 'failure' || steps.framework.outcome }}
+          FRAMEWORK: ${{ (steps.issues.outcome == 'failure' || steps.criteria.outcome == 'failure' || steps.item.outcome == 'failure') && 'failure' || steps.framework.outcome }}
           REVIEW_RECORD: ${{ steps.framework.outputs.review-record }}
           PLAN_LINES: ${{ steps.plan.outputs.lines }}
         run: |

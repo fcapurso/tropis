@@ -124,6 +124,8 @@ Push and open the pull request. Its description gives, for each file: the words 
 and after and the budget; the list of changes with the check's verdict on each; the
 changes taken back; and for each instruction removed, the prompt, what was written
 down beforehand, the scorer's questions and the scores, so a reviewer can check them.
+Its last line is `No backlog item: a tidy-up pass before a release`, since the pipeline
+refuses a pull request that names neither an item nor a reason.
 **Do not set it to merge.** Tell the developer it is there, and wait.
 
 - **Accepted:** take the merge token, set the pull request to merge itself with
@@ -132,8 +134,8 @@ down beforehand, the scorer's questions and the scores, so a reviewer can check 
   `.claude/framework/workflow.md`, *Merge and clean up*, says.
 - **Refused:** close the pull request. The file is still over its budget and the
   release job would refuse the tag, so ask the developer for the budget they want.
-  Raise it in a pull request of its own, with a `refused` entry for the pass and their
-  reason as *Why*.
+  Raise it in a pull request of its own, whose description ends with the same line, with a
+  `refused` entry for the pass and their reason as *Why*.
 
 Go back to `/release` only once `node .github/scripts/rule-budget.mjs check` passes in
 the main checkout, pulled after the merge, and the main branch is green. Remove the worktree and `$T`.

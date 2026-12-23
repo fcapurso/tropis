@@ -136,7 +136,9 @@ Nothing in this command, and nothing in the plan it drafts, automates that decis
      - writes the pull request body (the approved text from the plan's Decisions, not the
        queue line, with all its parts, why it is portable, what the project already does)
        to a file, naming the project by its flush name and by nothing else — not its
-       folder, repository or product name;
+       folder, repository or product name; where the entry is an edit and not a backlog
+       item, its last line is `No backlog item: a lesson from a project's flush`, since the
+       framework's pipeline refuses a pull request that names neither an item nor a reason;
      - before running `open`, reads its commit message (`git log -1 --format=%B`) and its
        pull request body file for anything of the project's own — its files, paths and
        names, its product and customers, figures the point does not need, home paths and

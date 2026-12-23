@@ -111,7 +111,9 @@ GraphQL interface, while `gh api` and `gh run` answer.
 - **Open one** from the pushed branch, with the commit's subject and body as its title
   and description:
   `gh api -X POST 'repos/{owner}/{repo}/pulls' -f title=<subject> -f body=<body> -f head=<branch> -f base=<main branch> --jq .number`
-  prints its number, `<N>`.
+  prints its number, `<N>`. End every body with the line
+  `No backlog item: /release makes this pull request`: the pipeline refuses a pull request
+  that names neither an item nor a reason.
 - **Set it so it merges itself** as a squash with that subject and body:
   `node .tropis/scripts/auto-merge.mjs <N> --subject <subject> --body <body>`. It runs
   `gh pr merge <N> --auto --squash`, and only where `gh` is refused GraphQL the cloud

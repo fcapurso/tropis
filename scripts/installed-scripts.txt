@@ -47,6 +47,7 @@ release-candidate.mjs
 test-coverage.mjs
 stale-checks.mjs
 criteria-covered.mjs
+backlog-item-named.mjs
 criteria-history.mjs
 coverage-reports.mjs
 build-testing-page.mjs

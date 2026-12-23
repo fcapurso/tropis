@@ -208,8 +208,8 @@ when the framework half exists to serve the application half. Full rule:
   its host refuses a merge whose checks have not passed — on GitHub, the ruleset Tropis
   ships — and an agent treats it as gated unless `.tropis/project.json` records
   `"ungated"`. There every change reaches `main` through a pull request: paperwork
-  through the queue below, and anything else through a pull request of its own that
-  merges itself once green: commit on a branch in a worktree of its own (above), take
+  through the queue below, and anything else, which has a backlog item (*The cycle*,
+  step 1), through a pull request of its own that merges itself once green: commit on a branch in a worktree of its own (above), take
   the merge token, push it, open the pull request, run
   `gh pr merge <N> --auto --squash` with `--subject` and `--body` (or, where `gh pr`
   is refused, as *Merge and clean up* says), and then run
@@ -746,9 +746,20 @@ The message states the **net functional gain**, not the files touched:
 <What someone can now do, or what failure is now prevented. Intent, not
 inventory.>
 
-Implements: <backlog id, if applicable>
+Implements: <backlog id>
 Plan: <plan document path>
 ```
+
+**A pull request says which backlog item it is for.** The pipeline refuses one that changes
+more than prose and names none: under `## Delivers` of a plan it adds or changes, or on an
+`Implements: <id>` line of its description. The item counts when the backlog at the pull
+request's head holds it with acceptance criteria. Work that truly has none says why in one
+line of the description, `No backlog item: <why>`, which the run's summary repeats: a
+bot's dependency update, or a revert that repairs nothing. A request from the developer is
+not a reason, and neither is a small change. `/update`'s pull request needs no line, and
+`/release` writes its own. After correcting a description, re-run the failed run with
+`gh run rerun <run id> --failed`: an edit starts no run, and the re-run reads the new
+description, so it hides no failure.
 
 ## Delivering a backlog item
 
@@ -823,7 +834,12 @@ overlap check do that.
 
 ## The cycle
 
-1. **Understand.** State the problem and, if one exists, the backlog item it relates to.
+1. **Understand.** State the problem and find its backlog item, or make one, with
+   acceptance criteria, before creating any branch or plan for the work. That holds for
+   work the developer asks for directly, however small: the request already says to do it,
+   so capture and shape the item without asking again, one or two criteria for a small fix,
+   and commit it as a paperwork step (*Branching*). `.claude/rules/catalogs.md`, *Work the
+   developer asks for*, has the one exception.
 2. **Propose.** Approach, files affected, trade-offs. Verify any assumption about
    external API or platform behaviour against the documentation or a probe — **training
    data is not ground truth** about a specific system's current behaviour. Two probes
