@@ -10983,18 +10983,30 @@
     - docs/superpowers/plans/2026-12-22-update-lists-references-to-what-it-deleted.md
 
 # Seen in the fresh-agent check of update-lists-references-to-what-it-deleted, 2026-12-22.
+# Shaped 2026-12-23: which failures such lines cause is found by running the checks again
+# without them, never by matching a check's name, so a real fault is not hidden.
 - id: check-allows-for-lines-the-update-corrects
   title: The check before an update does not advise against a release over a line the update itself corrects
-  status: idea
+  status: building
   value: When an entry file names a framework file the new release deletes, the check
     before the update answers not now, because the framework checks fail on that line in
     its scratch copy. The update lists that line and proposes its correction, so the
     developer is advised against a release that is safe once it is taken.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - When the only checks a release makes fail are ones that fail on lines of the
+      project's documents naming what the release removed, the check before the update
+      answers safe with these steps instead of not now.
+    - The report gives each of those lines as a step, with its file, line number and what
+      is gone, and names the checks that fail until they are corrected.
+    - A pipeline stage of the project that fails only on those lines is not counted against
+      the release either.
+    - A check or stage that also fails for another reason because of the release still
+      makes the answer not now, and is named as failing because of the release.
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-23-check-allows-for-lines-the-update-corrects.md
 
 # Split from update-lists-references-to-what-it-deleted when it was shaped, 2026-12-22.
 # Possibly part of update-offers-how-to-adopt-each-new-feature.
