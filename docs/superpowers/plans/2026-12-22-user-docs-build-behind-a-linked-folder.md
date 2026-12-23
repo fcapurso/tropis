@@ -178,6 +178,15 @@ a test that starts a script must use its real path) are in comments beside the c
 The fresh review reported, each finding is answered above, its fixes are mechanical, and
 the checks pass.
 
+### After the rebase on the several-languages work
+
+The rebase (onto `0c7f36e`) conflicted in the preview block of `main()`, resolved by
+keeping the main branch's block with `scratchFolder()` for its folder. The new cases then
+copy the script's two language modules too. A second fresh Claude Code subagent on Opus
+reviewed the resolution and found no defect: the guard 54 passed with and without
+`TMPDIR` behind a link, and a real two-language build and preview worked behind a link.
+Subagent tokens: 104,727.
+
 ### Tests changed
 
 - `guards/user-docs.test.js` — **adapts**: two cases added for a linked temporary folder;
