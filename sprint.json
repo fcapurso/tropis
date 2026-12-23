@@ -358,6 +358,9 @@
     ],
     "requested-work-has-a-backlog-item": [
       "PR 696: Dependabot and revert PRs not exempt; reason shown not judged; backlog rule now 46 words over, /rule-prune before release."
+    ],
+    "user-docs-are-found-by-search": [
+      "PR 698: guidance approved by Filippo; new user-docs check command; update files one review item for existing docs."
     ]
   },
   "models": {
