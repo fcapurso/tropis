@@ -23,7 +23,8 @@ folder: two sessions sharing it would move each other's branch. A hook refuses
 that creates the worktree instead. Your own commands in a terminal are not affected.
 
 `.tropis/project.json` holds the project's own settings: `name`, `public`, `ungated`,
-`optionalFeatures` (*Your choice of optional features*), `timeZone` and `testPatterns`, an
+`optionalFeatures` (*Your choice of optional features*), `operatorGuide` (*Keeping this
+guide up to date*), `timeZone` and `testPatterns`, an
 array of globs for test files beyond the usual conventions, which a plan must mark when it
 edits one that exists.
 No update replaces it; an update moves an older `.claude/project.json` into it.
@@ -526,6 +527,22 @@ lists what is still open. With `show <id>` it says what one feature offers and w
 chose, a declined one included. `forget <id>` drops the choice, so the next update offers
 it again, and says when a setting or a file must go too, such as `ungated`.
 
+## Keeping this guide up to date
+
+This guide, `.tropis/README.md`, is the project's own: change it as you like, and no
+update rewrites it. Setup wrote it from `.tropis/templates/operator-guide.md`, which each
+update replaces. `/update` compares the two and offers each section where the current
+guide says something yours does not. A section you take is written into yours; text of
+your own in it is kept, and the update looks with you at where it stands. One you leave is
+offered again when Tropis changes it, or never, if you say the project writes that section
+itself. Both are recorded under `operatorGuide` in `.tropis/project.json`; delete a
+section's entry there to be offered it again.
+
+    node .tropis/scripts/operator-guide.mjs
+
+lists what is open now. `--releases <clone>`, with the path of a Tropis clone, lets it tell
+your own text from what an earlier release wrote; without it, `write` keeps both.
+
 ## Where the framework lives
 
 This project was set up from the framework at `{{BLUEPRINT_URL}}`. General adoption,
@@ -562,7 +579,8 @@ where an update merges one or moves it, its report says so.
 
 | File | What reads it | Format |
 |---|---|---|
-| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs | JSON object, each key optional: *Setting up a working copy*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features* |
+| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs | JSON object, each key optional: *Setting up a working copy*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
+| `.tropis/README.md`, this guide | the people who work on the project; `operator-guide.mjs` | Markdown: *Keeping this guide up to date* |
 | `.tropis/worktree-setup.txt` | the prompt `/dispatch` prints, for each worktree a plan creates | one command per line, `#` for comments: *Setting up a working copy* |
 | `AGENTS.md` | every agent session, through `CLAUDE.md`; the entry-file check; `generate-rules.mjs` for the files it imports | Markdown, starting with the workflow's `@` import |
 | `.claude/settings.json` | Claude Code; an update merges it, keeping your keys and hook entries | Claude Code's settings JSON |

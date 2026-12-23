@@ -414,6 +414,7 @@ describe('the shipped list', () => {
     'backlog-bands.yaml': 'setup writes the bands file from it',
     'testing-page.html': 'the testing page is built from it',
     'optional-features.yaml': 'this list',
+    'operator-guide.md': 'an update compares the operator guide with it, section by section',
   };
 
   // covers unit: update-offers-how-to-adopt-each-new-feature#7

@@ -138,6 +138,8 @@ if [ -n "$name" ]; then
 fi
 cp "$BP"/templates/project-brief.md "$BP"/templates/readme-skeleton.md "$BP"/templates/readme-skeleton-closed.md \
    "$PROJECT/.tropis/templates/"
+# Under another name than its source: beside the other templates README.md would read as theirs.
+cp "$BP/templates/README.md" "$PROJECT/.tropis/templates/operator-guide.md"
 cp "$BP"/templates/pipeline-caller.yml "$BP"/templates/staging-caller.yml "$BP"/templates/one-test-caller.yml \
    "$BP"/templates/workflow-triggers.yaml "$BP"/templates/branch-list.sh \
    "$BP"/templates/allowed-licences.yaml "$BP"/templates/test-strategy.md \

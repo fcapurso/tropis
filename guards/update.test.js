@@ -502,3 +502,16 @@ describe('/update and the lines that name what a release removed', () => {
     expect(stage(8)).toContain('each line that still names something gone and was left uncorrected');
   });
 });
+
+describe('/update and the operator guide', () => {
+  // covers unit: operator-guide-follows-its-template#2
+  it('runs the command the take names in Stage 6, before the lines that name what is gone', () => {
+    const text = readFileSync(join(blueprint, 'commands/update.md'), 'utf8').replace(/\s+/g, ' ');
+    const at = text.indexOf('**The operator guide.**');
+    expect(at).toBeGreaterThan(text.indexOf('## Stage 6 — '));
+    expect(at).toBeLessThan(text.indexOf('**Each line that names something gone**'));
+    const item = text.slice(at, text.indexOf('**Each line that names something gone**'));
+    expect(item).toContain('`.tropis/scripts/operator-guide.mjs`, run that command as it is written there');
+    expect(item).toContain('is never dropped without their yes');
+  });
+});

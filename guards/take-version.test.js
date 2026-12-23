@@ -2114,3 +2114,56 @@ describe('the lines that still name what a take removed', () => {
     expect(r.stdout).not.toContain('names what is gone');
   }), SLOW);
 });
+
+describe('the operator guide a project has', () => {
+  const COMMAND = '  node .tropis/scripts/operator-guide.mjs --releases ';
+
+  // covers integration: operator-guide-follows-its-template#1
+  // covers integration: operator-guide-follows-its-template#2
+  it('is offered what it lacks by the take that first brings the command, and is not changed', () => inWorld({}, (w) => {
+    // As a project on a release before the command: neither it nor the template is installed.
+    const record = recordOfProject(w.project);
+    for (const rel of ['.tropis/scripts/operator-guide.mjs', '.tropis/templates/operator-guide.md']) {
+      rmSync(join(w.project, rel));
+      delete record.files[rel];
+    }
+    write(w.project, '.tropis/installed.json', `${JSON.stringify(record, null, 2)}\n`);
+    const guide = '# Harbour — working with the framework\n\n## The pipeline\n\nOurs.\n';
+    write(w.project, '.tropis/README.md', guide);
+    w.commit('an old guide');
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    const next = r.stdout.slice(r.stdout.indexOf('Next:'));
+    expect(next).toContain(`${COMMAND}${JSON.stringify(realpathSync(w.tropis))}\n    .tropis/README.md differs from the current operator guide in: opening; Setting up a working copy; `);
+    expect(next.indexOf(COMMAND)).toBeLessThan(next.indexOf('  Commit.'));
+    expect(read(w.project, '.tropis/README.md')).toBe(guide);
+  }), SLOW);
+
+  // covers integration: operator-guide-follows-its-template#5
+  it('is not mentioned when it holds everything', () => inWorld({}, (w) => {
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    expect(r.stdout).not.toContain('operator-guide.mjs --releases');
+  }), SLOW);
+
+  it('is not mentioned when the project removed it', () => inWorld({}, (w) => {
+    for (const rel of ['.tropis/README.md', '.tropis/templates/operator-guide.md']) rmSync(join(w.project, rel));
+    w.commit('no guide here');
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    expect(r.stdout).not.toContain('operator-guide.mjs --releases');
+  }), SLOW);
+
+  it('is reported when its settings cannot be read, and the take still finishes', () => inWorld({}, (w) => {
+    write(w.project, '.tropis/project.json', '{ "operatorGuide": { "The pipeline": "no" } }\n');
+    w.commit('a setting that is not one');
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('.tropis/README.md could not be compared with the current operator guide: "operatorGuide" in .tropis/project.json');
+  }), SLOW);
+});

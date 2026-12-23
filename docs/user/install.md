@@ -76,6 +76,10 @@ What to expect in the result:
   entry files, README, operator guide and `docs/` that name a file, command or script option
   the release removed, and proposes a correction for each. The ones you accept are in the
   update's commit.
+- **Your operator guide is brought up to date with you.** `.tropis/README.md` is yours, and no
+  update rewrites it. `/update` tells you, section by section, what the current guide says and
+  yours does not, and adds what you choose. What you wrote yourself is kept. A section you
+  leave out is not offered again until Tropis changes it.
 - **A breaking release** asks for your yes only after its steps have been shown.
 
 The commands `/update` runs, `check-version.mjs` and `take-version.mjs`, can also be run
