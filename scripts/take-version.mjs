@@ -70,6 +70,11 @@
  * optional features the project has not decided on. The take never runs it: it reads YAML,
  * and a clone has no packages installed.
  *
+ * Where the current operator guide says what the project's `.tropis/README.md` does not, and
+ * the project has not left it out, the Next list also names `.tropis/scripts/operator-guide.mjs`,
+ * with this checkout as the place of the earlier releases (FW-150). The take never writes
+ * the guide.
+ *
  * Exit 0 with a report on stdout, or exit 1 with one `take-version:` line on stderr.
  *
  * Library callers use `takeVersion()`, and `appendMissingLines()`, for the ignore files.
@@ -87,6 +92,7 @@ import { fileURLToPath } from 'node:url';
 import {
   blocks, carryBlocks, carryFillIns, fingerprint, recordOf,
 } from './installed-files.js';
+import { GuideError, offersIn } from './operator-guide.mjs';
 import { leftoverReferences, stateOf } from './leftover-references.mjs';
 import { checkStamp, joinAdditions } from './rule-areas.js';
 import { projectToday } from './today.js';
@@ -970,6 +976,25 @@ export function leftoverLine({ file, line, names, text }) {
   return `${file}:${line} — names ${names.join(', ')}, now gone: ${shown}`;
 }
 
+/** The Next lines that send the reader to the operator guide's offer; none when nothing is on offer. */
+function guideLines(project) {
+  const command = `  node .tropis/scripts/operator-guide.mjs --releases ${JSON.stringify(tropis)}`;
+  let offers;
+  try {
+    offers = offersIn(project, tropis);
+  } catch (e) {
+    if (!(e instanceof GuideError)) throw e;
+    return [command, `    .tropis/README.md could not be compared with the current operator guide: ${e.message}`, '    Put that right, then run this and do what it says.'];
+  }
+  if (offers.length === 0) return [];
+  return [
+    command,
+    `    .tropis/README.md differs from the current operator guide in: ${offers.map((s) => s.name).join('; ')}.`,
+    '    It says how to offer each section. Do what it says before committing, while that',
+    '    Tropis checkout is still there.',
+  ];
+}
+
 function apply(input) {
   const {
     project, target, held, fromRecord, baseline, next, nextFiles, projectSettings,
@@ -1283,6 +1308,7 @@ function apply(input) {
     '    brought it, and says how to offer them. Do what it says before committing. It takes the',
     '    place of every other offer of a feature in the text of the update command you are',
     '    following.',
+    ...guideLines(project),
   );
   if (newFiles.length > 0) {
     lines.push(

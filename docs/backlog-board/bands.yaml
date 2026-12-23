@@ -95,19 +95,6 @@ living-documents-stay-current:
   seen:
     status: idea
     blockers: []
-operator-guide-follows-its-template:
-  band: B
-  value: 3
-  valueWhy: A project's operator guide keeps up with the framework instead of being
-    written once at setup.
-  effort: 3
-  effortWhy: The update compares the guide with the template's sections and offers the
-    missing ones, through the feature offers the update already makes.
-  verdict: "Do next: decided by the developer on 2026-12-23 for the release adopters
-    take."
-  seen:
-    status: idea
-    blockers: []
 pipeline-runs-on-gitlab:
   band: D
   value: 2

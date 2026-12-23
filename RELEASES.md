@@ -83,6 +83,11 @@ needs no line.
   alt text and translations, and `node .tropis/scripts/user-docs.mjs check` names the pages,
   pictures and links that say too little. The build prints the same as warnings and still
   succeeds. An update files one backlog item to review the pages you already have.
+- **Bring your operator guide up to date.** `.tropis/README.md` was written once, when your
+  project was set up, and said less about Tropis with every release. This update, and each
+  one after it, lists the sections where the current guide says something yours does not, and
+  adds the ones you choose. Text you wrote is kept, and a section you leave out is not offered
+  again until Tropis changes it. The more releases you skipped, the longer the first list.
 
 ## [0.19.0] — 2026-12-22
 

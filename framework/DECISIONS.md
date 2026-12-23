@@ -5714,3 +5714,41 @@ the translation clears it, one that did not follow the page included, and so doe
 renaming a page in every language. On a history with merge commits two branches are put
 in one order, so a translation changed on the later one can pass for current. A shallow
 clone cannot tell, and says so.
+
+## FW-150: An update offers a project, section by section, what its operator guide does not say
+
+**Covers:** operator guide, /update, take-version, drift from the template, sections left out, project settings
+
+**Date:** 2026-12-23 · **Status:** Accepted; built by the backlog item
+`operator-guide-follows-its-template`.
+
+**Context:** Setup writes a project's operator guide from a template, and from then on the
+guide is the project's own, so no update touched it. From v0.5.1 to v0.19.0 the template
+went from about 1,100 words to 10,200. Most of that was added inside sections a guide
+already had: up to v0.12.1 it nearly quadrupled without one new heading.
+
+**Decision:** (1) scripts/operator-guide.mjs compares the guide with the installed template
+a paragraph at a time, a sentence that introduces a command and that command being one, and
+offers each section that is missing or behind. (2) What the project wrote is told from what
+an earlier release wrote by the template at each release tag of the clone the update runs
+from, in that same section: a command Tropis ships elsewhere, repeated in the project's own
+instructions, is the project's. Writing a section takes out only what an earlier release
+wrote there, keeps the rest in its place, and names both. The two sections are lined up in
+order, as a diff does, so the project's text stays where it stood. (3) The take names the
+command in its `Next:` list, and the command prints how to offer, because an update runs the
+`/update` text of the release the project held. (4) A section left is recorded in
+`.tropis/project.json` with a fingerprint of the template's section, and is offered again
+when that changes, or never when the project writes it itself.
+
+**Alternatives considered:** offering missing headings only, which leaves out most of the
+drift; a guide the framework owns and replaces, which would take the project's own text out
+of the place its people wrote it; writing the guide in the take, which would change it
+without the developer's yes; an entry of the optional features list, where a choice is made
+once, while a guide falls behind with each release.
+
+**Consequences:** A project that skipped many releases gets a long first list. A paragraph a
+project reworded counts as its own, so writing its section leaves both wordings, and the
+update's agent settles which stays with the developer. Each release that changes a section
+offers it again to a project that left it, unless it said it writes that section itself. A
+section the template drops altogether stays in the guide unmentioned; none has been dropped
+so far.

@@ -192,6 +192,7 @@ describe('set-up-project.sh', () => {
         '.tropis/templates/test-coverage.yaml',
         '.tropis/templates/prose.txt',
         '.tropis/templates/optional-features.yaml',
+        '.tropis/templates/operator-guide.md',
         '.tropis/templates/main-branch-ruleset.json',
         '.tropis/templates/release-tag-ruleset.json',
         '.github/workflows/tropis-staging.yml',

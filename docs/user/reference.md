@@ -62,7 +62,7 @@ Run from the project's root.
 | `.claude/rule-additions/` | your own clauses added to a rule Tropis ships | you and sessions |
 | `.tropis/` | Tropis's scripts, checks and templates | updates only |
 | `.tropis/project.json` | the project's own settings | you; no update replaces it |
-| `.tropis/README.md` | the operator guide | updates |
+| `.tropis/README.md` | the operator guide | you; `/update` offers it the current guide's sections |
 | `feature-catalog.yaml` | the backlog | sessions and `/idea` |
 | `docs/backlog-board/` | the board and its bands | commits, `/refresh-board` |
 | `docs/testing/` | the testing page and the coverage reports it downloaded; never committed | `npm --prefix .tropis run testing` |
