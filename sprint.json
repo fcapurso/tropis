@@ -331,6 +331,9 @@
   "marks": {
     "check-allows-for-lines-the-update-corrects": {
       "state": "planning"
+    },
+    "a-script-started-through-a-link-still-runs": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -341,6 +344,7 @@
     "operator-guide-follows-its-template": "opus"
   },
   "moved": {
-    "check-allows-for-lines-the-update-corrects": "2026-12-23T14:11:21Z"
+    "check-allows-for-lines-the-update-corrects": "2026-12-23T14:11:21Z",
+    "a-script-started-through-a-link-still-runs": "2026-12-23T14:11:25Z"
   }
 }
