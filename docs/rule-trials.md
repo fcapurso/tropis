@@ -158,3 +158,13 @@ The format of a trial:
 - Rule file: `rules/planning.md`
 - Outcome: skipped
 - Why: the only change is one sentence of the Tests changed bullet, which now dates the owed replay line from the day the project took the replay; it was added the day of this release with its own fresh-agent check, so a run without it could only show it kept; the developer chose to skip.
+
+## Pass 2026-12-23, rules/catalogs.md
+
+- Rule file: `rules/catalogs.md`
+- Words: 2146 → 2061, budget 2100
+- Changes: 15: 11 reworded, 2 repeats removed, 2 both; no story moved
+- Check: a second agent, given the diff and the first agent's list as a claim to check, found all 15 changes sound and correctly listed, none left out, every heading unchanged and all five incident pointers naming a section that exists; none was taken back
+- Instructions removed: none
+- Outcome: pruned
+- Ran on: Claude Code 2.1.357 subagents on Claude Opus 5.6, Linux x86_64, in a cloud session
