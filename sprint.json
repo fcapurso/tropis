@@ -3,7 +3,9 @@
   "budget": 13,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "user-docs-description-is-escaped"
+  ],
   "entries": [
     {
       "id": "user-docs-description-is-escaped",
