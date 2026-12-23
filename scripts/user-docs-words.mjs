@@ -1,3 +1,4 @@
+// Shared machinery: no part of this file is project-owned.
 /**
  * The site's own words of the user documentation, such as *Search* and *On this page*, in
  * English and in the languages Tropis translates them to, for `user-docs-languages.mjs`. A
