@@ -170,6 +170,7 @@ describe('set-up-project.sh', () => {
         '.tropis/guards/architecture-page.test.js',
         '.tropis/guards/test-coverage-file.test.js',
         '.tropis/guards/stored-data-file.test.js',
+        '.tropis/guards/user-docs-translations.test.js',
         '.tropis/guards/project-layout.test.js',
         '.tropis/installed.json',
         '.tropis/package.json',

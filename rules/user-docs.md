@@ -16,6 +16,14 @@ area, such as email templates or a video's narration.
   worked. A second task gets its own page; a guide for a role gives each task a section, or
   links to its page. What people look up rather than follow, such as settings or limits,
   goes in the reference.
+- **Change a page in every language in the same change.** Each folder of `docs/user/` named
+  for a language code, such as `nl/`, holds every page again. Add, rename or remove a page
+  in all of them: the project's checks fail while one lacks it. Carry what you change in a
+  page directly in `docs/user/` into each translation.
+  `node .tropis/scripts/user-docs.mjs check` names each translation older than its page,
+  with the command that shows what changed. Where that needs no translating, as after a
+  spelling fix, and only after comparing the two, say so in the translation's front matter:
+  `translationChecked: "2026-12-23, spelling only"`.
 - **Sound like the platform the product lives in.** Readers move between its help and
   yours, and a second name for the same thing reads as a second thing. Inside a
   host platform, use its own terms, its way of naming buttons and menus and its level of

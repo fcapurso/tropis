@@ -52,15 +52,19 @@ needs no line.
   text your users read, such as emails, by adding its path to the `user-docs` area.
 - Use double quotes in your documentation's description. Each page's description for search
   engines is now written whole, where it used to end at the first quote.
-- **Publish your manual in several languages, on one site.** Put the translated pages in a
-  folder of `docs/user/` named for the language, such as `docs/user/nl-NL/`. Readers switch
-  language on any page, each language has its own sidebar and search, and pictures are
-  shared unless a language brings its own. The site's own words, such as *Search*, come
-  translated to Dutch, French, German, Italian, Portuguese and Spanish, and you can replace
-  any of them or add another language. The build fails, naming the page, while a
-  translation is missing one. A folder already named for a two-letter language code, such
-  as `docs/user/it/`, is now read as a language: rename it if it is something else. How:
-  the operator guide, *The product's user documentation*.
+- **Publish your manual in several languages, on one site.** Put the translated pages in
+  a folder of `docs/user/` named for the language, such as `docs/user/nl-NL/`. Readers
+  switch language on any page, each language has its own sidebar and search, and
+  pictures are shared unless a language brings its own. The site's own words, such as
+  *Search*, come translated to Dutch, French, German, Italian, Portuguese and Spanish,
+  and you can replace any of them or add another language. Your pull request's checks
+  fail, naming the page, while a translation is missing one.
+  `node .tropis/scripts/user-docs.mjs check` names each translation older than its page, with
+  the command that shows what changed, and `/release` asks you about those before it
+  drafts anything. A folder already named for a two-letter language code, such as
+  `docs/user/it/`, is now read as a language: if it is something else, rename it before
+  you update, or the update's checks can fail on it. How: the operator guide, *The
+  product's user documentation*.
 - **Follow the line on an older version's pages to the newest.** Its link did nothing when
   clicked, and now opens the newest version. On a phone, the line now stands above
   the page's text and no longer hides the button that closes the menu.

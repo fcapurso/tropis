@@ -55,7 +55,7 @@ languages, with every page at the same relative path in each.
    translation has not followed.
 5. **Clearing it needs no list and no code.** Any change to the translation makes it
    current. Where nothing needs translating, the change is a line in its front matter,
-   `translationChecked: 2026-12-23, spelling only`, which readers never see. The next change
+   `translationChecked: "2026-12-23, spelling only"`, which readers never see. The next change
    of the page makes it behind again.
 6. **What cannot be told is said.** In a shallow clone the history is cut off and every
    page seems to have changed together, so the warning says so instead. Outside a git
@@ -64,8 +64,8 @@ languages, with every page at the same relative path in each.
 7. **The instruction reaches an agent twice.** The doc closeout's row says "in each of its
    languages", which a plan's author reads. The `user-docs` rule says it to whoever touches
    a page. Its budget grows from 790 to 880 words for that clause.
-8. **`/release` runs `check` in Stage 1**, before anything is drafted, where the project has
-   `docs/user/index.md`. It stops on exit 1. It shows the translations left behind and asks
+8. **`/release` runs `check` in Stage 1**, before anything is drafted, where `docs/user/`
+   holds pages of its own and a home page in some language. It stops on exit 1. It shows the translations left behind and asks
    whether to release anyway.
 
 ## Delivers
@@ -167,3 +167,137 @@ it before the release.
 | 5 | `guards/release.test.js`, on the command's text |
 
 Append `## Handover report` to this file when the work is committed.
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Git 2.43.0 and node v22.24.0 on
+Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 5 are done. Task 6 is this report; the review follows it.
+
+### Verification results
+
+- `--guard user-docs-languages`: `Tests: 39 passed, 39 total`, eight of them new.
+- `--guard user-docs-search`: 14 passed. `--guard set-up-project`: 30 passed. `--guard
+  release`: 122 passed, 6 skipped, which skip outside the full copy. `--guard
+  framework-integrity`, `user-docs`, `optional-features`, `decision-titles`,
+  `host-neutral`, `private-material`, `user-docs-repeats`: all pass.
+- `bash scripts/check-blueprint.sh`, first run: `caught untranslated-page
+  user-docs-translations`, and `framework-integrity fails on the clean project`, because
+  `/release` named docs/user/index.md in backticks, a file a project may not have. Named in
+  plain text since. The run over the final branch is in the review record.
+- `node .github/scripts/rule-budget.mjs report`: `rules/user-docs.md 859 of 880`.
+
+### Fresh-agent check
+
+Two subagents of Claude Code 2.1.357 on `opus` (claude-opus-5-6), Linux x86_64, each with
+only a project set up from this branch, an invented product with a manual in English and
+Dutch. Their calls were read from the session's event list. Neither task mentioned a
+language.
+
+- **Writing.** Asked to change the English export page, and then to correct a wording on
+  the home page in a commit of its own. It opened nothing under `.claude/`; the rule reached
+  it with its first read of a page. It read both Dutch pages, ran
+  `node .tropis/scripts/user-docs.mjs check`, and each of its two commits changed the English
+  page and the Dutch one together. It gave the rule as its reason.
+- **Planning.** Asked for a plan that adds a file type to the export. It read the
+  workflow's doc closeout and the rule, and its File Structure table lists
+  `docs/user/guides/export-tides.md` and `docs/user/nl/guides/export-tides.md`, "the same
+  changes in Dutch". It read the Dutch page while planning too, so this does not show
+  the closeout row alone would have been enough.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-missing-translation`.
+
+### Judgment calls
+
+- The release notes page is compared while the project writes it by hand, and left out once
+  the build makes it from the notes file.
+- The guard reports every refusal of a build that is about languages, not only a missing
+  page: a wrong `language.json` stops the same release at the same late moment.
+
+### What the plan got wrong
+
+Nothing found.
+
+### Outstanding
+
+Nothing.
+
+## Review record
+
+Written by the session that built the plan, from the reports of two fresh Claude Code
+subagents on Opus. The first reviewed the whole branch, the second the changes that
+answered the first. Git 2.43.0 and node v22.24.0, Linux x86_64, in a Claude Code cloud
+session. Subagent tokens: 272095 (147,525 and 124,570).
+
+### Checks re-run
+
+- By the first reviewer: `--guard user-docs-languages`, `Tests: 39 passed, 39 total`;
+  `release`, 122 passed; eight more guards, all passing; the whole self-check,
+  `caught untranslated-page user-docs-translations` and `Self-check passed`, exit 0. It
+  broke the code nine ways in a throwaway clone, and a test failed each time.
+- By the second reviewer: seven guards, all passing, and each of the two code fixes undone
+  in a throwaway copy, `1 failed, 38 passed` each time.
+- By the builder, over the branch with every fix in: `bash scripts/check-blueprint.sh`, `caught
+  untranslated-page user-docs-translations` and `Self-check passed: every guard caught its
+  defect, the clean baseline passed, and the framework repository's own guards passed.`
+  `npm --prefix .tropis test`: `Tests: 348 passed, 348 total`.
+
+### Found
+
+Public exposure: both reviewers read the diff for names, home paths, hostnames, addresses
+and session ids: nothing.
+
+Search guidance: `docs/user/guides/maintainer.md`, the one page changed, was read against it:
+nothing.
+
+First review:
+
+1. A missing home page in the default language passed the guard, and `/release` skipped the
+   check — fixed.
+2. Renaming a page in every language clears a translation that was behind — kept: a rename
+   is a change like any other to git. FW-149 says so.
+3. A person's `log.showRoot=false` hid translations — fixed, with a case.
+4. The example line in front matter broke once a reason held a colon — fixed: it is quoted.
+5. `/release` did not act on a shallow clone — fixed: it fetches the history and checks again.
+6. Two branches joined by a merge commit can hide a translation, and translating before the
+   page is committed warns until both are one commit — kept, the first said in FW-149.
+7. An update's checks can fail on an ordinary folder named like a language — kept, and the
+   release note now says to rename it before updating.
+8. A long line in the release notes — fixed.
+
+Second review, of those fixes:
+
+1. The first fix made the guard fail a project that keeps every language in a folder of its
+   own, as other tools do — fixed: where no page is directly in `docs/user/`, the guard and
+   `/release` leave it alone, as they did before that fix. With a case.
+2. The guard throws where `docs/user` is a file — kept: nobody has that.
+3. Two of the plan's decisions were behind the code — fixed.
+4. Two badly wrapped paragraphs — fixed.
+
+The second review's fixes narrow the first one back, as the reviewer described, and got no
+review of their own.
+
+### Outstanding disposition
+
+Nothing was outstanding.
+
+### Learnings routed
+
+- What git's own settings do to a script that reads `git log` is said on the call and in the
+  plan's traps. Nothing else for another project beyond what this item ships.
+
+### Merged because
+
+Two fresh reviews have reported, every finding is answered above and the checks pass. No
+manual check is owed: no page or screen looks different.
+
+### Tests changed
+
+- `guards/user-docs-languages.test.js` — **adapts**: new cases, none moved.
+- `guards/release.test.js` — **adapts**: a new case, none moved.
+- `guards/set-up-project.test.js` — **adapts**: the new installed file.

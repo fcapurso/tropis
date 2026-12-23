@@ -5677,3 +5677,40 @@ leaves the older versions' canonical links pointing at an address that is gone, 
 version published before this has no such link and still competes, until the project builds
 and uploads that version again. The project gives search engines the sitemap's address itself: a
 `robots.txt` sits at the root of a domain, which Tropis does not own.
+
+## FW-149: A page missing in one language fails the project's checks, and a translation older than its page is a warning told from git
+
+**Covers:** user documentation, translation, out of date, git history, translationChecked, user-docs-translations, release pre-flight, languages
+
+**Date:** 2026-12-23 · **Status:** Accepted; built by the backlog item
+`missing-translation-is-seen-before-a-release`. Extends FW-146 (languages) and FW-148 (the
+`check` command).
+
+**Context:** Only the build refused a page that some languages lacked, and it runs in the
+release's documentation job, after the version is tagged. No rule said to change a page in
+every language, and a page changed in one language alone was never noticed.
+
+**Decision:** (1) An installed guard, user-docs-translations, fails on what a build would
+refuse about the languages, so a pull request that leaves a page out of one is refused. (2)
+A translation is behind when git's history shows its default-language page changed by a
+newer commit; `check`, `build` and `preview` warn of it and name the `git diff` that shows
+what it has not followed. (3) Any change to the translation makes it current. Where nothing
+needs translating, that change is a line in its front matter, `translationChecked`, with
+the date and the reason. (4) `/release` runs `check` before it drafts anything, stops where
+a build would be refused, and asks about translations behind. (5) The rule on user
+documentation and the doc closeout tell an agent to change a page in every language.
+
+**Alternatives considered:** refusing a translation that is behind, which would hold a
+spelling fix until every language was touched; a hash of the source page kept in each
+translation, exact on any history but one more thing to write by hand in every page, and
+wrong whenever it is forgotten; a list of accepted differences in the settings, a second
+record beside the pages; comparing every language with every other, which would name the
+other translations each time one is corrected; a check of a plan's file list for the other
+languages, which would refuse a plan that fixes a spelling mistake.
+
+**Consequences:** A project keeping a translation unfinished keeps it on a branch until
+every page is there. The comparison knows when a page changed and not what: any edit of
+the translation clears it, one that did not follow the page included, and so does
+renaming a page in every language. On a history with merge commits two branches are put
+in one order, so a translation changed on the later one can pass for current. A shallow
+clone cannot tell, and says so.

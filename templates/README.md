@@ -328,9 +328,21 @@ region, `fil-PH`, because ordinary names such as `src` are also language codes. 
 outside those folders are the default language; set its code, `en-US` unless you say
 otherwise, as `"userDocs": { "language": "<code>" }` in `.tropis/project.json`. Every page
 then has a switcher that opens it in another language, and each language has its own
-sidebar, search and page language. `build` fails, naming each page, while one language
-has a page another lacks; `preview` only warns, so you can look at a translation under
-way.
+sidebar, search and page language. While one language has a page another lacks, `build`
+fails, and so do the framework's checks on a pull request, each naming the page; `preview`
+only warns, so you can look at a translation under way.
+
+A page that changed after its translation did is named by `check`, `build` and `preview`,
+with the `git diff` command that shows what changed. It is a warning: git cannot tell
+whether the change needs translating. Any later change to the translation clears it. Where
+nothing needs translating, that change is one line in the translation's front matter, which
+readers never see:
+
+    translationChecked: "2026-12-23, spelling only"
+
+Translations are compared with the default language's page only, so a correction made in one
+translation asks nothing of the others. `/release` runs `check` before it drafts anything,
+stops while a page is missing, and asks you about translations out of date.
 
 - **Words of the site itself.** The sidebar's labels are your pages' titles. The rest,
   such as *On this page*, *Search* and the page for a wrong address, Tropis has in English,

@@ -14,10 +14,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  LABELS, copiedStyles, defaultLanguageOf, directionOf, isLanguage, languageFile, languageProblems, languageWarnings, languagesOf, localesOf, markdownLabels,
+  LABELS, behindTranslations, copiedStyles, defaultLanguageOf, directionOf, isLanguage, languageFile, languageProblems, languageWarnings, languagesOf, localesOf, markdownLabels,
   misnamedLanguages, missingPages, namesOf, nestedLanguages, notesIn, notesTitled, publishedLanguages, readLanguages, sharedFiles,
 } from '../scripts/user-docs-languages.mjs';
-import { main } from '../scripts/user-docs.mjs';
+import { languageRefusals, main } from '../scripts/user-docs.mjs';
 import { SITE_WIDE, TRANSLATED, wordsFor } from '../scripts/user-docs-words.mjs';
 import { versionHome } from '../templates/docs-site/theme/home.mjs';
 
@@ -93,6 +93,139 @@ describe('pages missing in a language', () => {
     ]);
     expect(missingPages(docs, ['fr', 'nl'], ['faq.md', 'guides/a.md'])).toEqual([]);
     expect(missingPages(docs, [])).toEqual([]);
+  });
+});
+
+describe('what a pull request is refused for', () => {
+  const PAGES = { 'docs/user/index.md': '', 'docs/user/install.md': '', 'docs/user/release-notes.md': '', 'docs/user/nl/index.md': '' };
+
+  // covers unit: missing-translation-is-seen-before-a-release#1
+  it('is each page a language lacks, and whatever else a build refuses about languages', () => {
+    expect(languageRefusals(folder(PAGES))).toEqual([expect.stringContaining('Missing: docs/user/nl/install.md (docs/user/install.md exists).')]);
+    expect(languageRefusals(folder({ ...PAGES, 'docs/user/nl/install.md': '' }))).toEqual([]);
+    expect(languageRefusals(folder({ ...PAGES, 'docs/user/nl/install.md': '', 'docs/user/nl/language.json': '{' }))).toEqual(['docs/user/nl/language.json is not valid JSON.']);
+    // The home page of the default language is a page like any other.
+    expect(languageRefusals(folder({ 'docs/user/a.md': '', 'docs/user/nl/a.md': '', 'docs/user/nl/index.md': '' }))).toEqual([expect.stringContaining('Missing: docs/user/index.md (docs/user/nl/index.md exists).')]);
+    const own = { ...PAGES, 'docs/user/nl/install.md': '', '.tropis/project.json': '{"userDocs":{"off":["release-notes"]}}' };
+    expect(languageRefusals(folder(own))).toEqual([expect.stringContaining('Missing: docs/user/nl/release-notes.md')]);
+  });
+
+  // covers unit: missing-translation-is-seen-before-a-release#1
+  it('is nothing where there is no documentation, it is off, or it is in one language', () => {
+    expect(languageRefusals(folder({ 'README.md': '' }))).toEqual([]);
+    expect(languageRefusals(folder({ 'docs/user/nl/install.md': '' }))).toEqual([]);
+    // Another tool's layout: every language in a folder, the first one included.
+    expect(languageRefusals(folder({ 'docs/user/en/index.md': '', 'docs/user/fr/index.md': '', 'docs/user/fr/a.md': '' }))).toEqual([]);
+    expect(languageRefusals(folder({ ...PAGES, '.tropis/project.json': '{"userDocs":{"off":["all"]}}' }))).toEqual([]);
+    expect(languageRefusals(folder({ 'docs/user/index.md': '', 'docs/user/guides/a.md': '' }))).toEqual([]);
+  });
+});
+
+describe('a translation older than its page', () => {
+  const git = (root, ...a) => {
+    const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'commit.gpgsign=false', ...a], { cwd: root, encoding: 'utf8' });
+    expect({ a, status: r.status, stderr: r.status === 0 ? '' : r.stderr }).toEqual({ a, status: 0, stderr: '' });
+    return r.stdout.trim();
+  };
+  const write = (root, files) => {
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+  };
+  const commit = (root, files) => {
+    write(root, files);
+    git(root, 'add', '-A');
+    git(root, 'commit', '-qm', 'change');
+    return git(root, 'rev-parse', '--short', 'HEAD');
+  };
+  const both = (page, text) => Object.fromEntries(['', 'nl/', 'fr/'].map((l) => [`docs/user/${l}${page}`, text]));
+  const repository = () => {
+    const root = folder({});
+    git(root, 'init', '-q');
+    const first = commit(root, { ...both('index.md', '# A\n'), ...both('guides/caf\u00e9.md', '# B\n') });
+    return { root, first };
+  };
+  const pages = (root) => behindTranslations(root, ['fr', 'nl']).behind.map((b) => b.page);
+  const check = (root) => {
+    const lines = [];
+    const saved = process.stdout.write;
+    process.stdout.write = (line) => lines.push(line);
+    try {
+      expect(main(['check'], root)).toBe(0);
+    } finally {
+      process.stdout.write = saved;
+    }
+    return lines.filter((line) => /translat/i.test(line));
+  };
+
+  // covers integration: missing-translation-is-seen-before-a-release#2
+  it('is found with the commit it last followed, and not once it changed in the same commit or later', () => {
+    const { root, first } = repository();
+    expect(behindTranslations(root, ['fr', 'nl'])).toEqual({ behind: [], untold: false });
+    commit(root, { 'docs/user/guides/caf\u00e9.md': '# B 2\n', 'docs/user/nl/guides/caf\u00e9.md': '# B 2\n' });
+    expect(behindTranslations(root, ['fr', 'nl']).behind).toEqual([{ page: 'fr/guides/caf\u00e9.md', of: 'guides/caf\u00e9.md', since: first }]);
+    commit(root, { 'docs/user/fr/guides/caf\u00e9.md': '# B 2\n' });
+    expect(pages(root)).toEqual([]);
+    // A setting of the person's own that hides the first commit's files changes nothing.
+    git(root, 'config', 'log.showRoot', 'false');
+    write(root, { 'docs/user/index.md': '# A 2\n' });
+    expect(pages(root)).toEqual(['fr/index.md', 'nl/index.md']);
+    git(root, 'checkout', '-q', '--', 'docs');
+    // A correction to a translation alone asks nothing of any page.
+    commit(root, { 'docs/user/nl/index.md': '# A, beter\n' });
+    expect(pages(root)).toEqual([]);
+  });
+
+  // covers integration: missing-translation-is-seen-before-a-release#2
+  it('is found before the change is committed, and in a project below the repository\'s root', () => {
+    const { root } = repository();
+    write(root, { 'docs/user/index.md': '# A 2\n' });
+    expect(pages(root)).toEqual(['fr/index.md', 'nl/index.md']);
+    write(root, { 'docs/user/nl/index.md': '# A 2\n', 'docs/user/new.md': '', 'docs/user/nl/new.md': '' });
+    expect(pages(root)).toEqual(['fr/index.md']);
+    const outer = folder({});
+    git(outer, 'init', '-q');
+    commit(outer, { 'app/docs/user/index.md': '1', 'app/docs/user/nl/index.md': '1' });
+    commit(outer, { 'app/docs/user/index.md': '2' });
+    expect(behindTranslations(join(outer, 'app'), ['nl']).behind).toHaveLength(1);
+  });
+
+  // covers integration: missing-translation-is-seen-before-a-release#2
+  // covers integration: missing-translation-is-seen-before-a-release#3
+  it('is named by check with a command that shows the change, until one line clears it', () => {
+    const { root, first } = repository();
+    commit(root, { 'docs/user/index.md': '# A, spelled right\n', 'docs/user/fr/index.md': '# A 2\n' });
+    const [line, ...rest] = check(root);
+    expect(rest).toEqual([]);
+    expect(line).toContain(`in the default language: docs/user/nl/index.md (git diff ${first} -- docs/user/index.md). `);
+    expect(git(root, 'diff', first, '--', 'docs/user/index.md')).toContain('+# A, spelled right');
+    commit(root, { 'docs/user/nl/index.md': '---\ntranslationChecked: "2026-12-23, spelling only"\n---\n# A\n' });
+    expect(check(root)).toEqual([]);
+    commit(root, { 'docs/user/index.md': '# A 3\n' });
+    expect(pages(root)).toEqual(['fr/index.md', 'nl/index.md']);
+  });
+
+  // covers integration: missing-translation-is-seen-before-a-release#2
+  it('leaves out the release notes page only while the build makes it', () => {
+    const { root } = repository();
+    commit(root, both('release-notes.md', '# Release notes\n'));
+    commit(root, { 'docs/user/release-notes.md': '# Release notes 2\n' });
+    expect(check(root)).toHaveLength(1);
+    commit(root, { 'RELEASES.md': '# Release notes\n' });
+    expect(check(root)).toEqual([]);
+  });
+
+  // covers integration: missing-translation-is-seen-before-a-release#2
+  it('cannot be told in a shallow clone, which is said, and is not looked for without a history', () => {
+    const { root } = repository();
+    commit(root, { 'docs/user/index.md': '# A 2\n' });
+    const clone = join(folder({}), 'clone');
+    git(root, 'clone', '-q', '--depth', '1', pathToFileURL(root).href, clone);
+    expect(behindTranslations(clone, ['nl'])).toEqual({ behind: [], untold: true });
+    expect(check(clone)).toEqual([expect.stringContaining('this is a shallow clone')]);
+    expect(behindTranslations(clone, [])).toEqual({ behind: [], untold: false });
+    expect(behindTranslations(folder({ 'docs/user/index.md': '' }), ['nl'])).toEqual({ behind: [], untold: false });
   });
 });
 
@@ -419,6 +552,24 @@ cpSync('.', process.argv[process.argv.indexOf('--outDir') + 1] + '/given', { rec
     expect(JSON.parse(read(root, 'versions.json'))).toEqual({
       latest: '1.2', versions: ['1.2', '1.1', '1.0'], languages: { 1.1: ['nl-NL'] },
     });
+  });
+
+  // covers integration: missing-translation-is-seen-before-a-release#2
+  it('and a preview warn of a translation older than its page, and go on', () => {
+    const root = project({ ...PAGES, ...DUTCH });
+    const git = (...a) => expect(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', ...a], { cwd: root }).status).toBe(0);
+    git('init', '-q');
+    git('add', 'docs');
+    git('commit', '-qm', 'one');
+    writeFileSync(join(root, 'docs/user/index.md'), '# Overview, longer\n');
+    git('commit', '-qam', 'two');
+    for (const args of [['build', '--out', join(root, 'site'), '--version', '1.4'], ['preview']]) {
+      // Its server ends at once, so the preview does too.
+      if (args[0] === 'preview') writeFileSync(join(root, '.tropis/docs-site/node_modules/vitepress/bin/vitepress.js'), '');
+      const r = spawnSync('node', ['--input-type=module', '-e', `import { main } from ${JSON.stringify(pathToFileURL(join(blueprint, 'scripts/user-docs.mjs')).href)}; process.exitCode = await main(${JSON.stringify(args)}, ${JSON.stringify(root)});`], { encoding: 'utf8', timeout: 20000 });
+      expect({ args, status: r.status }).toEqual({ args, status: 0 });
+      expect(r.stderr).toMatch(/warning: translations older than their page in the default language: docs\/user\/nl-NL\/index\.md \(git diff /);
+    }
   });
 
   // covers integration: user-docs-in-several-languages#2

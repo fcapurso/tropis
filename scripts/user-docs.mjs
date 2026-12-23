@@ -43,7 +43,8 @@
  *
  * A folder of `docs/user/` named for a language code, such as `nl-NL`, is a language of
  * the site: user-docs-languages.mjs says how. `build` refuses a page that one language
- * has and another lacks, and `preview` warns of it.
+ * has and another lacks, and `preview` warns of it. All three commands that read the pages
+ * warn of a translation that git says is older than its page in the default language.
  *
  * For search engines, user-docs-search.mjs gives every page a canonical link to itself in
  * the newest version and links to its other languages, and `latest/` a sitemap. `build` and
@@ -63,7 +64,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  copiedStyles, isLanguage, languageWarnings, languageProblems, localesOf, markdownLabels, notesIn,
+  behindTranslations, behindWarnings, copiedStyles, isLanguage, languageWarnings, languageProblems, languagesOf, localesOf, markdownLabels, notesIn,
   notesTitled, pagesUnder, publishedLanguages, readLanguages, sharedFiles,
 } from './user-docs-languages.mjs';
 import { frontMatterOf, searchWarnings, sitemapOf } from './user-docs-search.mjs';
@@ -762,6 +763,32 @@ function publish(root, args, off) {
   return 0;
 }
 
+/** The pages no language has to hold: the release notes, unless the project writes them itself. */
+const exemptPages = (off) => (off.includes('release-notes') ? [] : ['release-notes.md']);
+
+/**
+ * What a build would refuse about the languages of the project's documentation, for the
+ * installed guard that says so on a pull request. Empty where the documentation is off, or
+ * is no site of ours: no page directly in the folder, as where every language has a folder
+ * of its own, or no home page in any language. Settings that are wrong for another reason
+ * are left to the build.
+ * @param {string} root The project root.
+ * @returns {string[]}
+ */
+export function languageRefusals(root) {
+  const docs = join(root, SOURCE);
+  const path = join(root, '.tropis/project.json');
+  const text = existsSync(path) ? readFileSync(path, 'utf8') : null;
+  const { off = [] } = settingsOf(text);
+  if (off.includes('all') || !existsSync(docs)) return [];
+  const codes = languagesOf(docs);
+  if (pagesUnder(docs, codes).length === 0) return [];
+  if (!['', ...codes].some((code) => existsSync(join(docs, code, 'index.md')))) return [];
+  const languages = readLanguages(docs, text);
+  if (languages.error) return [languages.error];
+  return languageProblems(docs, languages.others.map((l) => l.code), exemptPages(off));
+}
+
 /**
  * Runs the command. Returns the exit status, or for `preview` a promise of it: the
  * server runs as a child while this process watches the pages, which a blocking wait
@@ -795,12 +822,15 @@ export function main(argv, root) {
   if (languages.error) refuse(languages.error);
   const made = settings.off.includes('release-notes') || !existsSync(notes) ? []
     : ['', ...languages.others.map((l) => `${l.code}/`)].map((folder) => `${folder}release-notes.md`);
+  const codes = languages.others.map((l) => l.code);
+  const exempt = exemptPages(settings.off);
   const warnings = [
     previewWarning(preview, root),
     ...languageWarnings(docs, languages),
+    ...behindWarnings(behindTranslations(root, codes, made.length ? ['release-notes.md'] : [])),
     ...searchWarnings(docs, pagesUnder(docs), { address: preview.address, languages: languages.others.length > 0, made }),
   ].filter(Boolean);
-  const problems = languageProblems(docs, languages.others.map((l) => l.code), settings.off.includes('release-notes') ? [] : ['release-notes.md']);
+  const problems = languageProblems(docs, codes, exempt);
   if (command === 'check') {
     for (const warning of warnings) process.stdout.write(`${warning}\n`);
     if (problems.length) refuse(problems.join(' And '));
