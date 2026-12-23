@@ -103,7 +103,9 @@ at the moment they act?*
   fails a rule without a header. To widen what a shipped rule covers, change its area in
   `.claude/rule-areas.json`. To add clauses to a shipped rule, write
   `.claude/rule-additions/<name>.md` — plain text, no header, named after the shipped
-  rule. Never edit the shipped text in `.tropis/rules/` or a generated file. Then
+  rule. How text for the product's users should read, chosen between alternatives or not,
+  goes in the addition to `user-docs`, and the path of any such text outside `docs/user/`,
+  emails for example, in that rule's area. Never edit the shipped text in `.tropis/rules/` or a generated file. Then
   run `npm --prefix .tropis run rules`, which writes the shipped rules' Claude Code
   files, the additions following the shipped text in the one generated rule and winning
   where they contradict. `npm --prefix .tropis test`

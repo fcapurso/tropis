@@ -154,7 +154,9 @@ GraphQL interface, while `gh api` and `gh run` answer.
 - **Open one** from the pushed branch, with the commit's subject and body as its title
   and description:
   `gh api -X POST 'repos/{owner}/{repo}/pulls' -f title=<subject> -f body=<body> -f head=<branch> -f base=<main branch> --jq .number`
-  prints its number, `<N>`.
+  prints its number, `<N>`. End every body with the line
+  `No backlog item: /release makes this pull request`: the pipeline refuses a pull request
+  that names neither an item nor a reason.
 - **Set it so it merges itself** as a squash with that subject and body:
   `node .tropis/scripts/auto-merge.mjs <N> --subject <subject> --body <body>`. It runs
   `gh pr merge <N> --auto --squash`, and only where `gh` is refused GraphQL the cloud
@@ -217,6 +219,19 @@ stored, or the page does not say whether the product keeps any. Fixing that is a
 its own, merged before the release. Where it exits 0 but says the page does not answer,
 ask the developer the question now, and stop for the page to be changed the same way.
 Remember whether the page says the product keeps data (*it keeps data* below).
+
+Where docs/user/ holds pages outside any language's folder, and an index.md there or in one:
+
+```bash
+node .tropis/scripts/user-docs.mjs check
+```
+
+Stop on exit 1 and show its message: the documentation of this release could not be built,
+because a page is missing in one language, say. Where it says the clone is shallow, run
+`git fetch --unshallow` and the check again. Where it names translations older than their
+page, show them and ask whether to release with them as they are. On no, stop: translating
+them is a change of its own, merged before the release. Its other warnings stop nothing;
+show them in one line.
 
 ## Stage 1b — The README
 

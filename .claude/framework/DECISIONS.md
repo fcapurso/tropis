@@ -5394,6 +5394,23 @@ holds for another use is missed, and so is a subcommand after a word the script 
 know, an option on the line above its script, or a call wrapped over three lines. A page
 that happens to carry one of the two marks in its prose is skipped whole.
 
+**Amended 2026-12-23 — the check before an update does not count such a line.** An entry
+file naming a framework file the release deletes fails the framework checks, so
+`check-version.mjs` answered not now for a release that was safe once its update had
+corrected the line. When something fails because of the release and the take listed lines,
+the check runs again in a second scratch copy, started from the same state, where those
+lines are empty. What passes there failed only on them: it is not counted, and every line
+the take listed is a step. What still fails, or no longer runs, counts. Rejected: excusing a
+failure by the check's name or message, which hides a fault of the release that the same
+check reports; running again in the first copy, where a stage that rebuilds a stale file
+passes the second time by itself. The cost is one more run of the framework checks and of
+the stages up to the last broken one, only when it can change the answer. A check that
+fails at random can fail in the first run and pass in the second, and is then put down to
+the lines. The answer stays not now, though only a line is at fault, where the line is in a
+file the take does not search, such as a rule of the project's own, in a document that is
+a link out of the project, or where emptying it breaks the file, such as one entry of a
+JSON document. It stays so too when the scratch copy cannot be copied.
+
 ## FW-143: An update offers every optional feature with no recorded choice, from one list, and the project keeps its answer
 
 **Covers:** update, optional features, recorded choice, project settings, existing practice, take-version report, setup, upstream proposals
@@ -5491,3 +5508,247 @@ since there was never a difference to allow. The main branch names a version bef
 released, and the date beside it is the day its notes were written. Raising the version after a candidate, because a breaking change joined
 it, leaves candidates of a version that never ships; `/release` asks first. The promote
 pipeline must run from the main branch, where the entry is, and not from the tagged commit.
+
+## FW-145: Agents writing for a product's users get a shipped baseline, and the project's own style as its addition
+
+**Covers:** user documentation, writing style, tone of voice, rule areas, rule additions, customer-facing text, emails, optional features
+
+**Date:** 2026-12-22 · **Status:** Accepted; built by the backlog item
+`user-docs-writing-reaches-every-agent`. Builds on FW-108, FW-012 and FW-143.
+
+**Context:** Tropis shipped a place for a product's user documentation and a closeout row
+that has every plan update it, and nothing on how to write it. A style the developer agreed
+stayed in the plan or backlog comment where it was agreed, so the next agent never saw it.
+One adopter's developer corrected the same faults twice, in the manual and in a product
+video's narration.
+
+**Decision:** A shipped rule, `user-docs`, is delivered for docs/user/** and holds only what
+is true of any product: write to its user and not its makers, one task per short page, in
+the host platform's own register. The project's style is its addition to that rule, which
+wins. A project adds the paths of other text its users read to the area. Setup and every
+update offer to write the addition, through one entry of the optional features list, until
+the project has one or declines it; `/capture-learning` sends a style agreed anywhere there.
+
+**Rejected:** A style page under docs/playbooks/ that the rule points at: an agent handed a
+pointer may not follow it, while an addition arrives with the rule. A setting in
+.tropis/project.json: a style is prose with examples. Shipping a fuller style: what is right
+for one product's readers is wrong for another's, and a project would spend its addition
+undoing it. Putting the release notes file or common email folders in the default area:
+the release notes have their own guidance in `/release`, and a folder's name does not say
+who reads it.
+
+**Consequences:** A project with a rule of its own named `user-docs` renames it before
+taking the release, since the rules command refuses two of one name. A new page's first
+draft is written before the rule arrives, as in any area, so the rule asks the agent to
+reread what it wrote. No check reads whether a page follows the style.
+
+## FW-146: A language of the user documentation is a folder named for its code, and the build refuses a page only some languages have
+
+**Covers:** user documentation, languages, translation, locale, language switcher, versions.json, VitePress, pictures
+
+**Date:** 2026-12-22 · **Status:** Accepted; built by the backlog item
+`user-docs-in-several-languages`. Extends FW-108 (the site and its versions), FW-119 and
+FW-124 (the settings under `userDocs`).
+
+**Context:** One adopter's product speaks three languages, and its translated manual had
+nowhere to go. The build writes the whole VitePress configuration, with one title, one
+sidebar and one search, and an installed file may not be edited.
+
+**Decision:** (1) A folder directly under docs/user/ whose name is a language code is a
+language: two letters, or two or three with a script or a region, that Node's own language
+data knows. The folders are the only list. The other pages are the default language, whose
+code is `userDocs.language`, `en-US` unless set. (2) The build refuses, before it builds,
+when a page exists in one language and not in another, and names each; a preview warns.
+(3) What a language says for itself, a description and the site's own words, is in a
+language.json in its folder. Tropis has the site's own words in six languages beside
+English, and a project's file replaces any of them; in another language a missing word
+stays English, with a warning. (4) Files that are not pages are shared: the staged copy of
+a language is filled with each one it lacks. (5) The release notes are the same text in
+every language, marked as being in the default one. (6) `versions.json` names the
+languages of each version that has several, read from its release tags, so the version
+picker stays in the reader's language where it can. (7) VitePress's own locales do the
+rest: switcher, search, page language and direction. (8) The languages use VitePress as it
+comes, on the maintainer's instruction: its settings, theme slots and CSS variables, and
+no step of ours that changes a page. A site with no language folder is built from the same
+configuration as before.
+
+**Alternatives considered:** a list of languages in the settings, which is a second list
+beside the folders and the product's own; one site per language, which has no switcher and
+needs each version published several times; showing the default language's page where a
+translation is missing, which hides the gap from the person who could close it; counting
+three letters alone as a language, which would turn an existing docs/user/src or
+docs/user/new into one; a Markdown step that kept addresses starting with `/` in the
+page's language, built and then removed, because it put code of ours between VitePress and
+every page to save writing the language in an address; the same step for the headings
+*TIP* and *WARNING*, for the same reason; leaving every word to the project, so that each
+adopter writes the same translations again.
+
+**Consequences:** Adding a page means adding it in every language in the same plan, or the
+release's documentation job fails. A project that already has a folder in docs/user/ named
+with a two-letter code, such as it, must rename it. A site's root and a version without
+the reader's language open the default language. An address starting with `/` in a
+translated page opens the default language's page unless it names the language. The
+headings of `:::` boxes and *Copy code* have one setting in VitePress, so they are in the
+default language on every page, a `> [!NOTE]` box has none and is headed in English unless
+it is given a title, and some of its screen-reader labels are English always. A new word
+of the site needs its translations in the words module, user-docs-words.mjs, and a guard
+refuses a language that lacks one. VitePress looks for a language's name anywhere in a page's path,
+so a folder inside another may not carry one, and the build refuses it. The picker does
+not know when a version had another default language, and opens that version's default.
+
+## FW-147: A pull request that changes more than prose names its backlog item, or says why it has none
+
+**Covers:** requested work, small fixes, pull request description, Implements line, backlog-item-named.mjs, Dependabot, reverts
+
+**Date:** 2026-12-22 · **Status:** Accepted. Amends the reading of FW-022, whose two kinds
+of finding stay as they are.
+
+**Context:** The catalog rule said its paragraphs on an agent's own proposals did not apply
+to work the developer asks for, meaning that a request needs no second go-ahead. Agents read
+it as saying a request needs no backlog item, and *The cycle* asked for one only "if one
+exists". In one adopter a fix to the promote pipeline merged with no item, no plan and no
+test. No check could see it: the one that refuses an uncovered criterion passes a change
+that ships no item.
+
+**Decision:** Requested work has an item with acceptance criteria before its branch or plan,
+made without asking again. The pipeline's plan job runs backlog-item-named.mjs on each pull
+request that its own rules do not count as prose. The pull request names an item in the
+Delivers of a plan it adds or changes, or on an `Implements:` line of its description, the
+trailer `/release` already reads; the catalog at its head must hold the item with criteria.
+Otherwise one line, `No backlog item: <why>`, lets it through and is repeated in the run's
+summary. Taking a framework release, and raising the version in the product's notes, are
+recognised from the files they change, and `/release` writes the line in every pull request
+it opens, since redrafting a candidate's notes raises no version. Nothing else is
+exempt: a red main branch's repair adds its item in its own pull request, and whoever
+takes a bot's pull request or a revert adds the line.
+
+**Rejected:** Having `/update` write the line, as `/release` does: the update that
+brings this check is made by the command before it, and would be refused. Exempting bots by author: a dependency update can break a product like any change,
+and the one line costs less than a list of trusted names to keep. Refusing an item already
+shipped: at the head of the pull request that ships it, it is shipped. Accepting an id
+anywhere in the description: ids are ordinary words often enough to pass by accident.
+
+**Consequences:** The refusal stops an omission, not a bad faith: a reason is not judged,
+only shown, and a pull request that raises the notes' version or the installed release
+passes whatever else it carries. Pull requests open when a project takes this are refused
+until their description says. Where the main branch is not gated by a host the pipeline runs
+on, only the rule asks.
+
+## FW-148: Search engines are led to the newest version of each documentation page, through VitePress's own features
+
+**Covers:** user documentation, search engines, SEO, canonical link, hreflang, sitemap, page description, alt text
+
+**Date:** 2026-12-23 · **Status:** Accepted; built by the backlog item
+`user-docs-are-found-by-search`. Extends FW-124 (the settings under `userDocs`), FW-145 (the
+writing rule) and FW-146 (languages).
+
+**Context:** The published documentation is how many people first find a product. Each
+version's copy of a page competed with the others in search, nothing said which pages were
+translations of each other, there was no sitemap, one description served every page, and no
+guidance or check covered search.
+
+**Decision:** (1) Every page of every version built from now on names the page at the same path under
+`latest/`, in its own language, as canonical. (2) It names each language's version of
+itself, and the default language's for everyone else, also under `latest/`, because search
+engines read these links between canonical pages. (3) `latest/` alone has a sitemap.
+(4) A page's `description` is its own, in its front matter, and its link preview's too.
+(5) `build` and `preview` warn, and `user-docs.mjs check` says without installing the
+generator, which pages lack a title or a description, and which pictures and links say
+nothing. (6) What no check can judge is guidance in the shipped `user-docs` rule, and the
+review record of a plan that changes a page says it was read. (7) A project that already
+has pages gets one backlog item to review them all, once.
+
+**What this changes in FW-146:** its point 8, on the maintainer's instruction, uses VitePress
+as it comes. That holds: the sitemap is VitePress's setting, and the links are added in its
+`transformPageData` hook, which its documentation gives for canonical links. The
+configuration the build writes now carries that one function. No page, built file or theme
+part is changed for search.
+
+**Alternatives considered:** writing the links into the built pages or the staged Markdown,
+which changes pages behind VitePress's back; `transformHead`, whose tags are not updated
+when a reader moves between pages; refusing a page without a description, which would stop
+a release over text; a pipeline guard for the review record's line, which could see only
+that the words are there; keeping an older version out of search altogether, which would
+hide a page that only it has.
+
+**Consequences:** Language links and the sitemap need `userDocs.address`, since both must
+be full addresses; without it the canonical link is a path. A page renamed or removed
+leaves the older versions' canonical links pointing at an address that is gone, and a
+version published before this has no such link and still competes, until the project builds
+and uploads that version again. The project gives search engines the sitemap's address itself: a
+`robots.txt` sits at the root of a domain, which Tropis does not own.
+
+## FW-149: A page missing in one language fails the project's checks, and a translation older than its page is a warning told from git
+
+**Covers:** user documentation, translation, out of date, git history, translationChecked, user-docs-translations, release pre-flight, languages
+
+**Date:** 2026-12-23 · **Status:** Accepted; built by the backlog item
+`missing-translation-is-seen-before-a-release`. Extends FW-146 (languages) and FW-148 (the
+`check` command).
+
+**Context:** Only the build refused a page that some languages lacked, and it runs in the
+release's documentation job, after the version is tagged. No rule said to change a page in
+every language, and a page changed in one language alone was never noticed.
+
+**Decision:** (1) An installed guard, user-docs-translations, fails on what a build would
+refuse about the languages, so a pull request that leaves a page out of one is refused. (2)
+A translation is behind when git's history shows its default-language page changed by a
+newer commit; `check`, `build` and `preview` warn of it and name the `git diff` that shows
+what it has not followed. (3) Any change to the translation makes it current. Where nothing
+needs translating, that change is a line in its front matter, `translationChecked`, with
+the date and the reason. (4) `/release` runs `check` before it drafts anything, stops where
+a build would be refused, and asks about translations behind. (5) The rule on user
+documentation and the doc closeout tell an agent to change a page in every language.
+
+**Alternatives considered:** refusing a translation that is behind, which would hold a
+spelling fix until every language was touched; a hash of the source page kept in each
+translation, exact on any history but one more thing to write by hand in every page, and
+wrong whenever it is forgotten; a list of accepted differences in the settings, a second
+record beside the pages; comparing every language with every other, which would name the
+other translations each time one is corrected; a check of a plan's file list for the other
+languages, which would refuse a plan that fixes a spelling mistake.
+
+**Consequences:** A project keeping a translation unfinished keeps it on a branch until
+every page is there. The comparison knows when a page changed and not what: any edit of
+the translation clears it, one that did not follow the page included, and so does
+renaming a page in every language. On a history with merge commits two branches are put
+in one order, so a translation changed on the later one can pass for current. A shallow
+clone cannot tell, and says so.
+
+## FW-150: An update offers a project, section by section, what its operator guide does not say
+
+**Covers:** operator guide, /update, take-version, drift from the template, sections left out, project settings
+
+**Date:** 2026-12-23 · **Status:** Accepted; built by the backlog item
+`operator-guide-follows-its-template`.
+
+**Context:** Setup writes a project's operator guide from a template, and from then on the
+guide is the project's own, so no update touched it. From v0.5.1 to v0.19.0 the template
+went from about 1,100 words to 10,200. Most of that was added inside sections a guide
+already had: up to v0.12.1 it nearly quadrupled without one new heading.
+
+**Decision:** (1) scripts/operator-guide.mjs compares the guide with the installed template
+a paragraph at a time, a sentence that introduces a command and that command being one, and
+offers each section that is missing or behind. (2) What the project wrote is told from what
+an earlier release wrote by the template at each release tag of the clone the update runs
+from, in that same section: a command Tropis ships elsewhere, repeated in the project's own
+instructions, is the project's. Writing a section takes out only what an earlier release
+wrote there, keeps the rest in its place, and names both. The two sections are lined up in
+order, as a diff does, so the project's text stays where it stood. (3) The take names the
+command in its `Next:` list, and the command prints how to offer, because an update runs the
+`/update` text of the release the project held. (4) A section left is recorded in
+`.tropis/project.json` with a fingerprint of the template's section, and is offered again
+when that changes, or never when the project writes it itself.
+
+**Alternatives considered:** offering missing headings only, which leaves out most of the
+drift; a guide the framework owns and replaces, which would take the project's own text out
+of the place its people wrote it; writing the guide in the take, which would change it
+without the developer's yes; an entry of the optional features list, where a choice is made
+once, while a guide falls behind with each release.
+
+**Consequences:** A project that skipped many releases gets a long first list. A paragraph a
+project reworded counts as its own, so writing its section leaves both wordings, and the
+update's agent settles which stays with the developer. Each release that changes a section
+offers it again to a project that left it, unless it said it writes that section itself. A
+section the template drops altogether stays in the guide unmentioned; none has been dropped
+so far.

@@ -85,6 +85,10 @@ no pull request, and nothing merges before it has reported.
   branch: to see a guard fail, it breaks the code in a throwaway copy.
 - **In a public project it also reads the whole diff for private material**, and the
   record's `Public exposure:` line says what it found.
+- **Where the diff changes `docs/user/`, it also reads each changed page against *Being
+  found by search*** in `.claude/rules/user-docs.md`, after running
+  `node .tropis/scripts/user-docs.mjs check`, and the record's `Search guidance:` line
+  says what it found.
 - **Every finding goes in the review record**, as fixed, or as kept with the reason. The
   session that built the plan writes the record and merges. A finding you disagree with
   is kept with your reason, never left out.
@@ -208,8 +212,8 @@ when the framework half exists to serve the application half. Full rule:
   its host refuses a merge whose checks have not passed — on GitHub, the ruleset Tropis
   ships — and an agent treats it as gated unless `.tropis/project.json` records
   `"ungated"`. There every change reaches `main` through a pull request: paperwork
-  through the queue below, and anything else through a pull request of its own that
-  merges itself once green: commit on a branch in a worktree of its own (above), take
+  through the queue below, and anything else, which has a backlog item (*The cycle*,
+  step 1), through a pull request of its own that merges itself once green: commit on a branch in a worktree of its own (above), take
   the merge token, push it, open the pull request, run
   `gh pr merge <N> --auto --squash` with `--subject` and `--body` (or, where `gh pr`
   is refused, as *Merge and clean up* says), and then run
@@ -746,9 +750,20 @@ The message states the **net functional gain**, not the files touched:
 <What someone can now do, or what failure is now prevented. Intent, not
 inventory.>
 
-Implements: <backlog id, if applicable>
+Implements: <backlog id>
 Plan: <plan document path>
 ```
+
+**A pull request says which backlog item it is for.** The pipeline refuses one that changes
+more than prose and names none: under `## Delivers` of a plan it adds or changes, or on an
+`Implements: <id>` line of its description. The item counts when the backlog at the pull
+request's head holds it with acceptance criteria. Work that truly has none says why in one
+line of the description, `No backlog item: <why>`, which the run's summary repeats: a
+bot's dependency update, or a revert that repairs nothing. A request from the developer is
+not a reason, and neither is a small change. `/update`'s pull request needs no line, and
+`/release` writes its own. After correcting a description, re-run the failed run with
+`gh run rerun <run id> --failed`: an edit starts no run, and the re-run reads the new
+description, so it hides no failure.
 
 ## Delivering a backlog item
 
@@ -823,7 +838,12 @@ overlap check do that.
 
 ## The cycle
 
-1. **Understand.** State the problem and, if one exists, the backlog item it relates to.
+1. **Understand.** State the problem and find its backlog item, or make one, with
+   acceptance criteria, before creating any branch or plan for the work. That holds for
+   work the developer asks for directly, however small: the request already says to do it,
+   so capture and shape the item without asking again, one or two criteria for a small fix,
+   and commit it as a paperwork step (*Branching*). `.claude/rules/catalogs.md`, *Work the
+   developer asks for*, has the one exception.
 2. **Propose.** Approach, files affected, trade-offs. Verify any assumption about
    external API or platform behaviour against the documentation or a probe — **training
    data is not ground truth** about a specific system's current behaviour. Two probes
@@ -864,7 +884,7 @@ Before the work is considered done, update the durable artifact the change affec
 | changed module boundaries or data flow | the architecture document, diagrams included |
 | alters what someone developing the project is told about working with the framework (the framework commands it names, how to set up a working copy) | the project's operator guide, `.tropis/README.md` (and any guard that asserts those claims) |
 | alters what the product's users are told to do or how they start | nothing in the plan: the product's README is refreshed as a whole page by `/refresh-readme`, on its own or from `/release`. A plan does not patch it, except to correct a command, file or link the README names that the plan removed or renamed — correcting the reference and adding nothing |
-| alters what the product's users can do, or what they are told | the user documentation in `docs/user/`, in the same plan: the page whose comment says it carries that, or a new page beside it. Unless `.tropis/project.json` lists `closeout` or `all` under `userDocs.off`; say so then, in the plan |
+| alters what the product's users can do, or what they are told | the user documentation in `docs/user/`, in the same plan: the page whose comment says it carries that, or a new page beside it, and the same page in each folder there named for a language. Unless `.tropis/project.json` lists `closeout` or `all` under `userDocs.off`; say so then, in the plan |
 | fixed a defect in a file the blueprint also ships — path resolution, payload parsing, control flow, anything that would be wrong in any project | the blueprint upstream queue (**not** project-specific content: a namespaced marker directory, a comment naming a local backlog id — those are customisation and travel nowhere) |
 | taught **or built** something portable to any project — a lesson, or a command, guard or script a set-up project would want | the upstream queue. One inbox for both: the flush decides whether a line travels as an edit or as a shaped backlog item, each in its own pull request to the framework — not the author, at write time |
 | alters how a contribution reaches the framework — the upstream queue, the flush, its pull requests and the branches they come from, how the maintainer takes them in, CI for them | `CONTRIBUTING.md`, in the same plan. Only the framework's own repository has it |

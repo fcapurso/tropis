@@ -16,5 +16,17 @@
       "on": "2026-12-22",
       "why": "already in use, checked on GitHub 2026-12-22"
     }
+  },
+  "operatorGuide": {
+    "Your architecture page": {
+      "left": "902a45901b04e7e64c13a2c00b69ef36f317e2a54413abfe9dd4eed0c7e7f6df",
+      "on": "2026-12-23",
+      "why": "this repository has no architecture page"
+    },
+    "Your dependencies' licences": {
+      "left": "7e385e70c59a905bf06a3ee301d8f09a7b940bd374b6bafca0ebc4e92e724257",
+      "on": "2026-12-23",
+      "why": "this repository ships no npm dependencies"
+    }
   }
 }

@@ -74,6 +74,8 @@ describe('framework integrity', () => {
           ref === 'docs/project-brief.md' ||
           // /capture-learning writes the queue, on the first portable lesson.
           ref === 'docs/BLUEPRINT-UPSTREAM.md' ||
+          // The project writes it once it agrees how text for its users reads.
+          ref === '.claude/rule-additions/user-docs.md' ||
           // The project writes it at its first module-boundary closeout.
           ref === 'docs/architecture.md' ||
           // The project writes it, where it keeps one.

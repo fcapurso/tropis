@@ -11338,3 +11338,15 @@
   - scripts/workflow-runners.mjs
   refs:
   - docs/superpowers/plans/2026-12-23-a-script-started-through-a-link-still-runs.md
+
+# Filed by /update on 2026-12-23, taking the Tropis release that brings
+# guidance on being found by search. "migration" in userDocs.off in .tropis/project.json stops it.
+- id: user-docs-are-reviewed-for-search
+  title: Review the whole user documentation for being found by search
+  status: idea
+  value: "Many people first find a product through its published documentation. Tropis now has guidance on being found by search, at the end of .tropis/rules/user-docs.md, and an agent gets it with each page it changes, so pages nobody changes are never held to it. Every page of docs/user/, in each language, is reviewed against it once: `node .tropis/scripts/user-docs.mjs check` names what a check can see, and the guidance's last point says what to read each page for."
+  acceptanceCriteria: []
+  type: chore
+  layer: product
+  modules: []
+  refs: []
