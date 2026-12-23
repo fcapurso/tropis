@@ -85,6 +85,10 @@ no pull request, and nothing merges before it has reported.
   branch: to see a guard fail, it breaks the code in a throwaway copy.
 - **In a public project it also reads the whole diff for private material**, and the
   record's `Public exposure:` line says what it found.
+- **Where the diff changes `docs/user/`, it also reads each changed page against *Being
+  found by search*** in `.claude/rules/user-docs.md`, after running
+  `node .tropis/scripts/user-docs.mjs check`, and the record's `Search guidance:` line
+  says what it found.
 - **Every finding goes in the review record**, as fixed, or as kept with the reason. The
   session that built the plan writes the record and merges. A finding you disagree with
   is kept with your reason, never left out.

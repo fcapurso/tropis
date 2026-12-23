@@ -171,16 +171,3 @@ user-docs-in-several-languages:
   seen:
     status: shipped
     blockers: []
-user-docs-are-found-by-search:
-  band: B
-  value: 3
-  valueWhy: The published manual is how many people first find a product, and nothing
-    reviews it for search today.
-  effort: 4
-  effortWhy: Expert-drafted guidance, per-page descriptions, canonical links, a sitemap,
-    language alternates, build warnings and a one-time review item for each project.
-  verdict: "Do next: worth doing with no deadline; it waits on the writing rule and on
-    several languages, and is banded as though those were done."
-  seen:
-    status: shaped
-    blockers: []

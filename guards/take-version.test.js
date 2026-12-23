@@ -227,6 +227,14 @@ function predateUserDocs(w) {
   write(w.project, '.tropis/installed.json', `${JSON.stringify(record, null, 2)}\n`);
 }
 
+/** Makes the project predate the guidance on search: no user-docs-search.mjs, no record of it. */
+function predateSearch(w) {
+  rmSync(join(w.project, '.tropis/scripts/user-docs-search.mjs'));
+  const record = recordOfProject(w.project);
+  delete record.files['.tropis/scripts/user-docs-search.mjs'];
+  write(w.project, '.tropis/installed.json', `${JSON.stringify(record, null, 2)}\n`);
+}
+
 /** Makes the committed project predate the test replay: no replay-tests.mjs, no record of it. */
 function predateReplay(w) {
   rmSync(join(w.project, '.tropis/scripts/replay-tests.mjs'));
@@ -1818,6 +1826,53 @@ describe('taking the release that brings user documentation', () => {
     expect(read(w.project, 'docs/user/index.md')).toBe('# Our own overview\n');
     expect(userDocsSection(r.stdout)).toContain('docs/user/ already exists');
   }), SLOW);
+
+  // covers integration: user-docs-are-found-by-search#6
+  it('files one item to review pages the project already has for search, once, and none where migration is off', () => inWorld({}, (w) => {
+    predateSearch(w);
+    write(w.project, 'docs/user/index.md', '# Our own overview\n');
+    w.commit('predates the guidance on search');
+    w.release('v0.3.0', bumpNext);
+
+    const r = w.take('v0.3.0', '--accept-breaking');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    const items = () => YAML.parse(read(w.project, 'feature-catalog.yaml')).filter((i) => i.id === 'user-docs-are-reviewed-for-search');
+    expect(items()).toHaveLength(1);
+    expect(items()[0]).toMatchObject({ status: 'idea', type: 'chore' });
+    expect(items()[0].value).toContain('user-docs.mjs check');
+    expect(userDocsSection(r.stdout)).toBe('  filed in feature-catalog.yaml: user-docs-are-reviewed-for-search\n');
+
+    // Taken again by a project that lost the script: the item is already there.
+    w.commit('taken');
+    predateSearch(w);
+    w.commit('lost the script');
+    w.release('v0.4.0', (root) => edit(root, 'commands/next.md', (t) => `${t}\nAnother line.\n`));
+    const again = w.take('v0.4.0', '--accept-breaking');
+    expect(again.status).toBe(0);
+    expect(items()).toHaveLength(1);
+    expect(userDocsSection(again.stdout)).toContain('already holds user-docs-are-reviewed-for-search');
+  }), SLOW * 2);
+
+  // covers integration: user-docs-are-found-by-search#6
+  it('files no item to review for search where migration or all is off, or where there were no pages', () => {
+    for (const [off, pages, said] of [[['migration'], true, /"migration" is in/], [['all'], true, null], [[], false, null]]) {
+      inWorld({}, (w) => {
+        predateSearch(w);
+        if (off.length) setUserDocsOff(w, off);
+        if (!pages) rmSync(join(w.project, 'docs/user'), { recursive: true, force: true });
+        w.commit('predates the guidance on search');
+        const before = read(w.project, 'feature-catalog.yaml');
+        w.release('v0.3.0', bumpNext);
+        const r = w.take('v0.3.0', '--accept-breaking');
+        expect(r.status).toBe(0);
+        expect(read(w.project, 'feature-catalog.yaml')).toBe(before);
+        const section = userDocsSection(r.stdout);
+        if (said === null) expect(section).toBeNull();
+        else expect(section).toMatch(said);
+      });
+    }
+  }, SLOW * 3);
 
   // covers integration: product-docs-are-published-per-release#8
   it('refuses a malformed userDocs before any write', () => inWorld({}, (w) => {

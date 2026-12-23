@@ -326,6 +326,12 @@ cpSync('.', process.argv[process.argv.indexOf('--outDir') + 1] + '/given', { rec
   };
   const read = (root, path) => readFileSync(join(root, 'site', path), 'utf8');
   const configOf = async (root) => (await import(pathToFileURL(join(root, 'site/1.4/given/.vitepress/config.mjs')).href)).default;
+  /** The settings the configuration file holds, which must be all but the page hook. */
+  const settingsOf = (root) => {
+    const text = read(root, '1.4/given/.vitepress/config.mjs');
+    const [, settings] = /^import \{ pageHook \} from "file:[^"\n]*\/user-docs-search\.mjs";\nconst settings = (\{\n[\s\S]*\n\});\nexport default \{ \.\.\.settings, transformPageData: pageHook\(\{[^\n]*\}\) \};\n$/.exec(text);
+    return JSON.parse(settings);
+  };
   const content = (head, name) => head.filter(([, a]) => (a.property ?? a.name) === name).map(([, a]) => a.content);
 
   // covers integration: user-docs-in-several-languages#4
@@ -354,11 +360,10 @@ cpSync('.', process.argv[process.argv.indexOf('--outDir') + 1] + '/given', { rec
   });
 
   // covers integration: user-docs-in-several-languages#3
-  it('bends VitePress nowhere: its configuration holds settings only, no function', () => {
+  it('bends VitePress nowhere: its configuration holds settings, and VitePress\'s own page hook alone', () => {
     const root = project({ ...PAGES, ...DUTCH }, { ...SETTINGS, language: 'fr' });
     build(root);
-    const text = read(root, '1.4/given/.vitepress/config.mjs');
-    const config = JSON.parse(text.replace(/^export default /, '').replace(/;\n$/, ''));
+    const config = settingsOf(root);
     expect(config.markdown).toMatchObject({ codeCopyButtonTitle: 'Copier le code', container: { tipLabel: 'ASTUCE', detailsLabel: 'Détails' } });
     expect(config.themeConfig.docFooter).toEqual({ prev: 'Page précédente', next: 'Page suivante' });
   });
@@ -420,9 +425,7 @@ cpSync('.', process.argv[process.argv.indexOf('--outDir') + 1] + '/given', { rec
   it('of a site in one language is configured as before there were languages', () => {
     const root = project(PAGES);
     build(root);
-    const text = read(root, '1.4/given/.vitepress/config.mjs');
-    expect(text).toMatch(/^export default \{/);
-    const config = JSON.parse(text.replace(/^export default /, '').replace(/;\n$/, ''));
+    const config = settingsOf(root);
     expect(Object.keys(config)).toEqual(['title', 'description', 'head', 'base', 'srcDir', 'cleanUrls', 'vite', 'themeConfig']);
     expect(config.themeConfig).toMatchObject({ search: { provider: 'local' }, outline: 'deep' });
     expect(Object.keys(config.themeConfig)).toEqual(['tropisVersion', 'tropisRoot', 'search', 'sidebar', 'outline']);

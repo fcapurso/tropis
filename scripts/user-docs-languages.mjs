@@ -94,7 +94,8 @@ function filesUnder(dir, leave = []) {
   return existsSync(dir) ? walk('').sort() : [];
 }
 
-const pagesUnder = (dir, leave = []) => filesUnder(dir, ['public', ...leave]).filter((p) => p.endsWith('.md'));
+/** The page files under a folder of the documentation, without `public/` and `leave`. */
+export const pagesUnder = (dir, leave = []) => filesUnder(dir, ['public', ...leave]).filter((p) => p.endsWith('.md'));
 
 /**
  * The page files one language has and another lacks, as paths relative to `docs`.

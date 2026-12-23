@@ -103,6 +103,10 @@ Show, before you ask anything:
   `feature-catalog.yaml` to move the user documentation the project already has into
   `docs/user/` and to retire each other way it builds or publishes documentation, once,
   honouring `userDocs.off` in `.tropis/project.json`
+- when the project has `docs/user/` and no `.tropis/scripts/user-docs-search.mjs`, so this
+  target first brings the guidance on being found by search: that the take will file one
+  backlog item, `user-docs-are-reviewed-for-search`, to review the whole documentation
+  against it, under the same setting
 
 Then ask, and go on only for the answer named here. Anything else is an abort
 (Stage 9). The branch does not exist yet, so aborting here only discards the clone.

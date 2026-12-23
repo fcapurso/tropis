@@ -4,6 +4,7 @@
  * it on the developer's own machine.
  *
  *   node .tropis/scripts/user-docs.mjs preview [--port <n>]
+ *   node .tropis/scripts/user-docs.mjs check
  *   node .tropis/scripts/user-docs.mjs build --out <dir> [--version <major.minor>] [--notes <file>]
  *   node .tropis/scripts/user-docs.mjs publish --out <dir>
  *
@@ -44,6 +45,12 @@
  * the site: user-docs-languages.mjs says how. `build` refuses a page that one language
  * has and another lacks, and `preview` warns of it.
  *
+ * For search engines, user-docs-search.mjs gives every page a canonical link to itself in
+ * the newest version and links to its other languages, and `latest/` a sitemap. `build` and
+ * `preview` warn of a page without a title or a description of its own, a picture without
+ * alt text and a link whose text says nothing. `check` prints every warning without
+ * building or installing anything, and exits 1 where `build` would refuse the pages.
+ *
  * Exit 0 when built, served or published (or when off, or with nothing to publish
  * through, saying so), 1 with one `user-docs:` line on stderr otherwise.
  */
@@ -57,8 +64,9 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   copiedStyles, isLanguage, languageWarnings, languageProblems, localesOf, markdownLabels, notesIn,
-  notesTitled, publishedLanguages, readLanguages, sharedFiles,
+  notesTitled, pagesUnder, publishedLanguages, readLanguages, sharedFiles,
 } from './user-docs-languages.mjs';
+import { frontMatterOf, searchWarnings, sitemapOf } from './user-docs-search.mjs';
 
 /** What a project may turn off in `.tropis/project.json`, under `userDocs.off`. */
 export const PARTS = ['all', 'publishing', 'migration', 'closeout'];
@@ -545,6 +553,11 @@ export function stage({ root, site, work, version, base, siteRoot, title, notes,
       added[page] = { copy: join(docs, 'release-notes.md') };
     }
   }
+  // The page is made from the notes file; its front matter stays the project's own.
+  for (const page of made === null ? [] : ['release-notes.md', ...codes.map((code) => `${code}/release-notes.md`)]) {
+    const own = existsSync(join(docs, page)) ? frontMatterOf(readFileSync(join(docs, page), 'utf8')) : null;
+    if (own) added[page] = `---\n${own[1]}---\n\n${added[page]}`;
+  }
   mirror(docs, src, added);
   const locales = localesOf(languages, (code) => {
     const { description } = languages.others.find((l) => l.code === code);
@@ -564,6 +577,7 @@ export function stage({ root, site, work, version, base, siteRoot, title, notes,
     base,
     srcDir: src,
     cleanUrls: false,
+    ...sitemapOf(preview.address, base.slice(siteRoot.length, -1)),
     ...(markdown === null ? {} : { markdown }),
     // The pages are outside the generator's folder, so Vue is named where it is installed.
     vite: {
@@ -585,12 +599,24 @@ export function stage({ root, site, work, version, base, siteRoot, title, notes,
     },
   };
   mkdirSync(join(work, '.vitepress/theme'), { recursive: true });
-  writeIfChanged(join(work, '.vitepress/config.mjs'), `export default ${JSON.stringify(config, null, 2)};\n`);
+  const search = { siteRoot, address: preview.address, language: languages.code, others: codes };
+  writeIfChanged(join(work, '.vitepress/config.mjs'), configText(config, search));
   const copied = copiedStyles(languages);
   if (copied !== null) writeIfChanged(join(work, '.vitepress/theme/words.css'), copied);
   const stylesheet = existsSync(join(src, THEME_CSS)) ? join(src, THEME_CSS) : null;
   writeIfChanged(join(work, '.vitepress/theme/index.mjs'), themeEntry(join(site, 'theme/index.mjs'), stylesheet, copied === null ? null : './words.css'));
 }
+
+/**
+ * VitePress's configuration file: the settings, and its `transformPageData` hook from
+ * user-docs-search.mjs, imported by address because the file is in a scratch folder.
+ */
+const configText = (settings, search) => [
+  `import { pageHook } from ${JSON.stringify(new URL('./user-docs-search.mjs', import.meta.url).href)};`,
+  `const settings = ${JSON.stringify(settings, null, 2)};`,
+  `export default { ...settings, transformPageData: pageHook(${JSON.stringify(search)}) };`,
+  '',
+].join('\n');
 
 /** The project's own stylesheet, beside its pages. */
 const THEME_CSS = 'theme.css';
@@ -743,8 +769,8 @@ function publish(root, args, off) {
  */
 export function main(argv, root) {
   const [command, ...args] = argv;
-  if (!['build', 'preview', 'publish'].includes(command)) {
-    refuse('usage: user-docs.mjs preview [--port <n>] | build --out <dir> [--version <major.minor>] [--notes <file>] | publish --out <dir>');
+  if (!['build', 'preview', 'check', 'publish'].includes(command)) {
+    refuse('usage: user-docs.mjs preview [--port <n>] | check | build --out <dir> [--version <major.minor>] [--notes <file>] | publish --out <dir>');
   }
   const settingsPath = join(root, '.tropis/project.json');
   const settingsText = existsSync(settingsPath) ? readFileSync(settingsPath, 'utf8') : null;
@@ -767,8 +793,20 @@ export function main(argv, root) {
   const docs = join(root, SOURCE);
   const languages = readLanguages(docs, settingsText);
   if (languages.error) refuse(languages.error);
-  const warnings = [previewWarning(preview, root), ...languageWarnings(docs, languages)].filter(Boolean);
+  const made = settings.off.includes('release-notes') || !existsSync(notes) ? []
+    : ['', ...languages.others.map((l) => `${l.code}/`)].map((folder) => `${folder}release-notes.md`);
+  const warnings = [
+    previewWarning(preview, root),
+    ...languageWarnings(docs, languages),
+    ...searchWarnings(docs, pagesUnder(docs), { address: preview.address, languages: languages.others.length > 0, made }),
+  ].filter(Boolean);
   const problems = languageProblems(docs, languages.others.map((l) => l.code), settings.off.includes('release-notes') ? [] : ['release-notes.md']);
+  if (command === 'check') {
+    for (const warning of warnings) process.stdout.write(`${warning}\n`);
+    if (problems.length) refuse(problems.join(' And '));
+    if (warnings.length === 0) process.stdout.write('user-docs: nothing to warn of.\n');
+    return 0;
+  }
   if (problems.length && command === 'build') refuse(problems.join(' And '));
   warnings.push(...problems.map((line) => `user-docs: warning: ${line} A build refuses this.`));
   for (const warning of warnings) process.stderr.write(`${warning}\n`);
@@ -857,6 +895,9 @@ export function main(argv, root) {
   const where = published.latest === version
     ? `${version}/ and latest/`
     : `${version}/ only: ${published.latest} is newer, so latest/ stays on it`;
+  if (published.latest === version && preview.address !== null) {
+    process.stdout.write(`user-docs: the sitemap for search engines will be at ${preview.address}latest/sitemap.xml. Give them that address once, in their webmaster tools or in the robots.txt at the root of your domain.\n`);
+  }
   process.stdout.write(`user-docs: built version ${version} into ${dest}: ${where}, and versions.json (${published.versions.join(', ')}). Upload the folder without removing other versions.\n`);
   return 0;
 }

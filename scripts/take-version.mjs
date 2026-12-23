@@ -30,7 +30,9 @@
  * documentation) also writes the `docs/user/` skeleton where the project has no such folder
  * and files backlog items, once, to move the user documentation the project already has
  * there and to retire each other way it builds or publishes documentation, honouring
- * `userDocs.off` in `.tropis/project.json`.
+ * `userDocs.off` in `.tropis/project.json`. The take that brings
+ * `.tropis/scripts/user-docs-search.mjs` files one item, once, to review a `docs/user/` the
+ * project already had for being found by search, honouring the same setting.
  *
  * A project that still has `docs/verification-log.md` has it moved once into
  * `docs/verification/` (framework/DECISIONS.md, FW-122): each entry becomes a file of its
@@ -597,10 +599,10 @@ const SETTINGS = 'userDocs.off in .tropis/project.json';
 const slugOf = (path) => path.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** One backlog item as the catalog's YAML, `value` as a JSON string so no `: ` breaks it. */
-function catalogItem(id, title, value, today) {
+function catalogItem(id, title, value, today, brings = 'versioned user documentation') {
   return [
-    `# Filed by /update on ${today}, taking the Tropis release that brings versioned user`,
-    `# documentation. "migration" in ${SETTINGS} stops it.`,
+    `# Filed by /update on ${today}, taking the Tropis release that brings`,
+    `# ${brings}. "migration" in ${SETTINGS} stops it.`,
     `- id: ${id}`,
     `  title: ${title}`,
     '  status: idea',
@@ -612,6 +614,44 @@ function catalogItem(id, title, value, today) {
     '  refs: []',
     '',
   ].join('\n');
+}
+
+/**
+ * Appends to feature-catalog.yaml each item, the arguments of `catalogItem` without the
+ * day, whose id the catalog lacks. Returns the ids it appended.
+ */
+function fileItems(project, items) {
+  const catalogPath = join(project, 'feature-catalog.yaml');
+  const catalog = readText(catalogPath) ?? '';
+  const have = new Set([...catalog.matchAll(/^- id: *(\S+)/gm)].map((m) => m[1]));
+  const today = new Date().toISOString().slice(0, 10);
+  const filed = items.filter(([id]) => !have.has(id));
+  if (filed.length) {
+    const lead = catalog === '' ? '' : `${catalog.endsWith('\n') ? '' : '\n'}\n`;
+    appendFileSync(catalogPath, `${lead}${filed.map(([id, title, value, brings]) => catalogItem(id, title, value, today, brings)).join('\n')}`);
+  }
+  return filed.map(([id]) => id);
+}
+
+const SEARCH_REVIEW = 'user-docs-are-reviewed-for-search';
+
+/**
+ * Run on the take that brings user-docs-search.mjs, and only then, in a project that had
+ * docs/user/ before it: files one item to review the whole documentation against the
+ * guidance on search, which until then reaches only the pages a plan touches. Returns the
+ * report's lines.
+ * @param {string} project
+ * @param {string[]} off The names in userDocs.off.
+ */
+function askForSearchReview(project, off) {
+  if (off.includes('all')) return [];
+  if (off.includes('migration')) return [`filed no item to review docs/user/ for search: "migration" is in ${SETTINGS}.`];
+  const filed = fileItems(project, [[SEARCH_REVIEW,
+    'Review the whole user documentation for being found by search',
+    "Many people first find a product through its published documentation. Tropis now has guidance on being found by search, at the end of .tropis/rules/user-docs.md, and an agent gets it with each page it changes, so pages nobody changes are never held to it. Every page of docs/user/, in each language, is reviewed against it once: `node .tropis/scripts/user-docs.mjs check` names what a check can see, and the guidance's last point says what to read each page for.",
+    'guidance on being found by search']]);
+  return filed.length ? [`filed in feature-catalog.yaml: ${filed.join(', ')}`]
+    : [`filed no item to review docs/user/ for search: feature-catalog.yaml already holds ${SEARCH_REVIEW}.`];
 }
 
 /**
@@ -646,10 +686,6 @@ function adoptUserDocs(project, off) {
     lines.push(`filed no backlog items: "migration" is in ${SETTINGS}.`);
   } else {
     const { docs, paths } = adoptionFindings(project);
-    const catalogPath = join(project, 'feature-catalog.yaml');
-    const catalog = readText(catalogPath) ?? '';
-    const have = new Set([...catalog.matchAll(/^- id: *(\S+)/gm)].map((m) => m[1]));
-    const today = new Date().toISOString().slice(0, 10);
     const items = [];
     if (docs.length) {
       items.push(['user-docs-move-into-docs-user',
@@ -661,11 +697,9 @@ function adoptUserDocs(project, off) {
         `Retire ${path} as a way to deliver user documentation`,
         `Only docs/user/ publishes the product's user documentation. ${path} builds or publishes documentation another way. Once its pages are in docs/user/, it is removed, or this item says why it stays.`]);
     }
-    const filed = items.filter(([id]) => !have.has(id));
+    const filed = fileItems(project, items);
     if (filed.length) {
-      const lead = catalog === '' ? '' : `${catalog.endsWith('\n') ? '' : '\n'}\n`;
-      appendFileSync(catalogPath, `${lead}${filed.map(([id, title, value]) => catalogItem(id, title, value, today)).join('\n')}`);
-      lines.push(`filed in feature-catalog.yaml: ${filed.map(([id]) => id).join(', ')}`);
+      lines.push(`filed in feature-catalog.yaml: ${filed.join(', ')}`);
     } else if (items.length) {
       lines.push('filed no backlog items: feature-catalog.yaml already holds each one.');
     } else {
@@ -1159,9 +1193,11 @@ function apply(input) {
     if (after !== before) writeFileSync(join(project, file), after);
   }
 
-  const userDocs = added.includes('.tropis/scripts/user-docs.mjs')
-    ? adoptUserDocs(project, input.userDocsOff ?? [])
-    : [];
+  const hadUserDocs = existsSync(join(project, 'docs/user'));
+  const userDocs = [
+    ...(added.includes('.tropis/scripts/user-docs.mjs') ? adoptUserDocs(project, input.userDocsOff ?? []) : []),
+    ...(hadUserDocs && added.includes('.tropis/scripts/user-docs-search.mjs') ? askForSearchReview(project, input.userDocsOff ?? []) : []),
+  ];
   const shipLine = added.includes('.tropis/scripts/criteria-covered.mjs')
     ? addShipLine(project, next)
     : { lines: [], decision: null };

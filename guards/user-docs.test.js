@@ -665,7 +665,7 @@ describe('a description holding quotes', () => {
 describe('the page at the site\'s root', () => {
   // Stands in for VitePress: each build writes a home page from the configuration it was given.
   const GENERATOR = `const { readFileSync, mkdirSync, writeFileSync } = require('node:fs');
-const config = JSON.parse(readFileSync('.vitepress/config.mjs', 'utf8').replace(/^export default /, '').replace(/;\\s*$/, ''));
+const config = JSON.parse(/^const settings = ([^]*?\\n\\});$/m.exec(readFileSync('.vitepress/config.mjs', 'utf8'))[1]);
 const out = process.argv[process.argv.indexOf('--outDir') + 1];
 const attrs = (a) => Object.entries(a).map(([k, v]) => \` \${k}="\${v}"\`).join('');
 mkdirSync(out, { recursive: true });
@@ -768,7 +768,7 @@ describe('a temporary folder reached through a link', () => {
   // Stands in for VitePress, which resolves each page's real path and reports every link
   // between pages as dead when the srcDir it was given reaches them through a link.
   const GENERATOR = `const { readFileSync, readdirSync, realpathSync, mkdirSync, writeFileSync } = require('node:fs');
-const config = JSON.parse(readFileSync('.vitepress/config.mjs', 'utf8').replace(/^export default /, '').replace(/;\\s*$/, ''));
+const config = JSON.parse(/^const settings = ([^]*?\\n\\});$/m.exec(readFileSync('.vitepress/config.mjs', 'utf8'))[1]);
 if (process.env.DOCS_SEEN) writeFileSync(process.env.DOCS_SEEN, config.srcDir);
 if (realpathSync(config.srcDir) !== config.srcDir) {
   process.stderr.write('dead link(s) found\\n');
@@ -792,7 +792,7 @@ if (process.argv[2] === 'build') {
     };
     put('docs/user/index.md', '# Overview\n\n[Install](./install.md)\n');
     put('docs/user/install.md', '# Install\n\n[Overview](./index.md)\n');
-    for (const script of ['user-docs.mjs', 'user-docs-languages.mjs', 'user-docs-words.mjs']) {
+    for (const script of ['user-docs.mjs', 'user-docs-languages.mjs', 'user-docs-search.mjs', 'user-docs-words.mjs']) {
       put(`.tropis/scripts/${script}`, readFileSync(join(blueprint, 'scripts', script), 'utf8'));
     }
     put('.tropis/docs-site/package.json', '{}\n');

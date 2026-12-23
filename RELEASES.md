@@ -61,6 +61,15 @@ needs no line.
   the page's text and no longer hides the button that closes the menu.
 - **Build and preview your user documentation where the temporary folder is a link**, as it
   is on a Mac. The build stopped there with every link between pages reported as dead.
+- **Have your manual found by search.** Give each page its own description, by writing
+  `description:` at the top of the file. Each version you publish from now on points search
+  engines to the newest one and tells them which pages are translations of each other.
+  Versions already online do not, until you build and upload them again. Once
+  `userDocs.address` is set there is also a sitemap, and `build` prints the address to give
+  search engines. Agents that write a page get guidance on titles, descriptions, link text,
+  alt text and translations, and `node .tropis/scripts/user-docs.mjs check` names the pages,
+  pictures and links that say too little. The build prints the same as warnings and still
+  succeeds. An update files one backlog item to review the pages you already have.
 
 ## [0.19.0] — 2026-12-22
 

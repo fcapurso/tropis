@@ -5616,3 +5616,47 @@ only shown, and a pull request that raises the notes' version or the installed r
 passes whatever else it carries. Pull requests open when a project takes this are refused
 until their description says. Where the main branch is not gated by a host the pipeline runs
 on, only the rule asks.
+
+## FW-148: Search engines are led to the newest version of each documentation page, through VitePress's own features
+
+**Covers:** user documentation, search engines, SEO, canonical link, hreflang, sitemap, page description, alt text
+
+**Date:** 2026-12-23 · **Status:** Accepted; built by the backlog item
+`user-docs-are-found-by-search`. Extends FW-124 (the settings under `userDocs`), FW-145 (the
+writing rule) and FW-146 (languages).
+
+**Context:** The published documentation is how many people first find a product. Each
+version's copy of a page competed with the others in search, nothing said which pages were
+translations of each other, there was no sitemap, one description served every page, and no
+guidance or check covered search.
+
+**Decision:** (1) Every page of every version built from now on names the page at the same path under
+`latest/`, in its own language, as canonical. (2) It names each language's version of
+itself, and the default language's for everyone else, also under `latest/`, because search
+engines read these links between canonical pages. (3) `latest/` alone has a sitemap.
+(4) A page's `description` is its own, in its front matter, and its link preview's too.
+(5) `build` and `preview` warn, and `user-docs.mjs check` says without installing the
+generator, which pages lack a title or a description, and which pictures and links say
+nothing. (6) What no check can judge is guidance in the shipped `user-docs` rule, and the
+review record of a plan that changes a page says it was read. (7) A project that already
+has pages gets one backlog item to review them all, once.
+
+**What this changes in FW-146:** its point 8, on the maintainer's instruction, uses VitePress
+as it comes. That holds: the sitemap is VitePress's setting, and the links are added in its
+`transformPageData` hook, which its documentation gives for canonical links. The
+configuration the build writes now carries that one function. No page, built file or theme
+part is changed for search.
+
+**Alternatives considered:** writing the links into the built pages or the staged Markdown,
+which changes pages behind VitePress's back; `transformHead`, whose tags are not updated
+when a reader moves between pages; refusing a page without a description, which would stop
+a release over text; a pipeline guard for the review record's line, which could see only
+that the words are there; keeping an older version out of search altogether, which would
+hide a page that only it has.
+
+**Consequences:** Language links and the sitemap need `userDocs.address`, since both must
+be full addresses; without it the canonical link is a path. A page renamed or removed
+leaves the older versions' canonical links pointing at an address that is gone, and a
+version published before this has no such link and still competes, until the project builds
+and uploads that version again. The project gives search engines the sitemap's address itself: a
+`robots.txt` sits at the root of a domain, which Tropis does not own.
