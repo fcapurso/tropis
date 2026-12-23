@@ -5394,6 +5394,23 @@ holds for another use is missed, and so is a subcommand after a word the script 
 know, an option on the line above its script, or a call wrapped over three lines. A page
 that happens to carry one of the two marks in its prose is skipped whole.
 
+**Amended 2026-12-23 — the check before an update does not count such a line.** An entry
+file naming a framework file the release deletes fails the framework checks, so
+`check-version.mjs` answered not now for a release that was safe once its update had
+corrected the line. When something fails because of the release and the take listed lines,
+the check runs again in a second scratch copy, started from the same state, where those
+lines are empty. What passes there failed only on them: it is not counted, and every line
+the take listed is a step. What still fails, or no longer runs, counts. Rejected: excusing a
+failure by the check's name or message, which hides a fault of the release that the same
+check reports; running again in the first copy, where a stage that rebuilds a stale file
+passes the second time by itself. The cost is one more run of the framework checks and of
+the stages up to the last broken one, only when it can change the answer. A check that
+fails at random can fail in the first run and pass in the second, and is then put down to
+the lines. The answer stays not now, though only a line is at fault, where the line is in a
+file the take does not search, such as a rule of the project's own, in a document that is
+a link out of the project, or where emptying it breaks the file, such as one entry of a
+JSON document. It stays so too when the scratch copy cannot be copied.
+
 ## FW-143: An update offers every optional feature with no recorded choice, from one list, and the project keeps its answer
 
 **Covers:** update, optional features, recorded choice, project settings, existing practice, take-version report, setup, upstream proposals

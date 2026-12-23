@@ -299,6 +299,149 @@ describe('check-version.mjs', () => {
     expect(r.stdout.indexOf('set-up project layout fails on purpose for the version check', already)).toBe(-1);
   }), SLOW);
 
+  /**
+   * A project whose AGENTS.md names, in backticks, a framework document that v0.2.0 ships
+   * and v0.2.1 does not, as an adopter's entry file did.
+   */
+  const NOTES = '.claude/framework/extra-notes.md';
+  const NAMING = `Read \`${NOTES}\` before a release.`;
+  const INTEGRITY = 'framework integrity references no file that does not exist';
+  const CORRECTED = 'failing only on lines the update corrects, not counted against the release:';
+  const inWorldNamingNotes = (fn) => inWorld({ v020: { 'framework/extra-notes.md': '# Extra notes\n' } }, (w) => {
+    edit(w.project, 'AGENTS.md', (t) => `${t}\n${NAMING}\n`);
+    w.commit('name the notes');
+    const line = read(w.project, 'AGENTS.md').split('\n').indexOf(NAMING) + 1;
+    return fn(w, `correct AGENTS.md:${line} — names ${NOTES}, now gone: ${NAMING}`);
+  });
+  const dropNotes = (root) => unlinkSync(join(root, 'framework/extra-notes.md'));
+  /** A stage that reads committed content and fails on a named framework document that is gone. */
+  const NAMED_NOTES = `#!/usr/bin/env bash
+! git show HEAD:AGENTS.md | grep -q extra-notes.md || git cat-file -e HEAD:${NOTES}
+`;
+
+  // covers integration: check-allows-for-lines-the-update-corrects#1, check-allows-for-lines-the-update-corrects#2
+  // covers integration: check-allows-for-lines-the-update-corrects#3
+  it('gives a line naming what the release removed as a step, and does not count what fails on it', () => inWorldNamingNotes((w, step) => {
+    write(w.project, 'pipeline/framework.sh', NAMED_NOTES);
+    w.commit('a stage of our own');
+    w.release('v0.2.1', dropNotes);
+    const r = kept(w, () => w.check('v0.2.1'));
+    expect(r.status).toBe(0);
+    expect(r.stdout.split('\n')[0]).toMatch(/is safe with these steps\.$/);
+    expect(r.stdout).toContain(`  ${step}\n`);
+    expect(r.stdout).toContain(`  ${CORRECTED}\n    ${INTEGRITY}\n`);
+    expect(r.stdout).not.toContain('failing because of the release:');
+    expect(r.stdout).toContain('framework: passed on v0.2.0, failed on v0.2.1 only on lines the update corrects');
+    expect(r.stdout).not.toContain('Why not now');
+  }), SLOW);
+
+  // covers integration: check-allows-for-lines-the-update-corrects#4
+  it('still says not now when the same check or a stage also fails on a fault of the release', () => inWorldNamingNotes((w, step) => {
+    write(w.project, 'pipeline/framework.sh', NAMED_NOTES);
+    write(w.project, 'pipeline/sanity.sh', "#!/usr/bin/env bash\n! grep -q 'extra-notes.md' .claude/commands/next.md AGENTS.md || test -e .claude/framework/extra-notes.md\n");
+    w.commit('stages of our own');
+    w.release('v0.2.1', (root) => {
+      dropNotes(root);
+      edit(root, 'commands/next.md', (t) => `${t}\n${NAMING}\n`);
+    });
+    const r = kept(w, () => w.check('v0.2.1'));
+    expect(r.status).toBe(0);
+    expect(r.stdout.split('\n')[0]).toMatch(/is not now\.$/);
+    expect(r.stdout).toContain(`  failing because of the release:\n    ${INTEGRITY}\n`);
+    expect(r.stdout).not.toContain(CORRECTED);
+    expect(r.stdout).toContain("the project's pipeline stage sanity failed against the release");
+    expect(r.stdout).not.toContain("the project's pipeline stage framework failed");
+    // The line is still a step: the framework stage fails on it alone.
+    expect(r.stdout).toContain(`  ${step}\n`);
+  }), SLOW);
+
+  // covers integration: check-allows-for-lines-the-update-corrects#4
+  it('counts a check that cannot run once the line is out of the way', () => inWorldNamingNotes((w, step) => {
+    write(w.project, '.tropis/guards/our-own.test.js', `import { existsSync, readFileSync } from 'node:fs';
+const root = new URL('../../', import.meta.url);
+if (!readFileSync(new URL('AGENTS.md', root), 'utf8').includes('extra-notes.md')) throw new Error('no line');
+describe('our own check', () => {
+  it('reads the notes', () => {
+    expect(existsSync(new URL('${NOTES}', root))).toBe(true);
+  });
+});
+`);
+    w.commit('a check of our own that needs the line');
+    w.release('v0.2.1', dropNotes);
+    const r = kept(w, () => w.check('v0.2.1'));
+    expect(r.status).toBe(0);
+    expect(r.stdout.split('\n')[0]).toMatch(/is not now\.$/);
+    expect(r.stdout).toContain(`  failing because of the release:\n    our own check reads the notes\n  ${CORRECTED}\n    ${INTEGRITY}\n`);
+    expect(r.stdout).toContain(`  ${step}\n`);
+  }), SLOW);
+
+  // covers integration: check-allows-for-lines-the-update-corrects#4
+  it('counts a stage that would pass a second time by itself', () => inWorldNamingNotes((w) => {
+    write(w.project, 'generated.txt', read(w.project, '.claude/commands/next.md'));
+    write(w.project, 'pipeline/sanity.sh', '#!/usr/bin/env bash\ncp .claude/commands/next.md generated.txt\ngit diff --exit-code generated.txt\n');
+    w.commit('a stage that rebuilds a file and fails when it was stale');
+    w.release('v0.2.1', (root) => {
+      dropNotes(root);
+      bumpNext(root);
+    });
+    const r = kept(w, () => w.check('v0.2.1'));
+    expect(r.stdout.split('\n')[0]).toMatch(/is not now\.$/);
+    expect(r.stdout).toContain("the project's pipeline stage sanity failed against the release");
+  }), SLOW);
+
+  // covers integration: check-allows-for-lines-the-update-corrects#4
+  it('counts a stage that reads what the last commit changed', () => inWorldNamingNotes((w) => {
+    write(w.project, 'pipeline/sanity.sh', '#!/usr/bin/env bash\n! git diff --name-only HEAD~1 HEAD | grep commands/next.md\n');
+    w.commit('a stage that refuses a changed command');
+    w.release('v0.2.1', (root) => {
+      dropNotes(root);
+      bumpNext(root);
+    });
+    const r = kept(w, () => w.check('v0.2.1'));
+    expect(r.stdout.split('\n')[0]).toMatch(/is not now\.$/);
+    expect(r.stdout).toContain("the project's pipeline stage sanity failed against the release");
+  }), SLOW);
+
+  // covers integration: check-allows-for-lines-the-update-corrects#4
+  it('counts a stage that skips its work when its output looks new', () => inWorldNamingNotes((w) => {
+    edit(w.project, '.gitignore', (t) => `${t.replace(/\n?$/, '\n')}build/\n`);
+    // An output with a time of now was not left by this stage: only a copy gave it one.
+    write(w.project, 'pipeline/sanity.sh', `#!/usr/bin/env bash
+if [ -e build/ok ] && node -e "process.exit(fs.statSync('build/ok').mtime.getFullYear() > 2002 ? 0 : 1)"; then exit 0; fi
+grep -q 'A line from the next version' .claude/commands/next.md && exit 1
+mkdir -p build && touch -t 200106010000 build/ok
+`);
+    w.commit('a stage that keeps its output');
+    w.release('v0.2.1', (root) => {
+      dropNotes(root);
+      bumpNext(root);
+    });
+    const r = kept(w, () => w.check('v0.2.1'));
+    expect(r.stdout.split('\n')[0]).toMatch(/is not now\.$/);
+    expect(r.stdout).toContain("the project's pipeline stage sanity failed against the release");
+  }), SLOW);
+
+  it('writes nothing through a document that is a link out of the project', () => inWorldNamingNotes((w, step) => {
+    const outside = join(w.parent, 'shared.md');
+    writeFileSync(outside, `${NAMING}\n`);
+    symlinkSync(outside, join(w.project, 'docs/shared.md'));
+    w.commit('a document kept elsewhere');
+    w.release('v0.2.1', dropNotes);
+    const r = kept(w, () => w.check('v0.2.1'));
+    expect(r.stdout).toContain(`  ${step}\n`);
+    expect(readFileSync(outside, 'utf8')).toBe(`${NAMING}\n`);
+  }), SLOW);
+
+  it('does not make a step of such a line when no check fails on it', () => inWorldNamingNotes((w) => {
+    edit(w.project, 'AGENTS.md', (t) => t.replace(NAMING, NAMING.replaceAll('`', '')));
+    w.commit('the same line, with no backticks');
+    w.release('v0.2.1', dropNotes);
+    const r = kept(w, () => w.check('v0.2.1'));
+    expect(r.status).toBe(0);
+    expect(r.stdout.split('\n')[0]).toMatch(/is safe\.$/);
+    expect(r.stdout).not.toContain('correct AGENTS.md');
+  }), SLOW);
+
   it("says a rule the release drops is kept as the project's own", () => inWorld({
     v020: {
       'rules/extra.md': '# Extra\n\nA rule this release ships.\n',

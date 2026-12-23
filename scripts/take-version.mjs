@@ -965,7 +965,7 @@ function carryHookList(project, hookText, nextHookText, version) {
 }
 
 /** A leftover reference as the report prints it, the document's line cut to 100 characters. */
-function leftoverLine({ file, line, names, text }) {
+export function leftoverLine({ file, line, names, text }) {
   const shown = text.length > 100 ? `${text.slice(0, 99)}…` : text;
   return `${file}:${line} — names ${names.join(', ')}, now gone: ${shown}`;
 }
@@ -1234,6 +1234,7 @@ function apply(input) {
 
   // After the rules are generated: that is what deletes a dropped rule's generated file.
   const leftovers = leftoverReferences(project, before);
+  result.leftovers = leftovers;
 
   writeFileSync(
     join(project, '.tropis/installed.json'),

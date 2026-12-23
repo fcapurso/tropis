@@ -135,3 +135,58 @@ From `docs/playbooks/test-strategy.md`:
 | Criterion | Backed by |
 |---|---|
 | 1, 2, 3, 4 | `guards/check-version.test.js` |
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with git 2.43.0 and node
+v22.24.0 on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 3 are done. The backlog's move to `shipped` is committed after the review.
+
+### Verification results
+
+- Before task 2, `--guard check-version`: `2 failed, 19 passed`. The case for a line
+  alone received `not now`; the case with the release's own fault counted the stage that
+  fails on the line alone.
+- After it: `22 passed`. `--guard take-version`: `96 passed`.
+- In throwaway copies, the four new cases: with the second run's result ignored, 3 failed;
+  with every failure excused once a line is listed, 2 failed; with a check counted as
+  passing because it no longer runs, 1 failed.
+- `update`, `release`, `private-material`, `framework-integrity`, `decision-titles`,
+  `host-neutral` and `temporary-clauses` pass.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-check-lines`.
+
+### Judgment calls
+
+- What passes in the second run is read as passes, not as an absence of failure: a test
+  file that no longer loads without the line reports none of its tests by name, and would
+  otherwise have been excused. The fourth case holds it.
+- When anything is excused, every line the take listed becomes a step, since the second
+  run empties them together and cannot say which one a check failed on.
+
+### Outstanding
+
+- A line in a file the take does not search, such as a rule of the project's own, still
+  makes the answer `not now`. The update does not correct such a line, so the item does
+  not cover it.
+- An answer of `not now` also stays where emptying a line breaks its file, such as one entry
+  of a JSON document under `docs/`. It errs on the cautious side, and FW-142 says so.
+
+### After the first review
+
+The first fresh review reproduced three defects in the second run. It started where the
+first run had left the tree, so a stage that rebuilds a stale file passed the second time;
+its emptied lines were a commit of their own, so a stage reading the last commit no longer
+saw the release; and it wrote through a document that links out of the project. The second
+run now happens in a copy taken before the first, runs the framework checks and every stage
+up to the last broken one, amends the take's commit, and leaves such a document alone. This
+replaces the way decision 1 describes the run, not what it decides. Decision 3 holds for
+whether lines become steps; once they do, every listed line does.
+
+Three cases were added, each seen to fail in a throwaway copy with its own fix undone and
+the other two passing.

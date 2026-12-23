@@ -10,6 +10,9 @@
  * there with `takeVersion`, and runs them again: only failures the release causes make the
  * verdict `not now`. It lists each line the take adds to the project's `.gitignore` and
  * `.gitattributes`, so a duplicate the project wrote another way is seen before the take.
+ * A failure the release causes only through lines of the project's documents that name what
+ * it removed is not counted: the take lists those lines and `/update` corrects them, so each
+ * is a step instead (framework/DECISIONS.md, FW-142).
  * It also runs the project's own pipeline stages that need no running instance, before
  * and after the take, and a stage the release breaks makes the verdict `not now`. The
  * take is committed in the scratch copy first, since a stage may read committed content.
@@ -17,15 +20,15 @@
  * (including nothing to take), or exit 1 with one `check-version:` line on stderr.
  */
 import {
-  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync,
+  cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync,
   symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fingerprint } from './installed-files.js';
 import {
-  Refusal, fillInLines, run, takeVersion,
+  Refusal, fillInLines, leftoverLine, run, takeVersion,
 } from './take-version.mjs';
 
 const tropis = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -127,14 +130,17 @@ function acceptNewFiles(clone, newFiles) {
   return pointed;
 }
 
+const suiteFile = (suite, clone) => (typeof suite.name === 'string' && suite.name.startsWith(`${clone}/`)
+  ? suite.name.slice(clone.length + 1)
+  : suite.name);
+
+/** A test by its full name; a file that failed as a whole by its path and first message line. */
 function failingNames(parsed, clone) {
   const names = [];
   for (const suite of parsed.testResults ?? []) {
     const failed = (suite.assertionResults ?? []).filter((item) => item.status === 'failed');
     if (suite.status === 'failed' && failed.length === 0) {
-      const file = typeof suite.name === 'string' && suite.name.startsWith(`${clone}/`)
-        ? suite.name.slice(clone.length + 1)
-        : suite.name;
+      const file = suiteFile(suite, clone);
       const first = String(suite.message ?? '').split('\n')[0];
       names.push(`${file}: ${first}`);
     } else {
@@ -142,6 +148,22 @@ function failingNames(parsed, clone) {
     }
   }
   return names;
+}
+
+/**
+ * Which of `names`, as `failingNames` gives them, passed in this run. One that did not run,
+ * because its file no longer loads, has not passed.
+ */
+function passingAmong(names, parsed, clone) {
+  const failing = failingNames(parsed, clone);
+  const passed = new Set();
+  const files = [];
+  for (const suite of parsed.testResults ?? []) {
+    if (suite.status === 'passed') files.push(`${suiteFile(suite, clone)}: `);
+    for (const item of suite.assertionResults ?? []) if (item.status === 'passed') passed.add(item.fullName);
+  }
+  return names.filter((name) => !failing.includes(name)
+    && (passed.has(name) || files.some((file) => name.startsWith(file))));
 }
 
 function settingsThatDoNotFit(clone, result) {
@@ -262,12 +284,12 @@ function releaseLines(result) {
   return lines;
 }
 
-function stepsFor(held, breaking, changed, settings, ignored) {
+function stepsFor(held, breaking, changed, settings, ignored, corrected) {
   const lines = [];
   if (breaking) {
     lines.push(`this is a breaking release for a project on ${held}: read its section in RELEASES.md, then take it with --accept-breaking`);
   }
-  lines.push(...changed, ...settings);
+  lines.push(...changed, ...settings, ...corrected.map((leftover) => `correct ${leftoverLine(leftover)}`));
   for (const { file, line } of ignored) {
     lines.push(`the take adds ${line} to ${file}; if you already cover that path another way, keep one of the two`);
   }
@@ -287,14 +309,14 @@ function nestedEnv() {
 }
 
 /**
- * Runs each of the project's stage scripts in `STAGE_SCRIPTS` that exists in the clone,
+ * Runs each of the project's stage scripts in `names` that exists in the clone,
  * from the clone's root. A project's checks take as long as they take: no limit.
  * @returns {{ name: string, passed: boolean, output: string[] }[]}
  */
-function runStages(clone) {
+function runStages(clone, names = STAGE_SCRIPTS) {
   const env = nestedEnv();
   const stages = [];
-  for (const name of STAGE_SCRIPTS) {
+  for (const name of names) {
     const script = `pipeline/${name}.sh`;
     if (!existsSync(join(clone, script))) continue;
     const ran = run('bash', [script], { cwd: clone, env, timeout: undefined });
@@ -304,10 +326,11 @@ function runStages(clone) {
 }
 
 /**
- * One line per stage that ran on either side, and the stages the release broke.
+ * One line per stage that ran on either side, and the stages the release broke. `excused`
+ * names the stages that fail only on lines the update corrects.
  * @returns {{ lines: string[], broken: string[] }}
  */
-function stageReport(clone, before, after, held, target) {
+function stageReport(clone, before, after, held, target, excused = []) {
   const lines = [];
   const broken = [];
   const tailLines = (stage) => stage.output.map((line) => `  ${line}`);
@@ -319,7 +342,9 @@ function stageReport(clone, before, after, held, target) {
       lines.push(`${name}: ${was.passed ? 'passed' : 'failed'} on ${held}; it does not exist on ${target}`);
     } else if (!was) {
       if (now.passed) lines.push(`${name}: passed on ${target}; it did not exist on ${held}`);
-      else {
+      else if (excused.includes(name)) {
+        lines.push(`${name}: failed on ${target} only on lines the update corrects, not counted against the release; it did not exist on ${held}`);
+      } else {
         broken.push(name);
         lines.push(`${name}: failed on ${target}; it did not exist on ${held}`, ...tailLines(now));
       }
@@ -329,6 +354,8 @@ function stageReport(clone, before, after, held, target) {
       lines.push(`${name}: failed on ${held}, passed on ${target}`);
     } else if (now.passed) {
       lines.push(`${name}: passed on ${held} and on ${target}`);
+    } else if (excused.includes(name)) {
+      lines.push(`${name}: passed on ${held}, failed on ${target} only on lines the update corrects, not counted against the release`);
     } else {
       broken.push(name);
       lines.push(`${name}: passed on ${held}, failed on ${target}`, ...tailLines(now));
@@ -367,6 +394,74 @@ function runSuite({ project, clone, resultsPath, command }) {
     }
   }
   return { results, output: tail(`${tested.stdout}\n${tested.stderr}`) };
+}
+
+/**
+ * Copies the scratch clone, for the run without the lines. File times are kept: ignored
+ * build output is copied too, and a build tool would take it for newer than what the release
+ * changed. Returns null when something in it cannot be copied, and then nothing is excused.
+ */
+function copyOf(clone, to) {
+  try {
+    cpSync(clone, to, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+    return to;
+  } catch {
+    return null;
+  }
+}
+
+/** Commits in the scratch copy with `args`. Returns what git said when it could not, or null. */
+function commitInClone(clone, ...args) {
+  const committed = run('git', ['-C', clone, 'commit', '-q', '--no-verify', ...args], {
+    env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: 'check-version',
+      GIT_AUTHOR_EMAIL: 'check-version',
+      GIT_COMMITTER_NAME: 'check-version',
+      GIT_COMMITTER_EMAIL: 'check-version',
+    },
+  });
+  if (committed.status === 0) return null;
+  return `${committed.stderr || committed.stdout}`.trim().split('\n')[0];
+}
+
+/**
+ * Empties each line of `leftovers` in `copy`. A document that is a link out of the copy is
+ * left as it is: writing through it would change a file this command promises not to touch.
+ */
+function emptyLines(copy, leftovers) {
+  const inside = `${realpathSync(copy)}${sep}`;
+  for (const file of new Set(leftovers.map((leftover) => leftover.file))) {
+    const path = realpathSync(join(copy, file));
+    if (!path.startsWith(inside)) continue;
+    const lines = readFileSync(path, 'utf8').split('\n');
+    for (const leftover of leftovers) if (leftover.file === file) lines[leftover.line - 1] = '';
+    writeFileSync(path, lines.join('\n'));
+  }
+}
+
+/**
+ * Which failures come only from `leftovers`, the lines that name what the release removed:
+ * those of `caused` and `broken` that pass in `copy`, the clone as it stood when the first
+ * run after the take began, once the lines are emptied there. Found by running again, never
+ * by a check's name, because one check can report such a line and a fault of the release
+ * together. The lines must be the only difference between the two runs, so the second has
+ * the same start, the same order up to the last broken stage, and one commit for the take.
+ * A failure only the emptied lines bring on is ignored.
+ * @returns {{ checks: string[], stages: string[] }}
+ */
+function failingOnlyOnLeftovers({ project, copy, leftovers, caused, broken, resultsPath }) {
+  const none = { checks: [], stages: [] };
+  if (copy === null || caused.length + broken.length === 0) return none;
+  emptyLines(copy, leftovers);
+  // A stage may read committed content only, or what the last commit changed.
+  if (commitInClone(copy, '-a', '--amend', '--no-edit') !== null) return none;
+  const { results } = runSuite({ project, clone: copy, resultsPath, command: 'install' });
+  if (results === null) return none;
+  const last = Math.max(...broken.map((name) => STAGE_SCRIPTS.indexOf(name)));
+  const stages = runStages(copy, STAGE_SCRIPTS.filter((_, i) => i <= last))
+    .filter((stage) => stage.passed && broken.includes(stage.name)).map((stage) => stage.name);
+  return { checks: passingAmong(caused, results, copy), stages };
 }
 
 /**
@@ -449,20 +544,14 @@ function checkVersion({ project, from = null }) {
     // A stage may read committed content only, such as an export of HEAD.
     if (git(clone, 'status', '--porcelain').stdout.trim() !== '') {
       git(clone, 'add', '-A');
-      const committed = run('git', ['-C', clone, 'commit', '-q', '--no-verify', '-m', `check-version: take ${target}`], {
-        env: {
-          ...process.env,
-          GIT_AUTHOR_NAME: 'check-version',
-          GIT_AUTHOR_EMAIL: 'check-version',
-          GIT_COMMITTER_NAME: 'check-version',
-          GIT_COMMITTER_EMAIL: 'check-version',
-        },
-      });
-      if (committed.status !== 0) {
-        const first = `${committed.stderr || committed.stdout}`.trim().split('\n')[0];
-        return { status: 1, text: `check-version: could not commit the take in the scratch copy: ${first}\n` };
+      const refused = commitInClone(clone, '-m', `check-version: take ${target}`);
+      if (refused !== null) {
+        return { status: 1, text: `check-version: could not commit the take in the scratch copy: ${refused}\n` };
       }
     }
+
+    // Copied before anything runs on the release, for the run without the lines.
+    const copy = result.leftovers.length > 0 ? copyOf(clone, join(tmp, 'corrected', basename(project))) : null;
 
     // After the take a project that owns its package file may hold a lockfile that no
     // longer matches it, which ci refuses: install, as the check did before the baseline.
@@ -477,18 +566,29 @@ function checkVersion({ project, from = null }) {
       };
     }
     const results = after.results;
-    const stages = stageReport(clone, stagesBefore, runStages(clone), held, target);
+    const stagesAfter = runStages(clone);
 
     const names = failingNames(results, clone);
     const passed = results.numPassedTests ?? 0;
     const failed = results.numFailedTests ?? 0;
-    const caused = before === null ? names : names.filter((name) => !before.includes(name));
+    const newlyFailing = before === null ? names : names.filter((name) => !before.includes(name));
     const already = before === null ? [] : names.filter((name) => before.includes(name));
-    const testsFailed = before === null ? (failed > 0 || names.length > 0) : caused.length > 0;
+    const excused = failingOnlyOnLeftovers({
+      project,
+      copy,
+      leftovers: result.leftovers,
+      caused: newlyFailing,
+      broken: stageReport(clone, stagesBefore, stagesAfter, held, target).broken,
+      resultsPath: join(tmp, 'corrected.json'),
+    });
+    const caused = newlyFailing.filter((name) => !excused.checks.includes(name));
+    const stages = stageReport(clone, stagesBefore, stagesAfter, held, target, excused.stages);
+    const corrected = excused.checks.length + excused.stages.length > 0 ? result.leftovers : [];
+    const testsFailed = caused.length > 0;
     const changed = changedLines(result);
     const settings = settingsThatDoNotFit(clone, result);
     const ignored = addedLines(project, clone);
-    const steps = stepsFor(held, breaking, changed, settings, ignored);
+    const steps = stepsFor(held, breaking, changed, settings, ignored, corrected);
     const notNow = testsFailed || stages.broken.length > 0;
     const verdict = notNow ? 'not now' : (steps.length > 0 ? 'safe with these steps' : 'safe');
     const why = [
@@ -497,6 +597,12 @@ function checkVersion({ project, from = null }) {
     ];
     const testLines = [`${passed} passed, ${failed} failed`];
     if (caused.length > 0) testLines.push('failing because of the release:', ...caused.map((name) => `  ${name}`));
+    if (excused.checks.length > 0) {
+      testLines.push(
+        'failing only on lines the update corrects, not counted against the release:',
+        ...excused.checks.map((name) => `  ${name}`),
+      );
+    }
     if (already.length > 0) {
       testLines.push('already failing before the release, not counted against it:', ...already.map((name) => `  ${name}`));
     }
