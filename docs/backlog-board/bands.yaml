@@ -38,19 +38,6 @@ backlog-file-holds-open-work:
   seen:
     status: idea
     blockers: []
-check-allows-for-lines-the-update-corrects:
-  band: B
-  value: 4
-  valueWhy: Adopters jumping several releases are the most likely to be told not now
-    over a line the update itself corrects.
-  effort: 2
-  effortWhy: The pre-update check leaves out failures on lines the update lists and
-    corrects, with a test on such a line.
-  verdict: "Do next: decided by the developer on 2026-12-23 for the release adopters
-    take."
-  seen:
-    status: building
-    blockers: []
 document-rule-reaches-a-new-document:
   band: C
   value: 3

@@ -190,3 +190,75 @@ whether lines become steps; once they do, every listed line does.
 
 Three cases were added, each seen to fail in a throwaway copy with its own fix undone and
 the other two passing.
+
+## Review record
+
+Written by the session that built the plan, from the reports of two fresh Claude Code
+subagents on Opus (claude-opus-5-6): the first reviewed the whole branch, the second the
+branch with the first one's findings fixed. Linux x86_64, in a Claude Code cloud session.
+
+Subagent tokens: 264869 (124,645 and 140,224).
+
+### Checks re-run
+
+- By the first reviewer: `check-version` `22 passed`, `take-version` `96 passed`,
+  `leftover-references` `14 passed`, and seven text guards; the plan's two mutations; seven
+  probe cases of its own, three of which failed.
+- By the second: `check-version` `25 passed`, `take-version` `96 passed` and thirteen other
+  guards; five mutations; and real projects with a linked entry file, CRLF text, a package
+  file of their own and stages that need a clean tree.
+- By the builder, after the last fix: its new case fails with the fix undone; with the copy
+  made to fail, the check still gives its report and answers `not now`. The pipeline runs
+  the whole self-check on the merged code.
+
+### Found
+
+Public exposure: both read the diff for names, home paths, hostnames, session ids and
+addresses: nothing.
+
+First review:
+
+1. The second run started where the first had left the tree, so a stage that rebuilds a
+   stale file passed the second time and a real fault read as safe. Fixed: it runs in a
+   copy taken before the first.
+2. The emptied lines were a commit of their own, hiding the release from a stage that reads
+   the last commit. Fixed: the take's commit is amended.
+3. The check wrote through a document that links out of the project. Fixed: such a document
+   is left alone.
+4. A check that fails at random can be put down to the lines. Kept, in FW-142: telling them
+   apart needs a third run.
+5. Emptying a line of a JSON document breaks it, so the answer stays `not now`. Kept, in
+   FW-142: it is the cautious answer.
+6. The release note promised too much. Fixed.
+7. Every listed line becomes a step, not only those a check fails on. Kept, and the command
+   now says so.
+
+Second review:
+
+8. The copy gave files new times, so a build tool could take an old output for a fresh one
+   and pass. Fixed: times are kept.
+9. A file that cannot be copied stopped the whole check. Fixed: nothing is excused then.
+10. FW-142 left out a document that links out of the project, and two lines were not
+    wrapped. Fixed.
+11. It saw one case pass with every failure excused, where the plan says it fails. Not
+    reproduced: run again on the final code, that case fails.
+
+The fixes for 8 and 9 are the ones the second reviewer described, mechanical, and got no
+third review. No case holds 9: a file its owner cannot read is readable to root, which
+runs the guards in some containers.
+
+### Outstanding disposition
+
+Nothing is left open.
+
+### Learnings routed
+
+Nothing generalises beyond FW-142.
+
+### Merged because
+
+Both reviews have reported, every finding is answered above, and the checks pass.
+
+### Tests changed
+
+- `guards/check-version.test.js` — **adapts**: cases added, no expectation moved.
