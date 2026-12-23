@@ -11,5 +11,8 @@ export default {
   Layout: () => h(DefaultTheme.Layout, null, {
     'nav-bar-content-after': () => h(VersionPicker),
     'layout-top': () => h(NewerVersion),
+    'doc-before': () => h(NewerVersion, { place: 'page' }),
+    'page-top': () => h(NewerVersion, { place: 'page wide' }),
+    'home-hero-before': () => h(NewerVersion, { place: 'page wide' }),
   }),
 };

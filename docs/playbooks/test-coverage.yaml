@@ -143,6 +143,10 @@ paths:
     automated: guards/update.test.js
   - path: scripts/user-docs.mjs
     automated: guards/user-docs.test.js
+  - path: scripts/user-docs-languages.mjs
+    automated: guards/user-docs-languages.test.js
+  - path: scripts/user-docs-words.mjs
+    automated: guards/user-docs-languages.test.js
   - path: scripts/verification.js
     automated: guards/verification.test.js
   - path: scripts/workflow-runners.mjs
@@ -306,6 +310,8 @@ paths:
   - path: guards/trigger-probe.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/update.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/user-docs-languages.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/user-docs-repeats.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy

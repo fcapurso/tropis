@@ -69,6 +69,19 @@ locale alone. A locale's `head` replaces a site tag whose first attribute is the
     is on `main`. The line is rewritten here, so the link gets `target="_self"`.
 11. `templates/optional-features.yaml` gets an entry, offered only when the product's
     screens speak several languages.
+12. **Changed after the developer's look, 2026-12-23**, on their instruction to translate the
+    site's fixed words and to use VitePress without any tweak:
+    - The Markdown step of decision 5 is gone, and the step for front matter with it. An
+      address starting with `/` is VitePress's own: the default language's page or file,
+      and `/nl-NL/…` for the language's. Relative addresses and shared files work as before,
+      since the files are copied into the staged folder.
+    - Tropis has the site's own words in Dutch, French, German, Italian, Portuguese and
+      Spanish, against the second global constraint. `language.json` replaces any of them.
+    - The page for a wrong address and "Copied" are translated per language, through
+      `themeConfig.notFound` and `--vp-code-copy-copied-text-content`. The headings of boxes
+      and "Copy code" have one VitePress setting for the site, in the default language.
+    - The line on an older version stands above the page's text on a phone, through theme
+      slots, in place of two rules that overrode VitePress's classes.
 
 ## Delivers
 
@@ -83,8 +96,8 @@ user-docs-in-several-languages
 ## Global Constraints
 
 - Edit the source folders only, never `.claude/` or `.tropis/`.
-- No language is named as an adopter's. No shipped translation of the labels: Tropis
-  would have to keep them true.
+- No language is named as an adopter's. No shipped translation of the labels, until
+  decision 12.
 
 ## Traps
 
@@ -115,14 +128,16 @@ From `docs/playbooks/test-strategy.md`, a generated page:
 | `scripts/user-docs-languages.mjs` | new: languages, labels, missing pages, configuration |
 | `scripts/user-docs.mjs` | uses it in `stage`, `build` and `preview` |
 | `scripts/installed-scripts.txt` | the new script |
-| `templates/docs-site/language-paths.mjs` | new: the Markdown step of decision 5 |
+| `scripts/user-docs-words.mjs` | new: the site's own words, in seven languages |
+| `templates/docs-site/theme/index.mjs` | the older-version line above the page's text on a phone |
 | `templates/docs-site/theme/versions.mjs` | the reader's language and each version's |
 | `templates/docs-site/theme/VersionPicker.vue` | stays in the language; labels |
 | `templates/docs-site/theme/NewerVersion.vue` | stays in the language; labels |
 | `templates/optional-features.yaml` | the new entry |
 | `templates/README.md` | the operator guide's section |
 | `guards/user-docs-languages.test.js` | new |
-| `guards/user-docs.test.js` | **adapts** — a new export or argument, if any |
+| `templates/docs-site/theme/home.mjs` | new: a version's first page |
+| `guards/release.test.js` | **adapts** — its scratch project copies the new script too |
 | `guards/optional-features.test.js` | **adapts** — the new entry, if a case lists them |
 | `docs/playbooks/test-coverage.yaml` | the new script |
 | `docs/user/guides/maintainer.md` | a sentence on languages |
@@ -161,3 +176,193 @@ From `docs/playbooks/test-strategy.md`, a generated page:
 | 3 | the configuration in that guard, the browser check, and the developer's look |
 
 Append `## Handover report` to this file when the work is committed.
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with git 2.43.0, node
+v22.24.0, VitePress 1.6.4 and Chromium through Playwright, on Linux x86_64, in a Claude
+Code cloud session.
+
+### Task completion
+
+Tasks 1 to 4 are done.
+
+### Verification results
+
+- `guards/user-docs-languages.test.js` and `guards/user-docs.test.js`, run together from a
+  copy of the source: `Tests: 77 passed, 77 total`.
+- A site in one language, built with the script on `main` and with this one: every HTML
+  page is the same once the hashes in file names are taken out, and `versions.json` is the
+  same file. The theme's own script and stylesheet differ. Since decision 12 the theme's
+  two further slots also leave empty comment marks in each page.
+- A real site in English, Dutch and French, versions 1.0 (English), 1.1 (and Dutch) and
+  1.2 (and French), opened in a browser by `.evidence/check.js`. Every address and page
+  language was as expected: the switcher keeps the page; an address starting with `/` stayed
+  in the language, before decision 12; `ankerketting` finds the Dutch page and `anchor` finds nothing there;
+  1.2 to 1.1 to 1.2 stays Dutch, and 1.0 opens English; French to 1.1 opens English; the
+  notes of 1.1 open the Dutch notes under `latest/`. An Arabic folder, in an earlier run,
+  read from right to left.
+- A picture of 9,000 bytes shared by three languages is published once.
+- `preview` with a page missing warned, and showed the page once it was written.
+- The self-check and the guards on the committed work: in the review record.
+
+### Scope
+
+Only files in the File Structure table. Worktree:
+`../tropis-user-docs-in-several-languages`.
+
+### Judgment calls
+
+- Three letters alone are not a language, against the letter of the first criterion:
+  `src`, `bin` and `new` are language codes too.
+- A language's description and labels are in a file in its folder, not in the settings,
+  so the folders stay the only list.
+- Labels were not shipped in any language but English, and an address starting with `/` in
+  a translated page stayed in its language: decision 12 changed both.
+- A preview warns of a missing page where a build refuses it.
+
+### What the plan got wrong
+
+- Decision 10 came from the browser check. The same check showed that on a phone the line
+  on an older version pushed the top bar down, under the open menu, so the menu could not
+  be closed: two rules in `NewerVersion.vue` correct it. Both faults are on `main` today.
+
+### Outstanding
+
+The developer's look, `docs/verification/2026-12-22-user-documentation-in-several-languages.md`.
+
+### After the developer's look
+
+Decision 12, built and tried in the browser again on the same three-language site, whose
+French folder has no `language.json` and whose Dutch one replaces one word. Every address,
+page language and search result as in *Verification results*. The page for a wrong address,
+the search box and its pop-up, the page links and "Copied" after a click are Dutch and
+French on their pages; "Copy Code" and "TIP" are English on all three. At 1360 and 960
+pixels wide the older-version line is above the bars, at 800 and 390 above the page's text,
+and the phone's menu opens and closes.
+
+## Review record
+
+Written by the session that built the plan, from the reports of two fresh Claude Code
+subagents on Opus. The first reviewed the whole branch, the second the commit that
+answered the first. Git 2.43.0, node v22.24.0, VitePress 1.6.4 and Chromium through
+Playwright, Linux x86_64, in a Claude Code cloud session.
+
+A third reviewed the commit of decision 12. Subagent tokens: 508821 (190,752, 143,096 and
+174,973).
+
+### Checks re-run
+
+- By the first reviewer: the self-check, exit 1 on two cases of `guards/release.test.js`
+  (finding 1); `--guard user-docs-languages` `27 passed`, `user-docs` `50 passed`,
+  `private-material` `30 passed`, `optional-features` `23 passed`; the plan check; the
+  three-language site and its browser check, every address and language `ok`; this
+  repository's own documentation built with the old and the new script, 25 of 25 pages
+  the same once file hashes and scope ids are taken out; seven guards broken on purpose,
+  six caught.
+- By the second reviewer: `--guard user-docs-languages` `29 passed`, `user-docs`
+  `50 passed`, `release` `121 passed`, `optional-features` `23 passed`,
+  `private-material` `30 passed`, `decision-titles` `17 passed`; four real builds, a
+  preview, and the browser check; eight breaks, three caught.
+- By the third reviewer: `--guard user-docs-languages` `30 passed`, `user-docs`
+  `52 passed`, `release` `121 passed`, `optional-features` `24 passed`, `private-material`
+  `30 passed`, `decision-titles` `17 passed`; the three-language site and its browser
+  check, every line `ok`; three further real sites; five breaks, three caught.
+- By the builder, after the last fix: the real build and the browser check, every line
+  `ok`, and `bash scripts/check-blueprint.sh`
+  `Self-check passed`, exit 0, on the branch rebased over both plans. That was before
+  decision 12. The pull request's first run, after it, failed on two things the review
+  had not run into: the new words module lacked the line that says it is shared, and the
+  decision named it in backticks. Both fixed; the merge waits for the whole self-check in
+  the pull request's own pipeline.
+
+- After the rebase over the two plans this one merges after: every conflict was both sides
+  adding at one place, in `RELEASES.md`, `framework/DECISIONS.md`,
+  `guards/optional-features.test.js`, `templates/README.md` and
+  `templates/optional-features.yaml`, and was settled by keeping both. A comparison of the
+  branch's added and removed lines before and after the first rebase shows only the
+  decision's new number and a heading both sides had. A real build with a quoted Dutch description writes it escaped on
+  every Dutch page, and the browser check is `ok` on every line.
+
+### Found
+
+Public exposure: both reviewers read the added lines for names, home paths, hostnames and
+addresses: nothing.
+
+First review:
+
+1. The self-check was red: a scratch project of `guards/release.test.js` lacked the new
+   script — fixed, and the file added to the plan's table. The handover had left the
+   self-check to this record without saying it had not finished.
+2. A folder inside another named for a language, such as `guides/fr`, was shown as French
+   — fixed: the build refuses it.
+3. Front matter and `srcset` did not keep the language's files — fixed.
+4. No rule tells an agent to write a page in every language, and a missing one is found
+   only by the release's documentation job — kept: filed as
+   `missing-translation-is-seen-before-a-release`, since the rule it belongs to is
+   another item's work.
+5. English notes read wrongly inside a right-to-left page — fixed.
+6. The label `releaseNotes` did nothing for the default language — fixed.
+7. The optional feature was recognised only by `language.json` — fixed.
+8. The refusal did not say why a folder counts as a language — fixed.
+9. Addresses in the text of raw HTML code were rewritten — fixed.
+10. No test of where the version picker leads — fixed: the choice is a function of its own.
+11. A version whose default language was another one opens its default — kept: rare, and
+    in FW-146.
+
+Second review, of those fixes:
+
+1. A raw HTML tag with a `>` in an attribute was skipped — fixed, with a case.
+2. The refusal of finding 2 also took `guides/FR`, which VitePress shows correctly —
+   fixed: only the exact name.
+3. Front matter text starting with `/` was rewritten — fixed: only the keys that hold an
+   address.
+4. The pattern of finding 7 missed `fil-PH` — fixed. It takes `ui/` for a language —
+   kept, and said beside it.
+5. Four fixes had no guard — fixed, one case or assertion each.
+6. The wording of a refusal and an unwrapped line — fixed.
+
+The second review's fixes are mechanical, each as the reviewer described it, and got no
+review of their own.
+
+Third review, of decision 12:
+
+1. The headings of `> [!NOTE]` boxes have no setting in VitePress, so three of the words did
+   nothing — fixed: the words are gone, and the guide says such a box takes a title.
+2. A Chinese, Korean, Persian or Russian page lost VitePress's own "Copied" — fixed.
+3. On a phone, pages with the layouts `page` and `home` lacked the older-version line or had it
+   edge to edge — fixed. The page for a wrong address has no such place and goes without.
+4. Four words a screen reader speaks in the search box could be translated — fixed.
+5. This file was damaged and contradicted decision 12 — fixed.
+6. Pages of a one-language site differ by empty comment marks — kept, harmless, and said in
+   the handover report.
+7. Two parts had no guard — fixed, a case each.
+8. "Copied" could come from the wrong region — fixed.
+9. Wording, and a space before a French colon — fixed.
+
+These fixes are as the reviewer described them too, and got no review of their own.
+
+### Outstanding disposition
+
+- The developer's look: passed on 2026-12-23, recorded in
+  `docs/verification/2026-12-22-user-documentation-in-several-languages.md`. They then
+  asked for the site's fixed words to be translated with VitePress as it comes: decision 12.
+- A raw HTML link to `/page` never gets the site's root, in any language, and did not
+  before: kept, a Markdown link does.
+
+### Learnings routed
+
+- VitePress finds a page's language by a pattern anywhere in its path, and its router
+  takes the click on a link to another version: in FW-146 and beside the code.
+- Nothing for another project beyond what this item ships.
+
+### Merged because
+
+Three fresh reviews have reported, every finding is answered above, the checks pass, and the
+developer has looked at the pages.
+
+### Tests changed
+
+- `guards/release.test.js` — **adapts**: its scratch project copies both scripts.
+- `guards/optional-features.test.js` — **adapts**: the new feature joins the list of what
+  a project that uses it has.

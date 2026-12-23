@@ -36,6 +36,8 @@ ci-minutes.mjs
 workflow-triggers.js
 workflow-runners.mjs
 user-docs.mjs
+user-docs-languages.mjs
+user-docs-words.mjs
 closing-issues.mjs
 dependency-licences.mjs
 architecture.mjs

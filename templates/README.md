@@ -288,6 +288,60 @@ After changing either file run `npm --prefix .tropis run rules`, and commit the 
 writes. Once the project uses this documentation, setup and `/update` offer to write the
 style with you, while you have neither written nor declined one.
 
+The documentation can be in several languages, on one site. Give each language beside
+the default one a folder directly under `docs/user/`, named for its code, `nl`, `nl-NL`
+or `zh-Hans`, that holds every page again at the same relative path, translated:
+
+    docs/user/index.md            docs/user/nl-NL/index.md
+    docs/user/guides/export.md    docs/user/nl-NL/guides/export.md
+
+The folders are the only list of languages. Three letters alone, such as `fil`, need a
+region, `fil-PH`, because ordinary names such as `src` are also language codes. The pages
+outside those folders are the default language; set its code, `en-US` unless you say
+otherwise, as `"userDocs": { "language": "<code>" }` in `.tropis/project.json`. Every page
+then has a switcher that opens it in another language, and each language has its own
+sidebar, search and page language. `build` fails, naming each page, while one language
+has a page another lacks; `preview` only warns, so you can look at a translation under
+way.
+
+- **Words of the site itself.** The sidebar's labels are your pages' titles. The rest,
+  such as *On this page*, *Search* and the page for a wrong address, Tropis has in English,
+  Dutch, French, German, Italian, Portuguese and Spanish, for any region of them. For
+  another language, to replace a word, and for the link preview, write
+  `docs/user/<code>/language.json`:
+
+      {
+        "description": "<the description, in this language>",
+        "labels": { "search": "<…>", "onThisPage": "<…>" }
+      }
+
+  Both keys are optional. Without a description the language uses the project's; in a
+  language Tropis has no words for, a label you leave out stays English, and the build
+  names it in a warning. The keys are listed under `LABELS` in
+  `.tropis/scripts/user-docs-words.mjs`. For the default language put `labels` in
+  `docs/user/language.json`.
+- **A few words are the same in every language.** VitePress, which builds the site, has one
+  setting for the whole site for the headings of `:::` boxes, such as *TIP*, and for *Copy
+  code*: they are in the default language, and a further language's `language.json` that
+  names one fails the build. A `> [!NOTE]` box is headed in English. Give a box its own
+  title to have it in the page's language, `::: tip Conseil` or `> [!NOTE] Remarque`. Some
+  labels only a screen reader speaks, such as *Sidebar Navigation*, are always English.
+- **Pictures, videos and other files are shared.** A translated page keeps the relative
+  address of the page it translates, such as `images/export.png`. To replace a file for one
+  language, put yours at the same path in its folder: `docs/user/nl-NL/images/export.png`.
+  An address starting with `/`, such as `/export.png` for a file in `docs/user/public/`, is
+  the same file in every language: for a language's own, put it in
+  `docs/user/nl-NL/public/` and write `/nl-NL/export.png` in that language's pages.
+- **Links.** Link pages by relative address, `../install.md`, and a translated page's links
+  stay in its language as they are. One starting with `/` opens the default language's page:
+  in a translated page write the language first, `/nl-NL/install`. Name no folder inside
+  another for one of your languages, such as `docs/user/guides/fr/` on a site in French: the
+  build refuses it.
+- **The release notes page is in every language**, from the one notes file, untranslated,
+  under the title the label `releaseNotes` gives.
+- **Versions.** Choosing another version stays in the reader's language where that version
+  has it, and opens the default language where it does not.
+
 A release publishes the documentation. Your promote pipeline calls
 `.github/workflows/tropis-docs.yml` after it pushes the tag, with a job such as
 
@@ -490,7 +544,7 @@ where an update merges one or moves it, its report says so.
 | `docs/architecture.md` | the architecture page check | Markdown with generated lists: *Your architecture page* |
 | `docs/backlog-board/bands.yaml` | the backlog board, `/next`, `/refresh-board` and the sprint | YAML: each backlog item's band |
 | `docs/readme/readme.yaml` | `/refresh-readme` and the README freshness line of `/next` | YAML: the README's level |
-| `docs/user/` | `user-docs.mjs` and `.github/workflows/tropis-docs.yml`; `theme.css` there by the site | Markdown pages: *The product's user documentation* |
+| `docs/user/` | `user-docs.mjs` and `.github/workflows/tropis-docs.yml`; `theme.css` there by the site | Markdown pages, and a folder for each further language with its optional `language.json`: *The product's user documentation* |
 
 ## The pipeline
 

@@ -66,6 +66,7 @@ Run from the project's root.
 | `docs/BLUEPRINT-UPSTREAM.md` | what waits to be sent to Tropis | `/capture-learning`, `/flush-upstream` |
 | `docs/user/` | your product's user documentation | you and sessions |
 | `docs/user/theme.css` | your own styles for the user documentation, loaded after the shipped theme's | you |
+| `docs/user/<language code>/` | the same pages in another language, such as `docs/user/nl-NL/`, with an optional `language.json` for the site's own words | you and sessions |
 | `pipeline/` | your pipeline's stage scripts | you |
 | `pipeline/prose.txt` | what counts as prose, and what may go straight to a main branch that is not gated | you |
 | `.github/workflows/` | the pipeline and its callers | updates, and you for your own |
