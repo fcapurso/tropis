@@ -355,6 +355,9 @@
   "notes": {
     "user-docs-in-several-languages": [
       "PR 694: ships built-in site translations (nl, fr, de, it, pt, es) not checked by a native speaker; Italian check by Filippo would help. VitePress used without tweaks except the quote-escape fix."
+    ],
+    "requested-work-has-a-backlog-item": [
+      "PR 696: Dependabot and revert PRs not exempt; reason shown not judged; backlog rule now 46 words over, /rule-prune before release."
     ]
   },
   "models": {
