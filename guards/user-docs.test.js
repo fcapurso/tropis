@@ -792,7 +792,9 @@ if (process.argv[2] === 'build') {
     };
     put('docs/user/index.md', '# Overview\n\n[Install](./install.md)\n');
     put('docs/user/install.md', '# Install\n\n[Overview](./index.md)\n');
-    put('.tropis/scripts/user-docs.mjs', readFileSync(join(blueprint, 'scripts/user-docs.mjs'), 'utf8'));
+    for (const script of ['user-docs.mjs', 'user-docs-languages.mjs', 'user-docs-words.mjs']) {
+      put(`.tropis/scripts/${script}`, readFileSync(join(blueprint, 'scripts', script), 'utf8'));
+    }
     put('.tropis/docs-site/package.json', '{}\n');
     put('.tropis/docs-site/node_modules/vitepress/package.json', '{}\n');
     put('.tropis/docs-site/node_modules/vitepress/bin/vitepress.js', GENERATOR);
