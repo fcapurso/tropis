@@ -5,5 +5,6 @@
   "planning": ["docs/superpowers/plans/**", "docs/superpowers/specs/**"],
   "tests": ["**/__tests__/**", "**/*.test.*", "**/*.spec.*", "test/**", "tests/**", "pipeline/**", ".github/workflows/**"],
   "dependencies": ["package.json", "**/package.json", "package-lock.json", "**/package-lock.json", "npm-shrinkwrap.json", "**/npm-shrinkwrap.json", "allowed-licences.yaml", "THIRD-PARTY-NOTICES.md"],
-  "architecture": ["docs/architecture.md", "pipeline/architecture.mjs"]
+  "architecture": ["docs/architecture.md", "pipeline/architecture.mjs"],
+  "user-docs": ["docs/user/**"]
 }

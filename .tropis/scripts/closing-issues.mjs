@@ -108,7 +108,12 @@ function catalogAt(root, commit) {
   return { error: why };
 }
 
-function readBody(root, opts, env) {
+/**
+ * A pull request's description: `opts.bodyFile`'s text, or that of `opts.pullRequest`
+ * through `gh api`. backlog-item-named.mjs reads it through this too.
+ * @returns {{ body?: string, error?: string }}
+ */
+export function readBody(root, opts, env) {
   if (opts.bodyFile !== undefined) {
     try {
       return { body: readFileSync(opts.bodyFile, 'utf8') };

@@ -412,6 +412,69 @@ features:
     decline: >-
       Only record it, and say that the documentation build goes on warning at each release.
 
+  - id: user-docs-style
+    title: Your own writing style for the documentation
+    gives: >-
+      How the project's text for its users should read, handed to every agent that writes
+      it. Without one, agents get only Tropis's own baseline, `.tropis/rules/user-docs.md`.
+    broughtBy: .tropis/rules/user-docs.md
+    templates: []
+    inUse:
+      - path: .claude/rule-additions/user-docs.md
+    needs: user-docs
+    candidates:
+      - '**/*{style,writing,editorial,content}*guid*'
+      - '**/*style*guid*/**'
+      - '**/style.md'
+      - '**/{voice,tone,glossary,terminology}*.md'
+      - '**/*{-,_}{voice,tone,glossary,terminology}.md'
+      - '!docs/user/**'
+    lookFor: >-
+      A rule of the project's own about documentation or wording, a section on tone in
+      `AGENTS.md` or `CONTRIBUTING.md`, and corrections to such text that the developer made
+      in plans, review records or comments in the backlog.
+    adopt: >-
+      Read `.tropis/rules/user-docs.md` and two or three pages the project already has. Ask
+      the developer what to add or change: how formal the text is, words to use or avoid,
+      what they keep having to correct, and which language or spelling. Write the answers to
+      `.claude/rule-additions/user-docs.md`, plain text with no header, each as an
+      instruction with an example. Ask too where else the product's users read text, such as
+      email templates or a video's narration, and add those paths to `user-docs` in
+      `.claude/rule-areas.json`. Then run `npm --prefix .tropis run rules`, and commit both
+      files with the rule it writes.
+    move: >-
+      Move what the project already says about it into that file, the same way, and leave a
+      link where it was. A rule of its own about this becomes the addition: move its text
+      there and its paths into the area, then delete it.
+
+  - id: user-docs-languages
+    title: The user documentation in several languages
+    gives: >-
+      The documentation site holds the manual in each language you write it in, with a
+      switcher, and the checks fail while one language lacks a page another has.
+    broughtBy: .tropis/scripts/user-docs-languages.mjs
+    templates: []
+    inUse:
+      # Close to what the build takes for a language's folder: guides/ is not one. An
+      # ordinary two-letter folder, such as ui/, passes for one, and the offer is not made.
+      - path: docs/user/{??,??-*,???-*}/index.md
+    needs: user-docs
+    onlyWhen: The product's screens, or its users, speak more than one language.
+    candidates: ['**/{locales,i18n,translations,lang}/**/*.{json,yml,yaml,po,properties}']
+    lookFor: >-
+      The languages the product's own screens speak, and any page of the manual already
+      translated, wherever it is kept.
+    adopt: >-
+      Give each language beside the default one a folder in `docs/user/` named for its code,
+      with every page translated at the same path, and a `language.json` where
+      `.tropis/README.md` says it needs one, under *The product's user documentation*. File the
+      translation with `/idea` when it is not written yet: the checks and the build refuse a
+      folder that holds only some of the pages. Where the pages directly in `docs/user/` are not in
+      English, set `userDocs.language` in `.tropis/project.json`.
+    move: >-
+      Move the translated pages the project has into those folders, and retire what
+      published them.
+
   - id: architecture-page
     title: An architecture page whose lists are written from the code
     gives: >-

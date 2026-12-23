@@ -82,6 +82,11 @@ once on the version the project holds and once with the release taken, in its sc
 copy. It can take as long as those stages take in CI. Run it in the background where a
 command may be stopped sooner. A stage the release breaks makes the verdict `not now`.
 
+A check or stage that fails only on lines of the project's documents naming what the
+release removed does not make it `not now`: the report then gives every line that names
+something removed as a step, starting `correct`. The last item of Stage 6 corrects them,
+and until then Stage 7 fails.
+
 ## Stage 4 — Confirm
 
 Show, before you ask anything:
@@ -103,6 +108,10 @@ Show, before you ask anything:
   `feature-catalog.yaml` to move the user documentation the project already has into
   `docs/user/` and to retire each other way it builds or publishes documentation, once,
   honouring `userDocs.off` in `.tropis/project.json`
+- when the project has `docs/user/` and no `.tropis/scripts/user-docs-search.mjs`, so this
+  target first brings the guidance on being found by search: that the take will file one
+  backlog item, `user-docs-are-reviewed-for-search`, to review the whole documentation
+  against it, under the same setting
 
 Then ask, and go on only for the answer named here. Anything else is an abort
 (Stage 9). The branch does not exist yet, so aborting here only discards the clone.
@@ -181,17 +190,23 @@ Do these in order. The take's report is the list: `Next:`, then *Needs a decisio
    again. A feature the developer leaves open is not recorded, and is asked about on the
    next update. This is the one place an update offers a feature: make no other offer for a
    file the take added.
-9. **Each line that names something gone**, listed under *Needs a decision* as
-   `<file>:<line> — names <what>, now gone`: the project's own documents still point
-   at a file, command or script option this release removed. The checks catch few of
-   them, and no later update lists them again. Do this item last, since the items above edit
-   the same files, and find each line by its text where its number has moved. Read what
-   the release put in its place, in the clone's `RELEASES.md` for each version after
-   `held`. For each line propose the corrected text: name the replacement where there is
-   one, and otherwise take out the sentence or the list entry. When the line is right as
-   it stands, because it tells what used to be or names something of the project's own,
-   say so and propose leaving it. Show all the proposals together, ask which to apply,
-   and apply those, so they are committed with the update.
+9. **The operator guide.** Where the take's `Next:` list names
+   `.tropis/scripts/operator-guide.mjs`, run that command as it is written there, clone
+   path included. It lists each section of the current operator guide that the project's own,
+   `.tropis/README.md`, lacks or has fallen behind on, and says how to offer them. Do what it
+   says: tell the developer what each would add, write the sections they take, and record the
+   ones they leave. The project's own text in the guide is never dropped without their yes.
+10. **Each line that names something gone**, listed under *Needs a decision* as
+    `<file>:<line> — names <what>, now gone`: the project's own documents still point
+    at a file, command or script option this release removed. The checks catch few of
+    them, and no later update lists them again. Do this item last, since the items above edit
+    the same files, and find each line by its text where its number has moved. Read what
+    the release put in its place, in the clone's `RELEASES.md` for each version after
+    `held`. For each line propose the corrected text: name the replacement where there is
+    one, and otherwise take out the sentence or the list entry. When the line is right as
+    it stands, because it tells what used to be or names something of the project's own,
+    say so and propose leaving it. Show all the proposals together, ask which to apply,
+    and apply those, so they are committed with the update.
 
 ## Stage 7 — Check again
 
@@ -221,7 +236,8 @@ Body, in this order:
    clone's `RELEASES.md`, before the by-hand heading.
 2. Which required steps were done, and which were declined.
 3. Each optional feature chosen, with its choice, as step 8 of Stage 6 recorded it.
-4. This line, exactly:
+4. Each section of the operator guide written or left, as step 9 of Stage 6 did it.
+5. This line, exactly:
 
 ```
 Fresh-agent check: not run; this installs a released version, checked before its release.
@@ -240,6 +256,7 @@ Then discard the clone. Print:
   next update offers again; and that
   `node .tropis/scripts/optional-features.mjs show <id>` says what any of them offers, a
   declined one included
+- each section of the operator guide still open, which the next update offers again
 - each version in `unread`, and what was done about its quoted section
 - files kept because the project changed them
 - each line that still names something gone and was left uncorrected, with its file

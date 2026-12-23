@@ -10,7 +10,7 @@
  * Installed at .tropis/scripts/ and called by .tropis/guards/dependency-licences.test.js
  * and by `npm --prefix .tropis run notices`.
  */
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from './load-yaml.mjs';
@@ -377,7 +377,16 @@ export function notices(root) {
 }
 
 const here = dirname(fileURLToPath(import.meta.url));
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const ranDirectly = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+
+if (ranDirectly) {
   const root = process.env.FRAMEWORK_ROOT ?? resolve(here, '../..');
   const command = process.argv[2];
   if (command === 'notices') {
