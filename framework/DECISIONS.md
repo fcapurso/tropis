@@ -5524,3 +5524,47 @@ who reads it.
 taking the release, since the rules command refuses two of one name. A new page's first
 draft is written before the rule arrives, as in any area, so the rule asks the agent to
 reread what it wrote. No check reads whether a page follows the style.
+
+## FW-146: A language of the user documentation is a folder named for its code, and the build refuses a page only some languages have
+
+**Covers:** user documentation, languages, translation, locale, language switcher, versions.json, VitePress, pictures
+
+**Date:** 2026-12-22 · **Status:** Accepted; built by the backlog item
+`user-docs-in-several-languages`. Extends FW-108 (the site and its versions), FW-119 and
+FW-124 (the settings under `userDocs`).
+
+**Context:** One adopter's product speaks three languages, and its translated manual had
+nowhere to go. The build writes the whole VitePress configuration, with one title, one
+sidebar and one search, and an installed file may not be edited.
+
+**Decision:** (1) A folder directly under docs/user/ whose name is a language code is a
+language: two letters, or two or three with a script or a region, that Node's own language
+data knows. The folders are the only list. The other pages are the default language, whose
+code is `userDocs.language`, `en-US` unless set. (2) The build refuses, before it builds,
+when a page exists in one language and not in another, and names each; a preview warns.
+(3) What a language says for itself, a description and the site's own words, is in a
+language.json in its folder. A missing word stays English, with a warning. (4) Files that
+are not pages are shared: the staged copy of a language is filled with each one it lacks,
+and an address starting with `/` in its pages opens its own file or page where there is
+one. (5) The release notes are the same text in every language, marked as being in the
+default one. (6) `versions.json` names the languages of each version that has several,
+read from its release tags, so the version picker stays in the reader's language where it
+can. (7) VitePress's own locales do the rest: switcher, search, page language and
+direction. A site with no language folder is built from the same configuration as before.
+
+**Alternatives considered:** a list of languages in the settings, which is a second list
+beside the folders and the product's own; one site per language, which has no switcher
+and needs each version published several times; showing the default language's page where
+a translation is missing, which hides the gap from the person who could close it;
+counting three letters alone as a language, which would turn an existing docs/user/src or
+docs/user/new into one; shipping translated words for the common languages, which Tropis
+would have to keep right in languages nobody here reads.
+
+**Consequences:** Adding a page means adding it in every language in the same plan, or the
+release's documentation job fails. A project that already has a folder in docs/user/ named
+with a two-letter code, such as it, must rename it. A site's root and a version without
+the reader's language open the default language. VitePress's page for a wrong address
+stays in the default language's English. VitePress looks for a language's name anywhere in
+a page's path, so a folder inside another may not carry one, and the build refuses it. The
+picker does not know when a version had another default language, and opens that version's
+default.

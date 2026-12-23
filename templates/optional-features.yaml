@@ -447,6 +447,34 @@ features:
       link where it was. A rule of its own about this becomes the addition: move its text
       there and its paths into the area, then delete it.
 
+  - id: user-docs-languages
+    title: The user documentation in several languages
+    gives: >-
+      The documentation site holds the manual in each language you write it in, with a
+      switcher, and the build fails while one language lacks a page another has.
+    broughtBy: .tropis/scripts/user-docs-languages.mjs
+    templates: []
+    inUse:
+      # Close to what the build takes for a language's folder: guides/ is not one. An
+      # ordinary two-letter folder, such as ui/, passes for one, and the offer is not made.
+      - path: docs/user/{??,??-*,???-*}/index.md
+    needs: user-docs
+    onlyWhen: The product's screens, or its users, speak more than one language.
+    candidates: ['**/{locales,i18n,translations,lang}/**/*.{json,yml,yaml,po,properties}']
+    lookFor: >-
+      The languages the product's own screens speak, and any page of the manual already
+      translated, wherever it is kept.
+    adopt: >-
+      Give each language beside the default one a folder in `docs/user/` named for its code,
+      with every page translated at the same path and a `language.json`, as
+      `.tropis/README.md` says under *The product's user documentation*. File the
+      translation with `/idea` when it is not written yet: the build refuses a folder that
+      holds only some of the pages. Where the pages directly in `docs/user/` are not in
+      English, set `userDocs.language` in `.tropis/project.json`.
+    move: >-
+      Move the translated pages the project has into those folders, and retire what
+      published them.
+
   - id: architecture-page
     title: An architecture page whose lists are written from the code
     gives: >-

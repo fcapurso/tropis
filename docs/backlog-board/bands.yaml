@@ -169,7 +169,7 @@ user-docs-in-several-languages:
   evidence: "2026-12-20: scripts/user-docs.mjs stage() writes one VitePress configuration
     with one title and one sidebar."
   seen:
-    status: shaped
+    status: shipped
     blockers: []
 user-docs-are-found-by-search:
   band: B

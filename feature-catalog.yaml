@@ -10376,7 +10376,7 @@
 # Raised by adopter-053214's upstream flush (2026-12-20). Builds on FW-108.
 - id: user-docs-in-several-languages
   title: A project publishes its user documentation in several languages
-  status: building
+  status: shipped
   value: A product whose screens speak several languages publishes its manual in them, on
     one site, so each reader finds help in the language they use the product in. Today
     the build writes the site generator's configuration itself, with one title, one
@@ -10407,7 +10407,14 @@
       today.
   type: feature
   layer: product
-  modules: []
+  modules:
+    - scripts/user-docs-languages.mjs
+    - scripts/user-docs.mjs
+    - templates/docs-site/language-paths.mjs
+    - templates/docs-site/theme/home.mjs
+    - templates/docs-site/theme/versions.mjs
+    - templates/docs-site/theme/VersionPicker.vue
+    - templates/docs-site/theme/NewerVersion.vue
   refs:
     - docs/superpowers/plans/2026-12-22-user-docs-in-several-languages.md
 # 2026-12-20, from Filippo's brainstorm on a testing overview (project thread "Brainstorm
@@ -11196,3 +11203,37 @@
   modules: []
   refs:
   - docs/superpowers/plans/2026-12-22-user-docs-build-behind-a-linked-folder.md
+
+# Raised by the developer looking at user-docs-in-several-languages (2026-12-23). Builds on
+# FW-146. Measured on a built site, VitePress 1.6.4: "Copied" can be changed in
+# docs/user/theme.css, and a tip or warning box takes a title of its own, block by block.
+- id: every-word-of-a-translated-site-is-translatable
+  title: Every word of a translated documentation site can be translated
+  status: idea
+  value: A reader of a translated manual meets no English word the project could not change.
+    Today the page shown for an address that does not exist, the "Copy Code" tip on a code
+    block, the "TIP" and "WARNING" headings, "Copied" and some labels for screen readers
+    are not among the words a language's file translates. Also to decide is whether Tropis
+    ships ready-made translations of the site's own words for common languages, since each
+    project now writes all 25 itself.
+  acceptanceCriteria: []
+  type: feature
+  layer: product
+  modules: []
+  refs: []
+
+# Found by the fresh review of user-docs-in-several-languages (2026-12-22). Builds on
+# FW-146. The rule of user-docs-writing-reaches-every-agent is where the clause would go.
+- id: missing-translation-is-seen-before-a-release
+  title: A page missing or out of date in one language is seen before the release
+  status: idea
+  value: A project whose documentation is in several languages learns while planning, not
+    after the version is tagged, that a page lacks its translation. Today only the build
+    in the release's documentation job refuses it, no rule tells an agent to write a page
+    in every language, and a page changed in one language and not in the others is never
+    noticed.
+  acceptanceCriteria: []
+  type: feature
+  layer: product
+  modules: []
+  refs: []

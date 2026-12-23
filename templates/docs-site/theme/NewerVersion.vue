@@ -3,8 +3,8 @@ import { computed, onMounted, watch, watchEffect } from 'vue';
 import { useData } from 'vitepress';
 import { useVersions } from './versions.mjs';
 
-const { page, site } = useData();
-const { current, latest, root } = useVersions();
+const { page, site, localeIndex } = useData();
+const { current, latest, root, homeOf, say } = useVersions();
 const published = /^\d+\.\d+$/.test(current);
 const newer = computed(() => published && latest.value !== null && latest.value !== current);
 
@@ -15,22 +15,26 @@ watchEffect(() => {
 });
 
 // Every version shows the newest release notes: the page of an older version opens
-// the one under latest/, once the published list says there is one.
+// the one under latest/, once the published list says there is one, in the reader's
+// language where the newest version has it.
 function toLatestNotes() {
-  if (published && latest.value !== null && page.value.relativePath === 'release-notes.md'
+  const notes = `${localeIndex.value === 'root' ? '' : `${localeIndex.value}/`}release-notes.md`;
+  if (published && latest.value !== null && page.value.relativePath === notes
     && site.value.base !== `${root}latest/`) {
-    window.location.replace(`${root}latest/release-notes.html`);
+    window.location.replace(`${homeOf(latest.value, 'latest')}release-notes.html`);
   }
 }
 onMounted(toLatestNotes);
 watch([latest, () => page.value.relativePath], toLatestNotes);
 </script>
 
+<!-- target="_self" keeps VitePress's router, which knows only this version's pages, from
+     taking the click: without it the link does nothing. -->
 <template>
   <div v-if="newer" class="tropis-newer" role="note">
-    <span class="wide">This is the documentation for version {{ current }}. Version {{ latest }} is the newest: </span>
-    <span class="narrow">Version {{ current }}. </span>
-    <a :href="`${root}${latest}/`"><span class="wide">read the documentation for {{ latest }}</span><span class="narrow">Read {{ latest }}, the newest</span></a>.
+    <span class="wide">{{ `${say('olderVersion')} ` }}</span>
+    <span class="narrow">{{ `${say('olderVersionShort')} ` }}</span>
+    <a :href="homeOf(latest)" target="_self"><span class="wide">{{ say('readNewest') }}</span><span class="narrow">{{ say('readNewestShort') }}</span></a>.
   </div>
 </template>
 
@@ -66,5 +70,18 @@ watch([latest, () => page.value.relativePath], toLatestNotes);
 .tropis-newer a {
   color: var(--vp-c-brand-1);
   text-decoration: underline;
+}
+</style>
+
+<style>
+/* Below this width VitePress's bars are not fixed: they already sit under the line, and
+   moving them down as well would leave a gap, and the close button under the open menu. */
+@media (max-width: 959px) {
+  .VPNav {
+    top: 0 !important;
+  }
+  .VPLocalNav {
+    padding-top: 0 !important;
+  }
 }
 </style>

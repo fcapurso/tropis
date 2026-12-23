@@ -243,10 +243,14 @@ describe('what each offer says', () => {
       'user-docs-publishing': [{ 'pipeline/docs/publish.sh': 'x\n' }],
       'user-docs-link-preview': [{ settings: { userDocs: { description: 'x', image: 'x.png' } } }],
       'user-docs-style': [{ '.claude/rule-additions/user-docs.md': 'Ours.\n' }],
+      'user-docs-languages': [{ 'docs/user/nl-NL/index.md': '# Demo\n' }, { 'docs/user/fr/index.md': '# Demo\n' }, { 'docs/user/fil-PH/index.md': '# Demo\n' }],
       'architecture-page': [{ 'docs/architecture.md': '<!-- generated: modules -->\n' }],
       'readme-upkeep': [{ 'docs/readme/readme.yaml': 'level: manual\n' }],
       'dependency-licences': [{ 'allowed-licences.yaml': 'x\n' }],
     };
+    const guides = { files: ['docs/user/guides/index.md'], read: () => '# Guides\n' };
+    expect(standing(FEATURES, { settings: {}, committed: guides, working: guides, before: null })
+      .find((s) => s.feature.id === 'user-docs-languages').state).not.toBe('in use');
     expect(Object.keys(using).sort()).toEqual(FEATURES.filter((f) => f.inUse).map((f) => f.id).sort());
     for (const [id, projects] of Object.entries(using)) {
       for (const { settings: set = {}, ...files } of projects) {

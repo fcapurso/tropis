@@ -143,6 +143,8 @@ paths:
     automated: guards/update.test.js
   - path: scripts/user-docs.mjs
     automated: guards/user-docs.test.js
+  - path: scripts/user-docs-languages.mjs
+    automated: guards/user-docs-languages.test.js
   - path: scripts/verification.js
     automated: guards/verification.test.js
   - path: scripts/workflow-runners.mjs

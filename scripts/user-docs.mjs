@@ -11,8 +11,8 @@
  * writes the version's pages to `<dir>/<major.minor>/`. Where that version is the newest
  * published, it writes them again under `<dir>/latest/`, and writes `<dir>/index.html`,
  * which opens `latest/` and previews, when linked, as that home page does. It always
- * writes `<dir>/versions.json`, the published versions that every page reads when it
- * opens, so an older version's pages, never rebuilt, still
+ * writes `<dir>/versions.json`, the published versions, with the languages of each that
+ * has several, that every page reads when it opens, so an older version's pages, never rebuilt, still
  * show each newer one in the picker. The version defaults to the release tag on HEAD,
  * `vX.Y.Z`, as `X.Y`. A version is published when its newest release tag's tree holds
  * `docs/user/index.md`. The release notes page is built from the notes file, `RELEASES.md`
@@ -40,6 +40,10 @@
  * while one is missing. A project's own stylesheet, `docs/user/theme.css`, is loaded
  * after the shipped theme's when it exists.
  *
+ * A folder of `docs/user/` named for a language code, such as `nl-NL`, is a language of
+ * the site: user-docs-languages.mjs says how. `build` refuses a page that one language
+ * has and another lacks, and `preview` warns of it.
+ *
  * Exit 0 when built, served or published (or when off, or with nothing to publish
  * through, saying so), 1 with one `user-docs:` line on stderr otherwise.
  */
@@ -51,6 +55,10 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  isLanguage, languageWarnings, languageProblems, localesOf, notesIn,
+  notesTitled, publishedLanguages, readLanguages, sharedFiles,
+} from './user-docs-languages.mjs';
 
 /** What a project may turn off in `.tropis/project.json`, under `userDocs.off`. */
 export const PARTS = ['all', 'publishing', 'migration', 'closeout'];
@@ -408,12 +416,15 @@ function holdsPages(dir) {
  * `index.md` is the group's link, and its other pages and folders its items, in name
  * order. A folder with no page, such as one of images, and `public/` are left out.
  * @param {string} dir
+ * @param {{ prefix?: string, leave?: string[] }} [language] For one language of several:
+ *   what every link starts with, such as `/nl-NL`, and the folders at the top of `dir`
+ *   that are other languages.
  */
-export function sidebarOf(dir) {
+export function sidebarOf(dir, { prefix = '', leave = [] } = {}) {
   const read = (rel) => readFileSync(join(dir, rel), 'utf8');
   const listed = (rel) => readdirSync(join(dir, rel), { withFileTypes: true })
     .filter((e) => !e.name.startsWith('.') && (e.isDirectory()
-      ? !(rel === '' && e.name === 'public') && holdsPages(join(dir, rel, e.name))
+      ? !(rel === '' && ['public', ...leave].includes(e.name)) && holdsPages(join(dir, rel, e.name))
       : e.name.endsWith('.md')))
     .map((e) => (rel ? `${rel}/${e.name}` : e.name));
   const entry = (rel) => {
@@ -424,10 +435,10 @@ export function sidebarOf(dir) {
         text: titleOf(inside.includes(index) ? read(index) : '', rel.split('/').pop()),
         items: inside.filter((p) => p !== index).map(entry),
       };
-      if (inside.includes(index)) group.link = link(index);
+      if (inside.includes(index)) group.link = prefix + link(index);
       return group;
     }
-    return { text: titleOf(read(rel), rel), link: link(rel) };
+    return { text: titleOf(read(rel), rel), link: prefix + link(rel) };
   };
   const known = SKELETON.map((p) => p.path);
   const present = listed('');
@@ -517,15 +528,38 @@ function install(site) {
  * shipped theme. Each call brings it up to date, writing only what changed, so a running
  * preview reloads a page rather than restarting for every save.
  */
-export function stage({ root, site, work, version, base, siteRoot, title, notes, off, preview = { description: null, image: null, address: null } }) {
+export function stage({ root, site, work, version, base, siteRoot, title, notes, off, preview = { description: null, image: null, address: null }, languages = { code: 'en-US', set: false, labels: {}, others: [] } }) {
   const src = join(work, 'src');
+  const docs = join(root, SOURCE);
+  const codes = languages.others.map((l) => l.code);
   const made = !off.includes('release-notes') && existsSync(notes)
     ? shownAsWritten(publishedNotes(readFileSync(notes, 'utf8'))) : null;
-  mirror(join(root, SOURCE), src, made === null ? {} : { 'release-notes.md': made });
+  const added = {};
+  for (const [path, from] of Object.entries(sharedFiles(docs, codes))) added[path] = { copy: join(docs, from) };
+  if (made !== null) added['release-notes.md'] = notesTitled(made, languages.labels.releaseNotes);
+  for (const { code, labels } of languages.others) {
+    const page = `${code}/release-notes.md`;
+    if (made !== null) added[page] = notesIn(made, labels.releaseNotes, languages.code);
+    // Before there is a notes file, a language without the page shows the default's.
+    else if (!off.includes('release-notes') && !existsSync(join(docs, page)) && existsSync(join(docs, 'release-notes.md'))) {
+      added[page] = { copy: join(docs, 'release-notes.md') };
+    }
+  }
+  mirror(docs, src, added);
+  const locales = localesOf(languages, (code) => {
+    const { description } = languages.others.find((l) => l.code === code);
+    const image = preview.image !== null && existsSync(join(docs, code, 'public', preview.image))
+      ? `${code}/${preview.image}` : preview.image;
+    return {
+      ...metaOf({ title, preview: { ...preview, image, description: description ?? preview.description }, base }),
+      sidebar: sidebarOf(join(src, code), { prefix: `/${code}` }),
+    };
+  });
   const modules = join(site, 'node_modules');
   const config = {
     title,
     ...metaOf({ title, preview, base }),
+    ...locales.site,
     base,
     srcDir: src,
     cleanUrls: false,
@@ -542,15 +576,32 @@ export function stage({ root, site, work, version, base, siteRoot, title, notes,
       tropisVersion: version,
       // The theme prefixes every path from the site's root with it: versions.json, the picker, latest/.
       tropisRoot: siteRoot,
-      search: { provider: 'local' },
-      sidebar: sidebarOf(src),
+      search: { provider: 'local', ...locales.search },
+      sidebar: sidebarOf(src, { leave: codes }),
       outline: 'deep',
+      ...locales.theme,
     },
   };
   mkdirSync(join(work, '.vitepress/theme'), { recursive: true });
-  writeIfChanged(join(work, '.vitepress/config.mjs'), `export default ${JSON.stringify(config, null, 2)};\n`);
+  writeIfChanged(join(work, '.vitepress/config.mjs'), configFile(config, join(site, 'language-paths.mjs'), { src, languages: codes }));
   const stylesheet = existsSync(join(src, THEME_CSS)) ? join(src, THEME_CSS) : null;
   writeIfChanged(join(work, '.vitepress/theme/index.mjs'), themeEntry(join(site, 'theme/index.mjs'), stylesheet));
+}
+
+/**
+ * The configuration file VitePress reads. A site in several languages also gets the
+ * steps that keep each page's addresses in its language, which are functions and so
+ * cannot be in the JSON.
+ */
+function configFile(config, languagePaths, site) {
+  const json = JSON.stringify(config, null, 2);
+  if (site.languages.length === 0) return `export default ${json};\n`;
+  return `import { languagePaths, languageFrontMatter } from ${JSON.stringify(languagePaths)};
+export default ${json.replace(/\n\}$/, `,
+  "markdown": { config: (md) => languagePaths(md, ${JSON.stringify(site)}) },
+  "transformPageData": (page) => languageFrontMatter(page, ${JSON.stringify(site)})
+}`)};
+`;
 }
 
 /** The project's own stylesheet, beside its pages. */
@@ -574,7 +625,8 @@ function writeIfChanged(path, text) {
 }
 
 /**
- * Makes `to` hold what `from` holds, with `made` (relative path to text) written over it:
+ * Makes `to` hold what `from` holds, with `made` written over it, each relative path's
+ * text or, as `{ copy }`, the absolute path of the file it is a copy of:
  * changed files are written, removed ones deleted, unchanged ones left alone.
  */
 function mirror(from, to, made) {
@@ -602,7 +654,7 @@ function mirror(from, to, made) {
   for (const [path, text] of want) {
     const target = join(to, path);
     mkdirSync(dirname(target), { recursive: true });
-    const bytes = text === null ? readFileSync(join(from, path)) : Buffer.from(text);
+    const bytes = typeof text === 'string' ? Buffer.from(text) : readFileSync(text?.copy ?? join(from, path));
     if (existsSync(target) && readFileSync(target).equals(bytes)) continue;
     writeFileSync(target, bytes);
   }
@@ -716,14 +768,25 @@ export function main(argv, root) {
   const site = join(root, '.tropis/docs-site');
   const notes = resolve(root, option(args, '--notes') ?? 'RELEASES.md');
   const title = siteTitle(root, settingsText);
-  const warning = previewWarning(preview, root);
-  if (warning) process.stderr.write(`${warning}\n`);
+  const docs = join(root, SOURCE);
+  const languages = readLanguages(docs, settingsText);
+  if (languages.error) refuse(languages.error);
+  const warnings = [previewWarning(preview, root), ...languageWarnings(docs, languages)].filter(Boolean);
+  const problems = languageProblems(docs, languages.others.map((l) => l.code), settings.off.includes('release-notes') ? [] : ['release-notes.md']);
+  if (problems.length && command === 'build') refuse(problems.join(' And '));
+  warnings.push(...problems.map((line) => `user-docs: warning: ${line} A build refuses this.`));
+  for (const warning of warnings) process.stderr.write(`${warning}\n`);
 
   if (command === 'preview') {
     const port = option(args, '--port') ?? '5173';
     install(site);
     const work = mkdtempSync(join(tmpdir(), 'tropis-docs-'));
-    const again = () => stage({ root, site, work, version: 'next', base: '/', siteRoot: '/', title, notes, off: settings.off, preview: { ...preview, address: null } });
+    // Read again each time: a language's folder or labels may be what changed.
+    const again = () => {
+      const now = readLanguages(docs, settingsText);
+      if (now.error) refuse(now.error);
+      stage({ root, site, work, version: 'next', base: '/', siteRoot: '/', title, notes, off: settings.off, preview: { ...preview, address: null }, languages: now });
+    };
     again();
     // The copy follows the pages: each change is copied again, and VitePress reloads it.
     // A page that vanishes mid-copy, as an editor's temporary file does, is copied on
@@ -732,7 +795,7 @@ export function main(argv, root) {
     const later = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        try { again(); } catch (e) { process.stderr.write(`user-docs: ${e.message}\n`); }
+        try { again(); } catch (e) { process.stderr.write(`user-docs: ${e.message.replace(/^user-docs: /, '')}\n`); }
       }, 100);
     };
     const watchers = [watch(join(root, SOURCE), { recursive: true }, later)];
@@ -762,18 +825,24 @@ export function main(argv, root) {
   if ((git(root, 'rev-parse', '--is-shallow-repository').stdout ?? '').trim() === 'true') {
     refuse('this is a shallow clone, and the build needs the repository\'s whole history and tags: the version picker lists every published version from the release tags. In GitHub Actions, give actions/checkout fetch-depth: 0.');
   }
-  // Under GitHub Actions the warning is also an annotation, so the release run shows it.
-  if (warning && process.env.GITHUB_ACTIONS === 'true') process.stdout.write(`::warning::${warning}\n`);
+  // Under GitHub Actions each warning is also an annotation, so the release run shows it.
+  if (process.env.GITHUB_ACTIONS === 'true') for (const warning of warnings) process.stdout.write(`::warning::${warning}\n`);
   install(site);
   const tags = (git(root, 'tag', '--list', 'v*').stdout ?? '').split('\n').filter(Boolean);
   const hasDocs = (tag) => git(root, 'cat-file', '-e', `${tag}^{tree}:${SOURCE}/index.md`).status === 0;
   const published = publishedVersions(tags, hasDocs, version);
+  const languagesAt = (tag) => (!hasDocs(tag) ? null
+    : (git(root, 'ls-tree', '-d', '--name-only', `${tag}:${SOURCE}`).stdout ?? '').split('\n').filter((name) => isLanguage(name)
+      && git(root, 'cat-file', '-e', `${tag}^{tree}:${SOURCE}/${name}/index.md`).status === 0));
+  const spoken = publishedLanguages(published.versions.filter((v) => v !== version), tags, languagesAt);
+  if (languages.others.length) spoken[version] = languages.others.map((l) => l.code);
+  if (Object.keys(spoken).length) published.languages = spoken;
   const dest = resolve(out);
   const work = mkdtempSync(join(tmpdir(), 'tropis-docs-'));
   const { builds, redirect } = sitePaths(siteRoot.root, version, published.latest === version);
   try {
     for (const [base, dir] of builds) {
-      stage({ root, site, work, version, base, siteRoot: siteRoot.root, title, notes, off: settings.off, preview });
+      stage({ root, site, work, version, base, siteRoot: siteRoot.root, title, notes, off: settings.off, preview, languages });
       rmSync(join(dest, dir), { recursive: true, force: true });
       const r = vitepress(site, work, ['build', '.', '--outDir', join(dest, dir)], ['ignore', 'ignore', 'inherit']);
       if (r.status !== 0) refuse(`VitePress could not build ${dir}: see above.`);
