@@ -20,6 +20,7 @@
  * Every function here is pure or only reads files: a wrong value comes back as
  * `{ error }`, and `user-docs.mjs` refuses it.
  */
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { COPIED_BY_VITEPRESS, LABELS, SITE_WIDE, wordsFor } from './user-docs-words.mjs';
@@ -115,6 +116,62 @@ export function missingPages(docs, languages, exempt = []) {
     return trees.filter((t) => !t.pages.includes(page))
       .map((t) => ({ page: `${t.prefix}${page}`, has: `${holder.prefix}${page}` }));
   });
+}
+
+/**
+ * The translations whose page in the default language was changed by a newer commit than
+ * the last one that changed the translation. A change not committed yet is newer than
+ * every commit. Newer means nearer the top of `git log`, which is exact on a history of
+ * squashed or rebased changes; two branches joined by a merge commit are put in one order.
+ * @param {string} root The project root.
+ * @param {string[]} languages
+ * @param {string[]} exempt Pages that are not compared.
+ * @returns {{ behind: { page: string, of: string, since: string }[], untold: boolean }}
+ *   Paths relative to `docs/user/`; `since` is the translation's last commit, and `untold`
+ *   says the history is cut off, so nothing was compared. Outside a git repository, or
+ *   before its first commit, both are empty.
+ */
+export function behindTranslations(root, languages, exempt = []) {
+  const source = 'docs/user';
+  const git = (...args) => {
+    const r = spawnSync('git', ['-c', 'core.quotePath=false', '-c', 'log.showSignature=false', '-c', 'log.showRoot=true', ...args], {
+      cwd: root, encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024,
+    });
+    return r.status === 0 ? r.stdout : null;
+  };
+  const none = { behind: [], untold: false };
+  if (languages.length === 0) return none;
+  const shallow = git('rev-parse', '--is-shallow-repository');
+  if (shallow === null) return none;
+  if (shallow.trim() === 'true') return { behind: [], untold: true };
+  const log = git('log', '--format=%x00%h', '--name-only', '--no-renames', '--relative', '--', source);
+  const edited = git('diff', '--name-only', '--no-renames', '--relative', 'HEAD', '--', source);
+  const added = git('ls-files', '--others', '--exclude-standard', '--', source);
+  if (log === null || edited === null || added === null) return none;
+  // Each path's newest change: its place from the top of the history, and its commit.
+  const last = new Map();
+  const note = (path, at, commit) => { if (path && !last.has(path)) last.set(path, { at, commit }); };
+  for (const path of `${edited}\n${added}`.split('\n')) note(path, -1, null);
+  log.split('\0').slice(1).forEach((entry, at) => {
+    const [commit, ...paths] = entry.split('\n');
+    for (const path of paths) note(path, at, commit);
+  });
+  const docs = join(root, source);
+  const pages = pagesUnder(docs, languages).filter((p) => !exempt.includes(p));
+  const behind = languages.flatMap((code) => pages.flatMap((of) => {
+    const page = `${code}/${of}`;
+    const [mine, its] = [last.get(`${source}/${page}`), last.get(`${source}/${of}`)];
+    return existsSync(join(docs, page)) && mine && its && its.at < mine.at ? [{ page, of, since: mine.commit }] : [];
+  }));
+  return { behind, untold: false };
+}
+
+/** The line a check, a build and a preview print for what `behindTranslations` found, if any. */
+export function behindWarnings({ behind, untold }) {
+  if (untold) return ['user-docs: warning: this is a shallow clone, so nothing can tell which translations are older than their page. Run git fetch --unshallow.'];
+  if (behind.length === 0) return [];
+  const each = behind.map(({ page, of, since }) => `docs/user/${page} (git diff ${since} -- docs/user/${of})`);
+  return [`user-docs: warning: translations older than their page in the default language: ${each.join(', ')}. The command shows what changed in the page since. Translate it, or, where the translation needs no change, say so in its front matter, such as \`translationChecked: "<today's date>, spelling only"\`, and commit.`];
 }
 
 /**

@@ -95,19 +95,6 @@ living-documents-stay-current:
   seen:
     status: idea
     blockers: []
-missing-translation-is-seen-before-a-release:
-  band: B
-  value: 3
-  valueWhy: A project with documentation in several languages learns of a missing or
-    stale translation while planning, not when the release publishes.
-  effort: 3
-  effortWhy: A check on missing and out-of-date pages run before the release, and a
-    clause in the user docs writing rule.
-  verdict: "Do next: decided by the developer on 2026-12-23 for the release adopters
-    take."
-  seen:
-    status: idea
-    blockers: []
 operator-guide-follows-its-template:
   band: B
   value: 3

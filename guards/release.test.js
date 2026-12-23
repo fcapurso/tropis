@@ -862,6 +862,16 @@ describe('the /release steps', () => {
     );
   });
 
+  // covers unit: missing-translation-is-seen-before-a-release#5
+  it('checks the user documentation during pre-flight, stops on a missing page and asks about old translations', () => {
+    const stage1 = section('## Stage 1 —', '## Stage 1b');
+    const at = stage1.indexOf("Where docs/user/ holds pages outside any language's folder, and an index.md there or in one: ```bash node .tropis/scripts/user-docs.mjs check ```");
+    expect(at).toBeGreaterThan(0);
+    expect(stage1.slice(at)).toMatch(/Stop on exit 1 .* a page is missing in one language/);
+    expect(stage1.slice(at)).toContain('Where it says the clone is shallow, run `git fetch --unshallow`');
+    expect(stage1.slice(at)).toContain('Where it names translations older than their page, show them and ask whether to release with them as they are. On no, stop');
+  });
+
   // covers unit: staging-checks-a-tagged-release-candidate#4
   it('names both endings of the notes in the drafting stage, and never says the check passed before it ran', () => {
     const stage3 = section('## Stage 3', '## Stage 4');

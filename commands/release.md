@@ -162,6 +162,19 @@ its own, merged before the release. Where it exits 0 but says the page does not 
 ask the developer the question now, and stop for the page to be changed the same way.
 Remember whether the page says the product keeps data (*it keeps data* below).
 
+Where docs/user/ holds pages outside any language's folder, and an index.md there or in one:
+
+```bash
+node .tropis/scripts/user-docs.mjs check
+```
+
+Stop on exit 1 and show its message: the documentation of this release could not be built,
+because a page is missing in one language, say. Where it says the clone is shallow, run
+`git fetch --unshallow` and the check again. Where it names translations older than their
+page, show them and ask whether to release with them as they are. On no, stop: translating
+them is a change of its own, merged before the release. Its other warnings stop nothing;
+show them in one line.
+
 ## Stage 1b — The README
 
 Only after pre-flight has passed, so `main` is clean and equal to `origin/main`. Read

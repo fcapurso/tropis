@@ -451,7 +451,7 @@ features:
     title: The user documentation in several languages
     gives: >-
       The documentation site holds the manual in each language you write it in, with a
-      switcher, and the build fails while one language lacks a page another has.
+      switcher, and the checks fail while one language lacks a page another has.
     broughtBy: .tropis/scripts/user-docs-languages.mjs
     templates: []
     inUse:
@@ -468,8 +468,8 @@ features:
       Give each language beside the default one a folder in `docs/user/` named for its code,
       with every page translated at the same path, and a `language.json` where
       `.tropis/README.md` says it needs one, under *The product's user documentation*. File the
-      translation with `/idea` when it is not written yet: the build refuses a folder that
-      holds only some of the pages. Where the pages directly in `docs/user/` are not in
+      translation with `/idea` when it is not written yet: the checks and the build refuse a
+      folder that holds only some of the pages. Where the pages directly in `docs/user/` are not in
       English, set `userDocs.language` in `.tropis/project.json`.
     move: >-
       Move the translated pages the project has into those folders, and retire what

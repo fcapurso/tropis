@@ -11261,7 +11261,7 @@
 # FW-146. The rule of user-docs-writing-reaches-every-agent is where the clause would go.
 - id: missing-translation-is-seen-before-a-release
   title: A page missing or out of date in one language is seen before the release
-  status: building
+  status: shipped
   value: A project whose documentation is in several languages learns while planning, not
     after the version is tagged, that a page lacks its translation. Today only the build
     in the release's documentation job refuses it, no rule tells an agent to write a page
@@ -11279,9 +11279,16 @@
       is told to make it in each of them.
     - /release runs the documentation's check before it drafts anything. It stops on a
       missing page, and asks whether to go on with translations out of date.
+  untested:
+    4: No test can tell what an agent does with the text - two fresh-agent checks, one writing and one planning, are in the plan's handover report.
   type: feature
   layer: product
-  modules: []
+  modules:
+    - scripts/user-docs-languages.mjs
+    - scripts/user-docs.mjs
+    - guards/user-docs-translations.test.js
+    - rules/user-docs.md
+    - commands/release.md
   refs:
     - docs/superpowers/plans/2026-12-23-missing-translation-is-seen-before-a-release.md
   after:
