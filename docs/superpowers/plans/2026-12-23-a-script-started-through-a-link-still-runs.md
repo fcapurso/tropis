@@ -129,3 +129,48 @@ catches it):
 | 1, 2, 3 | `guards/linked-start.test.js` |
 
 The plan ends with a handover report appended to this file and committed.
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with node v22.24.0 and
+git 2.43.0 on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 4 are done.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh --guard linked-start`: `Tests: 31 passed, 31 total`.
+- The same with the guard committed and the scripts unchanged: `12 failed, 19 passed`, the
+  twelve scripts the plan names.
+- The same with the old check restored in `scripts/user-docs.mjs` alone, in a throwaway
+  commit: `1 failed, 30 passed`, naming `scripts/user-docs.mjs`.
+- The guards of the changed scripts, each with `--guard`, all pass: architecture-check 41,
+  dependency-licences-check 31, test-coverage-check 22, user-docs 54, user-docs-languages
+  31, user-docs-search 14, workflow-runners-check 16, absorb-flush 35 (9 skipped, as on
+  any export), release 121 (6 skipped), rule-budget 42, trigger-probe 7, v8-coverage-lcov
+  8. Also host-neutral 8, test-coverage-file 1 and private-material 30.
+- In a project made with `scripts/set-up-project.sh` from the branch, started by the real
+  path and through a link to the project's folder: `architecture.mjs write` rewrote
+  `docs/architecture.md` and `dependency-licences.mjs notices` wrote
+  `THIRD-PARTY-NOTICES.md`, the bytes equal both ways; `user-docs.mjs check`,
+  `test-coverage.mjs` and `workflow-runners.mjs` printed the same both ways.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-linked-start`.
+
+### Judgment calls
+
+- `open-pulls.mjs`, `rule-budget.mjs` and `workflow-runners.mjs` each lost an import that
+  only the old check used.
+
+### What the plan got wrong
+
+Nothing.
+
+### Outstanding
+
+It has not been run on a Mac or on Windows. `try-candidate.mjs` was started only as far as
+its usage, since its work needs a release candidate.
