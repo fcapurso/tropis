@@ -11247,15 +11247,26 @@
 # main-module check compares resolve(process.argv[1]) with fileURLToPath(import.meta.url),
 # which Node resolves through links. Most sibling scripts compare real paths on both
 # sides. architecture, dependency-licences, load-yaml and workflow-runners also use no
-# realpathSync and are to be checked.
+# realpathSync and are to be checked. Checked on 2026-12-23 by starting every script both
+# ways: architecture, dependency-licences, test-coverage, user-docs and workflow-runners
+# do nothing, and so do the seven of .github/scripts/; load-yaml only names its caller.
 - id: a-script-started-through-a-link-still-runs
   title: A framework script started through a link does its work
-  status: idea
+  status: building
   value: A developer whose project folder is reached through a link is not told that a
     command succeeded when it did nothing. Today user-docs.mjs started by such a path
-    prints nothing, writes nothing and exits 0.
-  acceptanceCriteria: []
+    prints nothing, writes nothing and exits 0, and so do four more shipped scripts and
+    the seven this repository keeps for itself.
+  acceptanceCriteria:
+    - Each script Tropis ships that does something when started, started by a path through
+      a linked folder, prints the same, writes the same and exits the same as started by
+      its real path.
+    - The same holds for the scripts this repository keeps for its own releases and checks.
+    - A test starts every script that checks how it was started both ways, one added later
+      included, and fails naming the script when its check compares paths without following
+      links.
   type: bug
   layer: product
   modules: []
-  refs: []
+  refs:
+  - docs/superpowers/plans/2026-12-23-a-script-started-through-a-link-still-runs.md
