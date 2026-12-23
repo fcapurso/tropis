@@ -10909,7 +10909,7 @@
 # Raised by adopter-053214's upstream flush (2026-12-21). Builds on FW-108 and FW-124.
 - id: user-docs-are-found-by-search
   title: A project's user documentation is written and checked to be found by search
-  status: shaped
+  status: building
   value: The published documentation is how many people first find a product. Today
     nothing reviews a page's title, description, address, headings, link text or alt
     text, nothing handles several languages for search, and nothing checks again when a
@@ -10937,7 +10937,8 @@
   type: feature
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-23-user-docs-are-found-by-search.md
   after:
     - user-docs-writing-reaches-every-agent
     - user-docs-in-several-languages
