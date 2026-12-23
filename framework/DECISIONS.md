@@ -5574,7 +5574,7 @@ translated page opens the default language's page unless it names the language. 
 headings of `:::` boxes and *Copy code* have one setting in VitePress, so they are in the
 default language on every page, a `> [!NOTE]` box has none and is headed in English unless
 it is given a title, and some of its screen-reader labels are English always. A new word
-of the site needs its translations in the words module, user-docs-words.mjs, and a guard refuses a
-language that lacks one. VitePress looks for a language's name anywhere in a page's path,
+of the site needs its translations in the words module, user-docs-words.mjs, and a guard
+refuses a language that lacks one. VitePress looks for a language's name anywhere in a page's path,
 so a folder inside another may not carry one, and the build refuses it. The picker does
 not know when a version had another default language, and opens that version's default.

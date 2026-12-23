@@ -270,7 +270,11 @@ A third reviewed the commit of decision 12. Subagent tokens: 508821 (190,752, 14
   check, every line `ok`; three further real sites; five breaks, three caught.
 - By the builder, after the last fix: the real build and the browser check, every line
   `ok`, and `bash scripts/check-blueprint.sh`
-  `Self-check passed`, exit 0, on the branch rebased over both plans.
+  `Self-check passed`, exit 0, on the branch rebased over both plans. That was before
+  decision 12. The pull request's first run, after it, failed on two things the review
+  had not run into: the new words module lacked the line that says it is shared, and the
+  decision named it in backticks. Both fixed; the merge waits for the whole self-check in
+  the pull request's own pipeline.
 
 - After the rebase over the two plans this one merges after: every conflict was both sides
   adding at one place, in `RELEASES.md`, `framework/DECISIONS.md`,
