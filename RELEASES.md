@@ -17,77 +17,78 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.20.0] — 2026-12-23
+
+This release is mostly about the documentation you publish for your product's users: it can
+now be in several languages, be found by search engines, and read the way you want whichever
+agent writes it. It also makes sure that everything you ask an agent to build is on your
+backlog first, and helps you bring your project's own guide to Tropis up to date.
+
 ### What to do by hand
 
-**1. Rename a rule of your own called `user-docs`.** This release ships a rule of that
-name, and an update that finds yours at `.claude/rules/user-docs.md` stops half way. Before
-updating, rename the file, to `docs-style.md` for example, and commit. After updating, move
-its text into `.claude/rule-additions/user-docs.md` without the header, add its paths to
-`user-docs` in `.claude/rule-areas.json`, delete it, and run `npm --prefix .tropis run
-rules`. Skip this step if you have no such file.
+**1. Before updating, rename a rule of your own called `user-docs`.** This release ships a
+rule of that name, and the update stops half way when it finds yours. Skip this step if you
+have no file `.claude/rules/user-docs.md`.
 
-**2. Say what your open pull requests are for.** Once this release is on your main branch,
+- Rename the file, to `.claude/rules/docs-style.md` for example, and commit. Then update.
+- After updating, move its text, without the header, into a new file
+  `.claude/rule-additions/user-docs.md`. Add the paths its header named to `user-docs` in
+  `.claude/rule-areas.json`.
+- Delete the renamed file and run `npm --prefix .tropis run rules`.
+
+**2. Before updating, check the folder names in `docs/user/`.** A folder directly in it that
+is named for a language code, such as `it`, `hr` or `nl-NL`, is now read as a translation of
+your whole manual, and the framework checks fail until it holds every page. If it is
+something else, such as pages for your IT or HR team, rename it and correct the links to it.
+If it is a translation, add the pages it lacks. Skip this step if you have no such folder.
+
+**3. Say what your open pull requests are for.** Once this release is on your main branch,
 the pipeline refuses a pull request that changes more than prose and names no backlog item.
-For each one still open, add a line to its description: `Implements: <id>`, or `No backlog
-item: <why>` where it has none. Then re-run its failed run, `gh run rerun <run id>
---failed`. Do the same from now on when you take a pull request a bot opened, such as
-Dependabot's, or one made with GitHub's *Revert* button. The update's own pull request
-needs no line.
+The update's own pull request needs nothing.
+
+- For each other pull request still open, add a line to its description: `Implements: <id>`
+  with the id of its backlog item, or `No backlog item: <why>` where it has none.
+- If its run has already failed on this, start it again with
+  `gh run rerun <run id> --failed`.
+- From now on, do the same for a pull request that no agent wrote, such as one from
+  Dependabot or from GitHub's *Revert* button.
 
 ### What you can now do
 
-- **Update without going past a false "not now".** The check it runs first no longer advises
-  against a release because your entry file, README, operator guide or `docs/` names a file
-  the release removes. It lists that line as a step, and the update proposes its
-  correction. A check that also fails for another reason still counts, and so does one that
-  fails on a rule of your own naming such a file.
-- **Trust that work you ask for is on the backlog.** An agent you ask for a fix now writes
-  its backlog item, with what must be true when it is done, before it starts, without
-  asking you again. The pipeline holds it: a pull request that names no item is refused
-  unless its description says why in one line, which you see in the run's summary.
-- **Say once how your documentation should read.** Every agent that touches a page of
-  `docs/user/` now gets a short baseline for writing to a product's users, followed by your
-  own style from `.claude/rule-additions/user-docs.md`, which wins where they differ.
-  `/update` offers to write that style with you. You can have the same guidance reach other
-  text your users read, such as emails, by adding its path to the `user-docs` area.
-- Use double quotes in your documentation's description. Each page's description for search
-  engines is now written whole, where it used to end at the first quote.
-- **Publish your manual in several languages, on one site.** Put the translated pages in
-  a folder of `docs/user/` named for the language, such as `docs/user/nl-NL/`. Readers
-  switch language on any page, each language has its own sidebar and search, and
-  pictures are shared unless a language brings its own. The site's own words, such as
-  *Search*, come translated to Dutch, French, German, Italian, Portuguese and Spanish,
-  and you can replace any of them or add another language. Your pull request's checks
-  fail, naming the page, while a translation is missing one.
-  `node .tropis/scripts/user-docs.mjs check` names each translation older than its page, with
-  the command that shows what changed, and `/release` asks you about those before it
-  drafts anything. A folder already named for a two-letter language code, such as
-  `docs/user/it/`, is now read as a language: if it is something else, rename it before
-  you update, or the update's checks can fail on it. How: the operator guide, *The
-  product's user documentation*.
-- **Follow the line on an older version's pages to the newest.** Its link did nothing when
-  clicked, and now opens the newest version. On a phone, the line now stands above
-  the page's text and no longer hides the button that closes the menu.
-- **Build and preview your user documentation where the temporary folder is a link**, as it
-  is on a Mac. The build stopped there with every link between pages reported as dead.
-- **Start a Tropis script by a path that goes through a link.** Named that way, the scripts
-  for user documentation, the architecture page, licence notices, test coverage and
-  workflow runners did nothing and still reported success. Started from inside the folder,
-  or through `npm --prefix .tropis run`, they already worked.
-- **Have your manual found by search.** Give each page its own description, by writing
-  `description:` at the top of the file. Each version you publish from now on points search
-  engines to the newest one and tells them which pages are translations of each other.
-  Versions already online do not, until you build and upload them again. Once
-  `userDocs.address` is set there is also a sitemap, and `build` prints the address to give
-  search engines. Agents that write a page get guidance on titles, descriptions, link text,
-  alt text and translations, and `node .tropis/scripts/user-docs.mjs check` names the pages,
-  pictures and links that say too little. The build prints the same as warnings and still
-  succeeds. An update files one backlog item to review the pages you already have.
-- **Bring your operator guide up to date.** `.tropis/README.md` was written once, when your
-  project was set up, and said less about Tropis with every release. This update, and each
-  one after it, lists the sections where the current guide says something yours does not, and
-  adds the ones you choose. Text you wrote is kept, and a section you leave out is not offered
-  again until Tropis changes it. The more releases you skipped, the longer the first list.
+- **Publish your manual in several languages, on one site.** Put the translated pages in a
+  folder such as `docs/user/nl-NL/`, and readers can switch language on any page.
+- **Know when a translation is missing or out of date.** A pull request that leaves a page
+  out of one language fails its checks, and `/release` lists the translations older than
+  their page before it drafts anything.
+- **Have your manual found by search.** Search engines are pointed to the newest version of
+  each page, and `node .tropis/scripts/user-docs.mjs check` names the pages, pictures and
+  links that say too little. If you already have documentation, the update adds one backlog
+  item to review it.
+- **Say once how your documentation should read.** Every agent that writes it now gets a short
+  set of guidelines followed by your own style, which `/update` offers to write with you.
+- **Trust that work you ask for is on the backlog.** An agent asked for a fix first writes its
+  backlog item, with what must be true when it is done, without asking you again.
+- **Bring your guide to Tropis up to date.** `/update` now shows what the current guide says
+  that your `.tropis/README.md` does not, and adds the sections you choose while keeping what
+  you wrote. Expect a long list the first time.
+
+### Smaller corrections
+
+- The check before an update no longer says "not now" only because one of your documents
+  names a file the release removes: it lists the line, and the update proposes a correction.
+- The user documentation builds and previews where the computer's temporary folder is reached
+  through a link, as on a Mac. Every link between pages could be reported as dead there.
+- On an older version of your documentation, the link to the newest version now works when
+  clicked, and no longer covers the menu's close button on a phone.
+- A documentation description that contains quotes is no longer cut off at the first one.
+- Tropis's scripts now work when started through a linked folder, where some did nothing and
+  reported success.
+- The rule for keeping the backlog is shorter, and asks for the same things.
+
+Tried on this repository: v0.20.0-rc.1, passed
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.19.0] — 2026-12-22
 
