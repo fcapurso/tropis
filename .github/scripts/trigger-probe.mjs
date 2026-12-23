@@ -7,11 +7,13 @@
 //     sets a project up from this checkout, sends each phrasing to a fresh agent, and
 //     appends how many started the command they name to docs/trigger-probes.md.
 //     Exits 1 on a miss, 2 (recording nothing) when the agent did not run.
-import { readFileSync, readdirSync, appendFileSync, mkdtempSync, rmSync } from 'node:fs';
+import {
+  readFileSync, readdirSync, appendFileSync, mkdtempSync, realpathSync, rmSync,
+} from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const USAGE = 'Usage: trigger-probe.mjs check [<dir>] | run [--only <command>] [--claude <path>] [--record <file>]';
@@ -203,6 +205,13 @@ function main() {
   else { console.log(USAGE); process.exit(1); }
 }
 
-const invoked = process.argv[1]
-  && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
-if (invoked) main();
+const ranDirectly = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+
+if (ranDirectly) main();

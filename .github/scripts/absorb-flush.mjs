@@ -2,10 +2,10 @@
 // Not shipped to projects: nothing here is in the installed-script list.
 // It reads a listing as JSON on stdin and does everything else with git.
 // Pushing, opening, merging and closing stay in the command that runs it.
-import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 /** Files that never decide a pull request's home, and never count as a span. */
 const ASIDE = new Set(['feature-catalog.yaml', 'docs/backlog-board/bands.yaml']);
@@ -623,6 +623,13 @@ function main() {
   else fail(2, 'usage: absorb-flush.mjs list|apply|commit|landed');
 }
 
-const invoked = process.argv[1]
-  && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
-if (invoked) main();
+const ranDirectly = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+
+if (ranDirectly) main();

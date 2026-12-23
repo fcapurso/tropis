@@ -7,9 +7,8 @@
 //   node .github/scripts/rule-budget.mjs record [file]   check docs/rule-trials.md
 // Starting the agents, checking the pass and landing it stay in the command that runs
 // this (/rule-prune).
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { readFileSync, existsSync, readdirSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const RECORD = 'docs/rule-trials.md';
 const BUDGETS = '.github/rule-budgets.json';
@@ -237,6 +236,13 @@ function main() {
   else fail('usage: rule-budget.mjs report | check | record [file]');
 }
 
-const invoked = process.argv[1]
-  && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
-if (invoked) main();
+const ranDirectly = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+
+if (ranDirectly) main();
