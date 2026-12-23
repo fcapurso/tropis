@@ -156,3 +156,21 @@ update-names-a-changed-closed-skeleton:
   seen:
     status: idea
     blockers: []
+user-docs-are-reviewed-for-search:
+  band: B
+  value: 3
+  valueWhy: The published documentation is where many people first meet Tropis, and today
+    search engines get no sitemap and a shared link previews with no description or
+    picture.
+  effort: 2
+  effortWhy: One pass over eleven short pages in one language, plus three settings; no
+    code.
+  verdict: "Do next. The guidance and the check that supports it are installed since
+    0.20.0, so nothing stands in the way; pages nobody edits are never held to it
+    otherwise. It needs acceptance criteria, and a preview picture, before a plan."
+  evidence: "2026-12-23: user-docs.mjs check warns that userDocs.address,
+    userDocs.description and userDocs.image are not set, and names no page; docs/user/
+    has eleven pages, about 7,900 words."
+  seen:
+    status: idea
+    blockers: []
