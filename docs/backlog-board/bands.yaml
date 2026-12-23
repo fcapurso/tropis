@@ -10,6 +10,19 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
+a-script-started-through-a-link-still-runs:
+  band: B
+  value: 3
+  valueWhy: A developer whose folder is reached through a link is told a command
+    succeeded when it did nothing.
+  effort: 2
+  effortWhy: One shared main-module check that compares real paths, used by every script
+    that checks it, and a test that starts a script through a link.
+  verdict: "Do next: decided by the developer on 2026-12-23 for the release adopters
+    take."
+  seen:
+    status: idea
+    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3
@@ -35,6 +48,19 @@ backlog-file-holds-open-work:
     adopter, so it wants a release of its own rather than riding with other changes."
   evidence: "2026-12-21: feature-catalog.yaml is 690,288 bytes, up from 679,336 on
     2026-12-20 and 642,840 on 2026-12-19; its value still says about 583 KB."
+  seen:
+    status: idea
+    blockers: []
+check-allows-for-lines-the-update-corrects:
+  band: B
+  value: 4
+  valueWhy: Adopters jumping several releases are the most likely to be told not now
+    over a line the update itself corrects.
+  effort: 2
+  effortWhy: The pre-update check leaves out failures on lines the update lists and
+    corrects, with a test on such a line.
+  verdict: "Do next: decided by the developer on 2026-12-23 for the release adopters
+    take."
   seen:
     status: idea
     blockers: []
@@ -92,6 +118,32 @@ living-documents-stay-current:
     state is allowed only when something keeps it refreshed, so every such document
     counts as living. Still an idea with no criteria: what refreshes each kind is
     undecided. Shape it before anyone builds; product-docs-are-published-per-release already covers the product's user documentation, so its shaping can leave that out, and architecture-page-stays-true gives the architecture page its shape."
+  seen:
+    status: idea
+    blockers: []
+missing-translation-is-seen-before-a-release:
+  band: B
+  value: 3
+  valueWhy: A project with documentation in several languages learns of a missing or
+    stale translation while planning, not when the release publishes.
+  effort: 3
+  effortWhy: A check on missing and out-of-date pages run before the release, and a
+    clause in the user docs writing rule.
+  verdict: "Do next: decided by the developer on 2026-12-23 for the release adopters
+    take."
+  seen:
+    status: idea
+    blockers: []
+operator-guide-follows-its-template:
+  band: B
+  value: 3
+  valueWhy: A project's operator guide keeps up with the framework instead of being
+    written once at setup.
+  effort: 3
+  effortWhy: The update compares the guide with the template's sections and offers the
+    missing ones, through the feature offers the update already makes.
+  verdict: "Do next: decided by the developer on 2026-12-23 for the release adopters
+    take."
   seen:
     status: idea
     blockers: []
@@ -155,19 +207,4 @@ update-names-a-changed-closed-skeleton:
     there is nothing for an update to say."
   seen:
     status: idea
-    blockers: []
-user-docs-in-several-languages:
-  band: B
-  value: 3
-  valueWhy: A product whose screens speak several languages can publish its manual in
-    them; one adopter's translated manual waits on it.
-  effort: 5
-  effortWhy: Language folders, a switcher, per-language navigation, search, previews and
-    versions, and a build that refuses a page missing in one language.
-  verdict: "Do next: a real need from one adopter, with no deadline, and a large change
-    to the documentation build."
-  evidence: "2026-12-20: scripts/user-docs.mjs stage() writes one VitePress configuration
-    with one title and one sidebar."
-  seen:
-    status: shipped
     blockers: []
