@@ -328,12 +328,19 @@
     "missing-translation-is-seen-before-a-release",
     "a-script-started-through-a-link-still-runs"
   ],
-  "marks": {},
+  "marks": {
+    "check-allows-for-lines-the-update-corrects": {
+      "state": "planning"
+    }
+  },
   "notes": {},
   "models": {
     "check-allows-for-lines-the-update-corrects": "opus",
     "a-script-started-through-a-link-still-runs": "opus",
     "missing-translation-is-seen-before-a-release": "opus",
     "operator-guide-follows-its-template": "opus"
+  },
+  "moved": {
+    "check-allows-for-lines-the-update-corrects": "2026-12-23T14:11:21Z"
   }
 }
