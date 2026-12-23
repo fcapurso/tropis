@@ -50,7 +50,9 @@ check that gives one of three verdicts:
   marked required or optional;
 - **not now**: something in the release turns one of your checks, or one of your
   pipeline's stages that need no running instance, from green to red. Checks that were
-  already red are listed apart and do not count.
+  already red are listed apart and do not count. Neither does a check that fails only
+  because one of your documents names a file the release removes: that line is listed as a
+  step, and the update proposes its correction.
 
 It shows the verdict, the steps the release notes ask of you, and whether the release is
 breaking, then asks whether to go on. On yes, it takes the release on a branch of its

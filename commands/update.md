@@ -82,6 +82,11 @@ once on the version the project holds and once with the release taken, in its sc
 copy. It can take as long as those stages take in CI. Run it in the background where a
 command may be stopped sooner. A stage the release breaks makes the verdict `not now`.
 
+A check or stage that fails only on lines of the project's documents naming what the
+release removed does not make it `not now`: the report then gives every line that names
+something removed as a step, starting `correct`. The last item of Stage 6 corrects them,
+and until then Stage 7 fails.
+
 ## Stage 4 — Confirm
 
 Show, before you ask anything:

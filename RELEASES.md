@@ -36,6 +36,11 @@ needs no line.
 
 ### What you can now do
 
+- **Update without going past a false "not now".** The check it runs first no longer advises
+  against a release because your entry file, README, operator guide or `docs/` names a file
+  the release removes. It lists that line as a step, and the update proposes its
+  correction. A check that also fails for another reason still counts, and so does one that
+  fails on a rule of your own naming such a file.
 - **Trust that work you ask for is on the backlog.** An agent you ask for a fix now writes
   its backlog item, with what must be true when it is done, before it starts, without
   asking you again. The pipeline holds it: a pull request that names no item is refused
