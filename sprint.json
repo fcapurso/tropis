@@ -4,7 +4,8 @@
   "way": "session",
   "archive": true,
   "archived": [
-    "check-allows-for-lines-the-update-corrects"
+    "check-allows-for-lines-the-update-corrects",
+    "a-script-started-through-a-link-still-runs"
   ],
   "entries": [
     {
