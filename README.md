@@ -44,7 +44,7 @@ things are the way they are.
 - **Releases you can take safely.** `/update` runs your project's own checks against a
   release before you take it, and its notes say briefly what changed and in full what
   you must do. Each of your own releases can publish your product's user documentation
-  for that version.
+  for that version, in the languages you write it in and set up to be found by search.
 
 ## Getting started
 
