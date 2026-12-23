@@ -2,7 +2,7 @@
 
 - **Change:** `plan/user-docs-in-several-languages`, the documentation of an invented
   product in English, Dutch and French, with three versions, built by the branch's script
-- **Pre-conditions:** the seven screenshots the reviewing session attaches (Chromium
+- **Pre-conditions:** the screenshots the reviewing session attaches (Chromium
   through Playwright, Linux x86_64, deviceScaleFactor 2). Where each link, switch, search
   and picture leads is checked by a script in the browser and by
   `guards/user-docs-languages.test.js`, and is not asked here.
@@ -18,8 +18,8 @@
 
 - **Result:** pass
 - **Notes:** 2026-12-23, the developer, from the screenshots: "The screenshots look ok". They
-  asked whether the words left in English, "Search" among them, are the adopter's to
-  translate. The French sample left its words out on purpose, and the Dutch one translates
-  them. The few no adopter can translate are the backlog item
-  `every-word-of-a-translated-site-is-translatable`.
+  then asked for the words left in English to be translated, with VitePress used without
+  any tweak. After the look, Tropis's own translations were added, so step 3's French page
+  has French words, and on a phone the line about the older version moved from above the
+  bars to above the page's text. The new pictures go with the merge's report.
 - **Closes:** `user-docs-in-several-languages` — "Every page has a language switcher that opens the same page in another language, and each language has its own navigation labels, search index and page language attribute, on one site."

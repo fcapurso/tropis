@@ -56,7 +56,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  isLanguage, languageWarnings, languageProblems, localesOf, notesIn,
+  copiedStyles, isLanguage, languageWarnings, languageProblems, localesOf, markdownLabels, notesIn,
   notesTitled, publishedLanguages, readLanguages, sharedFiles,
 } from './user-docs-languages.mjs';
 
@@ -555,6 +555,7 @@ export function stage({ root, site, work, version, base, siteRoot, title, notes,
       sidebar: sidebarOf(join(src, code), { prefix: `/${code}` }),
     };
   });
+  const markdown = markdownLabels(languages.labels);
   const modules = join(site, 'node_modules');
   const config = {
     title,
@@ -563,6 +564,7 @@ export function stage({ root, site, work, version, base, siteRoot, title, notes,
     base,
     srcDir: src,
     cleanUrls: false,
+    ...(markdown === null ? {} : { markdown }),
     // The pages are outside the generator's folder, so Vue is named where it is installed.
     vite: {
       resolve: {
@@ -583,25 +585,11 @@ export function stage({ root, site, work, version, base, siteRoot, title, notes,
     },
   };
   mkdirSync(join(work, '.vitepress/theme'), { recursive: true });
-  writeIfChanged(join(work, '.vitepress/config.mjs'), configFile(config, join(site, 'language-paths.mjs'), { src, languages: codes }));
+  writeIfChanged(join(work, '.vitepress/config.mjs'), `export default ${JSON.stringify(config, null, 2)};\n`);
+  const copied = copiedStyles(languages);
+  if (copied !== null) writeIfChanged(join(work, '.vitepress/theme/words.css'), copied);
   const stylesheet = existsSync(join(src, THEME_CSS)) ? join(src, THEME_CSS) : null;
-  writeIfChanged(join(work, '.vitepress/theme/index.mjs'), themeEntry(join(site, 'theme/index.mjs'), stylesheet));
-}
-
-/**
- * The configuration file VitePress reads. A site in several languages also gets the
- * steps that keep each page's addresses in its language, which are functions and so
- * cannot be in the JSON.
- */
-function configFile(config, languagePaths, site) {
-  const json = JSON.stringify(config, null, 2);
-  if (site.languages.length === 0) return `export default ${json};\n`;
-  return `import { languagePaths, languageFrontMatter } from ${JSON.stringify(languagePaths)};
-export default ${json.replace(/\n\}$/, `,
-  "markdown": { config: (md) => languagePaths(md, ${JSON.stringify(site)}) },
-  "transformPageData": (page) => languageFrontMatter(page, ${JSON.stringify(site)})
-}`)};
-`;
+  writeIfChanged(join(work, '.vitepress/theme/index.mjs'), themeEntry(join(site, 'theme/index.mjs'), stylesheet, copied === null ? null : './words.css'));
 }
 
 /** The project's own stylesheet, beside its pages. */
@@ -613,9 +601,10 @@ const THEME_CSS = 'theme.css';
  * of `docs/user/` under the scratch folder, which a preview re-mirrors and Vite reloads.
  * @param {string} sharedTheme Absolute path of the shipped theme's entry.
  * @param {string|null} stylesheet Absolute path of the staged `theme.css`, or null.
+ * @param {string|null} words The stylesheet of `copiedStyles`, after the shipped theme's, or null.
  */
-export function themeEntry(sharedTheme, stylesheet) {
-  const reexport = `export { default } from ${JSON.stringify(sharedTheme)};\n`;
+export function themeEntry(sharedTheme, stylesheet, words = null) {
+  const reexport = `export { default } from ${JSON.stringify(sharedTheme)};\n${words === null ? '' : `import ${JSON.stringify(words)};\n`}`;
   return stylesheet === null ? reexport : `import ${JSON.stringify(stylesheet)};\n${reexport}`;
 }
 

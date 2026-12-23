@@ -10409,8 +10409,8 @@
   layer: product
   modules:
     - scripts/user-docs-languages.mjs
+    - scripts/user-docs-words.mjs
     - scripts/user-docs.mjs
-    - templates/docs-site/language-paths.mjs
     - templates/docs-site/theme/home.mjs
     - templates/docs-site/theme/versions.mjs
     - templates/docs-site/theme/VersionPicker.vue
@@ -11203,24 +11203,6 @@
   modules: []
   refs:
   - docs/superpowers/plans/2026-12-22-user-docs-build-behind-a-linked-folder.md
-
-# Raised by the developer looking at user-docs-in-several-languages (2026-12-23). Builds on
-# FW-146. Measured on a built site, VitePress 1.6.4: "Copied" can be changed in
-# docs/user/theme.css, and a tip or warning box takes a title of its own, block by block.
-- id: every-word-of-a-translated-site-is-translatable
-  title: Every word of a translated documentation site can be translated
-  status: idea
-  value: A reader of a translated manual meets no English word the project could not change.
-    Today the page shown for an address that does not exist, the "Copy Code" tip on a code
-    block, the "TIP" and "WARNING" headings, "Copied" and some labels for screen readers
-    are not among the words a language's file translates. Also to decide is whether Tropis
-    ships ready-made translations of the site's own words for common languages, since each
-    project now writes all 25 itself.
-  acceptanceCriteria: []
-  type: feature
-  layer: product
-  modules: []
-  refs: []
 
 # Found by the fresh review of user-docs-in-several-languages (2026-12-22). Builds on
 # FW-146. The rule of user-docs-writing-reaches-every-agent is where the clause would go.

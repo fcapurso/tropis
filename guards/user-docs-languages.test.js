@@ -8,17 +8,17 @@
  */
 import { spawnSync } from 'node:child_process';
 import {
-  copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  LABELS, defaultLanguageOf, directionOf, isLanguage, languageFile, languageProblems, languageWarnings, languagesOf, localesOf,
+  LABELS, copiedStyles, defaultLanguageOf, directionOf, isLanguage, languageFile, languageProblems, languageWarnings, languagesOf, localesOf, markdownLabels,
   misnamedLanguages, missingPages, namesOf, nestedLanguages, notesIn, notesTitled, publishedLanguages, readLanguages, sharedFiles,
 } from '../scripts/user-docs-languages.mjs';
 import { main } from '../scripts/user-docs.mjs';
-import { addressIn, languageFrontMatter, languagePaths } from '../templates/docs-site/language-paths.mjs';
+import { SITE_WIDE, TRANSLATED, wordsFor } from '../scripts/user-docs-words.mjs';
 import { versionHome } from '../templates/docs-site/theme/home.mjs';
 
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -128,6 +128,8 @@ describe('a language\'s own words', () => {
     for (const bad of ['[]', 'null', '{"label":{}}', '{"labels":[]}']) expect(at(bad).error).toMatch(/must be an object with only "description" and "labels"/);
     expect(at('{"description":""}').error).toMatch(/must be a non-empty string/);
     expect(at('{"labels":{"serach":"x"}}').error).toMatch(/names "serach", which is none of: releaseNotes, search,/);
+    expect(at('{"labels":{"tip":"TIP"}}').error).toMatch(/names "tip", which VitePress has one setting for on the whole site: give it in docs\/user\/language\.json/);
+    expect(at('{"labels":{"tip":"TIP"}}', null)).toEqual({ description: null, labels: { tip: 'TIP' } });
     expect(at('{"labels":{"search":" "}}').error).toMatch(/must give text for "search"/);
     expect(at('{"description":"D."}', null).error).toMatch(/is "userDocs.description" in/);
   });
@@ -142,15 +144,50 @@ describe('a language\'s own words', () => {
     expect(warn('en-US', {}, [{ code: 'nl', labels: most }])).toEqual([
       'user-docs: warning: the site\'s own words are in English on the nl pages, for: search. Translate them under "labels" in docs/user/nl/language.json.',
     ]);
+    // The words VitePress has one setting for are not asked of a further language.
+    const { tip: _tip, ...others } = full;
+    expect(warn('en-US', {}, [{ code: 'ja', labels: others }])).toEqual([]);
+    expect(warn('ja', others)[0]).toMatch(/on the ja pages, for: tip\./);
     expect(warn('fr', most)[0]).toMatch(/on the fr pages, for: search\. .* in docs\/user\/language\.json\.$/);
   });
 
   // covers unit: user-docs-in-several-languages#3
   it('have the same English in the theme', () => {
     const theme = readFileSync(join(blueprint, 'templates/docs-site/theme/versions.mjs'), 'utf8');
-    for (const key of ['version', 'latest', 'olderVersion', 'readNewest', 'olderVersionShort', 'readNewestShort']) {
+    for (const key of ['version', 'latest', 'olderVersion', 'readNewest']) {
       expect(theme).toContain(`    ${key}: '${LABELS[key]}',\n`);
     }
+  });
+});
+
+describe('Tropis\'s own translations of the site\'s words', () => {
+  // covers unit: user-docs-in-several-languages#3
+  it('are whole in each language, and keep the places for the version numbers', () => {
+    expect(TRANSLATED).toEqual(['de', 'es', 'fr', 'it', 'nl', 'pt']);
+    for (const code of TRANSLATED) {
+      const words = wordsFor(code);
+      expect({ code, keys: Object.keys(words) }).toEqual({ code, keys: Object.keys(LABELS) });
+      for (const [key, english] of Object.entries(LABELS)) {
+        const places = (text) => (text.match(/\{\w+\}/g) ?? []).sort();
+        expect({ code, key, places: places(words[key]) }).toEqual({ code, key, places: places(english) });
+        expect({ code, key, text: words[key].trim() }).toEqual({ code, key, text: words[key] });
+        expect(words[key]).not.toBe('');
+      }
+    }
+    expect(SITE_WIDE.filter((k) => !(k in LABELS))).toEqual([]);
+  });
+
+  // covers unit: user-docs-in-several-languages#3
+  it('serve every region of a language, under the words the project gives itself', () => {
+    const docs = folder({
+      'index.md': '', 'nl-BE/index.md': '', 'nl-BE/language.json': '{"labels":{"search":"Opzoeken"}}', 'ja/index.md': '', 'en-GB/index.md': '',
+    });
+    const { labels, others } = readLanguages(docs, '{"userDocs":{"language":"fr"}}');
+    expect(labels.search).toBe('Rechercher');
+    const of = Object.fromEntries(others.map((l) => [l.code, l.labels]));
+    expect(of['nl-BE']).toMatchObject({ search: 'Opzoeken', menu: 'Menu', nextPage: 'Volgende pagina' });
+    expect([of.ja, of['en-GB']]).toEqual([{}, {}]);
+    expect(languageWarnings(docs, readLanguages(docs, null))).toEqual([expect.stringContaining('in English on the ja pages, for: releaseNotes, search,')]);
   });
 });
 
@@ -182,78 +219,22 @@ describe('the configuration', () => {
   });
 
   // covers unit: user-docs-in-several-languages#3
+  it('gives the page for a wrong address and "Copied" in each language, and the rest of the site-wide words once', () => {
+    const others = [{ code: 'nl', labels: { notFound: 'Weg', notFoundLink: 'Terug', copied: 'Gekopieerd' } }];
+    const { site, theme } = localesOf(only({ others }), () => ({ sidebar: [], head: [] }));
+    expect(theme.notFound).toBeUndefined();
+    expect(site.locales.nl.themeConfig.notFound).toEqual({ title: 'Weg', quote: LABELS.notFoundText, linkText: 'Terug', linkLabel: 'Terug' });
+    expect(copiedStyles(only({ others }))).toBe(':lang(en-US) { --vp-code-copy-copied-text-content: "Copied"; }\n:lang(nl) { --vp-code-copy-copied-text-content: "Gekopieerd"; }\n');
+    expect(copiedStyles(only())).toBeNull();
+    expect(markdownLabels({})).toBeNull();
+    expect(markdownLabels({ search: 'Zoeken', copyCode: 'Kopieer', tip: 'TIP' })).toEqual({ codeCopyButtonTitle: 'Kopieer', container: { tipLabel: 'TIP' } });
+  });
+
+  // covers unit: user-docs-in-several-languages#3
   it('names two regions of one language apart', () => {
     expect(namesOf(['en-US', 'nl-NL'])).toEqual(['English', 'Nederlands']);
     expect(namesOf(['pt-BR', 'pt-PT', 'fr'])).toEqual(['Português (Brasil)', 'Português europeu', 'Français']);
     expect(directionOf('he')).toBe('rtl');
-  });
-});
-
-describe('an address in a language\'s page', () => {
-  const src = folder({
-    'index.md': '', 'install.md': '', 'faq.md': '', 'images/a.png': '', 'public/logo.png': '', 'public/other.png': '',
-    'nl/index.md': '', 'nl/install.md': '', 'nl/guides/index.md': '', 'nl/images/a.png': '', 'public/nl/logo.png': '',
-  });
-  const to = (address, page = 'nl/guides/index.md') => addressIn(address, page, { src, languages: ['nl', 'fr'] });
-
-  // covers unit: user-docs-in-several-languages#5
-  it('opens the language\'s own file or page where there is one, else the shared one', () => {
-    expect(to('/logo.png')).toBe('/nl/logo.png');
-    expect(to('/other.png')).toBe('/other.png');
-    expect(to('/install')).toBe('/nl/install');
-    expect(to('/install.html#x')).toBe('/nl/install.html#x');
-    expect(to('/install.md')).toBe('/nl/install.md');
-    expect(to('/')).toBe('/nl/');
-    expect(to('/guides/')).toBe('/nl/guides/');
-    expect(to('/faq')).toBe('/faq');
-    expect(to('../../images/a.png')).toBe('../images/a.png');
-    expect(to('../images/a.png')).toBe('../images/a.png');
-  });
-
-  // covers unit: user-docs-in-several-languages#5
-  it('is left alone when it leads out on purpose, and on the default language\'s pages', () => {
-    for (const address of ['https://example.org/logo.png', '//example.org/logo.png', 'mailto:x', '#top', '', '/fr/install', '/nl/install', '../../install.md', '../../../../x.png', '/%zz']) {
-      expect(to(address)).toBe(address);
-    }
-    expect(to('/logo.png', 'index.md')).toBe('/logo.png');
-    expect(to('/logo.png', 'guides/index.md')).toBe('/logo.png');
-  });
-
-  // covers unit: user-docs-in-several-languages#5
-  it('is changed in links, pictures and HTML tags, and not in text or code', () => {
-    let step;
-    languagePaths({ core: { ruler: { push: (_, fn) => { step = fn; } } } }, { src, languages: ['nl'] });
-    const token = (type, attrs, more) => ({
-      type, attrs, attrGet: (n) => attrs[n] ?? null, attrSet: (n, v) => { attrs[n] = v; }, ...more,
-    });
-    const picture = token('image', { src: '/logo.png' });
-    const link = token('link_open', { href: '/install' });
-    const html = token('html_block', {}, { content: '<video poster="/logo.png" :src="/logo.png">\n<source src=\'/logo.png\'></video>' });
-    const code = token('code_inline', {}, { content: 'src="/logo.png"' });
-    step({ env: { relativePath: 'nl/index.md' }, tokens: [token('inline', {}, { children: [picture, link, code] }), html] });
-    expect(picture.attrs.src).toBe('/nl/logo.png');
-    expect(link.attrs.href).toBe('/nl/install');
-    expect(html.content).toBe('<video poster="/nl/logo.png" :src="/logo.png">\n<source src=\'/nl/logo.png\'></video>');
-    const more = token('html_block', {}, { content: '<source srcset="/logo.png 2x, /other.png">\n<pre>x src="/logo.png"</pre><img alt="a > b" src="/logo.png">' });
-    step({ env: { relativePath: 'nl/index.md' }, tokens: [more] });
-    expect(more.content).toBe('<source srcset="/nl/logo.png 2x, /other.png">\n<pre>x src="/logo.png"</pre><img alt="a > b" src="/nl/logo.png">');
-    expect(code.content).toBe('src="/logo.png"');
-  });
-});
-
-describe('an address in the front matter of a language\'s page', () => {
-  // covers unit: user-docs-in-several-languages#5
-  it('opens the language\'s own file or page, and every other value stays', () => {
-    const src = folder({ 'public/nl/logo.png': '', 'nl/install.md': '' });
-    const date = new Date(0);
-    const frontmatter = {
-      layout: 'home', date, sidebar: false, hero: { text: '/install', image: { src: '/logo.png' }, actions: [{ link: '/install' }, { link: '/none' }] },
-    };
-    const site = { src, languages: ['nl'] };
-    expect(languageFrontMatter({ relativePath: 'nl/index.md', frontmatter }, site)).toEqual({
-      frontmatter: { ...frontmatter, hero: { text: '/install', image: { src: '/nl/logo.png' }, actions: [{ link: '/nl/install' }, { link: '/none' }] } },
-    });
-    expect(languageFrontMatter({ relativePath: 'index.md', frontmatter }, site)).toEqual({ frontmatter });
   });
 });
 
@@ -317,7 +298,6 @@ cpSync('.', process.argv[process.argv.indexOf('--outDir') + 1] + '/given', { rec
       '.tropis/docs-site/node_modules/vitepress/package.json': '{"type":"commonjs"}\n',
       '.tropis/docs-site/node_modules/vitepress/bin/vitepress.js': GENERATOR,
     });
-    copyFileSync(join(blueprint, 'templates/docs-site/language-paths.mjs'), join(root, '.tropis/docs-site/language-paths.mjs'));
     return root;
   };
   const build = (root, version = '1.4') => {
@@ -355,8 +335,20 @@ cpSync('.', process.argv[process.argv.indexOf('--outDir') + 1] + '/given', { rec
     expect([config.description, dutch.description]).toEqual(['Every tide.', 'Elk getij.']);
     expect(content(dutch.head, 'og:description')).toEqual(['Elk getij.']);
     expect(content(dutch.head, 'og:image')).toEqual(['https://docs.example.org/log/1.4/preview.png']);
-    expect(typeof config.markdown.config).toBe('function');
-    expect(config.transformPageData({ relativePath: 'index.md', frontmatter: { link: '/' } })).toEqual({ frontmatter: { link: '/' } });
+    expect(dutch.themeConfig).toMatchObject({ outline: { label: 'Op deze pagina' }, notFound: { title: 'Pagina niet gevonden' } });
+    expect(read(root, '1.4/given/.vitepress/theme/words.css')).toContain(':lang(nl-NL) { --vp-code-copy-copied-text-content: "Gekopieerd"; }\n');
+    // After the shipped theme's, so it wins over what VitePress says for some languages.
+    expect(read(root, '1.4/given/.vitepress/theme/index.mjs')).toMatch(/^export \{ default \} from .*\nimport "\.\/words\.css";\n$/);
+  });
+
+  // covers integration: user-docs-in-several-languages#3
+  it('bends VitePress nowhere: its configuration holds settings only, no function', () => {
+    const root = project({ ...PAGES, ...DUTCH }, { ...SETTINGS, language: 'fr' });
+    build(root);
+    const text = read(root, '1.4/given/.vitepress/config.mjs');
+    const config = JSON.parse(text.replace(/^export default /, '').replace(/;\n$/, ''));
+    expect(config.markdown).toMatchObject({ codeCopyButtonTitle: 'Copier le code', container: { tipLabel: 'ASTUCE', detailsLabel: 'Détails' } });
+    expect(config.themeConfig.docFooter).toEqual({ prev: 'Page précédente', next: 'Page suivante' });
   });
 
   // covers integration: user-docs-in-several-languages#7
@@ -442,6 +434,11 @@ describe('the theme', () => {
     expect(theme('versions.mjs')).toMatch(/homeOf = \(version, folder\) => versionHome\(\{\s+root, version, folder, language: localeIndex\.value, languages: languages\.value,\s+\}\)/);
     expect(theme('VersionPicker.vue')).toContain('window.location.href = homeOf(event.target.value);');
     expect(theme('NewerVersion.vue')).toContain("`${homeOf(latest.value, 'latest')}release-notes.html`");
+  });
+
+  // covers unit: user-docs-in-several-languages#3
+  it('changes VitePress\'s look through its own variables and slots, never its classes', () => {
+    for (const file of ['NewerVersion.vue', 'VersionPicker.vue']) expect(theme(file)).not.toMatch(/\.VP|!important|:deep/);
   });
 
   // Without a target, VitePress's router takes the click and looks for the page in this

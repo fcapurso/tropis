@@ -393,7 +393,7 @@ describe('docsReady', () => {
     const dir = mkdtempSync(join(tmpdir(), 'docs-ready-'));
     mkdirSync(join(dir, '.tropis/scripts'), { recursive: true });
     if (script === 'source') {
-      for (const file of ['user-docs.mjs', 'user-docs-languages.mjs']) copyFileSync(join(root, 'scripts', file), join(dir, '.tropis/scripts', file));
+      for (const file of ['user-docs.mjs', 'user-docs-languages.mjs', 'user-docs-words.mjs']) copyFileSync(join(root, 'scripts', file), join(dir, '.tropis/scripts', file));
     } else if (script !== null) writeFileSync(join(dir, '.tropis/scripts/user-docs.mjs'), script);
     if (settings !== null) writeFileSync(join(dir, '.tropis/project.json'), JSON.stringify(settings));
     if (installed !== null) writeFileSync(join(dir, '.tropis/installed.json'), JSON.stringify(installed));

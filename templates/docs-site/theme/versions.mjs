@@ -35,15 +35,13 @@ export function useVersions() {
   const homeOf = (version, folder) => versionHome({
     root, version, folder, language: localeIndex.value, languages: languages.value,
   });
-  // The site's own words, translated by the language's language.json. The English here is
-  // the same as LABELS in user-docs-languages.mjs.
+  // The site's own words, which the build gives in the page's language. The English here is
+  // the same as LABELS in user-docs-words.mjs.
   const labels = computed(() => ({
     version: 'Documentation version',
     latest: 'latest',
     olderVersion: 'This is the documentation for version {version}. Version {latest} is the newest:',
     readNewest: 'read the documentation for {latest}',
-    olderVersionShort: 'Version {version}.',
-    readNewestShort: 'Read {latest}, the newest',
     ...theme.value.tropisLabels,
   }));
   const say = (label) => labels.value[label].replaceAll('{version}', current).replaceAll('{latest}', latest.value ?? '');

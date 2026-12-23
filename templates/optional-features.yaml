@@ -466,8 +466,8 @@ features:
       translated, wherever it is kept.
     adopt: >-
       Give each language beside the default one a folder in `docs/user/` named for its code,
-      with every page translated at the same path and a `language.json`, as
-      `.tropis/README.md` says under *The product's user documentation*. File the
+      with every page translated at the same path, and a `language.json` where
+      `.tropis/README.md` says it needs one, under *The product's user documentation*. File the
       translation with `/idea` when it is not written yet: the build refuses a folder that
       holds only some of the pages. Where the pages directly in `docs/user/` are not in
       English, set `userDocs.language` in `.tropis/project.json`.

@@ -12,49 +12,24 @@
  *
  *   { "description": "<one sentence, for link previews>", "labels": { "search": "Zoeken" } }
  *
- * `labels` holds the site's own words, each a key of `LABELS`; a missing one stays
- * English, or for `releaseNotes` the notes file's own title. `docs/user/language.json`
- * may give the default language's labels.
+ * `labels` replaces some of the site's own words, each a key of `LABELS` in
+ * `user-docs-words.mjs`, which has them in several languages; in another one a missing
+ * word stays English, or for `releaseNotes` the notes file's own title.
+ * `docs/user/language.json` may give the default language's labels.
  *
  * Every function here is pure or only reads files: a wrong value comes back as
  * `{ error }`, and `user-docs.mjs` refuses it.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { LABELS, SITE_WIDE, wordsFor } from './user-docs-words.mjs';
+
+export { LABELS } from './user-docs-words.mjs';
 
 export const DEFAULT_LANGUAGE = 'en-US';
 
 /** The file of a language's own description and labels, in its folder. */
 export const LANGUAGE_FILE = 'language.json';
-
-/** The site's own words in English, by the key a `language.json` translates them under. */
-export const LABELS = {
-  releaseNotes: 'Release notes',
-  search: 'Search',
-  searchNoResults: 'No results for',
-  searchReset: 'Reset search',
-  searchClose: 'Close search',
-  searchDetails: 'Display detailed list',
-  searchSelect: 'to select',
-  searchNavigate: 'to navigate',
-  searchDismiss: 'to close',
-  onThisPage: 'On this page',
-  previousPage: 'Previous page',
-  nextPage: 'Next page',
-  menu: 'Menu',
-  returnToTop: 'Return to top',
-  skipToContent: 'Skip to content',
-  changeLanguage: 'Change language',
-  appearance: 'Appearance',
-  lightTheme: 'Switch to light theme',
-  darkTheme: 'Switch to dark theme',
-  version: 'Documentation version',
-  latest: 'latest',
-  olderVersion: 'This is the documentation for version {version}. Version {latest} is the newest:',
-  readNewest: 'read the documentation for {latest}',
-  olderVersionShort: 'Version {version}.',
-  readNewestShort: 'Read {latest}, the newest',
-};
 
 const known = new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' });
 const isKnown = (code) => {
@@ -218,13 +193,18 @@ export function languageFile(docs, code) {
   if (unknown.length) {
     return { error: `"labels" in ${at} names ${unknown.map((k) => `"${k}"`).join(', ')}, which is none of: ${Object.keys(LABELS).join(', ')}.` };
   }
+  const siteWide = code === null ? [] : Object.keys(labels).filter((k) => SITE_WIDE.includes(k));
+  if (siteWide.length) {
+    return { error: `"labels" in ${at} names ${siteWide.map((k) => `"${k}"`).join(', ')}, which VitePress has one setting for on the whole site: give it in docs/user/${LANGUAGE_FILE}, in the default language.` };
+  }
   const empty = Object.keys(labels).filter((k) => !text(labels[k]));
   if (empty.length) return { error: `"labels" in ${at} must give text for ${empty.map((k) => `"${k}"`).join(', ')}.` };
   return { description: description === undefined ? null : description.trim(), labels };
 }
 
 /**
- * Everything the build needs to know about the languages, or the first thing wrong.
+ * Everything the build needs to know about the languages, or the first thing wrong. A
+ * language's labels are Tropis's words for it with the project's own over them.
  * @param {string} docs The absolute path of `docs/user/`.
  * @param {string|null} settingsText `.tropis/project.json`, or null when it is absent.
  * @returns {{ code: string, set: boolean, labels: Record<string, string>, others: { code: string, description: string|null, labels: Record<string, string> }[] } | { error: string }}
@@ -242,9 +222,9 @@ export function readLanguages(docs, settingsText) {
   for (const code of codes) {
     const read = languageFile(docs, code);
     if (read.error) return read;
-    others.push({ code, ...read });
+    others.push({ code, ...read, labels: { ...wordsFor(code), ...read.labels } });
   }
-  return { ...own, labels: file.labels, others };
+  return { ...own, labels: { ...wordsFor(own.code), ...file.labels }, others };
 }
 
 const isEnglish = (code) => /^en(-|$)/.test(code);
@@ -254,7 +234,7 @@ export function languageWarnings(docs, languages) {
   const all = [{ code: languages.code, labels: languages.labels, at: '' },
     ...languages.others.map((l) => ({ ...l, at: `${l.code}/` }))];
   const lines = all.filter((l) => !isEnglish(l.code)).flatMap(({ code, labels, at }) => {
-    const missing = Object.keys(LABELS).filter((k) => labels[k] === undefined);
+    const missing = Object.keys(LABELS).filter((k) => labels[k] === undefined && (at === '' || !SITE_WIDE.includes(k)));
     return missing.length === 0 ? [] : [`the site's own words are in English on the ${code} pages, for: ${missing.join(', ')}. Translate them under "labels" in docs/user/${at}${LANGUAGE_FILE}.`];
   });
   for (const { name, code } of misnamedLanguages(docs, languages.others.map((l) => l.code))) {
@@ -289,7 +269,7 @@ const kept = (map) => Object.fromEntries(Object.entries(map).filter(([, value]) 
 /** The labels as VitePress's default theme and Tropis's components take them. */
 export function themeLabels(labels) {
   const { previousPage: prev, nextPage: next } = labels;
-  const own = ['version', 'latest', 'olderVersion', 'readNewest', 'olderVersionShort', 'readNewestShort'];
+  const own = ['version', 'latest', 'olderVersion', 'readNewest'];
   const tropisLabels = kept(Object.fromEntries(own.map((k) => [k, labels[k]])));
   return kept({
     outline: labels.onThisPage && { level: 'deep', label: labels.onThisPage },
@@ -301,6 +281,12 @@ export function themeLabels(labels) {
     darkModeSwitchLabel: labels.appearance,
     lightModeSwitchTitle: labels.lightTheme,
     darkModeSwitchTitle: labels.darkTheme,
+    notFound: (labels.notFound || labels.notFoundText || labels.notFoundLink) && kept({
+      title: labels.notFound,
+      quote: labels.notFoundText,
+      linkText: labels.notFoundLink,
+      linkLabel: labels.notFoundLink,
+    }),
     tropisLabels: Object.keys(tropisLabels).length ? tropisLabels : undefined,
   });
 }
@@ -325,6 +311,30 @@ export function searchLabels(labels) {
       },
     },
   };
+}
+
+/**
+ * VitePress's Markdown settings for the words it has one setting for on the whole site,
+ * in the default language, or null where that says nothing about them.
+ */
+export function markdownLabels(labels) {
+  const container = kept(Object.fromEntries(SITE_WIDE.filter((k) => k !== 'copyCode').map((k) => [`${k}Label`, labels[k]])));
+  const settings = kept({
+    codeCopyButtonTitle: labels.copyCode,
+    container: Object.keys(container).length ? container : undefined,
+  });
+  return Object.keys(settings).length ? settings : null;
+}
+
+/**
+ * The word that shows a code block was copied, which VitePress keeps in a CSS variable, for
+ * each of the site's languages. Null where every language leaves it as VitePress has it.
+ * @returns {string|null} A stylesheet.
+ */
+export function copiedStyles({ code, labels, others }) {
+  const all = [{ code, labels }, ...others];
+  if (all.every((l) => l.labels.copied === undefined)) return null;
+  return all.map((l) => `:lang(${l.code}) { --vp-code-copy-copied-text-content: ${JSON.stringify(l.labels.copied ?? LABELS.copied)}; }\n`).join('');
 }
 
 /**

@@ -69,6 +69,19 @@ locale alone. A locale's `head` replaces a site tag whose first attribute is the
     is on `main`. The line is rewritten here, so the link gets `target="_self"`.
 11. `templates/optional-features.yaml` gets an entry, offered only when the product's
     screens speak several languages.
+12. **Changed after the developer's look, 2026-12-23**, on their instruction to translate the
+    site's fixed words and to use VitePress without any tweak:
+    - The Markdown step of decision 5 is gone, and the step for front matter with it. An
+      address starting with `/` is VitePress's own: the default language's page or file,
+      and `/nl-NL/…` for the language's. Relative addresses and shared files work as before,
+      since the files are copied into the staged folder.
+    - Tropis has the site's own words in Dutch, French, German, Italian, Portuguese and
+      Spanish, against the second global constraint. `language.json` replaces any of them.
+    - The page for a wrong address and "Copied" are translated per language, through
+      `themeConfig.notFound` and `--vp-code-copy-copied-text-content`. The headings of boxes
+      and "Copy code" have one VitePress setting for the site, in the default language.
+    - The line on an older version stands above the page's text on a phone, through theme
+      slots, in place of two rules that overrode VitePress's classes.
 
 ## Delivers
 
@@ -115,7 +128,8 @@ From `docs/playbooks/test-strategy.md`, a generated page:
 | `scripts/user-docs-languages.mjs` | new: languages, labels, missing pages, configuration |
 | `scripts/user-docs.mjs` | uses it in `stage`, `build` and `preview` |
 | `scripts/installed-scripts.txt` | the new script |
-| `templates/docs-site/language-paths.mjs` | new: the Markdown step of decision 5 |
+| `scripts/user-docs-words.mjs` | new: the site's own words, in seven languages |
+| `templates/docs-site/theme/index.mjs` | the older-version line above the page's text on a phone |
 | `templates/docs-site/theme/versions.mjs` | the reader's language and each version's |
 | `templates/docs-site/theme/VersionPicker.vue` | stays in the language; labels |
 | `templates/docs-site/theme/NewerVersion.vue` | stays in the language; labels |
@@ -143,7 +157,19 @@ From `docs/playbooks/test-strategy.md`, a generated page:
    browser at a computer's and a phone's width.
 4. The documents, the optional feature, the decision, the release note.
 5. Append `## Handover report`, then one fresh reviewer, the developer's look, and
-   `## Review record`.
+   `
+
+### After the developer's look
+
+Decision 12, built and tried in the browser again on the same three-language site, whose
+French folder has no `language.json` and whose Dutch one replaces one word. Every address,
+page language and search result as in *Verification results*. The page for a wrong address,
+the search box and its pop-up, the page links and "Copied" after a click are Dutch and
+French on their pages; "Copy Code" and "TIP" are English on all three. At 1360 and 960
+pixels wide the older-version line is above the bars, at 800 and 390 above the page's text,
+and the phone's menu opens and closes.
+
+## Review record`.
 
 ## Verification
 
@@ -294,10 +320,8 @@ third review.
 ### Outstanding disposition
 
 - The developer's look: passed on 2026-12-23, recorded in
-  `docs/verification/2026-12-22-user-documentation-in-several-languages.md`. They asked
-  whether the untranslated words are the adopter's to fix. They are, but for the page of an
-  address that does not exist, the tip on a code block's copy button and some labels for
-  screen readers: filed as `every-word-of-a-translated-site-is-translatable`.
+  `docs/verification/2026-12-22-user-documentation-in-several-languages.md`. They then
+  asked for the site's fixed words to be translated with VitePress as it comes: decision 12.
 - A raw HTML link to `/page` never gets the site's root, in any language, and did not
   before: kept, a Markdown link does.
 

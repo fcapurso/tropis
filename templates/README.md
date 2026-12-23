@@ -304,8 +304,10 @@ sidebar, search and page language. `build` fails, naming each page, while one la
 has a page another lacks; `preview` only warns, so you can look at a translation under
 way.
 
-- **Words of the site itself.** The sidebar's labels are your pages' titles. For the rest,
-  such as *On this page* and *Search*, and for the link preview, write
+- **Words of the site itself.** The sidebar's labels are your pages' titles. The rest,
+  such as *On this page*, *Search* and the page for a wrong address, Tropis has in English,
+  Dutch, French, German, Italian, Portuguese and Spanish, for any region of them. For
+  another language, to replace a word, and for the link preview, write
   `docs/user/<code>/language.json`:
 
       {
@@ -313,19 +315,27 @@ way.
         "labels": { "search": "<…>", "onThisPage": "<…>" }
       }
 
-  Both keys are optional. Without a description the language uses the project's; a label
-  you leave out stays English, and the build names it in a warning. The keys are listed
-  under `LABELS` in `.tropis/scripts/user-docs-languages.mjs`. For a default language
-  that is not English, put `labels` in `docs/user/language.json`.
-- **Pictures, videos and other files are shared.** A translated page keeps the address of
-  the page it translates, `images/export.png` or `/export.png`. To replace a file for one
-  language, put yours at the same path in its folder: `docs/user/nl-NL/images/export.png`,
-  or `docs/user/nl-NL/public/export.png` for one in `docs/user/public/`.
-- **Links stay in the language.** A relative link to a page, and one starting with `/`,
-  open the page in the same language. To link another language on purpose, write the way
-  to its folder, such as `../install.md` from `docs/user/nl-NL/index.md`. Name no folder
-  inside another for one of your languages, such as `docs/user/guides/fr/` on a site in
-  French: the build refuses it.
+  Both keys are optional. Without a description the language uses the project's; in a
+  language Tropis has no words for, a label you leave out stays English, and the build
+  names it in a warning. The keys are listed under `LABELS` in
+  `.tropis/scripts/user-docs-words.mjs`. For the default language put `labels` in
+  `docs/user/language.json`.
+- **A few words are the same in every language.** VitePress, which builds the site, has one
+  setting for the whole site for the headings *TIP*, *WARNING* and the like and for *Copy
+  code*: they are in the default language. Give a box its own title to have it in the
+  page's language, `::: tip Conseil`. Some labels only a screen reader speaks, such as
+  *Sidebar Navigation*, VitePress has in English alone.
+- **Pictures, videos and other files are shared.** A translated page keeps the relative
+  address of the page it translates, such as `images/export.png`. To replace a file for one
+  language, put yours at the same path in its folder: `docs/user/nl-NL/images/export.png`.
+  An address starting with `/`, such as `/export.png` for a file in `docs/user/public/`, is
+  the same file in every language: for a language's own, put it in
+  `docs/user/nl-NL/public/` and write `/nl-NL/export.png` in that language's pages.
+- **Links.** Link pages by relative address, `../install.md`, and a translated page's links
+  stay in its language as they are. One starting with `/` opens the default language's page:
+  in a translated page write the language first, `/nl-NL/install`. Name no folder inside
+  another for one of your languages, such as `docs/user/guides/fr/` on a site in French: the
+  build refuses it.
 - **The release notes page is in every language**, from the one notes file, untranslated,
   under the title the label `releaseNotes` gives.
 - **Versions.** Choosing another version stays in the reader's language where that version

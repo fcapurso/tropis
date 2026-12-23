@@ -38,13 +38,15 @@ rules`. Skip this step if you have no such file.
 - **Publish your manual in several languages, on one site.** Put the translated pages in a
   folder of `docs/user/` named for the language, such as `docs/user/nl-NL/`. Readers switch
   language on any page, each language has its own sidebar and search, and pictures are
-  shared unless a language brings its own. The build fails, naming the page, while a
+  shared unless a language brings its own. The site's own words, such as *Search*, come
+  translated to Dutch, French, German, Italian, Portuguese and Spanish, and you can replace
+  any of them or add another language. The build fails, naming the page, while a
   translation is missing one. A folder already named for a two-letter language code, such
   as `docs/user/it/`, is now read as a language: rename it if it is something else. How:
   the operator guide, *The product's user documentation*.
 - **Follow the line on an older version's pages to the newest.** Its link did nothing when
-  clicked, and now opens the newest version. On a phone, the line no longer hides the
-  button that closes the menu.
+  clicked, and now opens the newest version. On a phone, the line now stands above
+  the page's text and no longer hides the button that closes the menu.
 
 ## [0.19.0] — 2026-12-22
 
