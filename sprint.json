@@ -334,6 +334,9 @@
     },
     "a-script-started-through-a-link-still-runs": {
       "state": "planning"
+    },
+    "missing-translation-is-seen-before-a-release": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -345,6 +348,7 @@
   },
   "moved": {
     "check-allows-for-lines-the-update-corrects": "2026-12-23T14:11:21Z",
-    "a-script-started-through-a-link-still-runs": "2026-12-23T14:11:25Z"
+    "a-script-started-through-a-link-still-runs": "2026-12-23T14:11:25Z",
+    "missing-translation-is-seen-before-a-release": "2026-12-23T14:11:29Z"
   }
 }
