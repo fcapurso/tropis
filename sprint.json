@@ -352,7 +352,11 @@
       "state": "planning"
     }
   },
-  "notes": {},
+  "notes": {
+    "user-docs-in-several-languages": [
+      "PR 694: ships built-in site translations (nl, fr, de, it, pt, es) not checked by a native speaker; Italian check by Filippo would help. VitePress used without tweaks except the quote-escape fix."
+    ]
+  },
   "models": {
     "user-docs-description-is-escaped": "sonnet",
     "user-docs-writing-reaches-every-agent": "opus",
