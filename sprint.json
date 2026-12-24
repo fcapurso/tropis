@@ -393,7 +393,8 @@
       "Operator guide sections already left out come up again only when Tropis changes that section."
     ],
     "covers-tags-count-in-a-projects-own-tooling-folder": [
-      "Naming a folder applies to the whole history, so some legacy items may become new work."
+      "Naming a folder applies to the whole history, so some legacy items may become new work.",
+      "Tags in files with Windows line endings are not read when an item ships. That was so already; filed as covers-tags-in-files-with-windows-line-endings-count."
     ]
   },
   "models": {
