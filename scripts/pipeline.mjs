@@ -20,6 +20,7 @@
  * pipeline/end-to-end-reach.txt, a pull request's plan also chooses the end-to-end
  * tests its change reaches, a push runs those the pull requests merged since the main
  * branch last passed did not run (`owed` says which), and `reach` checks the list.
+ * `release-hold` says whether one that failed or has not finished holds a release.
  * `to-main` reads paths on standard input, one per line, and prints `yes <path>` or
  * `no <path>` for each: whether a commit of it may go straight to a main branch that is
  * not gated, from pipeline/prose.txt and the framework paths; the commit hook asks it.
@@ -3374,6 +3375,8 @@ function commandList() {
     'node .tropis/scripts/pipeline.mjs branch remove "$BRANCH"',
     '# On a push to the main branch, daily and by hand. Removes the environments pipeline/branch/list.sh prints whose pull request closed without a run.',
     'node .tropis/scripts/pipeline.mjs branch sweep',
+    `# By hand, before a release, where the project keeps ${REACH_LIST}: exit 1, saying why, while an end-to-end test the main branch owes for the commit has failed or not finished. The next two steps ask it themselves.`,
+    'node .tropis/scripts/pipeline.mjs release-hold "$COMMIT"',
     '# Deploy to staging. Started by hand for one commit on the main branch, never on a push.',
     '# Every stage first, as on a push with nothing skipped; then, with a token that may push a tag:',
     'node .tropis/scripts/pipeline.mjs staging tag "$VERSION" --main origin/<the main branch>',
@@ -3693,6 +3696,15 @@ if (ranDirectly) (async () => {
     } else {
       const { promoteCommand } = await import('./release-candidate.mjs');
       process.exitCode = promoteCommand(root, args);
+    }
+  } else if (command === 'release-hold') {
+    const root = projectRoot();
+    if (!root) {
+      process.stderr.write('pipeline: not a git repository\n');
+      process.exitCode = 1;
+    } else {
+      const { releaseHoldCommand } = await import('./release-candidate.mjs');
+      process.exitCode = releaseHoldCommand(root, args);
     }
   } else if (command === 'to-main') {
     if (args.length > 0) {

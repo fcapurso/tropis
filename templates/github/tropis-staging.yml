@@ -105,10 +105,12 @@ jobs:
       # The commit staging is about to get becomes the candidate v<version>-rc.<N>, tagged
       # and pushed here because an agent's session may not push a tag. The next command
       # deploys that tag. Pushing it needs contents: write from the job that calls this
-      # workflow. A run started again on the same commit keeps its tag.
+      # workflow. A run started again on the same commit keeps its tag. It refuses a commit
+      # the main branch still owes end-to-end tests for, which it asks GitHub with the token.
       - name: Tag the release candidate
         run: node .tropis/scripts/pipeline.mjs staging tag "$VERSION" --main "origin/$MAIN_BRANCH"
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
           MAIN_BRANCH: ${{ github.event.repository.default_branch }}
           GIT_AUTHOR_NAME: github-actions[bot]

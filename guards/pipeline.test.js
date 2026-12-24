@@ -789,11 +789,12 @@ describe('staging deploy', () => {
     expect(statSync(join(root, 'reset-ran.txt'), { throwIfNoEntry: false })).toBeUndefined();
   });
 
-  it('lists the deploy to staging in the host command list', () => {
+  it('lists the deploy to staging, and what may hold it, in the host command list', () => {
     const root = repository();
     const result = runPipeline(root, ['commands']);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain([
+      'node .tropis/scripts/pipeline.mjs release-hold "$COMMIT"',
       '# Deploy to staging. Started by hand for one commit on the main branch, never on a push.',
       '# Every stage first, as on a push with nothing skipped; then, with a token that may push a tag:',
       'node .tropis/scripts/pipeline.mjs staging tag "$VERSION" --main origin/<the main branch>',
@@ -5257,7 +5258,7 @@ describe('GitHub workflow', () => {
   });
 
   // covers unit: deciding-and-framework-checks-share-one-job#4
-  // covers unit: staging-checks-a-tagged-release-candidate#1
+  // covers unit: staging-checks-a-tagged-release-candidate#1, release-waits-for-the-main-branch-end-to-end-tests#1
   it('runs every stage between framework and deploy on the commit it deploys to staging, then tags it and deploys the tag', () => {
     const stagingPath = join(blueprint, 'templates/github/tropis-staging.yml');
     const stagingText = readFileSync(stagingPath, 'utf8');
@@ -5330,7 +5331,9 @@ describe('GitHub workflow', () => {
     expect(callerText).toContain('gh workflow run staging.yml --ref main -f commit=<commit> -f version=<version>');
     expect(caller.on.workflow_dispatch.inputs.version.required).toBe(true);
     expect(caller.jobs.staging.with.version).toBe('${{ inputs.version }}');
-    expect(caller.jobs.staging.permissions).toEqual({ contents: 'write' });
+    // What asking for the main branch's owed tests reads; a caller that names one permission grants no other.
+    expect(caller.jobs.staging.permissions).toEqual({ actions: 'read', checks: 'read', contents: 'write', 'pull-requests': 'read' });
+    expect(tagRun.env.GH_TOKEN).toBe('${{ github.token }}');
     expect(callerText).toContain('never by an agent');
   });
 
