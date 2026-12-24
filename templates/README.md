@@ -521,6 +521,13 @@ as it ships (`adopted`), bring your own practice into it (`moved`), keep part of
 (`proposed`). The choice is recorded under `optionalFeatures` in `.tropis/project.json`, and
 no later update asks about it.
 
+When you keep something of your own because it is better than Tropis's, in whole or in
+part, the agent says what is better about it and, where that would help any project,
+recommends proposing it to Tropis. Nothing goes in the queue, `docs/BLUEPRINT-UPSTREAM.md`,
+without your yes, and nothing leaves the project until `/flush-upstream`. An update also asks
+this once about each feature you declined or took in part before. Your choice stays as it
+was, and how this was settled is kept beside it.
+
     node .tropis/scripts/optional-features.mjs
 
 lists what is still open. With `show <id>` it says what one feature offers and what you
@@ -533,7 +540,8 @@ This guide, `.tropis/README.md`, is the project's own: change it as you like, an
 update rewrites it. Setup wrote it from `.tropis/templates/operator-guide.md`, which each
 update replaces. `/update` compares the two and offers each section where the current
 guide says something yours does not. A section you take is written into yours; text of
-your own in it is kept, and the update looks with you at where it stands. One you leave is
+your own in it is kept, and the update looks with you at where it stands. When your own
+text is better, the agent asks whether to propose it to Tropis. One you leave is
 offered again when Tropis changes it, or never, if you say the project writes that section
 itself. Both are recorded under `operatorGuide` in `.tropis/project.json`; delete a
 section's entry there to be offered it again.

@@ -297,7 +297,7 @@ function inProject(files, check) {
     };
     for (const [rel, text] of Object.entries(all)) if (text !== null) write(root, rel, text);
     mkdirSync(join(root, '.tropis/scripts'), { recursive: true });
-    for (const f of ['operator-guide.mjs', 'installed-files.js', 'today.js']) {
+    for (const f of ['operator-guide.mjs', 'propose-upstream.mjs', 'installed-files.js', 'today.js']) {
       copyFileSync(join(repo, 'scripts', f), join(root, '.tropis/scripts', f));
     }
     return check({
@@ -356,6 +356,20 @@ describe('operator-guide.mjs', () => {
     const again = p.guide().stdout;
     expect(again).toContain('does not say: 1.');
     expect(again).toContain('Testing — not in the guide');
+  }));
+
+  // covers integration: a-better-local-version-is-proposed-to-tropis#4
+  it("has the agent raise proposing the project's own text when it is better, and shows the reason next time", () => inProject({}, (p) => {
+    const how = p.guide().stdout.replace(/\s+/g, ' ');
+    expect(how).toContain("Where they keep the project's own text because it is better, see *When the project's own version is better* below first");
+    expect(how).toContain("Where that wording is better than Tropis's, see *When the project's own version is better* below");
+    expect(how).toContain('recommend queueing it for Tropis');
+    expect(how).toContain('Queue nothing without their yes');
+    expect(how).not.toContain('left before');
+    p.guide('leave', 'Testing', '--why', 'Ours is clearer; queued for Tropis.');
+    expect(p.guide().stdout).not.toContain('left before');
+    p.write('.tropis/templates/operator-guide.md', TEMPLATE.replace('strategy.', 'strategy down.'));
+    expect(p.guide().stdout).toContain('Testing — not in the guide, 1 paragraph\n  left before, because: Ours is clearer; queued for Tropis.\n');
   }));
 
   it('drops the record of a section written after all', () => inProject({}, (p) => {

@@ -107,6 +107,8 @@ paths:
     automated: guards/plan-overlap.test.js
   - path: scripts/probe-hook-channels.sh
     automated: guards/check-version.test.js
+  - path: scripts/propose-upstream.mjs
+    automated: guards/optional-features.test.js
   - path: scripts/projections.js
     automated: guards/plan-overlap.test.js
   - path: scripts/public-exposure-check.sh

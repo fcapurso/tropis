@@ -68,7 +68,7 @@ Run from the project's root.
 | `docs/testing/` | the testing page and the coverage reports it downloaded; never committed | `npm --prefix .tropis run testing` |
 | `docs/superpowers/` | specs and plans | sessions |
 | `docs/verification/` | each check done by hand, and its result, one file each; an update moves an older project's verification log here | `/manual-check` |
-| `docs/BLUEPRINT-UPSTREAM.md` | what waits to be sent to Tropis | `/capture-learning`, `/flush-upstream` |
+| `docs/BLUEPRINT-UPSTREAM.md` | what waits to be sent to Tropis | `/capture-learning`, `/flush-upstream`; `/update` and `/bootstrap`, on your yes |
 | `docs/user/` | your product's user documentation | you and sessions |
 | `docs/user/theme.css` | your own styles for the user documentation, loaded after the shipped theme's | you |
 | `docs/user/<language code>/` | the same pages in another language, such as `docs/user/nl-NL/`, with an optional `language.json` for the site's own words | you and sessions |

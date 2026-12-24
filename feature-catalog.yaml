@@ -11362,7 +11362,7 @@
 # a recorded choice is not asked again, so the two adopters would never get the question.
 - id: a-better-local-version-is-proposed-to-tropis
   title: A project that keeps its own better version is asked to propose it to Tropis
-  status: building
+  status: shipped
   value: When a project's maintainer keeps their own version of something Tropis offers
     because it is better, the agent suggests queueing it for Tropis, so every project can
     gain from it. Today two adopters kept better versions and were never asked, and Tropis
@@ -11385,7 +11385,13 @@
       about again.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/propose-upstream.mjs
+    - scripts/optional-features.mjs
+    - scripts/operator-guide.mjs
+    - commands/update.md
+    - commands/bootstrap.md
+    - templates/README.md
   refs:
     - docs/superpowers/plans/2026-12-24-a-better-local-version-is-proposed-to-tropis.md
   after:

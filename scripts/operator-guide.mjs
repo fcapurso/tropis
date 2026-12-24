@@ -18,7 +18,7 @@
  * time, however their lines are wrapped, and a placeholder of the template matches whatever
  * the project has there. A section left is kept in .tropis/project.json as
  * `"operatorGuide": { "<section>": { "left": "<fingerprint of the template's section>" | "always", "on", "why" } }`,
- * and is offered again once the template's section changes.
+ * and is offered again, with the reason it was left, once the template's section changes.
  *
  * Exit 0, or 1 with one `operator-guide:` line on stderr. take-version.mjs calls `offersIn`,
  * from a clone with no packages installed, so this file imports none.
@@ -28,6 +28,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fingerprint } from './installed-files.js';
+import { HOW_TO_PROPOSE, PROPOSING } from './propose-upstream.mjs';
 import { projectToday } from './today.js';
 
 export const GUIDE = '.tropis/README.md';
@@ -208,9 +209,10 @@ function sorted(here, section, earlier) {
  * @param {{ guide: string, template: string, earlier?: string[], left?: object }} texts
  *   `earlier` holds the templates of earlier releases, `left` the settings' `operatorGuide`.
  * @returns {{ name: string, state: 'missing'|'behind'|'current', left: null|'always'|'as it is',
- *   news: string[], gone: string[], own: string[] }[]} one entry per section of the template,
- *   in its order. `news` are the template's paragraphs the guide's section lacks, `gone` the
- *   guide's that only an earlier release has, `own` the project's.
+ *   before?: string, news: string[], gone: string[], own: string[] }[]} one entry per section of
+ *   the template, in its order. `before` is the reason recorded when the section was left,
+ *   `news` are the template's paragraphs the guide's section lacks, `gone` the guide's that only
+ *   an earlier release has, `own` the project's.
  */
 export function standing({ guide, template, earlier = [], left = {} }) {
   const mine = sections(guide);
@@ -224,6 +226,7 @@ export function standing({ guide, template, earlier = [], left = {} }) {
       name: section.name,
       state: !here ? 'missing' : news.length || gone.length ? 'behind' : 'current',
       left: record?.left === 'always' ? 'always' : record?.left === fingerprintOf(section) ? 'as it is' : null,
+      before: record?.why,
       news,
       gone,
       own: parts.filter((it) => it.mixed || (it.at === undefined && !it.old)).map((it) => it.p),
@@ -350,7 +353,7 @@ const start = (p) => {
 };
 const count = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`;
 
-function line({ name, state, news, gone, own }) {
+function line({ name, state, news, gone, own, before }) {
   const what = state === 'missing'
     ? `not in the guide, ${count(news.length, 'paragraph')}`
     : [
@@ -359,6 +362,7 @@ function line({ name, state, news, gone, own }) {
     ].join(', ');
   return [
     `${name} — ${what}`,
+    ...(before ? [`  left before, because: ${before}`] : []),
     ...news.slice(0, SHOWN).map((p) => `  + ${start(p)}`),
     ...(news.length > SHOWN ? [`  and ${news.length - SHOWN} more`] : []),
     ...(own.length ? [`  the project's own text there, kept by write: ${count(own.length, 'paragraph')}`, ...own.map((p) => `    ${start(p)}`)] : []),
@@ -380,13 +384,20 @@ const how = (releases) => `How to offer them:
    Put back a paragraph taken out that the project's own text still needs.
    Where the section ends up with the project's wording in place of a paragraph of Tropis's,
    such as a table with a row of its own, record it as in 3, with that as the reason, or the
-   next update offers the same paragraph again.
+   next update offers the same paragraph again. Where that wording is better than
+   Tropis's, see *${PROPOSING}* below.
 3. For each section they do not want:
      ${COMMAND} leave "<section>" --why "<one line>"
    It is offered again when Tropis changes that section. Where the project writes the
    section itself, add --always, and it is not offered again. Record nothing for one the
    developer leaves open: the next update offers it again.
-4. Commit ${GUIDE} and ${SETTINGS} with the rest.`;
+   Where they keep the project's own text because it is better, see
+   *${PROPOSING}* below first, and say in the reason
+   whether it is queued for Tropis, or why not. A section offered again shows that reason:
+   do not ask the same about the same text twice.
+4. Commit ${GUIDE}, ${SETTINGS} and the queue with the rest.
+
+${HOW_TO_PROPOSE}`;
 
 function report(all, clone) {
   const open = onOffer(all);

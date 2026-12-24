@@ -45,6 +45,11 @@ changed, and the check would fail it.
   `pipeline/end-to-end-tests.txt`.
 - **Get a mistyped test name back at once.** The one-test run refuses a file that does not
   exist before it creates or deploys anything.
+- **Get your better ideas into Tropis.** When you keep your own version of something because
+  it is better than what Tropis offers, the agent now says so and recommends proposing it,
+  where other projects could use it. Nothing is proposed without your yes. Your next
+  update asks this once about features you declined or took in part before, and your choices
+  stay as they are.
 
 ## [0.20.0] — 2026-12-23
 

@@ -54,4 +54,5 @@ coverage-reports.mjs
 build-testing-page.mjs
 stored-data.mjs
 optional-features.mjs
+propose-upstream.mjs
 operator-guide.mjs

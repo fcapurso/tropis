@@ -10,20 +10,6 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
-a-better-local-version-is-proposed-to-tropis:
-  band: B
-  value: 4
-  valueWhy: Both adopters kept better versions of their own and were never asked to propose
-    them, so Tropis and every other project missed them.
-  effort: 3
-  effortWhy: Changes to the steps that two scripts print, a record of which kept features
-    were already asked about, and a fresh-agent check of the wording.
-  verdict: "Do next. Shaped on 2026-12-24 at the developer's request, and everything it
-    builds on has shipped. It should be in the next release the adopters take, since their
-    update is when the question reaches them."
-  seen:
-    status: shaped
-    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3
