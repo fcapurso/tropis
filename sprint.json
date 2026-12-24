@@ -410,7 +410,8 @@
       "The run, /next and the wait after a merge name the failed tests; no issue is opened. The new jobs have not run on GitHub, since Tropis has no end-to-end tests."
     ],
     "main-branch-runs-only-the-end-to-end-tests-still-owed": [
-      "After a failed or restarted run, or when it cannot tell what is owed, every test runs until one run passes."
+      "After a failed or restarted run, or when it cannot tell what is owed, every test runs until one run passes.",
+      "A pull request of code into another branch runs every test. Merges still queue, so two waiting merges can repeat a test."
     ]
   },
   "models": {
