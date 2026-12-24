@@ -1067,8 +1067,8 @@ that had this; the rest is release-tool specific.
      release candidate `vX.Y.Z-rc.N` and pushes the tag; puts staging back on the
      version production runs; deploys the candidate there; and says whether anything must
      be upgraded by hand. It tags no commit the main branch still owes an end-to-end test
-     for, failed or not finished. Staging shows the candidate, such as `1.5.0-rc.2`. Tropis ships
-     this step: the project fills `pipeline/staging/`, and
+     for, failed or not finished. Staging shows the candidate, such as `1.5.0-rc.2`.
+     Tropis ships this step: the project fills `pipeline/staging/`, and
      `.github/workflows/tropis-staging.yml` runs it. `/release` finds the run, waits for it,
      and reads its summary.
   2. **The check**, by the developer on staging, drafted and recorded by `/release` as

@@ -1034,8 +1034,8 @@ an earlier one: merge the fix and release a later commit. `/release` asks this b
 drafts the notes, and `node .tropis/scripts/pipeline.mjs release-hold <commit>` asks it at
 any time. When GitHub cannot be asked, the commit is refused as well. The run asks with its
 own token, so `staging.yml` grants `actions: read` and `pull-requests: read`, and
-`checks: read` to name the tests that failed. While a version
-waits on staging, `/next` says so.
+`checks: read` to name the tests that failed. While a version waits on staging, `/next`
+says so.
 
 Promoting is your own pipeline: Tropis does not ship it, because tags, version files
 and production differ in every project. Started on the main branch, with the last
@@ -1048,8 +1048,8 @@ staging was checked. Where `pipeline/staging/` is empty, it asks only that the m
 hold the commit and that the version is not released, `--version` may be left out, and an
 `--allow` from an earlier release is ignored. There it also refuses a commit the main branch
 owes end-to-end tests for, as staging does elsewhere: where you keep the list, give its step
-`GH_TOKEN: ${{ github.token }}` and its job the same three read permissions. The pipeline then checks out that commit, runs
-the full suite on it, tags it with that text, `git tag -a v<X.Y.Z> <commit> -F <file>`,
+`GH_TOKEN: ${{ github.token }}` and its job the same three read permissions. The
+pipeline then checks out that commit, runs the full suite on it, tags it with that text, `git tag -a v<X.Y.Z> <commit> -F <file>`,
 pushes only the tag, and deploys the tag to production; it never commits to the main branch. The workflow's
 release section says the rest.
 

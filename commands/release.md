@@ -468,11 +468,12 @@ write an entry for this commit as a file of its own in `docs/verification/`, nam
 `docs/verification/README.md` says, its *Change* line
 ``staging deploy of `<candidate>` at `<short hash>` ``, *Result* `fail — <what the summary
 says failed>`, naming the run's URL. A run that failed before it tagged a candidate gets no
-entry: say what failed. Where it says the commit `may not be released yet`, the main branch
-owes end-to-end tests for it: once a run on the main branch has passed them, step 1 is
-started again for the same commit. Land the entry as paperwork (workflow.md, *Branching*). The version
+entry: say what failed. Land the entry as paperwork (workflow.md, *Branching*). The version
 and the notes stay. Say that once a fix has merged, `/release` goes
-*Back to staging for a newer commit*, and from there to step 1. Stop.
+*Back to staging for a newer commit*, and from there to step 1. Where the run said the
+commit `may not be released yet`, the main branch owes end-to-end tests for it: say too that
+step 1 can be started again for the same commit once a run of the main branch on it has
+passed them. Stop.
 
 ## Stage 6 — The check on staging
 
@@ -574,8 +575,9 @@ stay as they are, and never ship.
    ```
 
    Then run `node .tropis/scripts/pipeline.mjs release-hold origin/main`, and stop on exit 1
-   as Stage 1 does. Map the list onto the backlog as Stage 2 does, residue included. In a public project, read
-   `git diff <notes commit>..origin/main` for private material first, as Stage 3 says.
+   as Stage 1 does. Map the list onto the backlog as Stage 2 does, residue included. In a
+   public project, read `git diff <notes commit>..origin/main` for private material first,
+   as Stage 3 says.
 2. **Nothing in it changes anything for the notes' readers** (Stage 3's test) — a fix
    for the check that failed often does not, nor does one to something no release has had
    yet: say so, naming each commit and why, keep the notes, and go to *Step 1* with
