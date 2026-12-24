@@ -11350,3 +11350,40 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by first-adopter's upstream flush of 2026-12-24. That project has worked this way
+# since November 2026, with a mapping, a guard and an after-merge run of its own.
+- id: end-to-end-runs-the-tests-a-change-can-reach
+  title: A pull request runs only the end-to-end tests its change can reach, and the main branch runs the rest
+  status: shaped
+  type: feature
+  layer: product
+  value: A small change waits for the few end-to-end tests it can affect instead of all of
+    them, and a wrong guess about which those are is still caught. Today the pipeline runs
+    the whole end-to-end stage or skips it, so a change to one screen runs every test, in
+    what is usually the slowest stage.
+  acceptanceCriteria:
+    - A project may keep an ordered list of entries, each with path patterns and the
+      end-to-end tests a change there reaches - some, none, or all. The first entry that
+      matches a changed file decides for that file.
+    - On a pull request the end-to-end stage is given the tests the change reaches. A
+      changed test is always among them, a changed file no entry matches means every test,
+      and prose and framework files are left out.
+    - When a change reaches no test, the stage passes without deploying or running
+      anything, and its summary says so. Otherwise the summary names the tests chosen and
+      any file that matched no entry.
+    - After a merge the main branch runs, once, the tests that the pull requests merged
+      since its last finished run did not run, each judged by its own changes and by the
+      list as it stood at that merge. A waiting run that a newer one replaced loses none
+      of its tests.
+    - When the main branch cannot tell what is owed, it runs every test.
+    - A failure on the main branch is reported where the project will see it, naming the
+      tests that failed.
+    - A check fails on an entry that names a test that does not exist or a pattern that
+      matches no file.
+    - A project without the list runs every test on every pull request, as today, and
+      /update offers the feature like any other optional one.
+    - The decision record says where the list is kept and which environment the
+      main branch's run uses, with the alternatives rejected.
+  modules: []
+  refs: []
