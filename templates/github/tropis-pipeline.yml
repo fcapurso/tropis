@@ -445,6 +445,11 @@ jobs:
         env:
           COMMIT: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
+      # Kept with the run: when the tests fail, a later push reads from this step that they
+      # were all of them (EVERY_TEST_STEP in pipeline.mjs).
+      - name: every end-to-end test
+        if: ${{ needs.plan.outputs.end-to-end-owed == 'yes' && steps.owed.outputs.end-to-end-tests == 'all' }}
+        run: echo "Every end-to-end test runs."
       # Where the project keeps pipeline/end-to-end-reach.txt, the tests a pull request's
       # change reaches, or those the main branch owes; every test otherwise.
       - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
@@ -653,6 +658,11 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs branch deploy end-to-end-main
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      # Kept with the run: when the tests fail, a later push reads from this step that they
+      # were all of them (EVERY_TEST_STEP in pipeline.mjs).
+      - name: every end-to-end test
+        if: ${{ steps.owed.outputs.end-to-end-tests == 'all' }}
+        run: echo "Every end-to-end test runs."
       - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
         run: node .tropis/scripts/pipeline.mjs run end-to-end --branch end-to-end-main --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"
         env:

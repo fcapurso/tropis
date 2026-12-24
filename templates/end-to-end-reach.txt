@@ -1,7 +1,7 @@
 # Which end-to-end tests a change can reach, so that a pull request runs those and not the
 # whole suite. Copy to pipeline/end-to-end-reach.txt, beside pipeline/end-to-end-tests.txt,
-# which says which files are end-to-end tests, and fill it. After the
-# merge the main branch runs the tests the pull request did not.
+# which says which files are end-to-end tests, and fill it. After the merge the main branch
+# runs the tests the pull request did not.
 #
 # One entry a line: path patterns, an arrow, then the tests a change there reaches, or
 # none, or all. For each changed file the first entry that matches it decides. Patterns are

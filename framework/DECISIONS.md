@@ -1717,7 +1717,8 @@ after a release is installed.
 **Amended 2026-12-05** — the framework checks run in the plan job, and a push whose files passed skips them; FW-090.
 
 **Amended 2026-12-24** — the push that merges a pull request which ran only some end-to-end
-tests, or none, runs that stage all the same, and every test in it; FW-153.
+tests, or none, runs that stage all the same; FW-153. It runs the tests the main branch owes;
+FW-154.
 
 ## FW-049: The merge token is a ref outside branches and tags, taken through the API
 
@@ -5884,7 +5885,8 @@ first tag elsewhere. No pull request is refused for it unless it ships that item
 **Covers:** end-to-end, reach list, pipeline/end-to-end-reach.txt, test selection, end-to-end-main, failed tests, branch environment
 
 **Date:** 2026-12-24 · **Status:** Accepted; built by the backlog item
-`end-to-end-runs-the-tests-a-change-can-reach`. Amends FW-048 and FW-074. Amended by FW-154.
+`end-to-end-runs-the-tests-a-change-can-reach`. Amends FW-048 and FW-074.
+Amended by FW-154: after a merge the main branch runs the tests it owes, not all of them.
 
 **Context:** The end-to-end stage ran every test or none. A project whose browser tests take
 long waited for all of them on a change to one screen. An adopter had a table of its own from
@@ -5940,20 +5942,23 @@ ran every test, repeating those just run. Running only the others is safe only i
 lost: a run on the main branch can fail, be cancelled, or still be waiting when the next merge
 lands, and the next pull request may have run other tests, under a list changed since.
 
-**Decision:** (1) What is owed is worked out each time it is needed. From the pushed commit back
-along the main branch, `owedTests` in pipeline.mjs looks at each commit's pipeline
-run until one settled the debt: its end-to-end job passed, or none started and its gate passed,
-since nothing was owed. Each commit before that adds the tests its pull request did not run.
-(2) A pull request is judged by its own diff, with the list, the tests and the prose list read
-from the merge commit. (3) A run that failed or was cancelled settles nothing, so all its tests
-run again on the next push, prose included, until they pass. A failed stage names the tests
-that failed but not those it never reached, so the others cannot be taken as passed.
-(4) Every test runs when anything is unsure: GitHub does not answer, code reached the main
-branch without a green pull request, the merged code differs from what passed, or none of the
-last 30 commits has a run that passed. The summary says which. (5) The plan decides only
-whether the job starts. The job asks again when its turn comes, because the run before it has
-finished by then. When nothing is owed it creates and deploys nothing, and passes.
-(6) The runs still queue, none replaced, now on the runner as well.
+**Decision:** (1) What is owed is worked out each time it is needed. From the pushed commit
+back along the main branch, `owedTests` in pipeline.mjs looks at each commit's pipeline run
+until one settled the debt: its end-to-end job passed, or none started and its gate passed in a
+project that kept the list then, since nothing was owed. Each commit before that adds the tests
+its pull request did not run. (2) A pull request is judged by its own diff, with the list, the
+tests and the prose list read from the merge commit. (3) A run that failed or was cancelled
+settles nothing, so all its tests run again on the next push, prose included, until they pass.
+A failed stage names the tests that failed but not those it never reached, so the others cannot
+be taken as passed. A run given every test that failed leaves every test owed, whatever its
+pull request ran: a step of the job, `every end-to-end test`, says so on GitHub's record of the
+run. (4) Every test runs when anything is unsure: GitHub does not answer, code reached the main
+branch without a green pull request, the merged code differs from what passed, the pull request
+passed against another base, or none of the last 30 commits has a run that passed. The summary
+says which. (5) The plan decides only whether the job starts. The job asks again when its turn
+comes, because the run before it has finished by then. When nothing is owed it creates and
+deploys nothing, and passes. (6) The runs still queue, none replaced, now on the runner as
+well.
 
 **Reading it for a release:** `owedTests(root, { head, repository })` answers for any commit of
 the main branch, whose history the checkout must hold. Nothing owed means every end-to-end test
@@ -5961,8 +5966,8 @@ has passed on the main branch or on a pull request since. Otherwise `tests` name
 and `commits` says, for each commit not settled, what it added, its run's address, and whether
 the end-to-end job `failed`, is `unfinished` or did not run. A test that failed on an earlier
 commit stays owed until a run on the main branch that included it passes, so a later green run
-always included it. `unknown` with `why` means it could not be told. The names of the tests that
-failed are in the failed job's annotation (FW-153, point 6).
+always included it. `unknown` with `why` means it could not be told. The names of the tests
+that failed are in the failed job's annotation (FW-153, point 6).
 
 **Alternatives considered:**
 
@@ -5979,6 +5984,10 @@ failed are in the failed job's annotation (FW-153, point 6).
   environment may be what it fails on.
 
 **Consequences:** Two merges that wait for one run each run their own tests, so a test both owe
-runs twice. After a red run its whole share runs again, not only what failed. Each push asks
-GitHub up to five questions for each commit since the last run that passed. A project whose
-code reaches the main branch without pull requests runs every test each time, as before.
+runs twice. After a red run its whole share runs again, not only what failed. The plan and the
+job each ask GitHub about five questions for each commit since the last run that passed. A
+rebase merge of 30 commits or more runs every test, even when it is prose, because no run that
+passed is within reach. The first push after a project adds the list runs them all too. A
+stacked pull request that lands by rebase in several commits is still judged as if it had run
+against the main branch; the ruleset Tropis ships stops one from merging out of date. A project
+whose code reaches the main branch without pull requests runs every test each time, as before.

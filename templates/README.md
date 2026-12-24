@@ -890,20 +890,23 @@ request's environment, which keeps the commit it had, or none. To look at such a
 there, start the one-test run below, or run
 `node .tropis/scripts/pipeline.mjs branch deploy <branch>`.
 
-After a merge the main branch runs the tests the pull request did not, and a failure turns it
-red and holds the deploy. A run on the main branch that fails, is cancelled or is still going
-settles nothing: every push after it, prose included, runs those tests as well, until a run
-passes. So a red main branch turns green only when the tests that failed pass. Each merge is
-judged by its own change and by the list as it stood then, from the commits and GitHub's
-record of runs. When that cannot tell what is owed, for example after a push of code that came
-from no pull request, every test runs. The run's summary names the tests, or says why it is
-every one. Where the branch slot is filled that run has an environment of its own, `end-to-end-main`: `create.sh`, `deploy.sh` and
-`end-to-end.sh` receive that name as `TROPIS_ENVIRONMENT` and `TROPIS_BRANCH`, and it stays
-between runs, so it is one more environment to pay for. No branch is called that, so a
-`create.sh` that looks up its branch must allow for it, and nothing removes the environment
-when you stop using the list. The runs after merges take turns, one for each merge, and when
-the runs before it left nothing owed a run deploys nothing there and passes. Without the
-slot, the tests run on the runner, in turn as well.
+After a merge the main branch runs the tests the pull request did not, and a failure turns
+it red and holds the deploy. A run on the main branch that fails, is cancelled or is still
+going settles nothing: every push after it, prose included, runs those tests as well, until
+a run passes. So a red main branch turns green only when the tests that failed pass. When
+the push that turns it green is prose, nothing deploys: code a red run held back is
+deployed by the next merge of code, or by re-running that red run's failed jobs. Each merge
+is judged by its own change and by the list as it stood then, from the commits and GitHub's
+record of runs. When that cannot tell what is owed, for example after a push of code that
+came from no pull request, every test runs. The first push after you add the list runs them
+all too. The run's summary names the tests, or says why it is every one. Where the branch
+slot is filled that run has an environment of its own, `end-to-end-main`: `create.sh`,
+`deploy.sh` and `end-to-end.sh` receive that name as `TROPIS_ENVIRONMENT` and
+`TROPIS_BRANCH`, and it stays between runs, so it is one more environment to pay for. No
+branch is called that, so a `create.sh` that looks up its branch must allow for it, and
+nothing removes the environment when you stop using the list. The runs after merges take
+turns, one for each merge, and when the runs before it left nothing owed a run deploys
+nothing there and passes. Without the slot, the tests run on the runner, in turn as well.
 
 `node .tropis/scripts/pipeline.mjs reach` checks the list and names the tests no entry
 does; with `--base origin/<the main branch>` it also says which tests your committed change

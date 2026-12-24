@@ -603,22 +603,33 @@ const codeSpan = (name) => `\`${name.replace(/[`\r\n]/g, '?')}\``;
 
 /**
  * How far back along the main branch owedTests looks for a run that passed. Each commit on
- * the way costs up to five requests to GitHub.
+ * the way costs about five requests to GitHub.
  */
 export const OWED_COMMITS = 30;
 
 const END_TO_END_JOB = /(^|\/ )end-to-end(-main)?$/;
 
 /**
+ * The step of the main branch's end-to-end jobs that runs only when they were given every
+ * test. GitHub keeps each step's conclusion with the run, so a later push can tell what a
+ * failed run ran even when the reason it ran them all, such as a GitHub error, has passed.
+ */
+export const EVERY_TEST_STEP = 'every end-to-end test';
+
+/** Whether the project plans what its main branch owes: it keeps the list and has the stage. */
+const plansOwed = (project) => project.read(REACH_LIST) !== null && project.read('pipeline/end-to-end.sh') !== null;
+
+/**
  * How the pipeline's push run on one commit of the main branch left the end-to-end tests:
- * `settled` when its end-to-end job passed, or when none started and the gate passed, since
- * the plan then found nothing owed. The job's own result is read before the gate's: a run
+ * `settled` when its end-to-end job passed, or when none started and the gate passed in a
+ * project that kept the list then, since the plan found nothing owed. The job's own result is read before the gate's: a run
  * waiting for that job starts while the gate is still to come. Otherwise `state` is
  * `failed`, `unfinished`, or `not run` for a run that is missing, was cancelled, or
- * stopped before the tests.
- * @returns {{ settled?: boolean, state?: string, run?: string, error?: string, permission?: string }}
+ * stopped before the tests. `ranEvery` says a failed job was given every test, or does not
+ * say what it was given.
+ * @returns {{ settled?: boolean, state?: string, ranEvery?: boolean, run?: string, error?: string, permission?: string }}
  */
-function mainBranchRun(github, commit) {
+function mainBranchRun(root, github, commit) {
   const listed = github.runs(`event=push&head_sha=${commit}`);
   if (listed.error) return listed;
   const run = listed.runs[0];
@@ -626,11 +637,14 @@ function mainBranchRun(github, commit) {
   const answer = github.jobsOf(run);
   if (answer.error) return answer;
   const ran = answer.jobs.filter((job) => END_TO_END_JOB.test(String(job.name)) && job.conclusion !== 'skipped');
-  const settled = ran.some((job) => job.conclusion === 'success') || (ran.length === 0 && gateIsGreen(answer.jobs));
+  const settled = ran.some((job) => job.conclusion === 'success') 
+    || (ran.length === 0 && gateIsGreen(answer.jobs) && plansOwed(projectAt(root, commit)));
   if (settled) return { settled, run: run.html_url };
-  const failed = ran.some((job) => job.conclusion === 'failure' || job.conclusion === 'timed_out');
+  const failures = ran.filter((job) => job.conclusion === 'failure' || job.conclusion === 'timed_out');
+  const failed = failures.length > 0;
+  const ranEvery = failures.some((job) => (job.steps ?? []).find((step) => step.name === EVERY_TEST_STEP)?.conclusion !== 'skipped');
   const unfinished = run.status !== 'completed';
-  return { settled, state: (failed && 'failed') || (unfinished && 'unfinished') || 'not run', run: run.html_url };
+  return { settled, state: (failed && 'failed') || (unfinished && 'unfinished') || 'not run', ranEvery, run: run.html_url };
 }
 
 /**
@@ -647,7 +661,8 @@ function addedByMerge(root, github, commit, later) {
   const every = (why) => ({ every: true, why });
   const merge = github.passedMerge(commit);
   if (merge.error) return merge;
-  if (merge.pulls.some((pull) => later.has(pull.merge_commit_sha))) return null;
+  const ownMerge = merge.pulls.some((pull) => pull.merge_commit_sha === commit);
+  if (!ownMerge && merge.pulls.some((pull) => later.has(pull.merge_commit_sha))) return null;
   const prose = readProse(root, commit);
   /** Whether the change from the merge's parent to `head` holds no code; a pull request's is judged whole. */
   const noCode = (head) => {
@@ -669,9 +684,22 @@ function addedByMerge(root, github, commit, later) {
     return every(`${short(commit)} holds other code than pull request #${number} passed with`);
   }
   if (noCode(passed)) return { tests: [] };
+  // What the pull request ran was chosen against its base then. Where the branch holds code
+  // that was already on the main branch, but not where the branch left it, that base was
+  // another branch: unless the commits between are the pull request's own, from a rebase merge.
+  const fork = git(root, ['merge-base', `${commit}^1`, passed]).stdout.trim();
+  const between = fork === '' ? [] : git(root, ['diff', '--name-only', '-z', '--no-renames', fork, `${commit}^1`, '--']).stdout
+    .split('\0').filter((path) => path !== '');
+  if (between.length > 0 && !isProseAndFramework(between, prose)) {
+    const before = github.pullsOf(git(root, ['rev-parse', `${commit}^1`]).stdout.trim());
+    if (before.error) return before;
+    if (!before.pulls.some((pull) => pull.merge_commit_sha === commit)) {
+      return every(`pull request #${number} passed against another base than the main branch it merged into`);
+    }
+  }
   const reached = reachedTests(root, { base: `${commit}^1`, head: passed, at: commit });
-  if (reached?.unknown) return every(`which tests pull request #${number} ran could not be told`);
-  if (!reached || reached.all) return { tests: [] };
+  if (reached.unknown) return every(`which tests pull request #${number} ran could not be told`);
+  if (reached.all) return { tests: [] };
   const ran = new Set(reached.tests);
   return { tests: readReach(root, commit).tests.filter((test) => !ran.has(test)) };
 }
@@ -679,7 +707,8 @@ function addedByMerge(root, github, commit, later) {
 /**
  * The end-to-end tests the main branch owes at `head`: those the pull requests merged since
  * its last run that passed did not run, each judged as addedByMerge does, and still there at
- * `head`. Null in a project without the list. Worked out from the commits and from GitHub's
+ * `head`. After a run that was given every test and failed, that is every test. Null in a
+ * project without the list. Worked out from the commits and from GitHub's
  * record of runs each time, so there is nothing to keep: a run that failed, was cancelled or
  * has not finished settles nothing, and its tests stay owed. `all` with `why` when every
  * test is owed; `unknown` as well when that is only because GitHub or git could not say, or
@@ -701,6 +730,7 @@ export function owedTests(root, { head = 'HEAD', repository = process.env.GITHUB
   const total = tests.length;
   const commits = [];
   const unsure = (why, permission) => ({ all: true, tests, total, why, unknown: true, permission, commits });
+  if (total === 0) return unsure(reach.problems[0]);
   if (!repository) return unsure('GITHUB_REPOSITORY is not set, so GitHub cannot be asked');
   const history = git(root, ['rev-list', '--first-parent', `--max-count=${OWED_COMMITS}`, head, '--']);
   if (history.status !== 0) return unsure('git cannot list the commits of the main branch');
@@ -708,13 +738,16 @@ export function owedTests(root, { head = 'HEAD', repository = process.env.GITHUB
   const later = new Set();
   let since;
   for (const commit of history.stdout.split('\n').filter((line) => line !== '')) {
-    const own = mainBranchRun(github, commit);
+    const own = mainBranchRun(root, github, commit);
     if (own.error) return unsure(own.error, own.permission);
     if (own.settled) {
       since = commit;
       break;
     }
-    const added = addedByMerge(root, github, commit, later);
+    if (!plansOwed(projectAt(root, commit))) return unsure(`${commit.slice(0, 7)} did not keep ${REACH_LIST}, and no run since has passed`);
+    const added = own.ranEvery
+      ? { every: true, why: `the run on ${commit.slice(0, 7)} had them all and failed` }
+      : addedByMerge(root, github, commit, later);
     if (added?.error) return unsure(added.error, added.permission);
     later.add(commit);
     if (added) commits.push({ commit, state: own.state, run: own.run, ...added });
@@ -778,7 +811,7 @@ export function planStages(root, { base, head = 'HEAD', passed, event } = {}) {
   if (outcome.error) return outcome;
   const runs = outcome.stages['end-to-end'] === 'run';
   if (event === 'push') {
-    if (!existsSync(join(root, REACH_LIST)) || !existsSync(join(root, 'pipeline', 'end-to-end.sh'))) return outcome;
+    if (!plansOwed(projectAt(root, head))) return outcome;
     if (runs) return { ...outcome, owed: true };
     const owed = owedTests(root, { head });
     if (!owed.all && owed.tests.length === 0) return outcome;
@@ -2965,16 +2998,21 @@ function workflowOnGitHub(repo, workflow) {
     if (!Array.isArray(answer.value?.jobs)) return { error: 'the list of jobs had an unexpected shape' };
     return { jobs: answer.value.jobs };
   };
+  /** The pull requests GitHub gives for a commit, as `{ pulls }`. */
+  const pullsOf = (commit) => {
+    const asked = askWith(`repos/${repo}/commits/${commit}/pulls`, PASSED_PULLS);
+    if (asked.error) return asked;
+    return Array.isArray(asked.value) ? { pulls: asked.value } : { error: 'the list of pull requests had an unexpected shape' };
+  };
   /**
    * The head commit a pull request passed at before it merged as `commit`, or `why` there
    * is none, with its number when there is one; `pulls` are those GitHub gives for it.
    */
   const passedMerge = (commit) => {
     const short = (hash) => String(hash).slice(0, 7);
-    const asked = askWith(`repos/${repo}/commits/${commit}/pulls`, PASSED_PULLS);
+    const asked = pullsOf(commit);
     if (asked.error) return asked;
-    if (!Array.isArray(asked.value)) return { error: 'the list of pull requests had an unexpected shape' };
-    const pulls = asked.value;
+    const { pulls } = asked;
     const pull = pulls.find((candidate) => candidate.merge_commit_sha === commit);
     if (!pull) return { pulls, why: `${short(commit)} was not merged from a pull request` };
     const head = pull.head?.sha;
@@ -2986,7 +3024,7 @@ function workflowOnGitHub(repo, workflow) {
     if (!found.run) return { pulls, number: pull.number, why: `pull request #${pull.number} has no green run at ${short(head)}` };
     return { pulls, commit: head, number: pull.number };
   };
-  return { runs, jobsOf, passedMerge };
+  return { runs, jobsOf, pullsOf, passedMerge };
 }
 
 /**

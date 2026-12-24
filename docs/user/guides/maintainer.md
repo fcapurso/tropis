@@ -36,7 +36,9 @@ product's dependencies in `pipeline/install.sh`, once, rather than in each stage
 
 The pipeline runs only what a change needs. A pull request that touches only prose and
 framework files skips the four filled stages, and one already green skips them again on
-the merge, except after a pull request that ran only some of your end-to-end tests (below).
+the merge. The one exception is a project that runs only some of its end-to-end tests on a
+pull request (below): the main branch then runs the others, on any later push too, until
+they pass.
 A draft pull request starts nothing until it is marked ready.
 
 Choices you can make later, each in *The pipeline*:
