@@ -11534,7 +11534,7 @@
 # The second half of first-adopter's item above, split from it when it was absorbed.
 - id: main-branch-runs-only-the-end-to-end-tests-still-owed
   title: After a merge the main branch runs only the end-to-end tests the pull requests did not
-  status: shaped
+  status: building
   after:
     - end-to-end-runs-the-tests-a-change-can-reach
   type: improvement
@@ -11551,7 +11551,8 @@
     - The decision record says how the main branch knows what is owed, with the
       alternatives rejected.
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-24-main-branch-runs-only-the-end-to-end-tests-still-owed.md
 
 # Raised by first-adopter's upstream flush of 2026-12-24. scanTags and
 # criteria-history.mjs skip every folder whose name starts with a dot (FW-135, FW-136).
