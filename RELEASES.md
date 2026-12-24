@@ -50,6 +50,12 @@ changed, and the check would fail it.
   where other projects could use it. Nothing is proposed without your yes. Your next
   update asks this once about features you declined or took in part before, and your choices
   stay as they are.
+- **Count the tests you keep in a hidden folder.** A test's `covers` tag was not read in a
+  folder whose name starts with a dot, so an item those tests prove could not ship. Name the
+  folder in `.tropis/project.json`, as in `"tagFolders": [".checks"]`, and its tags count on
+  the board, on the testing page and when an item ships. If you ship an item and forget to
+  name the folder, the refusal now says where the tag is and what to add. Some items marked
+  legacy may become new work, if they shipped after the first tag in that folder.
 
 ## [0.20.0] — 2026-12-23
 

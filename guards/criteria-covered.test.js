@@ -151,6 +151,52 @@ describe('a change that ships an item', () => {
   });
 });
 
+describe('a tag in a hidden folder', () => {
+  const shipping = (files) => {
+    const dir = repo();
+    const base = git(dir, ['rev-parse', 'HEAD']);
+    const head = commit(dir, { 'feature-catalog.yaml': catalog(item('old', 'shipped'), item('fresh', 'shipped', { n: 2 })), ...files });
+    return checkCovered(dir, ['--base', base, '--head', head]);
+  };
+  const ADD = (at, folder) => ` ${at} has a tag for it, which does not count because ${folder} is a hidden folder: `
+    + `add "${folder}" to the list "tagFolders" in .tropis/project.json and it does.`;
+  const plus = (line, ...more) => line.replace(/\n$/, `${more.join('')}\n`);
+
+  // covers integration: covers-tags-count-in-a-projects-own-tooling-folder#3
+  it('is named in the refusal, with the setting that would count it', () => {
+    const r = shipping({
+      '.checks/lib/fresh.test.js': `\n\n${tag('unit', 'fresh#1')}`,
+      'app/.tooling/.deep/more.test.js': tag('unit', 'fresh#1'),
+    });
+    expect(r).toEqual({
+      out: plus(MISSING('fresh', 1), ADD('.checks/lib/fresh.test.js:3', '.checks'), ADD('app/.tooling/.deep/more.test.js:1', 'app/.tooling/.deep'))
+        + MISSING('fresh', 2),
+      err: '',
+      exit: 1,
+    });
+  });
+
+  // covers integration: covers-tags-count-in-a-projects-own-tooling-folder#1, covers-tags-count-in-a-projects-own-tooling-folder#3
+  it('counts once the folder the refusal names is named', () => {
+    const files = { '.checks/a.test.js': tag('unit', 'fresh#1'), 'app/.tooling/.deep/b.test.js': tag('unit', 'fresh#2') };
+    expect(shipping({ ...files, '.tropis/project.json': '{ "tagFolders": [".checks"] }\n' }).out)
+      .toBe(plus(MISSING('fresh', 2), ADD('app/.tooling/.deep/b.test.js:1', 'app/.tooling/.deep')));
+    expect(shipping({ ...files, '.tropis/project.json': '{ "tagFolders": [".checks", "app/.tooling/.deep"] }\n' })).toEqual({
+      out: 'criteria-covered: every criterion of the items this change ships is covered or says why not (fresh)\n', err: '', exit: 0,
+    });
+  });
+
+  // covers integration: covers-tags-count-in-a-projects-own-tooling-folder#2, covers-tags-count-in-a-projects-own-tooling-folder#3
+  it('is never counted in .tropis, though named, and the refusal says so', () => {
+    const r = shipping({
+      '.tropis/guards/own.test.js': tag('unit', 'fresh#1, fresh#2'),
+      '.tropis/project.json': '{ "tagFolders": [".tropis", ".tropis/guards"] }\n',
+    });
+    const never = " .tropis/guards/own.test.js:1 has a tag for it, but tags in .tropis/ never count: move that test to a folder of the project's own.";
+    expect(r).toEqual({ out: plus(MISSING('fresh', 1), never) + plus(MISSING('fresh', 2), never), err: '', exit: 1 });
+  });
+});
+
 describe('legacy items', () => {
   // covers integration: item-ships-only-with-every-criterion-covered#3
   it('are not refused where no commit has added a tag yet', () => {

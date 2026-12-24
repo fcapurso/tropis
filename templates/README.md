@@ -24,7 +24,7 @@ that creates the worktree instead. Your own commands in a terminal are not affec
 
 `.tropis/project.json` holds the project's own settings: `name`, `public`, `ungated`,
 `optionalFeatures` (*Your choice of optional features*), `operatorGuide` (*Keeping this
-guide up to date*), `timeZone` and `testPatterns`, an
+guide up to date*), `timeZone`, `tagFolders` (*What to type*) and `testPatterns`, an
 array of globs for test files beyond the usual conventions, which a plan must mark when it
 edits one that exists.
 No update replaces it; an update moves an older `.claude/project.json` into it.
@@ -71,6 +71,15 @@ covers in a comment of the form `covers <level>: <backlog id>#<criterion number>
 several separated by commas, numbers counting from 1, and the project's checks refuse one
 that names nothing. The by-hand level is the passed entries in `docs/verification/`, one
 file each, and in a verification log an update has not yet moved there.
+
+**Tests in a hidden folder.** Tags are not read in a folder whose name starts with a dot.
+If yours keeps tests, name it in `.tropis/project.json`, by its path from the repository
+root: `{ "tagFolders": [".checks"] }`. Its tags then count everywhere, on the board, on
+the testing page and when an item ships. A hidden folder inside it needs naming too. An
+item shipped after the first tag there may change from legacy (below) to new work.
+`.tropis/` is never read, and the project's checks refuse a name that is no folder or
+whose tags can never count.
+
 Line and branch coverage is your test tool's own report; Tropis measures nothing itself. A
 stage script that measures writes it into `coverage/<stage>/`: `lcov.info`, in LCOV, which
 most coverage tools write, plus whatever the tool writes beside it, such as its HTML
@@ -587,7 +596,7 @@ where an update merges one or moves it, its report says so.
 
 | File | What reads it | Format |
 |---|---|---|
-| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs | JSON object, each key optional: *Setting up a working copy*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
+| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
 | `.tropis/README.md`, this guide | the people who work on the project; `operator-guide.mjs` | Markdown: *Keeping this guide up to date* |
 | `.tropis/worktree-setup.txt` | the prompt `/dispatch` prints, for each worktree a plan creates | one command per line, `#` for comments: *Setting up a working copy* |
 | `AGENTS.md` | every agent session, through `CLAUDE.md`; the entry-file check; `generate-rules.mjs` for the files it imports | Markdown, starting with the workflow's `@` import |

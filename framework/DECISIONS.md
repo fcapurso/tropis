@@ -5822,3 +5822,37 @@ and is shown when that section is offered again.
 project has; the agent settles by itself those with nothing better behind them, and asks
 about the rest. A section of the operator guide left before this is asked about only when
 Tropis changes it.
+
+## FW-152: Tags in a hidden folder count only when the project names the folder, and `.tropis/` never does
+
+**Covers:** covers tags, hidden folders, tagFolders, project settings, scanTags, legacy items, check on shipping, criteria-covered.mjs
+
+**Date:** 2026-12-24 · **Status:** Accepted; built by the backlog item
+`covers-tags-count-in-a-projects-own-tooling-folder`. Extends FW-135 (legacy items) and
+FW-136 (the check on shipping).
+
+**Context:** Every reader of covers tags skipped a folder whose name starts with a dot. A
+project that keeps its own checks in one was refused a ship each of whose criteria had a
+test, by a message saying there was no tag, and could only record them as untested.
+
+**Decision:** (1) A project names such folders under `tagFolders` in
+`.tropis/project.json`. A name lifts the dot of that folder alone: a hidden folder inside
+it is named too, or stays unread. (2) Hidden folders stay skipped unless named, because
+what is in them is mostly not the project's tests: tools keep caches, copies and worktrees
+of the project there, whose tags would count tests that no stage runs. (3) `.tropis/` is
+never read, since the guards installed there name Tropis's own backlog items. (4) The
+legacy rule and the trend apply the newest commit's setting to the whole history, so the
+first tag is the first in any folder that counts today. (5) A refusal to ship names each
+tag for the criterion that a hidden folder holds, with the folder to name. (6) The
+project's checks refuse a named folder that is not there or whose tags can never count,
+and a setting they cannot read.
+
+**Alternatives considered:** reading every tracked hidden folder, which would count
+`.tropis/` and any copy a project commits, and change the figures of projects that asked
+for nothing; a fixed list of usual names, which no list would complete; reading each
+commit's own setting for the history, which would put a jump in the trend on the day the
+folder was named and call items legacy whose criteria tests could already name.
+
+**Consequences:** Naming a folder can turn an item from legacy into new work, its
+uncovered criteria then owed: one shipped after the first tag in that folder and before the
+first tag elsewhere. No pull request is refused for it unless it ships that item again.

@@ -21,7 +21,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from './load-yaml.mjs';
 import { manualCovers, untestedReason } from './coverage.js';
-import { legacyItems, tagsAt, verificationAt } from './criteria-history.mjs';
+import { hiddenTagsAt, legacyItems, tagsAt, verificationAt } from './criteria-history.mjs';
 
 const CATALOG = 'feature-catalog.yaml';
 const USAGE = 'usage: criteria-covered.mjs check [--base <commit>] [--head <commit>]\n';
@@ -81,6 +81,14 @@ export function uncovered(item, tagged, manual) {
     .filter(({ n }) => !tagged.has(`${item.id}#${n}`) && !manual.has(`${item.id}#${n}`) && untestedReason(item, n) === null);
 }
 
+/** What the refusal of a criterion adds about the tags for it that were passed over. */
+function passedOver(tags) {
+  return tags.map(({ file, line, folder }) => (folder === null
+    ? ` ${file}:${line} has a tag for it, but tags in .tropis/ never count: move that test to a folder of the project's own.`
+    : ` ${file}:${line} has a tag for it, which does not count because ${folder} is a hidden folder: `
+      + `add ${JSON.stringify(folder)} to the list "tagFolders" in .tropis/project.json and it does.`)).join('');
+}
+
 /** @returns {{ lines: string[], exit: number }} */
 export function check(root, opts) {
   const base = catalogAt(root, opts.base);
@@ -107,6 +115,7 @@ export function check(root, opts) {
   const lines = [];
   const checked = [];
   let missing = 0;
+  let hidden = null;
   for (const item of shipped) {
     if (legacy.ids.has(item.id)) {
       lines.push(`criteria-covered: ${item.id} is legacy, shipped before covers tags began, and is not checked`);
@@ -115,9 +124,11 @@ export function check(root, opts) {
     checked.push(item.id);
     for (const { n, text } of uncovered(item, tagged, manual)) {
       missing += 1;
+      hidden ??= hiddenTagsAt(root, opts.head);
       lines.push(`::error::criteria-covered: this change ships ${item.id}, but its criterion ${n} ("${squash(text)}") `
         + 'has no covers tag, no passed check by hand in docs/verification/ and no reason under untested. '
-        + `Tag a test that proves it, record a check with /manual-check, or write why it is not tested under untested: ${n}: in the item.`);
+        + `Tag a test that proves it, record a check with /manual-check, or write why it is not tested under untested: ${n}: in the item.`
+        + passedOver(hidden.filter((t) => t.id === item.id && t.n === n)));
     }
   }
   if (missing > 0) return { lines, exit: 1 };

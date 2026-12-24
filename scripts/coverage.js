@@ -18,8 +18,8 @@
  * number to one line of reason (framework/DECISIONS.md, FW-136). Such a criterion, when
  * nothing covers it, is deliberately untested: not covered, and not a gap owed.
  *
- * Pure functions, but for `scanTags`, which reads the tree without git: the self-check's
- * exports have no `.git`.
+ * Pure functions, but for `scanTags` and `tagFolderProblems`, which read the tree without
+ * git: the self-check's exports have no `.git`.
  */
 import { lstatSync, openSync, readSync, closeSync, readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -75,9 +75,106 @@ export function tagsInLine(file, line, text) {
   return tags;
 }
 
+const SETTINGS = '.tropis/project.json';
+/** Never read for tags, though the project names them: at any depth, and at the root. */
+const NEVER = new Set(['.tropis', '.git', 'node_modules']);
+const NEVER_AT_ROOT = new Set(['docs', 'coverage']);
+const NEVER_READ = '.tropis, .git and node_modules are never read, nor docs and coverage at the root';
+
+/** A named folder as its path from the root, or null when it is not such a path. */
+function folderPath(name) {
+  if (typeof name !== 'string') return null;
+  const path = name.replace(/^(\.\/)+/, '').replace(/\/+$/, '');
+  return path.split('/').some((part) => ['', '.', '..'].includes(part)) || path.includes('\\') ? null : path;
+}
+
 /**
- * Every tag under `root`, sorted by file then line. Skips folders starting with `.`,
- * `node_modules`, `docs` and `coverage` at the root, any folder below the root holding a
+ * The folders `.tropis/project.json` names under `tagFolders`, whose tags count although a
+ * name on their path starts with a dot (framework/DECISIONS.md, FW-152). What is not such
+ * a list, or not JSON, names none; `tagFolderProblems` reports it.
+ * @param {string | null | undefined} text the settings file's text, or nothing when absent
+ * @returns {string[]}
+ */
+export function tagFolders(text) {
+  let named;
+  try {
+    named = JSON.parse(text)?.tagFolders;
+  } catch {
+    return [];
+  }
+  return Array.isArray(named) ? named.map(folderPath).filter((path) => path !== null) : [];
+}
+
+/**
+ * Whether tags count in the files directly in `folder`, a path from the root or `''` for
+ * the root itself. A name starting with a dot stops them, there and below, until a named
+ * folder starts them again; some folders are never read. The one rule for every reader. A
+ * folder holding its own `feature-catalog.yaml` is each reader's to leave out.
+ * @param {string} folder
+ * @param {string[]} [named]
+ */
+export function folderCounts(folder, named = []) {
+  if (folder === '') return true;
+  const parts = folder.split('/');
+  if (NEVER_AT_ROOT.has(parts[0]) || parts.some((part) => NEVER.has(part))) return false;
+  return parts.reduce((counts, part, i) => (
+    named.includes(parts.slice(0, i + 1).join('/')) || (counts && !part.startsWith('.'))
+  ), true);
+}
+
+const settingsText = (root) => {
+  try {
+    return readFileSync(join(root, SETTINGS), 'utf8');
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * One line per fault in the project's `tagFolders`: a file that is not JSON, a value that
+ * is not a list of paths, a folder that is not there, or one whose tags would still not
+ * count. A name must match the disk's spelling, capitals included, and a link is not a
+ * folder.
+ * @param {string} root
+ * @returns {string[]}
+ */
+export function tagFolderProblems(root) {
+  const text = settingsText(root);
+  const where = `"tagFolders" in ${SETTINGS}`;
+  let named;
+  try {
+    named = JSON.parse(text)?.tagFolders;
+  } catch {
+    return text?.includes('tagFolders') ? [`${where} names no folder: the file is not valid JSON`] : [];
+  }
+  if (named === undefined) return [];
+  if (!Array.isArray(named)) return [`${where} must be a list of folders, such as [".checks"]`];
+  const problems = [];
+  for (const name of named) {
+    const path = folderPath(name);
+    if (path === null) {
+      problems.push(`${where} names ${JSON.stringify(name)}, which is not a folder's path from the repository root`);
+      continue;
+    }
+    let at = root;
+    let there = true;
+    let another = false;
+    for (const part of path.split('/')) {
+      there = readdirSync(at, { withFileTypes: true }).some((e) => e.name === part && e.isDirectory());
+      if (!there) break;
+      at = join(at, part);
+      another = another || existsSync(join(at, 'feature-catalog.yaml'));
+    }
+    if (!there) problems.push(`${where} names ${path}, which is not a folder here`);
+    else if (another) problems.push(`${where} names ${path}, whose tags never count: it is in a folder with a feature-catalog.yaml of its own, another project`);
+    else if (!folderCounts(path, [path])) problems.push(`${where} names ${path}, whose tags never count: ${NEVER_READ}`);
+  }
+  return problems;
+}
+
+/**
+ * Every tag under `root`, sorted by file then line, in the folders `folderCounts` accepts
+ * with the ones the project names. Skips any folder below the root holding a
  * `feature-catalog.yaml` (another project), the root's own catalog, files over 1 MiB, and
  * files that are not text. Symbolic links are not followed.
  * @param {string} root
@@ -85,20 +182,21 @@ export function tagsInLine(file, line, text) {
  */
 export function scanTags(root) {
   const tags = [];
+  const named = tagFolders(settingsText(root));
   const walk = (dir, rel) => {
+    const counts = folderCounts(rel, named);
     for (const dirent of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const name = dirent.name;
       const path = join(dir, name);
       const file = rel ? `${rel}/${name}` : name;
       if (dirent.isSymbolicLink()) continue;
       if (dirent.isDirectory()) {
-        if (name.startsWith('.') || name === 'node_modules') continue;
-        if (!rel && (name === 'docs' || name === 'coverage')) continue;
+        if (!folderCounts(file, named) && !named.some((folder) => folder.startsWith(`${file}/`))) continue;
         if (existsSync(join(path, 'feature-catalog.yaml'))) continue;
         walk(path, file);
         continue;
       }
-      if (!dirent.isFile()) continue;
+      if (!counts || !dirent.isFile()) continue;
       if (!rel && name === 'feature-catalog.yaml') continue;
       if (lstatSync(path).size > MAX_BYTES || isBinary(path)) continue;
       readFileSync(path, 'utf8').split('\n').forEach((text, i) => {

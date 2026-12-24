@@ -92,6 +92,85 @@ describe('finding the tags in tests', () => {
   });
 });
 
+describe('hidden folders the project names', () => {
+  const settings = (tagFolders) => `${JSON.stringify({ name: 'Harbour', tagFolders })}\n`;
+  const FILES = [
+    'src/a.js', '.checks/b.js', '.checks/lib/c.js', '.checks/.cache/d.js', '.checks/node_modules/e.js',
+    '.other/f.js', 'packages/app/.tooling/g.js', '.nest/deep/.er/h.js', '.nest/i.js', '.checksum/j.js',
+    '.tropis/guards/k.js', 'docs/.site/l.js',
+  ];
+  const project = (tagFolders) => {
+    const root = scratch('coverage-folders-');
+    for (const file of FILES) put(root, file, `// ${tag('unit', 'alpha#1')}\n`);
+    put(root, '.checks/theirs/feature-catalog.yaml', '[]\n');
+    put(root, '.checks/theirs/m.js', `// ${tag('unit', 'alpha#1')}\n`);
+    if (tagFolders !== undefined) put(root, '.tropis/project.json', settings(tagFolders));
+    return root;
+  };
+  const found = async (tagFolders) => (await load()).scanTags(project(tagFolders)).map((t) => t.file);
+
+  // covers unit: covers-tags-count-in-a-projects-own-tooling-folder#5
+  it('are not read where none is named', async () => {
+    expect(await found(undefined)).toEqual(['src/a.js']);
+    expect(await found([])).toEqual(['src/a.js']);
+  });
+
+  // covers unit: covers-tags-count-in-a-projects-own-tooling-folder#1
+  it('are read when named, down to the next hidden folder, and no other is', async () => {
+    expect(await found(['.checks'])).toEqual(['.checks/b.js', '.checks/lib/c.js', 'src/a.js']);
+    expect(await found(['./.checks/', '.checks/.cache'])).toEqual(['.checks/.cache/d.js', '.checks/b.js', '.checks/lib/c.js', 'src/a.js']);
+    expect(await found(['packages/app/.tooling', '.nest/deep/.er'])).toEqual(['.nest/deep/.er/h.js', 'packages/app/.tooling/g.js', 'src/a.js']);
+  });
+
+  // covers unit: covers-tags-count-in-a-projects-own-tooling-folder#2
+  it('are never read in .tropis, node_modules, docs or another project, though named', async () => {
+    expect(await found(['.tropis', '.tropis/guards', '.checks/node_modules', '.checks/theirs', 'docs/.site'])).toEqual(['src/a.js']);
+  });
+
+  // covers unit: covers-tags-count-in-a-projects-own-tooling-folder#4
+  it('fail the check when they are not there', async () => {
+    const { tagFolderProblems } = await load();
+    const says = (tagFolders) => tagFolderProblems(project(tagFolders));
+    expect(says(undefined)).toEqual([]);
+    expect(says(['.checks', './packages/app/.tooling/', 'src'])).toEqual([]);
+    const gone = (name) => `"tagFolders" in .tropis/project.json names ${name}, which is not a folder here`;
+    // A capital the disk does not have, and a file, are no folder either.
+    expect(says(['.gone', '.checks/gone', '.Checks', '.checks/b.js'])).toEqual(['.gone', '.checks/gone', '.Checks', '.checks/b.js'].map(gone));
+    const root = project(['.linked']);
+    symlinkSync(join(root, '.checks'), join(root, '.linked'));
+    expect(tagFolderProblems(root)).toEqual([gone('.linked')]);
+  });
+
+  // covers unit: covers-tags-count-in-a-projects-own-tooling-folder#2
+  it('fail the check when naming them does nothing, or they are no path', async () => {
+    const { tagFolderProblems, scanTags } = await load();
+    const says = (tagFolders) => tagFolderProblems(project(tagFolders));
+    const never = (name, why) => `"tagFolders" in .tropis/project.json names ${name}, whose tags never count: ${why}`;
+    const list = '.tropis, .git and node_modules are never read, nor docs and coverage at the root';
+    expect(says(['.tropis', '.checks/node_modules', 'docs/.site', '.checks/theirs'])).toEqual([
+      never('.tropis', list), never('.checks/node_modules', list), never('docs/.site', list),
+      never('.checks/theirs', 'it is in a folder with a feature-catalog.yaml of its own, another project'),
+    ]);
+    expect(says('.checks')).toEqual(['"tagFolders" in .tropis/project.json must be a list of folders, such as [".checks"]']);
+    for (const bad of ['', '.', '/', '../x', '/tmp', '.checks/../src', 'a\\b', 7, null]) {
+      expect(says([bad])).toEqual([`"tagFolders" in .tropis/project.json names ${JSON.stringify(bad)}, which is not a folder's path from the repository root`]);
+    }
+    const broken = project();
+    for (const text of ['{ "tagFolders": [".checks"], }', "{ 'tagFolders': ['.checks'] }", '{ tagFolders: [".checks"] }']) {
+      put(broken, '.tropis/project.json', text);
+      expect(tagFolderProblems(broken)).toEqual(['"tagFolders" in .tropis/project.json names no folder: the file is not valid JSON']);
+    }
+    put(broken, '.tropis/project.json', '{ "name": "Harbour", }');
+    expect(tagFolderProblems(broken)).toEqual([]);
+    // Settings no one can read name no folder, and stop nothing.
+    for (const text of ['{', 'null', '[]', '{ "tagFolders": ".checks" }', '{ "tagFolders": [7] }']) {
+      const root = project();
+      put(root, '.tropis/project.json', text);
+      expect(scanTags(root).map((t) => t.file)).toEqual(['src/a.js']);
+    }
+  });
+});
+
 describe('tags that name nothing', () => {
   it('names an unknown id and a number past the end, and passes a valid tag', async () => {
     const { tagProblems } = await load();

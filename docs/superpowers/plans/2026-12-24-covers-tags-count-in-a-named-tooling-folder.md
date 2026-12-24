@@ -92,7 +92,7 @@ covers-tags-count-in-a-projects-own-tooling-folder
   The guards build theirs from parts.
 - `guards/criteria-covered.test.js` pins the whole refusal and has a case with a tag in
   `docs/`. Both must pass unedited: they show that nothing changes without a hidden tag.
-- The decision number is the next free one at the rebase; another plan may take FW-151.
+- The decision number is the next free one at the rebase; another plan may take FW-151 (one did: it is FW-152).
 
 ## Test levels
 
@@ -155,3 +155,127 @@ From `docs/playbooks/test-strategy.md`:
 | 6 | the decision record; no test can judge a reason, so the item says so under `untested` |
 
 The plan ends with a handover report appended to this file and committed.
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with node v22.24.0 and
+git 2.43.0 on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 4 are done. The new cases were seen to fail against the old scripts after both
+were written, not before the code.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh` on the work before its rebase onto the claim:
+  `Self-check passed`, with `caught missing-tag-folder catalog-entries` among the defects.
+- After the rebase, each with `--guard`: coverage 24 passed, criteria-history 10,
+  criteria-covered 12, catalog-entries 16, backlog-board 61, testing-page 23,
+  private-material 30, decision-titles 17.
+- The same with the three scripts as on the main branch, in a throwaway commit: coverage 3
+  failed, criteria-history 2, criteria-covered 3, backlog-board 1, testing-page 1, all of
+  them new cases; catalog-entries does not load, since the setting's check is missing. The
+  two new cases that pass there are the ones for a project that names nothing.
+- In a project made with `scripts/set-up-project.sh` from the branch, an item shipped with
+  its one tag in `.checks/a.test.js`: refused, the message ending ".checks/a.test.js:1 has a
+  tag for it, which does not count because .checks is a hidden folder: add ".checks" to the
+  list "tagFolders" in .tropis/project.json and it does." With the folder named it passed,
+  and with the folder then renamed `catalog-entries` failed.
+- On a clone of this repository the installed scripts and the new ones give the same 170
+  legacy items, first tag, 19 trend points and 1,043 tags. Reading the legacy rule took 1.0
+  and 1.2 seconds, the trend 7.3 and 7.4, and 1.2 and 7.6 with a folder named.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-covers-tags`.
+
+### Judgment calls
+
+- A tag in another project's folder, `docs`, `coverage` or `node_modules` is not mentioned
+  in a refusal, as decision 6 says.
+- A settings file that is not JSON names no folder. The project's checks report it when it
+  mentions `tagFolders`, since the review.
+
+### What the plan got wrong
+
+Nothing found.
+
+### Outstanding
+
+Not run on a Mac or on Windows.
+
+## Review record
+
+Written by the session that built the plan, from the reports of two fresh Claude Code
+subagents on Opus (`opus`): one of the whole change, one of the fixes to it.
+Node v22, git 2.43.0, Linux x86_64, in a Claude Code cloud session.
+
+Subagent tokens: 132,655 and 116,605.
+
+### Checks re-run
+
+By the first reviewer, on the work and its handover report: the full self-check,
+`Self-check passed`; the eight guards the handover names, all with its figures, and
+framework-integrity 1 and user-docs 54; the new cases with the old scripts, the same
+failures as the handover; `.tropis` allowed in a throwaway copy, 4 cases failed; the trend
+reading each commit's own setting, 2 failed; the old and new scripts on a clone of this
+repository, the same output.
+
+By the second, on the fixes: the six guards and private-material passed; each fix undone
+alone failed one case.
+
+By this session, after the last fixes: coverage 24 passed, criteria-history 11,
+criteria-covered 12, catalog-entries 16, backlog-board 61, testing-page 23, decision-titles
+17. The full self-check on the merged commit is the pull request's required check.
+
+### Tests changed
+
+No expectation held on the main branch moved. Each of these gained cases:
+
+- `guards/catalog-entries.test.js`
+- `guards/coverage.test.js`
+- `guards/criteria-history.test.js`
+- `guards/criteria-covered.test.js`
+- `guards/backlog-board.test.js`
+- `guards/testing-page.test.js`
+
+### Found
+
+Public exposure: both reviewers read the diff for private material: none.
+
+Search guidance: `user-docs.mjs check` names no page, and the changed row of
+`docs/user/reference.md` leaves its title, description and links as they were: nothing found.
+
+1. With a folder named, a commit that only renamed a file out of another hidden folder was
+   not seen as adding a tag, so the first tag could be missed, every shipped item read as
+   legacy, and a ship with an untested criterion passed — fixed: with a folder named, the
+   history is read with `--no-renames`. A new case fails without it.
+2. A settings file that is not JSON dropped the setting silently, against what a comment
+   said — fixed: the project's checks report it when the file mentions `tagFolders`,
+   however it is quoted.
+3. `tagsAt` misses a tag on a line ending in a carriage return, which `scanTags` finds, as
+   before this change — kept: the second review showed that the cure changes the figures of
+   projects that name no folder, against criterion 5. It is the backlog item
+   covers-tags-in-files-with-windows-line-endings-count.
+4. The first fix for 1 also changed the legacy rule of a project that names no folder, for
+   a tag renamed out of another project's folder — fixed: it applies only with a folder
+   named.
+5. The handover's judgment call on broken settings was no longer true — fixed.
+6. Decision 4 did not consider what searching all hidden folders does to `git log -G`, so
+   "nothing found" under what the plan got wrong is untrue — kept, corrected here.
+
+### Outstanding disposition
+
+Not run on a Mac or on Windows: names are compared as the disk lists them and git paths are
+the same on each, so nothing here is known to differ.
+
+### Learnings routed
+
+No durable change beyond the decision record: the rename trap is in a comment where the
+next editor of that search meets it, and a case holds it.
+
+### Merged because
+
+Both reviews reported, each finding is answered above, the last fixes only narrow the first
+ones, and the checks pass.
