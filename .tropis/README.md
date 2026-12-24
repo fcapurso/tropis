@@ -24,7 +24,7 @@ that creates the worktree instead. Your own commands in a terminal are not affec
 
 `.tropis/project.json` holds the project's own settings: `name`, `public`, `ungated`,
 `optionalFeatures` (*Your choice of optional features*), `operatorGuide` (*Keeping this
-guide up to date*), `timeZone` and `testPatterns`, an
+guide up to date*), `timeZone`, `tagFolders` (*What to type*) and `testPatterns`, an
 array of globs for test files beyond the usual conventions, which a plan must mark when it
 edits one that exists.
 No update replaces it; an update moves an older `.claude/project.json` into it.
@@ -71,6 +71,15 @@ covers in a comment of the form `covers <level>: <backlog id>#<criterion number>
 several separated by commas, numbers counting from 1, and the project's checks refuse one
 that names nothing. The by-hand level is the passed entries in `docs/verification/`, one
 file each, and in a verification log an update has not yet moved there.
+
+**Tests in a hidden folder.** Tags are not read in a folder whose name starts with a dot.
+If yours keeps tests, name it in `.tropis/project.json`, by its path from the repository
+root: `{ "tagFolders": [".checks"] }`. Its tags then count everywhere, on the board, on
+the testing page and when an item ships. A hidden folder inside it needs naming too. An
+item shipped after the first tag there may change from legacy (below) to new work.
+`.tropis/` is never read, and the project's checks refuse a name that is no folder or
+whose tags can never count.
+
 Line and branch coverage is your test tool's own report; Tropis measures nothing itself. A
 stage script that measures writes it into `coverage/<stage>/`: `lcov.info`, in LCOV, which
 most coverage tools write, plus whatever the tool writes beside it, such as its HTML
@@ -488,6 +497,13 @@ as it ships (`adopted`), bring your own practice into it (`moved`), keep part of
 (`proposed`). The choice is recorded under `optionalFeatures` in `.tropis/project.json`, and
 no later update asks about it.
 
+When you keep something of your own because it is better than Tropis's, in whole or in
+part, the agent says what is better about it and, where that would help any project,
+recommends proposing it to Tropis. Nothing goes in the queue, `docs/BLUEPRINT-UPSTREAM.md`,
+without your yes, and nothing leaves the project until `/flush-upstream`. An update also asks
+this once about each feature you declined or took in part before. Your choice stays as it
+was, and how this was settled is kept beside it.
+
     node .tropis/scripts/optional-features.mjs
 
 lists what is still open. With `show <id>` it says what one feature offers and what you
@@ -500,7 +516,8 @@ This guide, `.tropis/README.md`, is the project's own: change it as you like, an
 update rewrites it. Setup wrote it from `.tropis/templates/operator-guide.md`, which each
 update replaces. `/update` compares the two and offers each section where the current
 guide says something yours does not. A section you take is written into yours; text of
-your own in it is kept, and the update looks with you at where it stands. One you leave is
+your own in it is kept, and the update looks with you at where it stands. When your own
+text is better, the agent asks whether to propose it to Tropis. One you leave is
 offered again when Tropis changes it, or never, if you say the project writes that section
 itself. Both are recorded under `operatorGuide` in `.tropis/project.json`; delete a
 section's entry there to be offered it again.
@@ -551,7 +568,7 @@ where an update merges one or moves it, its report says so.
 
 | File | What reads it | Format |
 |---|---|---|
-| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs | JSON object, each key optional: *Setting up a working copy*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
+| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
 | `.tropis/README.md`, this guide | the people who work on the project; `operator-guide.mjs` | Markdown: *Keeping this guide up to date* |
 | `.tropis/worktree-setup.txt` | the prompt `/dispatch` prints, for each worktree a plan creates | one command per line, `#` for comments: *Setting up a working copy* |
 | `AGENTS.md` | every agent session, through `CLAUDE.md`; the entry-file check; `generate-rules.mjs` for the files it imports | Markdown, starting with the workflow's `@` import |
@@ -769,12 +786,10 @@ minutes. A push run that starts after the mark creates the environment when no e
 run of the pull request did. The run that marking it ready starts creates the pull
 request's environment unless a green run of that pull request already had code, and
 skips sanity, unit, integration, the end-to-end stage and the deploy when the code is
-the code such a run passed on. To prove a test on a draft's environment, mark it ready
-once so its run creates the environment, then use the one-test workflow below: an
-environment the one-test run creates on a draft that was never ready carries no label,
-so its close does not remove it and the sweep does. While it is a draft it holds no
-merge token: it takes the token when it is marked ready, as
-`.claude/framework/workflow.md` says.
+the code such a run passed on. To prove a test on a draft's environment, run the
+one-test workflow below: it creates the environment where there is none, and closing the
+pull request removes it. While it is a draft it holds no merge token: it takes the token
+when it is marked ready, as `.claude/framework/workflow.md` says.
 
 A stage that uses something every run shares, such as one test account or one site,
 fails at random when two pull requests run at once. Give it the stage lock: in its
@@ -804,7 +819,74 @@ deploys the head commit with `deploy.sh`, and runs `end-to-end.sh` with
 environment. The run then does not deploy the same commit again. Run it locally against
 an environment with `node .tropis/scripts/pipeline.mjs run end-to-end --branch
 <branch>`. On a push to the main branch, and where either is missing, the end-to-end
-stage runs beside the others as before.
+stage runs beside the others as before, unless the project keeps the list below.
+
+A pull request can run only the end-to-end tests its change can reach. Copy
+`.tropis/templates/end-to-end-reach.txt` to `pipeline/end-to-end-reach.txt`, and list your
+end-to-end tests in `pipeline/end-to-end-tests.txt` (below), which says which files are
+tests. An entry is one line, and for each changed file the first entry that matches it
+decides:
+
+```text
+src/shared/ e2e/helpers/ -> all
+src/billing/ -> e2e/billing.spec.ts e2e/invoice-*.spec.ts
+tools/ -> none
+```
+
+On the left are patterns as in `pipeline/prose.txt`, separated by spaces, with `*` for a
+space in a name. On the right are tests, by path or pattern, or `none` or `all`. A changed
+test always runs. A changed file no entry matches runs every test, and so does a helper
+your tests share when an entry says so: a list that keeps helpers beside the tests needs
+one. Prose and framework files are left out. The run's summary names the tests chosen and
+the files no entry matches.
+
+The stage receives the chosen tests in `TROPIS_TEST_FILES`, one path a line. The variable
+is unset when every test is to run, and a stage that ignores it runs its whole suite. Have
+the stage also append each test that fails, one a line, to the file `TROPIS_FAILED_TESTS`
+names: a failed pipeline run then lists them in its annotation and its summary, and `/next` and the
+wait after a merge name them when the main branch is red. With Playwright and `jq`:
+
+```bash
+files=()
+if [ -n "${TROPIS_TEST_FILES:-}" ]; then mapfile -t files <<< "$TROPIS_TEST_FILES"; fi
+status=0
+PLAYWRIGHT_JSON_OUTPUT_NAME=results.json npx playwright test "${files[@]}" --reporter=github,json || status=$?
+if [ "$status" -ne 0 ]; then
+  jq -r '.. | objects | select(.ok == false) | "\(.file): \(.title)"' results.json >> "$TROPIS_FAILED_TESTS"
+fi
+exit "$status"
+```
+
+A change that reaches no test starts no end-to-end job and deploys nothing to the pull
+request's environment, which keeps the commit it had, or none. To look at such a change
+there, start the one-test run below, or run
+`node .tropis/scripts/pipeline.mjs branch deploy <branch>`.
+
+After a merge the main branch runs the tests the pull request did not, and a failure turns
+it red and holds the deploy. Every push after a failed run, prose included, then runs
+every test, until a run passes, so a red main branch turns green only when they all pass.
+When the push that turns it green is prose, nothing deploys: code a red run held back is
+deployed by the next merge of code, or by re-running that red run's failed jobs. Each
+merge is judged by its own change and by the list as it stood then, from the commits and
+GitHub's record of runs. When that cannot tell what is owed, for example after a push of
+code that came from no pull request, every test runs. The first push after you add the
+list runs them all too. A pull request of code into another branch than the main one runs
+every test, because it can reach the main branch later with no new run. The run's summary
+names the tests, or says why it is every one.
+
+Where the branch slot is filled the main branch's run has an environment of its own,
+`end-to-end-main`: `create.sh`, `deploy.sh` and `end-to-end.sh` receive that name as
+`TROPIS_ENVIRONMENT` and `TROPIS_BRANCH`, and it stays between runs, so it is one more
+environment to pay for. No branch is called that, so a `create.sh` that looks up its
+branch must allow for it, and nothing removes the environment when you stop using the
+list. The runs after merges take turns, one for each merge, and when the runs before it
+left nothing owed a run deploys nothing there and passes. Without the slot, the tests run
+on the runner, in turn as well.
+
+`node .tropis/scripts/pipeline.mjs reach` checks the list and names the tests no entry
+does; with `--base origin/<the main branch>` it also says which tests your committed change
+reaches. A framework check fails on an entry that names a test that does not exist, or whose
+pattern matches no file, so a renamed screen cannot drop its tests unnoticed.
 
 To run one end-to-end test file on a pull request's environment without a pipeline run,
 copy `.tropis/templates/one-test-caller.yml` to `.github/workflows/one-test.yml` and add
@@ -815,16 +897,48 @@ merge the caller first. Then run
 `gh workflow run one-test.yml --ref <branch> -f file=<path>`, adding
 `-f titles=<pattern>` to run only the tests whose titles match, or start it from the
 Actions tab. The branch needs an open pull request that is not prose alone, since an
-environment made without one would never be removed. The run deploys the environment
-only when it is missing or runs another commit, then runs `end-to-end.sh` with
-`TROPIS_TEST_FILE`, the file's path from the project root, and, when given,
-`TROPIS_TEST_TITLES`, the pattern. Pass them to your test tool, as in
+environment made without one would never be removed. A file that is missing or outside
+the project is refused before anything is created or deployed. The run creates the
+environment when there is none, first labelling the pull request `tropis-environment` so
+that closing it removes the environment; that needs `pull-requests: write` in
+`one-test.yml`, as the template grants. It deploys to an environment that runs another
+commit, unless every file that differs is prose, framework or a test that
+`pipeline/end-to-end-tests.txt` lists (below): then the environment stays as it is, and
+the run's summary names the commit it runs. So trying a test again costs no deploy once
+the project has that list, and a stage script must not insist that the environment runs
+the checked-out commit. A commit the checkout does not hold cannot be compared, so the run
+deploys: one a force push replaced, or the merge commit GitHub makes for a pull request's
+own run, where `deploy.sh` records that one. It then runs
+`end-to-end.sh` with `TROPIS_TEST_FILE`, the file's path from the project root, and, when
+given, `TROPIS_TEST_TITLES`, the pattern. Pass them to your test tool, as in
 `npx playwright test "$TROPIS_TEST_FILE" --grep "$TROPIS_TEST_TITLES"`; a stage that reads
-neither runs its whole suite. Nothing else runs: no other stage and no gate. The run
-joins no concurrency group, so it never cancels a pull request's pending deploy; a stage
-that takes the stage lock takes it here too, and the caller then grants what the lock
-needs, as `pipeline.yml` does. It saves no cache and uploads nothing. Locally,
-`node .tropis/scripts/pipeline.mjs run end-to-end --file <path>` runs the same selection.
+neither runs its whole suite.
+
+To have a mistyped title refused before anything is created or deployed, add
+`pipeline/end-to-end-list.sh`, which asks your test tool what the selection holds. It gets
+what the stage gets, `TROPIS_TEST_FILE`, `TROPIS_TEST_TITLES` when a pattern was given and
+your secrets, but not `TROPIS_ENVIRONMENT` or `TROPIS_BRANCH`, since there may be no
+environment yet: it must need none. It prints the selected tests, one per line, and nothing
+else. For Playwright:
+
+```bash
+set -euo pipefail
+npx playwright test "$TROPIS_TEST_FILE" --grep "${TROPIS_TEST_TITLES:-}" --no-deps --list --reporter=list | grep '›'
+```
+
+Without `--reporter=list` the tests are printed by the reporter your configuration names,
+which may print none. The `grep` keeps the lines that name a test, because Playwright
+prints a heading and a total even when it selects none. When the script prints nothing or
+fails, the run stops, naming the file and the pattern and showing what the script said;
+otherwise the run's summary lists the tests. Without the script a run with a pattern says
+that its titles were not checked before the deploy.
+
+The one-test run runs no other stage and no gate. It joins no concurrency group, so it
+never cancels a pull request's pending deploy; a stage that takes the stage lock takes it
+here too, and the caller then grants what the lock needs, as `pipeline.yml` does. It saves
+no cache, and keeps `end-to-end-evidence/` as a pipeline run does, which counts against
+the same storage. Locally, `node .tropis/scripts/pipeline.mjs run end-to-end --file
+<path>` runs the same selection.
 
 `node .tropis/scripts/pipeline.mjs run unit --file <path>` gives `pipeline/unit.sh` the
 same `TROPIS_TEST_FILE`; pass it to your test tool so one file runs, as a stage that
@@ -884,8 +998,16 @@ laid out as an earlier release had it is refused, with the command that fixes it
 `/release` puts the version and its notes on the main branch first. The run then tags that
 commit `v1.5.0-rc.1`, the next number each time a newer commit goes to staging, and deploys
 the candidate. It refuses a version the notes at that commit do not name, one that is not
-newer than the last release, and a commit the main branch does not hold. While a version
-waits on staging, `/next` says so.
+newer than the last release, and a commit the main branch does not hold. Where you keep
+`pipeline/end-to-end-reach.txt`, it also refuses a commit while an end-to-end test the main
+branch owes for it, or for an earlier one, has failed or not finished, and names the test or
+the run. A failure lets go only once a run of the main branch has passed on that commit or
+an earlier one: merge the fix and release a later commit. `/release` asks this before it
+drafts the notes, and `node .tropis/scripts/pipeline.mjs release-hold <commit>` asks it at
+any time. When GitHub cannot be asked, the commit is refused as well. The run asks with its
+own token, so `staging.yml` grants `actions: read` and `pull-requests: read`, and
+`checks: read` to name the tests that failed. While a version waits on staging, `/next`
+says so.
 
 Promoting is your own pipeline: Tropis does not ship it, because tags, version files
 and production differ in every project. Started on the main branch, with the last
@@ -896,8 +1018,12 @@ That refuses a commit that is not the version's last candidate, and a candidate 
 passed check recorded in `docs/verification/` on the main branch, and writes to `<file>` how
 staging was checked. Where `pipeline/staging/` is empty, it asks only that the main branch
 hold the commit and that the version is not released, `--version` may be left out, and an
-`--allow` from an earlier release is ignored. The pipeline then checks out that commit, runs
-the full suite on it, tags it with that text, `git tag -a v<X.Y.Z> <commit> -F <file>`,
+`--allow` from an earlier release is ignored. There it also refuses a commit the main branch
+owes end-to-end tests for, as staging does elsewhere: where you keep the list, give its step
+`GH_TOKEN: ${{ github.token }}` and its job the same three read permissions, with `contents: write` and any other it uses, since a
+job that lists permissions has only those. On a host other than GitHub the runs cannot be
+read, so a project that releases there must not keep the list. The
+pipeline then checks out that commit, runs the full suite on it, tags it with that text, `git tag -a v<X.Y.Z> <commit> -F <file>`,
 pushes only the tag, and deploys the tag to production; it never commits to the main branch. The workflow's
 release section says the rest.
 

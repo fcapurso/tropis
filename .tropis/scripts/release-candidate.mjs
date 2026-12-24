@@ -4,7 +4,9 @@
  * candidate tags `vX.Y.Z-rc.N`, refuses a promotion whose candidate has no passed check,
  * writes what the release tag's annotation says, and gives the backlog report its line on
  * a release under way. `pipeline.mjs staging tag` and `pipeline.mjs promote check` are its
- * command line (framework/DECISIONS.md, *Staging is checked on a tagged candidate*).
+ * command line (framework/DECISIONS.md, *Staging is checked on a tagged candidate*). Both
+ * refuse a commit the main branch still owes end-to-end tests for, as `pipeline.mjs
+ * release-hold` says it (*A release waits for the end-to-end tests the main branch owes*).
  *
  * Only `vX.Y.Z` is a release: a candidate tag marks what staging was given, and nothing
  * here reads one as a version that shipped.
@@ -13,7 +15,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fillIns } from './installed-files.js';
-import { releaseTag, stagingSlot } from './pipeline.mjs';
+import { failedTestsAt } from './main-status.mjs';
+import { owedTests, releaseTag, stagingSlot } from './pipeline.mjs';
 import { VERIFICATION_DIR } from './verification.js';
 
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -107,9 +110,76 @@ function tagsOf(listing) {
 }
 
 /**
+ * One commit's part in a hold, or null for one that leaves nothing in `owed`, the tests
+ * still owed: a pull request ran its tests, or they are gone since.
+ */
+function heldBy(root, { commit, state, run, every, tests = [], why: reason }, owed) {
+  const where = commit.slice(0, 7);
+  const at = run ? ` (${run})` : '';
+  if (state === 'failed') {
+    const failed = failedTestsAt(root, run);
+    return `the end-to-end tests failed on ${where}${failed ? `: ${failed}` : ''}${at}; every test is owed until a run passes`;
+  }
+  const which = every ? `every end-to-end test, because ${reason}` : tests.filter((test) => owed.includes(test)).join(', ');
+  if (state === 'unfinished') return `the run on ${where} has not finished${which ? `, and owes ${which}` : ''}${at}`;
+  return which ? `not run on the main branch since ${where} merged: ${which}${at}` : null;
+}
+
+/**
+ * Why `commit`, in full and on the main branch, may not be released yet: an end-to-end test
+ * the main branch owes for it or for an earlier commit has failed or not finished, or that
+ * cannot be told (owedTests). Null when nothing holds it. Only a run that passed at the
+ * commit or before it lets go, so a fix merged later does not free this commit. A project
+ * without pipeline/end-to-end-reach.txt is never held, and GitHub is not asked: each of its
+ * pull requests ran every test. Nor is one without the stage, which no run could pass.
+ * @returns {string | null}
+ */
+export function releaseHold(root, commit) {
+  if (git(root, ['cat-file', '-e', `${commit}:pipeline/end-to-end.sh`]).status !== 0) return null;
+  // Outside GitHub Actions gh fills the repository in from origin.
+  const owed = owedTests(root, { head: commit, repository: process.env.GITHUB_REPOSITORY || '{owner}/{repo}' });
+  if (owed === null) return null;
+  const held = owed.commits.map((entry) => heldBy(root, entry, owed.tests)).filter((line) => line !== null);
+  if (owed.unknown) {
+    const shallow = git(root, ['rev-parse', '--is-shallow-repository']).stdout.trim() === 'true';
+    held.push(`which end-to-end tests the main branch owes could not be told: ${owed.why}${
+      owed.permission ? `. In GitHub Actions the step needs GH_TOKEN, and its job the permissions actions: read and pull-requests: read (this question needs ${owed.permission})` : ''}${
+      shallow ? '. The checkout is shallow: fetch the whole history (fetch-depth: 0, or git fetch --unshallow)' : ''}`);
+  }
+  if (held.length === 0) return null;
+  return [
+    `${commit} may not be released yet:`,
+    ...held.map((line) => `- ${line}`),
+    'It may once a run of the main branch on it, or on an earlier commit, has passed them. '
+      + 'Wait for a run that has not finished, and start one that was cancelled again; after a failure merge the fix, and then, or when the commit has no run, release a later commit that passed.',
+  ].join('\n');
+}
+
+/** `release-hold [<commit>]`, HEAD by default: exit 1 with the reason when the commit is held. */
+export function releaseHoldCommand(root, args) {
+  if (args.length > 1 || args[0]?.startsWith('-')) {
+    process.stderr.write('release-hold: use release-hold [<commit>]\n');
+    return 2;
+  }
+  const commit = git(root, ['rev-parse', '--verify', '--quiet', `${args[0] ?? 'HEAD'}^{commit}`]).stdout.trim();
+  if (!FULL_HASH.test(commit)) {
+    process.stderr.write(`release-hold: ${args[0] ?? 'HEAD'} is not a commit here\n`);
+    return 2;
+  }
+  const hold = releaseHold(root, commit);
+  if (hold !== null) {
+    process.stderr.write(`release-hold: ${hold}\n`);
+    return 1;
+  }
+  process.stdout.write(`release-hold: no end-to-end test holds ${commit}\n`);
+  return 0;
+}
+
+/**
  * Tags `HEAD` as the next candidate of `version` and pushes the tag. A commit that
  * already carries the version's highest candidate keeps it, so a run started again tags
- * nothing twice. `main` is the ref that must hold the commit, when given.
+ * nothing twice. `main` is the ref that must hold the commit, when given. A commit
+ * releaseHold holds is not tagged.
  * @returns {{ tag: string, made?: boolean } | { error: string }} `tag` is empty when the staging slot is
  */
 export function tagCandidate(root, { version, main }) {
@@ -140,6 +210,8 @@ export function tagCandidate(root, { version, main }) {
   if (released !== null && compareVersions(version, released) <= 0) {
     return { error: `${version} is not newer than the last release, v${released}` };
   }
+  const hold = releaseHold(root, head);
+  if (hold !== null) return { error: hold };
   const last = lastCandidate(names, version);
   if (last && listed.tags.get(last.tag) === head) {
     const local = git(root, ['rev-parse', '--verify', '--quiet', `refs/tags/${last.tag}^{commit}`]);
@@ -197,7 +269,8 @@ export function checksOf(root, tag) {
  * The refusal the promote pipeline runs before it tags, so it is the same in every
  * project. `HEAD` is a checkout of the main branch, with its tags. The commit must be on
  * it, and where the project deploys to staging must carry the version's last candidate,
- * whose check by hand is recorded as passed.
+ * whose check by hand is recorded as passed. Where it does not, releaseHold is asked here;
+ * where it does, it was asked before the candidate was tagged.
  * @param {string} root
  * @param {{ commit: string, version?: string }} args
  * @returns {{ status: number, line: string, message?: string }} `message` is the release
@@ -216,7 +289,8 @@ export function promoteCheck(root, { commit, version }) {
   const staging = slot.slot === 'filled';
   if (version === undefined) {
     if (staging) return refuse('this project deploys to staging — give --version <X.Y.Z>, the version being released');
-    return { status: 0, line: `promote: ${commit} may be tagged` };
+    const hold = releaseHold(root, commit);
+    return hold === null ? { status: 0, line: `promote: ${commit} may be tagged` } : refuse(hold);
   }
   const listed = git(root, ['tag', '--list', 'v*']);
   if (listed.status !== 0) return refuse('could not list tags');
@@ -224,6 +298,8 @@ export function promoteCheck(root, { commit, version }) {
   if (tags.includes(`v${version}`)) return refuse(`v${version} is already released`);
   const allowed = { status: 0, line: `promote: ${commit} may be tagged v${version}` };
   if (!staging) {
+    const hold = releaseHold(root, commit);
+    if (hold !== null) return refuse(hold);
     return { ...allowed, message: `${version}\n\nChecked on staging: no — this project does not deploy to staging\n` };
   }
   const last = lastCandidate(tags, version);
