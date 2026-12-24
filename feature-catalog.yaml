@@ -11459,3 +11459,64 @@
     - The decision record says what this changes in FW-100, and why.
   modules: []
   refs: []
+
+# Raised by first-adopter's upstream flush of 2026-12-24. That project has worked this way
+# since November 2026, with a mapping, a guard and an after-merge run of its own. Its one
+# item was split in two when it was absorbed: this one is safe alone because the main
+# branch runs every end-to-end test after a merge that ran only some, and
+# main-branch-runs-only-the-end-to-end-tests-still-owed then narrows that. Today a push
+# skips the code stages when the merged files already passed on the pull request
+# (applyPassed in scripts/pipeline.mjs), which must not hold for a partial pass.
+- id: end-to-end-runs-the-tests-a-change-can-reach
+  title: A pull request runs only the end-to-end tests its change can reach
+  status: shaped
+  type: feature
+  layer: product
+  value: A small change waits for the few end-to-end tests it can affect instead of all of
+    them, and a wrong guess about which those are is still caught. Today the pipeline runs
+    the whole end-to-end stage or skips it, so a change to one screen runs every test, in
+    what is usually the slowest stage.
+  acceptanceCriteria:
+    - A project may keep an ordered list of entries, each with path patterns and the
+      end-to-end tests a change there reaches - some, none, or all. The first entry that
+      matches a changed file decides for that file.
+    - On a pull request the end-to-end stage is given the tests the change reaches. A
+      changed test is always among them, a changed file no entry matches means every test,
+      and prose and framework files are left out.
+    - When a change reaches no test, the stage passes without deploying or running
+      anything, and its summary says so. Otherwise the summary names the tests chosen and
+      any file that matched no entry.
+    - After a merge whose pull request did not run every end-to-end test, the main branch
+      runs them all, though the merged files passed on the pull request.
+    - A failure on the main branch is reported where the project will see it, naming the
+      tests that failed.
+    - A check fails on an entry that names a test that does not exist or a pattern that
+      matches no file.
+    - A project without the list runs every test on every pull request, as today, and
+      /update offers the feature like any other optional one.
+    - The decision record says where the list is kept and which environment the
+      main branch's run uses, with the alternatives rejected.
+  modules: []
+  refs: []
+
+# The second half of first-adopter's item above, split from it when it was absorbed.
+- id: main-branch-runs-only-the-end-to-end-tests-still-owed
+  title: After a merge the main branch runs only the end-to-end tests the pull requests did not
+  status: shaped
+  after:
+    - end-to-end-runs-the-tests-a-change-can-reach
+  type: improvement
+  layer: product
+  value: Every end-to-end test still runs on what was merged, without the main branch
+    repeating those a pull request already ran. Until then each merge that ran only some
+    tests costs a run of the whole suite.
+  acceptanceCriteria:
+    - After a merge the main branch runs, once, the tests that the pull requests merged
+      since its last finished run did not run, each judged by its own changes and by the
+      list as it stood at that merge. A waiting run that a newer one replaced loses none
+      of its tests.
+    - When the main branch cannot tell what is owed, it runs every test.
+    - The decision record says how the main branch knows what is owed, with the
+      alternatives rejected.
+  modules: []
+  refs: []
