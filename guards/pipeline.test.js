@@ -2242,8 +2242,9 @@ exit 99
     return { root, bin, calls, base, head, log: join(root, 'log.txt') };
   }
 
-  function ready(p, { deployed = '', pulls, exit = '0', repository: repo = 'acme/app', args = [], label = '' } = {}) {
+  function ready(p, { deployed = '', pulls, exit = '0', repository: repo = 'acme/app', args = [], label = '', env: extra = {} } = {}) {
     const env = {
+      ...extra,
       PATH: `${p.bin}:${process.env.PATH}`,
       GH_TOKEN: 'stub',
       STUB_LOG: p.calls,
@@ -2313,6 +2314,102 @@ exit 99
     const twice = ready(p, { args: ['--file', 'src/code.js', '--file', 'src/code.js'] });
     expect(twice.status).toBe(2);
     expect(twice.stderr).toContain('branch: unknown argument --file');
+  });
+
+  describe('with pipeline/end-to-end-list.sh', () => {
+    const ITEM_ARGS = ['--file', 'src/code.js', '--titles', 'logs \\w *in*'];
+
+    /** The project with a list script holding `body`, committed, and a summary file. */
+    function listing(body) {
+      const p = project();
+      if (body !== null) write(p.root, 'pipeline/end-to-end-list.sh', body);
+      const summary = join(p.bin, 'summary.md');
+      const run = (args, options) => {
+        writeFileSync(summary, '');
+        const result = ready(p, { args: [...args, '--summary', summary], ...options });
+        return { result, summary: readFileSync(summary, 'utf8') };
+      };
+      return { ...p, run };
+    }
+
+    // covers unit: one-test-run-refuses-titles-that-match-nothing#1
+    it('gives the script the selection, and no environment, even one inherited', () => {
+      const p = listing('for name in TEST_FILE TEST_TITLES ENVIRONMENT BRANCH; do key="TROPIS_$name"; echo "$name=${!key-unset}"; done\n');
+      const inherited = { env: { TROPIS_ENVIRONMENT: 'other', TROPIS_BRANCH: 'other', TROPIS_TEST_TITLES: 'other' } };
+      expect(p.run(ITEM_ARGS, inherited).result.stdout).toContain(
+        '  TEST_FILE=src/code.js\n  TEST_TITLES=logs \\w *in*\n  ENVIRONMENT=unset\n  BRANCH=unset\n',
+      );
+      expect(p.run(['--file', 'src/code.js'], inherited).result.stdout).toContain('  TEST_TITLES=unset\n');
+    });
+
+    // covers unit: one-test-run-refuses-titles-that-match-nothing#2
+    it.each([
+      ['prints nothing', 'true\n', 'found no test in src/code.js with titles matching "logs \\w *in*"; nothing', ''],
+      ['prints blank lines', 'printf "\\n  \\n"\n', 'found no test in src/code.js with titles matching "logs \\w *in*"; nothing', ''],
+      ['prints nothing and fails', 'echo "No tests found." >&2; exit 3\n',
+        'found no test in src/code.js with titles matching "logs \\w *in*" and exited 3; nothing', 'No tests found.\n'],
+      ['prints something and fails', 'echo "Cannot load the config"; exit 3\n',
+        'exited 3 for src/code.js with titles matching "logs \\w *in*"; nothing', 'Cannot load the config\n'],
+    ])('stops before the environment is touched when the script %s', (_label, body, message, said) => {
+      const p = listing(body);
+      const { result } = p.run(ITEM_ARGS);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toBe(`${said}branch: pipeline/end-to-end-list.sh ${message} is created or deployed\n`);
+      expect(logged(p)).toBe('');
+    });
+
+    // covers unit: one-test-run-refuses-titles-that-match-nothing#2
+    it('stops for a file that holds no test, and never asks what the environment runs', () => {
+      const p = listing('true\n');
+      write(p.root, 'pipeline/branch/deployed.sh', 'echo deployed >> "$PWD/log.txt"\n');
+      const { result } = p.run(['--file', 'src/code.js']);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('found no test in src/code.js; nothing is created or deployed\n');
+      expect(logged(p)).toBe('');
+    });
+
+    // covers unit: one-test-run-refuses-titles-that-match-nothing#3
+    it('lists the tests on the summary as written, before the line that says what was deployed', () => {
+      const p = listing('printf "  a › logs *in*\\n\\nb › logs *in* twice\\n"\n');
+      const { result, summary } = p.run(ITEM_ARGS);
+      expect(result.status).toBe(0);
+      expect(logged(p)).toBe('label\ncreate\ndeploy\n');
+      expect(summary).toBe(
+        '\n    branch: 2 tests selected in src/code.js with titles matching "logs \\w *in*":\n'
+        + '      a › logs *in*\n      b › logs *in* twice\n\n'
+        + NEW_LINE(p.head),
+      );
+      write(p.root, 'pipeline/branch/deploy.sh', 'exit 4\n');
+      const failed = p.run(ITEM_ARGS);
+      expect(failed.result.status).toBe(4);
+      expect(failed.summary).toContain('a › logs *in*');
+    });
+
+    // covers unit: one-test-run-refuses-titles-that-match-nothing#4
+    it('says that the titles were not checked where there is no script, and nothing more', () => {
+      const p = listing(null);
+      const line = 'branch: the titles were not checked before the deploy: there is no pipeline/end-to-end-list.sh\n';
+      const plain = p.run(['--file', 'src/code.js']);
+      const titled = p.run(ITEM_ARGS);
+      expect(titled.result.status).toBe(0);
+      expect(titled.result.stdout).toBe(plain.result.stdout.replace(/^(branch: labelled)/m, `${line}$1`));
+      expect(titled.summary).toBe(`${line}\n${plain.summary}`);
+      expect(plain.summary).toBe(NEW_LINE(p.head));
+      expect(logged(p)).toBe('label\ncreate\ndeploy\n'.repeat(2));
+    });
+
+    it.each([
+      [['--titles', 'x'], '--titles needs --file'],
+      [['--file', 'src/code.js', '--titles', ''], '--titles needs a pattern'],
+    ])('refuses %j as run end-to-end does, running nothing', (args, message) => {
+      const p = listing('echo listed >> "$PWD/log.txt"\n');
+      const { result } = p.run(args);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toBe(`branch: ${message}\n`);
+      expect(runPipeline(p.root, ['run', 'end-to-end', ...args]).stderr).toBe(`run: ${message}\n`);
+      expect(logged(p)).toBe('');
+      expect(readFileSync(p.calls, 'utf8')).toBe('');
+    });
   });
 
   describe('on an environment that runs an earlier commit', () => {
@@ -4399,6 +4496,8 @@ describe('GitHub workflow', () => {
     expect(pipelineSteps[0].run).toContain('pipeline.mjs keep');
     expect(pipelineSteps[1].run).toContain('pipeline.mjs branch ready "$BRANCH" --file "$FILE"');
     expect(pipelineSteps[1].env.FILE).toBe('${{ inputs.file }}');
+    expect(pipelineSteps[1].env.TITLES).toBe('${{ inputs.titles }}');
+    expect(pipelineSteps[1].run).toMatch(/args=\(--summary "\$GITHUB_STEP_SUMMARY"\)\s+if \[ -n "\$TITLES" \]; then\s+args\+=\(--titles "\$TITLES"\)\s+fi\s+node [^\n]* "\$\{args\[@\]\}"/);
     expect(pipelineSteps[2].run).toContain('pipeline.mjs run end-to-end');
     const text = JSON.stringify(job);
     for (const other of ['run framework', 'run sanity', 'run unit', 'run integration', 'npm --prefix .tropis']) {
@@ -4423,6 +4522,18 @@ describe('GitHub workflow', () => {
     expect(kept).toEqual(evidence('tropis-pipeline.yml', 'end-to-end-deployed'));
     const guide = readFileSync(join(blueprint, 'templates/README.md'), 'utf8').replace(/\s+/g, ' ');
     expect(guide).toContain('It saves no cache, and keeps `end-to-end-evidence/` as a pipeline run does, which counts against the same storage');
+  });
+
+  // covers unit: one-test-run-refuses-titles-that-match-nothing#1
+  it('shows the list script for Playwright in the operator guide, and names what it does not get', () => {
+    const guide = readFileSync(join(blueprint, 'templates/README.md'), 'utf8');
+    expect(guide).toContain([
+      '```bash',
+      'set -euo pipefail',
+      'npx playwright test "$TROPIS_TEST_FILE" --grep "${TROPIS_TEST_TITLES:-}" --no-deps --list --reporter=list | grep \'›\'',
+      '```',
+    ].join('\n'));
+    expect(guide.replace(/\s+/g, ' ')).toContain('but not `TROPIS_ENVIRONMENT` or `TROPIS_BRANCH`');
   });
 
   // covers unit: one-test-run-can-replace-a-projects-own#3

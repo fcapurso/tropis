@@ -5,7 +5,8 @@
 # or from the Actions tab. GitHub offers a workflow started by hand only once
 # its file is on the default branch, so merge this file first.
 # It deploys the branch's environment only when it is missing or a file of the
-# product differs from what it runs, and runs no other stage.
+# product differs from what it runs, and runs no other stage. Where the project has
+# pipeline/end-to-end-list.sh, a pattern that selects no test is refused before that.
 
 name: One end-to-end test
 run-name: One end-to-end test ${{ inputs.file }} on ${{ github.ref_name }}

@@ -44,7 +44,11 @@ changed, and the check would fail it.
   it is and says which commit it runs. This needs your end-to-end tests listed in
   `pipeline/end-to-end-tests.txt`.
 - **Get a mistyped test name back at once.** The one-test run refuses a file that does not
-  exist before it creates or deploys anything.
+  exist before it creates or deploys anything. It does the same for a title pattern that
+  matches no test once you add `pipeline/end-to-end-list.sh`, a short script that asks your
+  test tool which tests are selected; the run's summary then lists them. The operator guide,
+  `.tropis/README.md`, shows the script for Playwright. Without it, a run with a pattern
+  says that the titles were not checked.
 - **Get your better ideas into Tropis.** When you keep your own version of something because
   it is better than what Tropis offers, the agent now says so and recommends proposing it,
   where other projects could use it. Nothing is proposed without your yes. Your next

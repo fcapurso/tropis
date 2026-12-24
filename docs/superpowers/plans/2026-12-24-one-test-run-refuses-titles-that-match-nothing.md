@@ -127,3 +127,98 @@ From `docs/playbooks/test-strategy.md`:
 | 5 | the amendment |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Git 2.43.0 and node v22 on Linux
+x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 4 are done. Task 5 is this report; the review follows it.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh`: `Self-check passed: every guard caught its defect, the
+  clean baseline passed, and the framework repository's own guards passed.` It runs the
+  `pipeline` and `optional-features` guards, so they were not run again alone.
+- The guide's script, cut out of `templates/README.md` and run in a scratch project with
+  @playwright/test 1.66.1, a setup project and a file of two tests: for `logs in` it printed
+  the one test, without a pattern both, and never the setup project's. For `nope` it printed
+  nothing to stdout, Playwright's `Error: No tests found.` to stderr, and exited 1; with
+  `--pass-with-no-tests` added it printed nothing and exited 1. For a file with a syntax
+  error it showed the error and exited 1.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-one-test-titles`.
+
+### Judgment calls
+
+- The line for a project without the script does not repeat the pattern, so that the summary
+  cannot show it as Markdown.
+- The heading above the listed tests is inside the code block too, for the same reason.
+
+### What the plan got wrong
+
+Nothing found.
+
+### Outstanding
+
+The run has not been started on GitHub: this repository has no branch slot and no end-to-end
+stage, so the first real run is an adopter's.
+
+## Review record
+
+Written by the session that built the plan, from the report of one fresh Claude Code
+subagent on Opus (claude-opus-5-6), which reviewed `6546bee`. Git 2.43.0 and node v22,
+Linux x86_64, in a Claude Code cloud session. Subagent tokens: 122,468.
+
+### Checks re-run
+
+- By the reviewer: `bash scripts/check-blueprint.sh`, `Self-check passed: every guard caught
+  its defect, the clean baseline passed, and the framework repository's own guards passed.`;
+  the plan check, passes; the guide's script against real Playwright projects.
+- It broke the code and the workflow in four places in a throwaway clone, and
+  `--guard pipeline` failed for each: an inherited pattern kept, an empty answer accepted,
+  the summary not indented, the workflow passing another option.
+- After the fixes, by the builder: the `branch ready`, one-test and list script cases of
+  `guards/pipeline.test.js`, 44 passed; the guide's script with the `list`, `json` and
+  `junit` reporters configured, one line for a title that exists and exit 1 for one that does
+  not. The pull request's required check runs the self-check over the fixes before anything
+  merges.
+
+### Found
+
+Public exposure: the reviewer read the whole diff for names, home paths, hostnames,
+addresses, session ids and links: nothing in the files.
+
+1. The guide's Playwright script refused a title that exists where the project's
+   configuration names only a `json` or custom reporter, because `--list` prints through the
+   configured one — fixed: the script passes `--reporter=list`, and the guide says why.
+2. A pattern with a backslash was shown with two — fixed: it is shown as typed, and the
+   cases use such a pattern.
+3. "Nothing else runs" in the guide had lost what it referred to — fixed.
+
+The fixes are mechanical: one option the reviewer had tried, one quoting, one sentence.
+
+### Outstanding disposition
+
+The run's first start on GitHub is an adopter's: this repository has no branch slot and no
+end-to-end stage. No backlog item, since nothing is left to build. No manual check is owed:
+nothing has a screen. The decision amended in `framework/DECISIONS.md` tells no agent what
+to do, so no fresh-agent check was run.
+
+### Learnings routed
+
+None generalises beyond what the operator guide now says.
+
+### Merged because
+
+The fresh review found the behaviour right, its three findings are fixed, and the checks
+pass.
+
+### Tests changed
+
+- `guards/pipeline.test.js` — **adapts**: new cases, and two more expectations on the
+  workflow step that gained the titles. No expectation it held moved.

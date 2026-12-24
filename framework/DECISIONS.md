@@ -3680,6 +3680,18 @@ tests from their names where the project has no list, because a wrong guess test
 product and says it passed. The cost: the environment can run a commit behind the head, so
 a stage script must not insist on the head; the run's line and summary name both commits.
 
+**Amended 2026-12-24 by `one-test-run-refuses-titles-that-match-nothing`:** a pattern that
+selects no test cost a deploy first, and passed with a test tool that accepts an empty
+selection. `branch ready` now also takes the pattern and, before it touches the
+environment, asks the project's optional `pipeline/end-to-end-list.sh` which tests the
+selection holds. It stops when the script prints nothing or fails, and lists the tests on
+the summary otherwise. The project's own tool answers, because only it knows its titles:
+they are joined from the groups around a test, built in loops and repeated per browser, and
+each tool reads a pattern its own way. Rejected: matching the pattern against the file's
+text, which refuses a good pattern over a joined or built title and accepts one that only a
+comment holds. The cost: a project writes the script, and one without it is told in each
+run with a pattern that the titles were not checked.
+
 ## FW-101: A project records what starts its own workflows, and its checks hold it to the record
 
 **Covers:** workflow-triggers.yaml, workflow triggers, billed minutes, GitHub Actions, guards

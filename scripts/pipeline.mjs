@@ -1337,9 +1337,59 @@ function testFileProblem(root, file) {
 }
 
 /**
- * `branch ready <branch> [--file <path>] [--summary <file>]`: makes the pull
- * request's environment serve the checked-out commit's product and does nothing
- * more. With `--file`, first refuses a path `run end-to-end --file` would refuse.
+ * Asks the project's own test tool which tests a selection holds, through the optional
+ * `pipeline/end-to-end-list.sh`. The script sees what the end-to-end stage sees, less
+ * the environment's name and branch: no environment may exist yet. Writes the tests to
+ * stdout and the summary file, and returns 0; without the script, says there that a
+ * given pattern was not checked. Returns 1, with both the script's streams on stderr,
+ * when it fails or prints nothing but blank lines.
+ * @param {string} root
+ * @param {{ file: string, titles?: string, summary?: string }} selection
+ * @param {Record<string, string | undefined>} stage the stage environment
+ * @returns {number}
+ */
+function listSelectedTests(root, { file, titles, summary }, stage) {
+  const script = join(root, 'pipeline', 'end-to-end-list.sh');
+  const selection = titles === undefined ? file : `${file} with titles matching "${titles}"`;
+  if (!existsSync(script)) {
+    if (titles === undefined) return 0;
+    const line = 'branch: the titles were not checked before the deploy: there is no pipeline/end-to-end-list.sh\n';
+    process.stdout.write(line);
+    if (summary !== undefined) appendFileSync(summary, `${line}\n`);
+    return 0;
+  }
+  const env = { ...stage, TROPIS_TEST_FILE: file };
+  delete env.TROPIS_ENVIRONMENT;
+  delete env.TROPIS_BRANCH;
+  delete env.TROPIS_TEST_TITLES;
+  if (titles !== undefined) env.TROPIS_TEST_TITLES = titles;
+  const ran = spawnSync('bash', [script], {
+    cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024,
+  });
+  const tests = (ran.stdout ?? '').split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== '');
+  if (ran.stderr) process.stderr.write(ran.stderr);
+  if (ran.status !== 0 || tests.length === 0) {
+    if (tests.length > 0) process.stderr.write(ran.stdout.endsWith('\n') ? ran.stdout : `${ran.stdout}\n`);
+    const exited = `exited ${ran.status ?? 1}`;
+    const why = tests.length > 0 ? `${exited} for ${selection}`
+      : `found no test in ${selection}${ran.status === 0 ? '' : ` and ${exited}`}`;
+    process.stderr.write(`branch: pipeline/end-to-end-list.sh ${why}; nothing is created or deployed\n`);
+    return 1;
+  }
+  const heading = `branch: ${tests.length} ${tests.length === 1 ? 'test' : 'tests'} selected in ${selection}:`;
+  const lines = [heading, ...tests.map((test) => `  ${test}`)];
+  process.stdout.write(`${lines.join('\n')}\n`);
+  // Indented by four, so the summary shows a title or pattern with Markdown in it as written.
+  if (summary !== undefined) appendFileSync(summary, `\n${lines.map((line) => `    ${line}\n`).join('')}\n`);
+  return 0;
+}
+
+/**
+ * `branch ready <branch> [--file <path> [--titles <pattern>]] [--summary <file>]`:
+ * makes the pull request's environment serve the checked-out commit's product and does
+ * nothing more. With `--file`, first refuses a path `run end-to-end --file` would
+ * refuse, and before it touches the environment stops when the project's list script
+ * finds no test in the selection (`listSelectedTests`).
  * Refuses a branch with no open pull request, or whose pull request is prose
  * alone, because an environment made for either would never be removed. Asks the
  * optional slot script `pipeline/branch/deployed.sh` which full commit the
@@ -1360,17 +1410,22 @@ function readyCommand(root, branch, rest) {
       process.stderr.write('branch: --if-open is for create only\n');
       return 2;
     }
-    if (!['--file', '--summary'].includes(option) || given[option] !== undefined) {
+    if (!['--file', '--titles', '--summary'].includes(option) || given[option] !== undefined) {
       process.stderr.write(`branch: unknown argument ${option}\n`);
       return 2;
     }
     if (rest[i + 1] === undefined || rest[i + 1] === '') {
-      process.stderr.write(`branch: ${option} needs ${option === '--file' ? 'a path' : 'a file'}\n`);
+      const noun = { '--file': 'a path', '--titles': 'a pattern', '--summary': 'a file' }[option];
+      process.stderr.write(`branch: ${option} needs ${noun}\n`);
       return 2;
     }
     given[option] = rest[i + 1];
   }
-  const { '--file': file, '--summary': summary } = given;
+  const { '--file': file, '--titles': titles, '--summary': summary } = given;
+  if (titles !== undefined && file === undefined) {
+    process.stderr.write('branch: --titles needs --file\n');
+    return 2;
+  }
   const wrongFile = file === undefined ? null : testFileProblem(root, file);
   if (wrongFile) {
     process.stderr.write(`branch: ${wrongFile}\n`);
@@ -1431,6 +1486,10 @@ function readyCommand(root, branch, rest) {
   env.TROPIS_BRANCH = branch;
   const installed = installPackages(root, env);
   if (installed !== 0) return installed;
+  if (file !== undefined) {
+    const listed = listSelectedTests(root, { file, titles, summary }, env);
+    if (listed !== 0) return listed;
+  }
   const asked = spawnSync('bash', [deployed], {
     cwd: root, env, encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'],
   });
@@ -2757,8 +2816,8 @@ function commandList() {
     '# On a pull request whose plan says end-to-end-on=environment, in one job holding the environment: deploy, then test.',
     'node .tropis/scripts/pipeline.mjs branch deploy "$BRANCH"',
     'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$BRANCH"',
-    '# By hand, to run one end-to-end test on a pull request\'s environment: deploys only when it is missing or a file of the product differs from this commit, then runs one file. It labels the pull request tropis-environment before it creates one.',
-    'node .tropis/scripts/pipeline.mjs branch ready "$BRANCH" --file "$FILE" --summary "$SUMMARY"',
+    '# By hand, to run one end-to-end test on a pull request\'s environment: deploys only when it is missing or a file of the product differs from this commit, then runs one file. Where pipeline/end-to-end-list.sh exists, it first stops when that finds no test in the selection. Leave out --titles to run the whole file. It labels the pull request tropis-environment before it creates one.',
+    'node .tropis/scripts/pipeline.mjs branch ready "$BRANCH" --file "$FILE" --titles "$TITLES" --summary "$SUMMARY"',
     'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$BRANCH" --file "$FILE" --titles "$TITLES"',
     '# When the gate prints deploy=run for a pull request.',
     'node .tropis/scripts/pipeline.mjs branch deploy "$BRANCH"',
