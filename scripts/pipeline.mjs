@@ -657,18 +657,18 @@ function mainBranchRun(root, github, commit, head) {
  * The end-to-end tests one merge added to what the main branch owes: those its pull request
  * did not run, by its own change and by the list as it stood at the merge, and none for a
  * change of prose and framework files alone. `every` with `why` when that cannot be told, or
- * when no pull request ran the merged code. Null for a
- * commit that landed with a later one of `later`, as all but the last of a rebase merge do:
- * the pull request is counted there.
+ * when no pull request ran the merged code. Null for a commit that landed with a later one of
+ * `later`, as all but the last of a rebase merge do: the pull request is counted there. Such
+ * a commit has no run of its own; one that has (`pushed`) reached the main branch before it.
  * @returns {{ every?: boolean, tests?: string[], why?: string, error?: string, permission?: string } | null}
  */
-function addedByMerge(root, github, commit, later) {
+function addedByMerge(root, github, commit, later, pushed) {
   const short = (hash) => String(hash).slice(0, 7);
   const every = (why) => ({ every: true, why });
   const merge = github.passedMerge(commit);
   if (merge.error) return merge;
   const ownMerge = merge.pulls.some((pull) => pull.merge_commit_sha === commit);
-  if (!ownMerge && merge.pulls.some((pull) => later.has(pull.merge_commit_sha))) return null;
+  if (!ownMerge && !pushed && merge.pulls.some((pull) => later.has(pull.merge_commit_sha))) return null;
   const prose = readProse(root, commit);
   /** Whether the change from the merge's parent to `head` holds no code; a pull request's is judged whole. */
   const noCode = (head) => {
@@ -740,7 +740,7 @@ export function owedTests(root, { head = 'HEAD', repository = process.env.GITHUB
     if (!plansOwed(projectAt(root, commit))) return unsure(`${commit.slice(0, 7)} did not keep ${REACH_LIST}, and no run since has passed`);
     const added = own.every
       ? { every: true, why: own.every }
-      : addedByMerge(root, github, commit, later);
+      : addedByMerge(root, github, commit, later, own.run !== undefined);
     if (added?.error) return unsure(added.error, added.permission);
     later.add(commit);
     if (added) commits.push({ commit, state: own.state, run: own.run, ...added });
@@ -790,8 +790,8 @@ function reachParagraph(reached) {
  * Where the project keeps a reach list and the end-to-end stage would run, a pull
  * request's plan carries `reached`, the tests its change reaches, and the stage is `none`
  * when there are none. With `otherBase`, for a pull request into a branch that is not the
- * main one, that is every test: it may land on the main branch with no new run, and is then
- * judged as if it had always been meant for it. A push there runs the stage whenever a test
+ * main one, every stage and every test runs, for prose too: it may land on the main branch
+ * with no new run, and is then judged as if it had always been meant for it. A push there runs the stage whenever a test
  * is owed (owedTests), whatever the push itself changed: the run before it may have failed.
  * `owed` then says what, or is `true` when the push plans the whole stage anyway; the job
  * asks again when it starts, because an earlier run may have settled some of them by then.
@@ -802,6 +802,8 @@ function reachParagraph(reached) {
 export function planStages(root, { base, head = 'HEAD', passed, event, otherBase = false } = {}) {
   const whole = planFromDiff(root, { base, head });
   if (whole.error) return whole;
+  // Prose there can sit on another branch's code, which this pull request would then carry.
+  if (otherBase && plansOwed(projectAt(root, head))) whole.stages = classify(root, false);
   const outcome = passed === undefined ? whole : applyPassed(root, whole, { passed, head, event });
   if (outcome.error) return outcome;
   const runs = outcome.stages['end-to-end'] === 'run';

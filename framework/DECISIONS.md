@@ -5948,17 +5948,18 @@ until one settled the debt: its end-to-end job passed, or none started and its g
 project that kept the list then, since nothing was owed. Each commit before that adds the tests
 its pull request did not run. (2) A pull request is judged by its own diff, with the list, the
 tests and the prose list read from the merge commit. One that merges into another branch than
-the main one runs every test, because it can reach the main branch later with no new run. (3)
-After a run whose tests failed or were cut short, or that was started again, every test is owed
-on each push, prose included, until a run passes. So is it while an earlier run may still fail.
-GitHub keeps neither which tests a run was given nor those a stopped stage never reached. A run
-that was cancelled while it waited, or stopped before the tests, ran none, so it only leaves
-its own merge's tests owed. (4) Every test runs when anything is unsure: GitHub does not
-answer, code reached the main branch without a green pull request, the merged code differs from
-what passed, or none of the last 30 commits has a run that passed. The summary says which. (5)
-The plan decides only whether the job starts. The job asks again when its turn comes, because
-the run before it has finished by then. When nothing is owed it creates and deploys nothing,
-and passes. (6) The runs still queue, none replaced, now on the runner as well.
+the main one runs every stage and every test, a prose one too, because it can reach the main
+branch later with no new run and carry that branch's code. (3) After a run whose tests failed
+or were cut short, or that was started again, every test is owed on each push, prose included,
+until a run passes. So is it while an earlier run may still fail. GitHub keeps neither which
+tests a run was given nor those a stopped stage never reached. A run that was cancelled while
+it waited, or stopped before the tests, ran none, so it only leaves its own merge's tests owed.
+(4) Every test runs when anything is unsure: GitHub does not answer, code reached the main
+branch without a green pull request, the merged code differs from what passed, or none of the
+last 30 commits has a run that passed. The summary says which. (5) The plan decides only
+whether the job starts. The job asks again when its turn comes, because the run before it has
+finished by then. When nothing is owed it creates and deploys nothing, and passes. (6) The runs
+still queue, none replaced, now on the runner as well.
 
 **Reading it for a release:** `owedTests(root, { head, repository })` answers for any commit of
 the main branch, whose history the checkout must hold. Nothing owed, and no entry of `commits`

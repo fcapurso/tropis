@@ -5516,6 +5516,7 @@ describe('the end-to-end tests a change reaches', () => {
     'nothing owed': { status: 'completed', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'skipped' }, ...GATE_PASSED] },
     failed: { status: 'completed', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'failure' }, { name: 'pipeline / gate', conclusion: 'failure' }] },
     cancelled: { status: 'completed', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'cancelled' }] },
+    'timed out': { status: 'completed', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'timed_out' }] },
     'cut short': { status: 'completed', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'cancelled', steps: [{ name: 'Set up job' }] }] },
     'stopped before': { status: 'completed', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'skipped' }, { name: 'pipeline / gate', conclusion: 'failure' }] },
     running: { status: 'in_progress', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: null }] },
@@ -5650,6 +5651,12 @@ exit 1
     expect([planned.stages['end-to-end'], planned.tests]).toEqual(['run', 'all']);
     expect(planned.summary).toBe('**Every end-to-end test runs:** the pull request merges into another branch than the main one.\n\n');
     expect(runPipeline(root, ['plan', '--base', base, '--event', 'push', '--other-base']).status).toBe(2);
+    // Prose stacked on code that never passed would carry it to the main branch under a green gate.
+    const code = git(root, 'rev-parse', 'HEAD');
+    change(root, 'docs/a.md');
+    const prose = plan(root, code, { args: ['--other-base'] });
+    expect([prose.stages.unit, prose.stages['end-to-end'], prose.tests]).toEqual(['run', 'run', 'all']);
+    expect(plan(root, code).stages).toMatchObject({ unit: 'skipped', 'end-to-end': 'skipped' });
     const step = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs.plan.steps.find(({ id }) => id === 'plan');
     expect(step.env.PR_INTO_MAIN).toBe('${{ github.event.pull_request.base.ref == github.event.repository.default_branch }}');
     expect(step.run).toMatch(/if \[ "\$PR_INTO_MAIN" != "true" \]; then\s+pr_args\+=\(--other-base\)/);
@@ -5819,6 +5826,7 @@ exit 1
       ['ending', 'src/billing/a.js', ['e2e/home.spec.js', 'e2e/users.spec.js']],
       ['nothing owed', 'src/billing/a.js', ['e2e/home.spec.js', 'e2e/users.spec.js']],
       ['failed', 'docs/a.md', 'all'],
+      ['timed out', 'docs/a.md', 'all'],
       ['cut short', 'docs/a.md', 'all'],
       ['running', 'docs/a.md', 'all'],
       ['cancelled', 'src/shared/a.js', without('e2e/home.spec.js')],
@@ -5924,6 +5932,25 @@ exit 1
       main.mainRun(last, 'running');
       main.mainRun(first, 'missing');
       expect(main.owed().tests).toEqual(['e2e/users.spec.js']);
+    });
+
+    // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#2
+    it('still counts a commit pushed on its own when a later pull request holds it too', () => {
+      const main = mainBranch();
+      const pushed = change(main.root, 'src/shared/a.js');
+      main.mainRun(pushed, 'stopped before');
+      const { sha, passed } = main.merge(['docs/a.md'], 'running');
+      main.answer(`commits/${pushed}/pulls`, [{ number: 1, merge_commit_sha: sha, head: { sha: passed } }]);
+      expect(main.owed().summary).toContain(`${pushed.slice(0, 7)} was not merged from a pull request`);
+    });
+
+    // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#2
+    it('is every test after a merge of prose whose pull request has no green run', () => {
+      const main = mainBranch();
+      const { passed } = main.merge(['docs/a.md'], 'running');
+      expect(main.owed().tests).toBe('none');
+      main.answer(`actions/workflows/pipeline.yml/runs?event=pull_request&head_sha=${passed}&per_page=10`, { workflow_runs: [] });
+      expect(main.owed().tests).toBe('all');
     });
 
     // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#1
