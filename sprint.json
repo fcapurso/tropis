@@ -411,7 +411,8 @@
     ],
     "main-branch-runs-only-the-end-to-end-tests-still-owed": [
       "After a failed or restarted run, or when it cannot tell what is owed, every test runs until one run passes.",
-      "A pull request of code into another branch runs every test. Merges still queue, so two waiting merges can repeat a test."
+      "A pull request of code into another branch runs every test. Merges still queue, so two waiting merges can repeat a test.",
+      "Not run live, since Tropis has no end-to-end stage."
     ]
   },
   "models": {
