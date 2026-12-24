@@ -386,6 +386,9 @@
       "Permission: only creating an environment needs the new pull-requests write permission; a project that has not changed its caller can still test on existing environments.",
       "Only files in the project's own list of end-to-end tests count as tests; without the list, a changed test still deploys.",
       "Release notes carry two steps by hand: grant the permission, and remove any check that the environment runs the latest commit. The run has not been started on GitHub, since Tropis has no environments, so an adopter's is the first real one."
+    ],
+    "a-better-local-version-is-proposed-to-tropis": [
+      "Agents recommend proposing only what other projects could use, and queue nothing without a yes. An adopter's next update asks once about each feature declined or taken in part; recorded choices stay."
     ]
   },
   "models": {
