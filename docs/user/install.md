@@ -60,7 +60,10 @@ own, `update/<version>`, in a worktree beside your project, finishes what the ta
 for it, runs the checks again and commits. On the way it goes through each optional feature
 you neither use nor have decided on, says what your project already has that does the same
 job, and asks whether to take it, move your practice into it, keep some of both, decline it,
-or propose your practice to Tropis. It records your answer and does not ask again. You
+or propose your practice to Tropis. It records your answer and does not ask again. When you
+keep your own version because it is better, the agent recommends proposing it to Tropis, if
+other projects could use it, and does so only on your yes. It asks this once, also about
+features you decided on in an earlier update. You
 then merge that branch as you would any other. Answering no, or any failure on the way,
 leaves the project exactly as it was.
 

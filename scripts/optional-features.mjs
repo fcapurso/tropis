@@ -6,10 +6,14 @@
  *   node .tropis/scripts/optional-features.mjs show <id>          one feature, decided or not
  *   node .tropis/scripts/optional-features.mjs record <id> <choice> [--why "<one line>"]
  *   node .tropis/scripts/optional-features.mjs forget <id>        drops the choice, and says what else still answers
+ *   node .tropis/scripts/optional-features.mjs upstream <id> queued
+ *   node .tropis/scripts/optional-features.mjs upstream <id> no --why "<one line>"
  *
  * The features are listed in .tropis/templates/optional-features.yaml, whose head says
  * what each field means. A choice is kept in .tropis/project.json, as
- * `"optionalFeatures": { "<id>": { "choice", "on", "why" } }`.
+ * `"optionalFeatures": { "<id>": { "choice", "on", "why", "upstream": { "answer", "on", "why" } } }`.
+ * `upstream` says how the question whether to propose the project's own version to Tropis
+ * was settled. The bare command lists each hybrid or declined choice without it.
  *
  * A feature is decided when it has a recorded choice, when a setting of
  * .tropis/project.json answers it (`settledBy`), or when the project uses it (`inUse`).
@@ -27,6 +31,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from './load-yaml.mjs';
+import { HOW_TO_PROPOSE, PROPOSING } from './propose-upstream.mjs';
 import { projectToday } from './today.js';
 
 const LIST = '.tropis/templates/optional-features.yaml';
@@ -44,6 +49,15 @@ export const CHOICES = {
 };
 const NEEDS_WHY = ['hybrid', 'declined', 'proposed'];
 const TAKEN = ['adopted', 'moved', 'hybrid'];
+
+/** The choices that may keep a better version of the project's own without proposing it. */
+const KEEPS_OWN = ['hybrid', 'declined'];
+
+/** How that question is settled for a feature, once. */
+const UPSTREAM = {
+  queued: "the project's version is in the queue for Tropis",
+  no: "the project's version is not proposed to Tropis",
+};
 
 /** Tropis's own files, and a plan's or a spec's: never a practice of the project's. */
 const NOT_PRACTICE = /^(?:\.claude\/|\.tropis\/|docs\/superpowers\/|\.github\/workflows\/tropis-[^/]*$)/;
@@ -129,7 +143,8 @@ function useIn(feature, view, settings) {
  *   feature ids the list at HEAD had, null when HEAD has no list.
  * @returns {{ feature: object, state: 'recorded'|'settled'|'in use'|'waiting'|'undecided',
  *   record?: object, setting?: object, waits?: boolean, usedAt?: string[], isNew?: boolean, written?: boolean,
- *   unfilled?: string[], candidates?: string[] }[]}
+ *   unfilled?: string[], candidates?: string[], unasked?: boolean }[]} `unasked` marks a choice
+ *   whose own version nobody has yet considered proposing to Tropis.
  */
 export function standing(features, { settings, committed, working, before }) {
   const records = settings.optionalFeatures ?? {};
@@ -152,25 +167,32 @@ export function standing(features, { settings, committed, working, before }) {
     // What answers besides the record: dropping or changing the record alone leaves it.
     const waits = feature.needs !== undefined && !taken(feature.needs);
     const usedAt = now.holds ? now.at : undefined;
-    if (record) return { feature, state: 'recorded', record, setting: settled, usedAt };
+    const unfilled = [...new Set([...now.unfilled, ...here.unfilled])];
+    const [but, wanted] = [true, false].map((not) => feature.candidates
+      .filter((p) => p.startsWith('!') === not)
+      .map((p) => patternRegex(p.replace(/^!/, ''), 'i')));
+    const candidates = committed.files.filter((f) => !NOT_PRACTICE.test(f)
+      && !unfilled.includes(f)
+      && wanted.some((r) => r.test(f)) && !but.some((r) => r.test(f)));
+    if (record) {
+      const keepsOwn = KEEPS_OWN.includes(record.choice);
+      return {
+        feature, state: 'recorded', record, setting: settled, usedAt,
+        ...(keepsOwn ? { candidates, unasked: record.upstream === undefined } : {}),
+      };
+    }
     if (settled) return { feature, state: 'settled', setting: settled, waits };
     if (now.holds) return { feature, state: 'in use', usedAt };
     const arrived = feature.broughtBy !== undefined
       ? !have.has(feature.broughtBy)
       : before !== null && !before.includes(feature.id);
-    const unfilled = [...new Set([...now.unfilled, ...here.unfilled])];
-    const [but, wanted] = [true, false].map((not) => feature.candidates
-      .filter((p) => p.startsWith('!') === not)
-      .map((p) => patternRegex(p.replace(/^!/, ''), 'i')));
     return {
       feature,
       state: waits ? 'waiting' : 'undecided',
       isNew: installed && arrived,
       written: here.holds,
       unfilled,
-      candidates: committed.files.filter((f) => !NOT_PRACTICE.test(f)
-        && !unfilled.includes(f)
-        && wanted.some((r) => r.test(f)) && !but.some((r) => r.test(f))),
+      candidates,
     };
   });
 }
@@ -191,6 +213,9 @@ export function settingsFrom(text) {
   for (const [id, record] of Object.entries(records)) {
     if (!isMap(record) || !Object.hasOwn(CHOICES, record.choice)) {
       throw new FeatureError(`"optionalFeatures.${id}" in ${SETTINGS} must hold a "choice", one of: ${Object.keys(CHOICES).join(', ')}.`);
+    }
+    if (record.upstream !== undefined && !(isMap(record.upstream) && Object.hasOwn(UPSTREAM, record.upstream.answer))) {
+      throw new FeatureError(`"optionalFeatures.${id}.upstream" in ${SETTINGS} must hold an "answer", one of: ${Object.keys(UPSTREAM).join(', ')}.`);
     }
   }
   return doc;
@@ -253,7 +278,9 @@ const HOW = `How to offer them:
    one that does not fit this project, saying so in a line and recording nothing. Record
    one already in use as adopted, without asking.
 2. Tell the developer, feature by feature, what it gives, what you found here that does the
-   same job, or that you found nothing, and which of these you recommend and why. Say which
+   same job, or that you found nothing, and which of these you recommend and why. Where the
+   project's practice is better, recommend proposed, or hybrid when a part of the feature
+   is worth taking: see *${PROPOSING}* below. Say which
    features are new in this update. Put them all in one message.
      adopted    take it as it ships
      moved      bring the project's own practice into it
@@ -263,25 +290,46 @@ const HOW = `How to offer them:
                 does the job better or does not fit the feature
 3. Do what they chose, as the feature says. Where it has the developer confirm a page and
    they cannot yet, do not write the page and leave the feature open. For hybrid, agree
-   first which part is kept. For proposed, add an entry to docs/BLUEPRINT-UPSTREAM.md, in
-   the form .claude/commands/capture-learning.md gives, creating the file where it is
-   missing: what the practice does, what the feature cannot hold of it, and nothing that
-   names this project. /flush-upstream sends it.
+   first which part is kept. For proposed, add the entry, as step d below says. When they
+   answer hybrid or declined because their own is better, and you have not yet raised
+   proposing it, raise it now, as steps a to d say. The choice stays the one they gave.
 4. Record each choice as it is made; hybrid, declined and proposed need the reason:
      ${COMMAND} record <id> <choice> --why "<one line>"
    Record too an answer they give now on a feature listed as not offered yet. Record no
    other choice the developer did not make. One they leave open is offered again
-   on the next update.
-5. Run this command again: taking a feature can open one that needs it.
+   on the next update. For hybrid and declined, record too how proposing was settled:
+     ${COMMAND} upstream <id> queued
+     ${COMMAND} upstream <id> no --why "<one line>"
+   no is what the developer answered, or, without asking them, that the project has no
+   better version or one that suits only this project.
+5. Run this command again: taking a feature can open one that needs it, and a choice whose
+   proposing is not settled is listed.
 6. Commit ${SETTINGS} with the rest, and tell the developer that no choice is final:
      ${COMMAND} show <id>      says what a feature offers, and its choice
      ${COMMAND} forget <id>    drops the choice, so it is offered again, and says
                                                                  what else must go for that`;
 
+const HOW_TO_SETTLE = `The developer has already chosen these, and the choice stands: do not offer the feature again.
+For each, read the reason, the project's files that may be its own version, and what Tropis
+offers, which show <id> prints. Then follow steps a to d above, and record the outcome:
+     ${COMMAND} upstream <id> queued
+     ${COMMAND} upstream <id> no --why "<one line>"
+Record queued only once the entry is written. no is what the developer answered, or,
+without asking them, that the project has no better version or one that suits only this
+project: tell them so in a line. Leave one they do not answer unrecorded. One recorded is
+not asked about again. Commit ${SETTINGS} and the queue with the rest.`;
+
+/** One recorded choice whose proposing is not settled. */
+const unasked = ({ feature, record, candidates }) => [
+  `- ${feature.id} (${feature.title}): ${record.choice}${record.on ? ` on ${record.on}` : ''}${record.why ? `, because: ${record.why}` : ''}`,
+  `  ${candidates.length ? `May be the project's own version: ${listed(candidates)}` : 'No file matches where a version of its own usually is.'}`,
+].join('\n');
+
 /** The bare command's text. */
 export function report(all) {
   const of = (state) => all.filter((s) => s.state === state);
   const open = of('undecided');
+  const kept = all.filter((s) => s.unasked);
   const lines = [];
   if (open.length === 0) {
     lines.push('Every optional feature this project can take is decided.');
@@ -289,9 +337,15 @@ export function report(all) {
     const fresh = open.filter((s) => s.isNew).length;
     lines.push(
       `Optional features with no recorded choice: ${open.length}${fresh ? `, ${fresh} new in this update` : ''}.`,
-      '', HOW, '', ...open.flatMap((s) => [described(s), '']),
+      '', HOW, '', HOW_TO_PROPOSE, '', ...open.flatMap((s) => [described(s), '']),
     );
     lines.pop();
+  }
+  if (kept.length) {
+    lines.push(
+      '', `Choices where it is not settled whether the project's own version goes to Tropis: ${kept.length}.`, '',
+      ...(open.length ? [] : [HOW_TO_PROPOSE, '']), HOW_TO_SETTLE, '', ...kept.map(unasked),
+    );
   }
   const names = (state, note) => of(state).map((s) => `${s.feature.id}${note(s)}`).join(', ');
   const tail = [
@@ -304,10 +358,15 @@ export function report(all) {
   return `${lines.join('\n')}\n`;
 }
 
+/** How proposing the project's version was settled, as a line of its own. */
+const settledUpstream = ({ upstream }) => (upstream === undefined
+  ? ''
+  : `\nProposing: ${UPSTREAM[upstream.answer]}${upstream.on ? `, since ${upstream.on}` : ''}${upstream.why ? `, because: ${upstream.why}` : ''}`);
+
 function shown(it) {
   const { feature, state, record, setting } = it;
   const stands = {
-    recorded: () => `Chosen: ${record.choice} (${CHOICES[record.choice]})${record.on ? `, on ${record.on}` : ''}${record.why ? `, because: ${record.why}` : ''}\nTo change it, carry out the new choice, then record that one.`,
+    recorded: () => `Chosen: ${record.choice} (${CHOICES[record.choice]})${record.on ? `, on ${record.on}` : ''}${record.why ? `, because: ${record.why}` : ''}${settledUpstream(record)}\nTo change it, carry out the new choice, then record that one.`,
     settled: () => `Answered by "${setting.setting}" in ${SETTINGS}: ${toBeOffered(it)}.`,
     'in use': () => `Already in use, or answered, in: ${listed(it.usedAt)}.`,
     waiting: () => `Not offered until ${feature.needs} is taken.`,
@@ -344,12 +403,12 @@ function projectAt(root) {
 
 function main(argv) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-  const usage = `usage: ${COMMAND} [show <id> | record <id> <choice> [--why "<one line>"] | forget <id>]`;
+  const usage = `usage: ${COMMAND} [show <id> | record <id> <choice> [--why "<one line>"] | forget <id> | upstream <id> queued | upstream <id> no --why "<one line>"]`;
   const [command, id, ...rest] = argv;
   const project = projectAt(root);
   const all = () => standing(project.features, project);
   if (command === undefined) return report(all());
-  if (!['show', 'record', 'forget'].includes(command) || id === undefined) throw new FeatureError(usage);
+  if (!['show', 'record', 'forget', 'upstream'].includes(command) || id === undefined) throw new FeatureError(usage);
   if (!project.features.some((f) => f.id === id)) {
     throw new FeatureError(`no optional feature ${id}. The features are: ${project.features.map((f) => f.id).join(', ')}.`);
   }
@@ -382,14 +441,30 @@ function main(argv) {
     return `Forgot the choice on ${id}: ${next}\n`;
   }
   const [choice, flag, why, ...extra] = rest;
+  const badWhy = extra.length || (flag !== undefined && (flag !== '--why' || !why?.trim()));
+  const dated = { on: projectToday(root), ...(why === undefined ? {} : { why: why.trim() }) };
+  if (command === 'upstream') {
+    if (!Object.hasOwn(UPSTREAM, choice ?? '') || badWhy) throw new FeatureError(usage);
+    if (!KEEPS_OWN.includes(records[id]?.choice)) {
+      throw new FeatureError(`${id} is not recorded as ${KEEPS_OWN.join(' or ')}, so there is nothing to settle.`);
+    }
+    if (choice === 'no' && why === undefined) throw new FeatureError('no needs a reason: --why "<one line>".');
+    records[id] = { ...records[id], upstream: { answer: choice, ...dated } };
+    save();
+    return `Recorded in ${SETTINGS}: ${id}, ${UPSTREAM[choice]}.\n`;
+  }
   if (!Object.hasOwn(CHOICES, choice ?? '')) {
     throw new FeatureError(`the choice must be one of: ${Object.keys(CHOICES).join(', ')}.`);
   }
-  if (extra.length || (flag !== undefined && (flag !== '--why' || !why?.trim()))) throw new FeatureError(usage);
+  if (badWhy) throw new FeatureError(usage);
   if (NEEDS_WHY.includes(choice) && why === undefined) {
     throw new FeatureError(`${choice} needs a reason: --why "<one line>".`);
   }
-  records[id] = { choice, on: projectToday(root), ...(why === undefined ? {} : { why: why.trim() }) };
+  // Another choice may keep another version of the project's, so a no to the old one lapses.
+  const before = records[id];
+  const stays = before?.upstream !== undefined && KEEPS_OWN.includes(choice)
+    && (before.choice === choice || before.upstream.answer === 'queued');
+  records[id] = { choice, ...dated, ...(stays ? { upstream: before.upstream } : {}) };
   save();
   return `Recorded in ${SETTINGS}: ${id}, ${choice}.\n`;
 }

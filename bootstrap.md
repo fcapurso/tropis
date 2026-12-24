@@ -254,8 +254,10 @@ Run `npm --prefix .tropis ci`, then `node .tropis/scripts/optional-features.mjs`
 each optional feature of Tropis with no recorded choice, with what the project already has
 that may do the same job, and says how to offer them. Record first the choices the steps
 above settled: adopted for what was drafted, declined with the developer's reason for what
-they refused. Then offer the rest as it says. Commit `.tropis/project.json` with the setup,
-so the first update asks only about what was left open.
+they refused. Then offer the rest as it says, and raise, as it says, whether a
+better version of the project's own is worth proposing to Tropis, for the choices already
+settled too. Commit `.tropis/project.json` with the setup, and the upstream queue where it
+has a new entry, so the first update asks only about what was left open.
 
 ## Step 4 — Fill the operator guide
 

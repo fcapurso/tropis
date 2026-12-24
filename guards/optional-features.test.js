@@ -49,7 +49,7 @@ function inProject(files, check) {
     git(root, 'commit', '-qm', 'before the update');
     mkdirSync(join(root, '.tropis/scripts'), { recursive: true });
     mkdirSync(join(root, '.tropis/templates'), { recursive: true });
-    for (const f of ['optional-features.mjs', 'load-yaml.mjs', 'today.js']) {
+    for (const f of ['optional-features.mjs', 'propose-upstream.mjs', 'load-yaml.mjs', 'today.js']) {
       copyFileSync(join(repo, 'scripts', f), join(root, '.tropis/scripts', f));
     }
     copyFileSync(join(repo, LIST), join(root, '.tropis', LIST));
@@ -397,6 +397,117 @@ describe('the choice', () => {
   });
 });
 
+describe("a better version of the project's own", () => {
+  const ASKS = "Choices where it is not settled whether the project's own version goes to Tropis";
+  /** The ids listed as recorded without the question settled. */
+  const unasked = (out) => (out.includes(ASKS) ? [...out.slice(out.indexOf(ASKS)).matchAll(/^- ([a-z-]+) \(/gm)].map((m) => m[1]) : []);
+  const record = (features) => settings({ optionalFeatures: features });
+  const OLD = {
+    'architecture-page': { choice: 'declined', on: '2026-12-23', why: 'ours checks itself against the code' },
+    'test-strategy-page': { choice: 'hybrid', on: '2026-12-23', why: 'kept our own levels' },
+    'dependency-licences': { choice: 'adopted', on: '2026-12-23' },
+    'readme-upkeep': { choice: 'proposed', on: '2026-12-23', why: 'ours is generated' },
+  };
+
+  // covers integration: a-better-local-version-is-proposed-to-tropis#1
+  // covers integration: a-better-local-version-is-proposed-to-tropis#2
+  // covers integration: a-better-local-version-is-proposed-to-tropis#3
+  it('is raised with every offer, only when it would help any project, and queued only on a yes', () => {
+    inProject(INSTALLED, ({ run }) => {
+      const { out } = run();
+      const how = out.replace(/\s+/g, ' ');
+      expect(how).toContain('answer hybrid or declined because their own is better, and you have not yet raised proposing it, raise it now');
+      expect(how).toContain('recommend queueing it for Tropis');
+      expect(how).toContain("from this project's domain, platform or code: when nothing useful is left, say so to the developer in one line, and do not recommend proposing it.");
+      expect(how).toContain('Queue nothing without their yes');
+      expect(how).toContain('nothing that names this project');
+      // Nothing recorded, nothing to settle; the question is printed once.
+      expect(out).not.toContain(ASKS);
+      expect(out.split('to Tropis yourself; developers')).toHaveLength(2);
+    });
+  });
+
+  // covers integration: a-better-local-version-is-proposed-to-tropis#5
+  it('is asked about each choice recorded earlier that may keep one, with its reason and files', () => {
+    inProject({ ...INSTALLED, ...record(OLD), 'docs/architecture.md': '# Ours\n' }, ({ run }) => {
+      const { out } = run();
+      expect(unasked(out).sort()).toEqual(['architecture-page', 'test-strategy-page']);
+      expect(out).toContain(`${ASKS}: 2.`);
+      expect(out).toContain(': declined on 2026-12-23, because: ours checks itself against the code\n'
+        + "  May be the project's own version: docs/architecture.md\n");
+      expect(out).toContain(': hybrid on 2026-12-23, because: kept our own levels\n  No file matches');
+      expect(offered(out)).not.toContain('architecture-page');
+      expect(out.split('to Tropis yourself; developers')).toHaveLength(2);
+    });
+  });
+
+  // covers integration: a-better-local-version-is-proposed-to-tropis#5
+  it('is asked about when every feature is decided too', () => {
+    const all = Object.fromEntries(ALL.map((id) => [id, { choice: 'adopted' }]));
+    inProject({ ...INSTALLED, ...record({ ...all, pipeline: { choice: 'declined', why: 'ours' } }) }, ({ run }) => {
+      const { out } = run();
+      expect(out).toMatch(/^Every optional feature this project can take is decided\.\n/);
+      expect(unasked(out)).toEqual(['pipeline']);
+      expect(out).toContain('to Tropis yourself; developers');
+      run('upstream', 'pipeline', 'no', '--why', 'only for our host');
+      expect(run().out).not.toContain('to Tropis yourself; developers');
+    });
+  });
+
+  // covers integration: a-better-local-version-is-proposed-to-tropis#3
+  // covers integration: a-better-local-version-is-proposed-to-tropis#5
+  it('is asked about once, and leaves the choice as it was', () => {
+    inProject({ ...INSTALLED, ...record(OLD) }, ({ run, settings: now }) => {
+      expect(run('upstream', 'test-strategy-page', 'queued')).toEqual({
+        status: 0, err: '', out: "Recorded in .tropis/project.json: test-strategy-page, the project's version is in the queue for Tropis.\n",
+      });
+      expect(run('upstream', 'architecture-page', 'no', '--why', 'needs our language').status).toBe(0);
+      const on = expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/);
+      expect(now().optionalFeatures).toEqual({
+        ...OLD,
+        'test-strategy-page': { ...OLD['test-strategy-page'], upstream: { answer: 'queued', on } },
+        'architecture-page': { ...OLD['architecture-page'], upstream: { answer: 'no', on, why: 'needs our language' } },
+      });
+      expect(unasked(run().out)).toEqual([]);
+      const shown = run('show', 'architecture-page').out;
+      expect(shown).toContain('Chosen: declined (not taken), on 2026-12-23, because: ours checks itself against the code\n');
+      expect(shown).toMatch(/^Proposing: the project's version is not proposed to Tropis, since \S+, because: needs our language$/m);
+    });
+  });
+
+  // covers integration: a-better-local-version-is-proposed-to-tropis#5
+  it('is asked about again only when a no was given for another choice', () => {
+    inProject({ ...INSTALLED, ...record(OLD) }, ({ run }) => {
+      run('upstream', 'test-strategy-page', 'queued');
+      run('upstream', 'architecture-page', 'no', '--why', 'too small');
+      run('record', 'architecture-page', 'declined', '--why', 'said better');
+      run('record', 'test-strategy-page', 'declined', '--why', 'all ours now');
+      expect(unasked(run().out)).toEqual([]);
+      run('record', 'architecture-page', 'hybrid', '--why', 'the diagrams are ours');
+      expect(unasked(run().out)).toEqual(['architecture-page']);
+    });
+  });
+
+  it('refuses an answer it cannot keep, writing nothing', () => {
+    inProject({ ...INSTALLED, ...record(OLD) }, ({ run, write, settings: now }) => {
+      for (const [args, says] of [
+        [['upstream', 'pipeline', 'queued'], 'pipeline is not recorded as hybrid or declined'],
+        [['upstream', 'dependency-licences', 'queued'], 'dependency-licences is not recorded as hybrid or declined'],
+        [['upstream', 'architecture-page', 'no'], 'no needs a reason'],
+        [['upstream', 'architecture-page', 'maybe'], 'usage:'],
+        [['upstream', 'architecture-page'], 'usage:'],
+      ]) {
+        const r = run(...args);
+        expect([args, r.status, r.out]).toEqual([args, 1, '']);
+        expect(r.err).toContain(`optional-features: ${says}`);
+      }
+      expect(now().optionalFeatures).toEqual(OLD);
+      write('.tropis/project.json', '{ "optionalFeatures": { "pipeline": { "choice": "declined", "upstream": "yes" } } }');
+      expect(run().err).toContain('"optionalFeatures.pipeline.upstream" in .tropis/project.json must hold an "answer"');
+    });
+  });
+});
+
 describe('the shipped list', () => {
   // What a real setup installs, so no way of copying a template escapes the comparison.
   const names = inProject({}, ({ root }) => {
@@ -473,5 +584,13 @@ describe('who runs it', () => {
       expect([path, read(path).includes(COMMAND)]).toEqual([path, true]);
     }
     expect(read('scripts/installed-scripts.txt').split('\n')).toContain('optional-features.mjs');
+  });
+
+  // covers unit: a-better-local-version-is-proposed-to-tropis#1
+  it('an update and setup both send the agent to the question', () => {
+    for (const path of ['commands/update.md', 'commands/bootstrap.md', 'bootstrap.md']) {
+      expect([path, read(path).replace(/\s+/g, ' ').includes("better version of the project's own is worth proposing to Tropis")]).toEqual([path, true]);
+    }
+    expect(read('scripts/installed-scripts.txt').split('\n')).toContain('propose-upstream.mjs');
   });
 });

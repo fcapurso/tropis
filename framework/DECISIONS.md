@@ -5786,3 +5786,37 @@ update's agent settles which stays with the developer. Each release that changes
 offers it again to a project that left it, unless it said it writes that section itself. A
 section the template drops altogether stays in the guide unmentioned; none has been dropped
 so far.
+
+## FW-151: An agent raises proposing a project's better version to Tropis, once, and never queues it without a yes
+
+**Covers:** upstream proposals, optional features, hybrid and declined choices, operator guide, upstream queue, /update, setup
+
+**Date:** 2026-12-24 · **Status:** Accepted; built by the backlog item
+`a-better-local-version-is-proposed-to-tropis`. Extends FW-143 and FW-150.
+
+**Context:** FW-143 made "keep it and propose it to Tropis" the last of five answers to an
+offer. Two adopters went through the offers, kept better versions of their own under other
+answers, and were never told that Tropis could take them. The developer asked that the
+agent raise it, only for an improvement any project could use. The operator guide's offer
+(FW-150) had the same gap.
+
+**Decision:** The installed module propose-upstream.mjs holds the question, and both
+optional-features.mjs and operator-guide.mjs print it: compare the two versions, set aside an
+improvement that lives in the project's own domain, platform or code and say so, and
+otherwise recommend queueing it. Nothing is queued without the developer's yes. For a
+feature chosen as hybrid or declined, how this was settled is kept beside the choice, as
+`upstream` with `queued` or `no`, and the choice itself does not change. A choice without it
+is listed by the command that every update and setup runs, so one recorded by an earlier
+release is asked about once too.
+
+**Rejected:** Recording a yes as the choice proposed: it loses that a part of the feature was
+taken, and rewrites an answer the developer gave. Refusing to record hybrid or declined
+without the answer: the list repeats an unsettled one anyway, and the known form of the
+command keeps working. A script that judges whether a version is better: only a reader can.
+A record of its own for the operator guide: the reason given when a section is left says it,
+and is shown when that section is offered again.
+
+**Consequences:** The first update that brings this lists every hybrid and declined choice a
+project has; the agent settles by itself those with nothing better behind them, and asks
+about the rest. A section of the operator guide left before this is asked about only when
+Tropis changes it.
