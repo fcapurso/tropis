@@ -3,7 +3,9 @@
   "budget": 20,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "one-test-run-can-replace-a-projects-own"
+  ],
   "entries": [
     {
       "id": "one-test-run-can-replace-a-projects-own",
