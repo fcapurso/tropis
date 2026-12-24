@@ -11531,7 +11531,7 @@
 # criteria-history.mjs skip every folder whose name starts with a dot (FW-135, FW-136).
 - id: covers-tags-count-in-a-projects-own-tooling-folder
   title: Covers tags count in a tooling folder the project names, even a hidden one
-  status: shaped
+  status: building
   type: improvement
   layer: product
   value: A project that keeps its own checks in a folder starting with a dot, beside
@@ -11549,4 +11549,5 @@
     - A project that names no folder sees no change, but for the clearer message.
     - The decision record says why hidden folders stay skipped unless named.
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-24-covers-tags-count-in-a-named-tooling-folder.md
