@@ -898,10 +898,9 @@ deployed by the next merge of code, or by re-running that red run's failed jobs.
 merge is judged by its own change and by the list as it stood then, from the commits and
 GitHub's record of runs. When that cannot tell what is owed, for example after a push of
 code that came from no pull request, every test runs. The first push after you add the
-list runs them all too. A pull request into another branch than the main one always runs
-every stage and every test, even when it changes only prose, because it can reach the main
-branch later with no new run. The run's summary names the tests, or says why it is every
-one.
+list runs them all too. A pull request of code into another branch than the main one runs
+every test, because it can reach the main branch later with no new run. The run's summary
+names the tests, or says why it is every one.
 
 Where the branch slot is filled the main branch's run has an environment of its own,
 `end-to-end-main`: `create.sh`, `deploy.sh` and `end-to-end.sh` receive that name as

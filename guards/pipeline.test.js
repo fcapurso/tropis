@@ -5554,9 +5554,18 @@ exit 1
       });
     };
     const mainRun = (sha, run) => runsAt('push', sha, RUNS[run]);
-    const pull = (sha, passed, number, merged = sha) => {
-      answer(`commits/${sha}/pulls`, [{ number, merge_commit_sha: merged, head: { sha: passed } }]);
+    /** Its branch's runs, newest first, as [commit, end-to-end job, its conclusion]. */
+    const branchRuns = (number, ...runs) => answer(`actions/workflows/pipeline.yml/runs?event=pull_request&branch=fix%2F${number}&per_page=10`, {
+      workflow_runs: runs.map(([sha, job, conclusion]) => {
+        ids += 1;
+        answer(`actions/runs/${ids}/jobs?per_page=100`, { jobs: [{ name: `pipeline / ${job}`, conclusion }, ...GATE_PASSED] });
+        return { id: ids, head_sha: sha, head_repository: { full_name: 'acme/app' } };
+      }),
+    });
+    const pull = (sha, passed, number) => {
+      answer(`commits/${sha}/pulls`, [{ number, merge_commit_sha: sha, head: { sha: passed, ref: `fix/${number}`, repo: { full_name: 'acme/app' } } }]);
       runsAt('pull_request', passed, { status: 'completed', jobs: GATE_PASSED });
+      branchRuns(number, [passed, 'end-to-end', 'success']);
     };
     mainRun(base, baseRun);
     let number = 0;
@@ -5582,7 +5591,7 @@ exit 1
       return { tests: value.startsWith('[') ? JSON.parse(value) : value, stderr: result.stderr, summary: readFileSync(summary, 'utf8') };
     }
     const calls = () => (existsSync(join(bin, 'calls')) ? readFileSync(join(bin, 'calls'), 'utf8').trim().split('\n') : []);
-    return { root, base, bin, env, merge, owed, pull, mainRun, answer, calls };
+    return { root, base, bin, env, merge, owed, pull, branchRuns, mainRun, answer, calls };
   }
   const without = (...ran) => TESTS.filter((test) => !ran.includes(test));
 
@@ -5651,12 +5660,6 @@ exit 1
     expect([planned.stages['end-to-end'], planned.tests]).toEqual(['run', 'all']);
     expect(planned.summary).toBe('**Every end-to-end test runs:** the pull request merges into another branch than the main one.\n\n');
     expect(runPipeline(root, ['plan', '--base', base, '--event', 'push', '--other-base']).status).toBe(2);
-    // Prose stacked on code that never passed would carry it to the main branch under a green gate.
-    const code = git(root, 'rev-parse', 'HEAD');
-    change(root, 'docs/a.md');
-    const prose = plan(root, code, { args: ['--other-base'] });
-    expect([prose.stages.unit, prose.stages['end-to-end'], prose.tests]).toEqual(['run', 'run', 'all']);
-    expect(plan(root, code).stages).toMatchObject({ unit: 'skipped', 'end-to-end': 'skipped' });
     const step = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs.plan.steps.find(({ id }) => id === 'plan');
     expect(step.env.PR_INTO_MAIN).toBe('${{ github.event.pull_request.base.ref == github.event.repository.default_branch }}');
     expect(step.run).toMatch(/if \[ "\$PR_INTO_MAIN" != "true" \]; then\s+pr_args\+=\(--other-base\)/);
@@ -5845,7 +5848,7 @@ exit 1
       const first = main.merge(['src/home.js'], 'cancelled');
       const second = main.merge(['src/shared/a.js'], 'running');
       main.answer(`commits/${first.sha}/pulls`, [{ number: 2, merge_commit_sha: second.sha, head: { sha: second.passed } },
-        { number: 1, merge_commit_sha: first.sha, head: { sha: first.passed } }]);
+        { number: 1, merge_commit_sha: first.sha, head: { sha: first.passed, ref: 'fix/1', repo: { full_name: 'acme/app' } } }]);
       expect(main.owed().tests).toEqual(without('e2e/home.spec.js'));
     });
 
@@ -5935,13 +5938,47 @@ exit 1
     });
 
     // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#2
-    it('still counts a commit pushed on its own when a later pull request holds it too', () => {
+    it('still counts commits pushed on their own when a later pull request holds them too', () => {
       const main = mainBranch();
       const pushed = change(main.root, 'src/shared/a.js');
-      main.mainRun(pushed, 'stopped before');
+      const last = change(main.root, 'docs/b.md');
+      main.mainRun(pushed, 'missing');
+      main.mainRun(last, 'stopped before');
       const { sha, passed } = main.merge(['docs/a.md'], 'running');
-      main.answer(`commits/${pushed}/pulls`, [{ number: 1, merge_commit_sha: sha, head: { sha: passed } }]);
+      for (const commit of [pushed, last]) main.answer(`commits/${commit}/pulls`, [{ number: 1, merge_commit_sha: sha, head: { sha: passed } }]);
       expect(main.owed().summary).toContain(`${pushed.slice(0, 7)} was not merged from a pull request`);
+    });
+
+    // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#2
+    it('is every test unless a run of the pull request passed the tests on the code it merged', () => {
+      const main = mainBranch();
+      git(main.root, 'checkout', '-q', '-b', 'topic');
+      const before = change(main.root, 'src/shared/a.js');
+      const code = change(main.root, 'src/home.js');
+      const passed = change(main.root, 'docs/a.md');
+      const dropped = change(main.root, 'src/billing/a.js');
+      git(main.root, 'checkout', '-q', 'main');
+      git(main.root, 'merge', '-q', '--squash', passed);
+      const sha = commit(main.root, 'squash');
+      main.pull(sha, passed, 7);
+      main.mainRun(sha, 'running');
+      const skipped = [passed, 'end-to-end', 'skipped'];
+      // A pull request of prose stacked on code that never passed carries it under a green gate.
+      main.branchRuns(7, skipped);
+      expect(main.owed().summary).toContain('no run of pull request #7 is found in which its end-to-end tests passed on the code it merged');
+      main.branchRuns(7, skipped, [dropped, 'end-to-end', 'success'], [code, 'end-to-end', 'failure'], [before, 'end-to-end', 'success']);
+      expect(main.owed().tests).toBe('all');
+      main.branchRuns(7, skipped, [code, 'end-to-end-deployed', 'success']);
+      expect(main.owed().tests).toBe('none');
+    });
+
+    // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#1
+    it('asks for no such run when the change reaches no test', () => {
+      const main = mainBranch();
+      const { passed } = main.merge(['tools/a.js'], 'running');
+      main.branchRuns(1, [passed, 'end-to-end', 'skipped']);
+      expect(main.owed().summary).toContain('each of them is owed');
+      expect(main.calls().some((call) => call.includes('branch='))).toBe(false);
     });
 
     // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#2

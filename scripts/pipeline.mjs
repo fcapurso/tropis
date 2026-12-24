@@ -608,6 +608,7 @@ const codeSpan = (name) => `\`${name.replace(/[`\r\n]/g, '?')}\``;
 export const OWED_COMMITS = 30;
 
 const END_TO_END_JOB = /(^|\/ )end-to-end(-main)?$/;
+const PULL_REQUEST_JOB = /(^|\/ )end-to-end(-deployed)?$/;
 
 /** Whether the project plans what its main branch owes: it keeps the list and has the stage. */
 const plansOwed = (project) => project.read(REACH_LIST) !== null && project.read('pipeline/end-to-end.sh') !== null;
@@ -654,21 +655,55 @@ function mainBranchRun(root, github, commit, head) {
 }
 
 /**
+ * Whether GitHub shows a run of the pull request's branch in which the end-to-end tests
+ * passed on the code of `passed`: at that commit, or at one that differs from it in prose and
+ * framework files alone, since a later run then skips them. A pull request of prose on top of
+ * another branch's code has none, though its gate is green.
+ * @returns {{ ran?: boolean, error?: string, permission?: string }}
+ */
+function pullRequestRanTests(root, github, { commit: passed, branch, from }, prose) {
+  const listed = github.runs(`event=pull_request&branch=${encodeURIComponent(branch)}`);
+  if (listed.error) return listed;
+  for (const run of runsFromRepository(listed.runs, from)) {
+    if (!hasCommit(root, run.head_sha) || holdsSameCode(root, run.head_sha, passed, prose) !== true) continue;
+    const answer = github.jobsOf(run);
+    if (answer.error) return answer;
+    if (answer.jobs.some((job) => PULL_REQUEST_JOB.test(String(job.name)) && job.conclusion === 'success')) return { ran: true };
+  }
+  return { ran: false };
+}
+
+/** Whether two commits differ in prose and framework files alone, or not at all; null when git cannot compare them. */
+function holdsSameCode(root, one, other, prose) {
+  const diff = git(root, ['diff', '--name-only', '-z', '--no-renames', one, other, '--']);
+  if (diff.status !== 0) return null;
+  const paths = diff.stdout.split('\0').filter((path) => path !== '');
+  return paths.length === 0 || isProseAndFramework(paths, prose);
+}
+
+/** Whether git has the commit, fetched when it does not: GitHub serves a deleted branch's commits. */
+function hasCommit(root, commit) {
+  const known = () => git(root, ['rev-parse', '--verify', '--quiet', `${commit}^{commit}`]).status === 0;
+  if (!known()) git(root, ['fetch', '--no-tags', '--quiet', 'origin', commit]);
+  return known();
+}
+
+/**
  * The end-to-end tests one merge added to what the main branch owes: those its pull request
  * did not run, by its own change and by the list as it stood at the merge, and none for a
  * change of prose and framework files alone. `every` with `why` when that cannot be told, or
- * when no pull request ran the merged code. Null for a commit that landed with a later one of
+ * when no pull request ran the merged code or its tests. Null for a commit that landed with a later one of
  * `later`, as all but the last of a rebase merge do: the pull request is counted there. Such
- * a commit has no run of its own; one that has (`pushed`) reached the main branch before it.
+ * a commit has no run of its own, nor has any between them.
  * @returns {{ every?: boolean, tests?: string[], why?: string, error?: string, permission?: string } | null}
  */
-function addedByMerge(root, github, commit, later, pushed) {
+function addedByMerge(root, github, commit, later) {
   const short = (hash) => String(hash).slice(0, 7);
   const every = (why) => ({ every: true, why });
   const merge = github.passedMerge(commit);
   if (merge.error) return merge;
   const ownMerge = merge.pulls.some((pull) => pull.merge_commit_sha === commit);
-  if (!ownMerge && !pushed && merge.pulls.some((pull) => later.has(pull.merge_commit_sha))) return null;
+  if (!ownMerge && merge.pulls.some((pull) => later.has(pull.merge_commit_sha))) return null;
   const prose = readProse(root, commit);
   /** Whether the change from the merge's parent to `head` holds no code; a pull request's is judged whole. */
   const noCode = (head) => {
@@ -679,19 +714,18 @@ function addedByMerge(root, github, commit, later, pushed) {
   const { commit: passed, number } = merge;
   // Its parent is then the branch's own commit before it, not where the pull request started.
   if (passed === commit) return every(`${short(commit)} was pushed as pull request #${number} had it, not merged`);
-  const known = () => git(root, ['rev-parse', '--verify', '--quiet', `${passed}^{commit}`]).status === 0;
-  // The merged branch is usually deleted by now, but GitHub still serves its commits.
-  if (!known()) git(root, ['fetch', '--no-tags', '--quiet', 'origin', passed]);
-  if (!known()) return every(`${short(passed)}, where pull request #${number} passed, could not be fetched`);
-  const diff = git(root, ['diff', '--name-only', '-z', '--no-renames', passed, commit, '--']);
-  if (diff.status !== 0) return every(`git cannot compare ${short(passed)} with ${short(commit)}`);
-  const differs = diff.stdout.split('\0').filter((path) => path !== '');
-  if (differs.length > 0 && !isProseAndFramework(differs, prose)) {
-    return every(`${short(commit)} holds other code than pull request #${number} passed with`);
-  }
+  if (!hasCommit(root, passed)) return every(`${short(passed)}, where pull request #${number} passed, could not be fetched`);
+  const same = holdsSameCode(root, passed, commit, prose);
+  if (same === null) return every(`git cannot compare ${short(passed)} with ${short(commit)}`);
+  if (!same) return every(`${short(commit)} holds other code than pull request #${number} passed with`);
   if (noCode(passed)) return { tests: [] };
   const reached = reachedTests(root, { base: `${commit}^1`, head: passed, at: commit });
   if (reached.unknown) return every(`which tests pull request #${number} ran could not be told`);
+  if (reached.all || reached.tests.length > 0) {
+    const proof = pullRequestRanTests(root, github, merge, prose);
+    if (proof.error) return proof;
+    if (!proof.ran) return every(`no run of pull request #${number} is found in which its end-to-end tests passed on the code it merged`);
+  }
   if (reached.all) return { tests: [] };
   const ran = new Set(reached.tests);
   return { tests: readReach(root, commit).tests.filter((test) => !ran.has(test)) };
@@ -738,9 +772,11 @@ export function owedTests(root, { head = 'HEAD', repository = process.env.GITHUB
       break;
     }
     if (!plansOwed(projectAt(root, commit))) return unsure(`${commit.slice(0, 7)} did not keep ${REACH_LIST}, and no run since has passed`);
+    // A push has one run, on its last commit, so a later pull request did not land this one.
+    if (own.run !== undefined) later.clear();
     const added = own.every
       ? { every: true, why: own.every }
-      : addedByMerge(root, github, commit, later, own.run !== undefined);
+      : addedByMerge(root, github, commit, later);
     if (added?.error) return unsure(added.error, added.permission);
     later.add(commit);
     if (added) commits.push({ commit, state: own.state, run: own.run, ...added });
@@ -790,8 +826,8 @@ function reachParagraph(reached) {
  * Where the project keeps a reach list and the end-to-end stage would run, a pull
  * request's plan carries `reached`, the tests its change reaches, and the stage is `none`
  * when there are none. With `otherBase`, for a pull request into a branch that is not the
- * main one, every stage and every test runs, for prose too: it may land on the main branch
- * with no new run, and is then judged as if it had always been meant for it. A push there runs the stage whenever a test
+ * main one, that is every test: it may land on the main branch with no new run, and is then
+ * judged as if it had always been meant for it. A push there runs the stage whenever a test
  * is owed (owedTests), whatever the push itself changed: the run before it may have failed.
  * `owed` then says what, or is `true` when the push plans the whole stage anyway; the job
  * asks again when it starts, because an earlier run may have settled some of them by then.
@@ -802,8 +838,6 @@ function reachParagraph(reached) {
 export function planStages(root, { base, head = 'HEAD', passed, event, otherBase = false } = {}) {
   const whole = planFromDiff(root, { base, head });
   if (whole.error) return whole;
-  // Prose there can sit on another branch's code, which this pull request would then carry.
-  if (otherBase && plansOwed(projectAt(root, head))) whole.stages = classify(root, false);
   const outcome = passed === undefined ? whole : applyPassed(root, whole, { passed, head, event });
   if (outcome.error) return outcome;
   const runs = outcome.stages['end-to-end'] === 'run';
@@ -3020,7 +3054,7 @@ function workflowOnGitHub(repo, workflow) {
     const found = firstGreenRun(listed.runs, jobsOf);
     if (found.error) return found;
     if (!found.run) return { pulls, number: pull.number, why: `pull request #${pull.number} has no green run at ${short(head)}` };
-    return { pulls, commit: head, number: pull.number };
+    return { pulls, commit: head, number: pull.number, branch: pull.head.ref, from: pull.head.repo?.full_name };
   };
   return { runs, jobsOf, passedMerge };
 }

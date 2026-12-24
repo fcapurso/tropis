@@ -5947,19 +5947,21 @@ back along the main branch, `owedTests` in pipeline.mjs looks at each commit's p
 until one settled the debt: its end-to-end job passed, or none started and its gate passed in a
 project that kept the list then, since nothing was owed. Each commit before that adds the tests
 its pull request did not run. (2) A pull request is judged by its own diff, with the list, the
-tests and the prose list read from the merge commit. One that merges into another branch than
-the main one runs every stage and every test, a prose one too, because it can reach the main
-branch later with no new run and carry that branch's code. (3) After a run whose tests failed
-or were cut short, or that was started again, every test is owed on each push, prose included,
-until a run passes. So is it while an earlier run may still fail. GitHub keeps neither which
-tests a run was given nor those a stopped stage never reached. A run that was cancelled while
-it waited, or stopped before the tests, ran none, so it only leaves its own merge's tests owed.
-(4) Every test runs when anything is unsure: GitHub does not answer, code reached the main
-branch without a green pull request, the merged code differs from what passed, or none of the
-last 30 commits has a run that passed. The summary says which. (5) The plan decides only
-whether the job starts. The job asks again when its turn comes, because the run before it has
-finished by then. When nothing is owed it creates and deploys nothing, and passes. (6) The runs
-still queue, none replaced, now on the runner as well.
+tests and the prose list read from the merge commit. Its tests count only where GitHub shows a
+run of its branch in which they passed on that code: a pull request of prose on top of another
+branch's code is green, and ran nothing. One of code that merges into another branch than the
+main one runs every test, because it can reach the main branch later with no new run. (3) After
+a run whose tests failed or were cut short, or that was started again, every test is owed on
+each push, prose included, until a run passes. So is it while an earlier run may still fail.
+GitHub keeps neither which tests a run was given nor those a stopped stage never reached. A run
+that was cancelled while it waited, or stopped before the tests, ran none, so it only leaves
+its own merge's tests owed. (4) Every test runs when anything is unsure: GitHub does not
+answer, code reached the main branch without a green pull request, the merged code differs from
+what passed, no run of its tests is found, or none of the last 30 commits has a run that
+passed. The summary says which. (5) The plan decides only whether the job starts. The job asks
+again when its turn comes, because the run before it has finished by then. When nothing is owed
+it creates and deploys nothing, and passes. (6) The runs still queue, none replaced, now on the
+runner as well.
 
 **Reading it for a release:** `owedTests(root, { head, repository })` answers for any commit of
 the main branch, whose history the checkout must hold. Nothing owed, and no entry of `commits`
@@ -5989,7 +5991,7 @@ failed job's annotation (FW-153, point 6).
 **Consequences:** Two merges that wait for one run each run their own tests, so a test both owe
 runs twice. After a red run every push runs every test until one passes, not only what failed.
 A push of prose while an earlier run is still going starts the job too, which asks again at its
-turn. The plan and the job each ask GitHub about five questions for each commit since the last
+turn. The plan and the job each ask GitHub about seven questions for each commit since the last
 run that passed. A rebase merge of 30 commits or more runs every test, even when it is prose,
 because no run that passed is within reach. The first push after a project adds the list runs
 them all too. A run older than one that passed is not looked at, so starting it again by hand
