@@ -4,7 +4,8 @@
   "way": "session",
   "archive": true,
   "archived": [
-    "one-test-run-can-replace-a-projects-own"
+    "one-test-run-can-replace-a-projects-own",
+    "a-better-local-version-is-proposed-to-tropis"
   ],
   "entries": [
     {
