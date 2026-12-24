@@ -11550,3 +11550,32 @@
     - The decision record says why hidden folders stay skipped unless named.
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-24). Adds to FW-100 and stands beside
+# one-test-run-can-replace-a-projects-own (pull request 712), which refuses a wrong file
+# first; the two change the same place in branch ready and suit one plan.
+- id: one-test-run-refuses-titles-that-match-nothing
+  title: The one-test run refuses a title pattern that matches no test before it deploys
+  status: shaped
+  value: Someone who mistypes a test's title learns it in seconds, not after a deploy.
+    Today the pattern goes straight to the end-to-end stage, so one that selects nothing
+    costs the deploy first, and with a test tool that passes when it selects no test the
+    run is green though nothing ran. Only the project's own test tool knows which titles
+    exist, so the framework has to ask it. One adopter's own workflow has this check, and
+    would lose it by moving to the shipped run.
+  acceptanceCriteria:
+    - A project may add a script to its pipeline folder that gets the same file and title
+      pattern as the end-to-end stage and prints the tests they select, one per line. It
+      needs no environment, and the operator guide shows it for one common test tool.
+    - Where the script exists, the one-test run calls it before any environment is created
+      or deployed. When it prints nothing or fails, the run stops there, naming the file
+      and the pattern and showing what the script said.
+    - When it prints tests, the run's summary lists them.
+    - A project without the script sees no change, but for a line saying that the titles
+      were not checked before the deploy.
+    - The decision record says why the project's own tool answers this, and not a pattern
+      the framework matches against the test file's text.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
