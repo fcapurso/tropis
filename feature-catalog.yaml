@@ -11489,7 +11489,7 @@
 # (applyPassed in scripts/pipeline.mjs), which must not hold for a partial pass.
 - id: end-to-end-runs-the-tests-a-change-can-reach
   title: A pull request runs only the end-to-end tests its change can reach
-  status: shaped
+  status: building
   type: feature
   layer: product
   value: A small change waits for the few end-to-end tests it can affect instead of all of
@@ -11517,7 +11517,8 @@
     - The decision record says where the list is kept and which environment the
       main branch's run uses, with the alternatives rejected.
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-24-end-to-end-runs-the-tests-a-change-can-reach.md
   after:
     - one-test-run-can-replace-a-projects-own
     - one-test-run-deploys-only-for-a-change-to-the-app
