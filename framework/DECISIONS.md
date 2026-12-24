@@ -1569,6 +1569,9 @@ them, and a promote pipeline that only tags all stay. The promotion pull request
 commit it made, and the staged commit beside it go: the version and the notes reach the
 main branch before step 1, and step 2 tags the last candidate's own commit.
 
+**Amended 2026-12-24 — both steps ask how the main branch stands, per FW-155.** Until then
+they looked only at the commit itself, by running every stage on it.
+
 ## FW-045: A project's own settings live under .tropis/, and an update moves them there
 
 **Covers:** project.json, worktree-setup.txt, update, migration, settings, ungated
@@ -5566,6 +5569,9 @@ released, and the date beside it is the day its notes were written. Raising the 
 it, leaves candidates of a version that never ships; `/release` asks first. The promote
 pipeline must run from the main branch, where the entry is, and not from the tagged commit.
 
+**Amended 2026-12-24 — a commit held by the main branch's end-to-end tests gets no candidate
+tag, per FW-155.** Where nothing goes to staging, `promote check` refuses it.
+
 ## FW-145: Agents writing for a product's users get a shipped baseline, and the project's own style as its addition
 
 **Covers:** user documentation, writing style, tone of voice, rule areas, rule additions, customer-facing text, emails, optional features
@@ -5997,3 +6003,60 @@ because no run that passed is within reach. The first push after a project adds 
 them all too. A run older than one that passed is not looked at, so starting it again by hand
 and having it fail changes nothing. A project whose code reaches the main branch without pull
 requests runs every test each time, as before.
+
+## FW-155: A release waits for the end-to-end tests the main branch owes
+
+**Covers:** release, release-hold, staging tag, promote check, owed tests, red main branch, workflow permissions
+
+**Date:** 2026-12-24 · **Status:** Accepted; built by the backlog item
+`release-waits-for-the-main-branch-end-to-end-tests`. Amends FW-044 and FW-144.
+
+**Context:** FW-153 and FW-154 let a commit reach the main branch before every end-to-end test
+has run on it. FW-044's deploy to staging runs every stage on its commit, but the end-to-end
+stage on the runner, with no environment, so tests that need a deployed product do not run
+there. FW-144 made the commit staging checks the one that ships, and asked nothing about the
+main branch's runs. `/release` waited for the run on its own commit, which could be green
+while the run before it had failed.
+
+**Decision:** (1) `releaseHold` in release-candidate.mjs asks `owedTests` (FW-154) about the
+commit. An owed test, or a run since the last one that passed that has not finished, holds it.
+The refusal names the tests that have not run and, from the failed job's annotation, those
+that failed, or gives the run's address. (2) `staging tag` refuses a held commit before it tags
+a candidate. Where nothing goes to staging, `promote check` refuses it. Elsewhere `promote
+check` does not ask: it accepts only the candidate's own commit, which was let through.
+(3) `/release` asks through `pipeline.mjs release-hold` before it drafts, and again before it
+redrafts for a newer commit. (4) When the state cannot be read, the commit is refused. (5) Only
+a run that passed on the commit or on an earlier one lets it go. (6) A project without the list
+is never held and GitHub is not asked, since each of its pull requests ran every test.
+
+**What this adds to FW-044 and FW-144, and why:** both judged a release by its commit alone:
+its stages, and a person's check on staging. That was enough while the main branch held only
+code every test had passed on. A pull request that runs some of the tests ends that, so a
+release now also depends on what the main branch has run. The two steps, who starts them, the
+candidate and what the promote pipeline does all stay.
+
+**Alternatives considered:**
+
+- *Asking only in `/release`.* A step started by hand would go through.
+- *Running every end-to-end test on staging, or in an environment of its own, before the tag.*
+  It repeats what the main branch runs, needs an environment the project may not have, and
+  finds the failure later.
+- *Asking whether the main branch is green now.* A later green run does not say that the commit
+  being released passed, and a red one after it holds a commit that did.
+- *Freeing a held commit once a later commit passes.* The fix is then not in the release.
+- *Letting the release go when GitHub does not answer*, as the pipeline runs every test when
+  unsure. The pipeline has a safe thing to do instead; here the only safe one is to stop.
+- *An argument that overrides the hold.* It would be used under pressure, and leave no trace on
+  the main branch. Removing the test there does the same in sight of everyone.
+- *The shipped staging workflow granting itself the permissions.* GitHub refuses to start a
+  called workflow that asks for more than its caller grants, so every project would have to
+  change its own file at once. The permissions are a step by hand instead, and matter only with
+  the list.
+
+**Consequences:** A project with the list grants its release workflow `actions: read` and
+`pull-requests: read`; until it does, a private repository's release is refused, saying so.
+`checks: read` is needed only to name the tests that failed. A test that fails now and then
+holds releases until a run passes. The staging run asks at its tag step, after its stages, so
+one started by hand on a held commit fails late. A project with the list whose host is not
+GitHub cannot release, as its main branch's runs cannot be read. A project that drops the list
+is no longer held by what its main branch owed: the pull request that drops it ran every test.

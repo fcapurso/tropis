@@ -38,6 +38,7 @@ const GITHUB_ONLY = {
   'scripts/merge-token.mjs': "asks GitHub whether the holder's pull request is open; elsewhere staleness is judged from pushes alone",
   'scripts/paperwork.mjs': "opens the queue's pull request on GitHub; elsewhere it says to open it by hand",
   'scripts/pipeline.mjs': "its host step reads GitHub's rulesets and passed runs; its stage logic is host-neutral",
+  'scripts/release-candidate.mjs': "asks which end-to-end tests the main branch owes, from GitHub's runs, only where the project keeps a reach list; elsewhere such a project's release is refused",
   'scripts/stage-lock.mjs': 're-runs GitHub Actions runs it held back',
   'scripts/sprint.mjs': 'lists open pull requests only when origin is on GitHub',
   'scripts/ci-minutes.mjs': 'counts GitHub Actions minutes',

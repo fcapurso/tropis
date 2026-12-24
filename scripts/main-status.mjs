@@ -87,13 +87,20 @@ const runsOn = (root, filter, options) => listRuns(root, [...filter, '--event', 
 // the annotation of a failed end-to-end job holds.
 const FAILED_TESTS = 'end-to-end: failed tests: ';
 
+/** failedTestsAt for a run gh listed, when it is red. */
+const failedTests = (root, run, options) => (RED.has(run.conclusion) ? failedTestsAt(root, run.url, options) : undefined);
+
 /**
- * The end-to-end tests a failed run named, as its annotation lists them, or undefined
+ * The end-to-end tests a run named as failed, as its annotation lists them, or undefined
  * when no end-to-end job failed, it named none, or GitHub cannot say.
+ * @param {string} root the repository root
+ * @param {string | undefined} url the run's address
+ * @param {{ env?: NodeJS.ProcessEnv, ghTimeoutMs?: number }} [options]
  */
-function failedTests(root, run, options) {
-  const id = /\/actions\/runs\/(\d+)/.exec(run.url ?? '')?.[1];
-  if (!RED.has(run.conclusion) || id === undefined) return undefined;
+export function failedTestsAt(root, url, { env = process.env, ghTimeoutMs = 20000 } = {}) {
+  const options = { env, ghTimeoutMs };
+  const id = /\/actions\/runs\/(\d+)/.exec(url ?? '')?.[1];
+  if (id === undefined) return undefined;
   const jobs = askGh(root, ['api', `repos/{owner}/{repo}/actions/runs/${id}/jobs?per_page=100`], options);
   const failed = (jobs.value?.jobs ?? []).find((job) => RED.has(job?.conclusion)
     && /(^|\/ )end-to-end(-main)?$/.test(String(job.name)));

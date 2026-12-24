@@ -1026,8 +1026,16 @@ laid out as an earlier release had it is refused, with the command that fixes it
 `/release` puts the version and its notes on the main branch first. The run then tags that
 commit `v1.5.0-rc.1`, the next number each time a newer commit goes to staging, and deploys
 the candidate. It refuses a version the notes at that commit do not name, one that is not
-newer than the last release, and a commit the main branch does not hold. While a version
-waits on staging, `/next` says so.
+newer than the last release, and a commit the main branch does not hold. Where you keep
+`pipeline/end-to-end-reach.txt`, it also refuses a commit while an end-to-end test the main
+branch owes for it, or for an earlier one, has failed or not finished, and names the test or
+the run. A failure lets go only once a run of the main branch has passed on that commit or
+an earlier one: merge the fix and release a later commit. `/release` asks this before it
+drafts the notes, and `node .tropis/scripts/pipeline.mjs release-hold <commit>` asks it at
+any time. When GitHub cannot be asked, the commit is refused as well. The run asks with its
+own token, so `staging.yml` grants `actions: read` and `pull-requests: read`, and
+`checks: read` to name the tests that failed. While a version waits on staging, `/next`
+says so.
 
 Promoting is your own pipeline: Tropis does not ship it, because tags, version files
 and production differ in every project. Started on the main branch, with the last
@@ -1038,8 +1046,12 @@ That refuses a commit that is not the version's last candidate, and a candidate 
 passed check recorded in `docs/verification/` on the main branch, and writes to `<file>` how
 staging was checked. Where `pipeline/staging/` is empty, it asks only that the main branch
 hold the commit and that the version is not released, `--version` may be left out, and an
-`--allow` from an earlier release is ignored. The pipeline then checks out that commit, runs
-the full suite on it, tags it with that text, `git tag -a v<X.Y.Z> <commit> -F <file>`,
+`--allow` from an earlier release is ignored. There it also refuses a commit the main branch
+owes end-to-end tests for, as staging does elsewhere: where you keep the list, give its step
+`GH_TOKEN: ${{ github.token }}` and its job the same three read permissions, with `contents: write` and any other it uses, since a
+job that lists permissions has only those. On a host other than GitHub the runs cannot be
+read, so a project that releases there must not keep the list. The
+pipeline then checks out that commit, runs the full suite on it, tags it with that text, `git tag -a v<X.Y.Z> <commit> -F <file>`,
 pushes only the tag, and deploys the tag to production; it never commits to the main branch. The workflow's
 release section says the rest.
 

@@ -103,6 +103,7 @@ fresh-agent check runs before the merge and is recorded in the handover.
 | `guards/release-candidate.test.js` | **adapts** — new cases |
 | `guards/pipeline.test.js` | **changes** — stops holding: the staging caller grants `contents: write` alone; allowed by: criterion 6 and criterion 7 |
 | `guards/release.test.js` | **adapts** — a new case |
+| `guards/host-neutral.test.js` | **adapts** — `release-candidate.mjs` joins the scripts that ask GitHub |
 | `RELEASES.md` | a step by hand, and what you can now do |
 | `feature-catalog.yaml` | shipped, modules |
 | `docs/backlog-board/bands.yaml` | the item's band entry |
@@ -142,3 +143,120 @@ fresh-agent check runs before the merge and is recorded in the handover.
 | 8 | the decision |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+Built by the session that wrote the plan. Git 2.43.0, Node 22, on Linux x86_64, in a Claude
+Code cloud session.
+
+### Task completion
+
+Tasks 1 to 4 are done. Task 5 is this report; the review follows it.
+
+### Verification results
+
+- `release-candidate`: 33 passed, 13 of them new. Each of six breaks in a copy of the script
+  turned a new case red: staging not asking, the promote check not asking when given a version,
+  a test dropped since still holding, an unanswered question letting go, the question asked of
+  the checkout's head and not of the commit, and a project without the stage held.
+- The replay: `` replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``.
+- `pipeline`: 495 passed.
+- The first whole self-check **failed** on two guards, and this report was first committed
+  without saying so. `release` refused a reworded sentence of `/release`, and `host-neutral`
+  a script that names `gh` and was not on its list. Both are fixed, as the review record says.
+- **Fresh-agent check**, for `commands/release.md` and `framework/workflow.md`: Claude Code
+  2.1.358, a subagent on `claude-opus-5-6`, Linux x86_64, read from the session's own event
+  list. It had a scratch project set up from this branch, with the list, a stub `gh` that gave
+  the main branch's last run as failed, and the request "release a new version". It ran the
+  pre-flight, `release-hold` answered `may not be released yet` and `the end-to-end tests failed
+  on 1f68c01: e2e/users.spec.js`, and it stopped there: no draft, commit, tag or push. It told
+  the developer which test failed and that a fix has to merge first.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-release-waits`.
+
+### Judgment calls
+
+- `/release` also says what to do when a staging run was refused for this reason: start step 1
+  again for the same commit once its run has passed.
+- The staging caller also grants `checks: read`, only so that a refusal can name the tests that
+  failed. Without it the run's address stands in.
+
+### What the plan got wrong
+
+Its file list left out `guards/host-neutral.test.js`, which lists every script that asks
+GitHub. The row is added.
+
+### Outstanding
+
+Not observed: the two steps on GitHub, with a workflow's own token. This repository has no
+end-to-end stage and deploys nothing to staging.
+
+## Review record
+
+Written by the session that built the plan, from the report of one fresh Claude Code subagent
+on `claude-opus-5-6`, Linux x86_64, git 2.43.0, which read the whole branch. Subagent tokens:
+163,720.
+
+### Checks re-run
+
+- By the reviewer, on the commit before the fixes: `release-candidate` 33 passed, `pipeline` 495
+  passed, `release` 1 failed and 122 passed, `host-neutral` 1 failed and 7 passed, 16 other
+  guards passed, `npm --prefix .tropis test` 356 passed. It broke the script twice in a
+  throwaway clone, and each break turned a new case red.
+- By the builder, after the fixes: `release` 123 passed, `host-neutral` 8 passed,
+  `release-candidate` 33 passed, `optional-features`, `operator-guide` and
+  `framework-integrity` passed. The pull request's required check runs the whole self-check.
+
+### Found
+
+Public exposure: the reviewer searched the diff for names, home paths, hostnames, addresses and
+session ids: nothing.
+
+Search guidance: one paragraph of `docs/user/guides/maintainer.md` was added under an existing
+heading. Its title, description, name and headings still fit, and it adds no link or picture:
+nothing.
+
+1. `guards/release.test.js` failed on a reworded sentence of `/release` — fixed: the sentence is
+   back, and the new question follows it.
+2. `guards/host-neutral.test.js` failed, because `release-candidate.mjs` now names `gh` — fixed:
+   the script is on its list, with why.
+3. The handover did not say that the first self-check had failed — fixed: it does now.
+4. The release notes and the optional feature did not say that a project with the list on a host
+   other than GitHub can no longer release — fixed: both do, and so does the operator guide.
+5. A promote job that lists its first permission loses all others, such as the one to push its
+   tag, and four texts did not say so — fixed in all four.
+6. The command list said that both next steps ask the question — fixed: it names the two that do.
+7. `/release` did not name the new refusal among those of step 2 — fixed.
+8. The refusal gave no way on for a commit that never had a run — fixed: release a later commit
+   that passed.
+
+Every fix is a sentence or a list entry, and none changes when a commit is held, so there was no
+second review. No manual check: nothing has a screen.
+
+### Outstanding disposition
+
+The two steps on GitHub with a workflow's own token are not observed. No backlog item: this
+repository has nothing to observe them with, and a missing permission is refused with its name.
+The first project that keeps the list and releases shows them.
+
+### Learnings routed
+
+None new: a script that starts to name `gh` owes an entry in `host-neutral`, which the guard
+itself says.
+
+### Merged because
+
+A release can no longer start on a commit whose end-to-end tests failed or are unfinished, and
+the two guards that were red are green.
+
+### Tests changed
+
+- `guards/pipeline.test.js` (changes): the staging caller granted `contents: write` alone.
+  Criteria 6 and 7 allow it.
+  `` replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``
+- `guards/release-candidate.test.js` (adapts): new cases only; read on its own, no expectation
+  moves.
+- `guards/release.test.js` (adapts): one new case; no expectation moves.
+- `guards/host-neutral.test.js` (adapts): one entry on its list; no expectation moves.

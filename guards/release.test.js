@@ -862,6 +862,16 @@ describe('the /release steps', () => {
     );
   });
 
+  // covers unit: release-waits-for-the-main-branch-end-to-end-tests#5
+  it('asks what holds the commit in pre-flight, and again before a redraft, and stops there', () => {
+    const asks = 'node .tropis/scripts/pipeline.mjs release-hold';
+    expect(section('## Stage 1 —', '## Stage 1b')).toContain(`${asks} \`\`\` Stop on exit 1, before any draft`);
+    const back = section('## Back to staging for a newer commit', '## Stage 7');
+    const at = back.indexOf(`run \`${asks} origin/main\`, and stop on exit 1`);
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(back.indexOf('**Otherwise redraft.**'));
+  });
+
   // covers unit: missing-translation-is-seen-before-a-release#5
   it('checks the user documentation during pre-flight, stops on a missing page and asks about old translations', () => {
     const stage1 = section('## Stage 1 —', '## Stage 1b');

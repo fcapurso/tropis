@@ -80,6 +80,10 @@ steps, printing the command that starts each:
    you checked `v1.5.0`, deploys it and publishes the notes. It refuses a version whose last
    candidate has no passed check, and it never commits to the main branch.
 
+If your pull requests run only some of the end-to-end tests, a release also waits for the
+rest: `/release` and both steps refuse a version while a test your main branch still has to
+pass has failed or not finished, and name it.
+
 A version waiting on staging shows in `/next` until you release it. One you drop keeps its
 number for the next attempt.
 

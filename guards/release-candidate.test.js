@@ -251,6 +251,200 @@ describe('promote check', () => {
   });
 });
 
+describe('a commit the main branch owes end-to-end tests for', () => {
+  const HOME = 'e2e/home.spec.js';
+  const USERS = 'e2e/users.spec.js';
+  const url = (id) => `https://github.com/acme/app/actions/runs/${id}`;
+  const job = (conclusion) => ({ id: 77, name: 'pipeline / end-to-end-main', conclusion });
+  const RUNS = {
+    passed: { status: 'completed', jobs: [job('success')] },
+    failed: { status: 'completed', jobs: [job('failure')] },
+    running: { status: 'in_progress', jobs: [job(null)] },
+    cancelled: { status: 'completed', jobs: [job('cancelled')] },
+  };
+
+  /**
+   * project(), keeping the reach list unless `list` is false, whose main branch passed at
+   * its release commit, and a stub gh that answers from files and notes each call. `merge`
+   * lands a change to src/home.js, for which its pull request ran HOME alone, and gives the
+   * main branch's run on it, by its name in RUNS or null for none.
+   */
+  function owing({ staging = true, list = true } = {}) {
+    const p = project({ staging });
+    const { root, dir } = p;
+    write(root, 'pipeline/end-to-end.sh', 'exit 0\n');
+    write(root, 'pipeline/end-to-end-tests.txt', 'e2e/\n');
+    if (list) write(root, 'pipeline/end-to-end-reach.txt', `src/home.js -> ${HOME}\npipeline/ -> all\n`);
+    for (const path of [HOME, USERS, 'src/home.js']) write(root, path, 'before\n');
+    const base = commit(root, 'the product');
+    const bin = join(dir, 'bin');
+    mkdirSync(bin);
+    writeFileSync(join(bin, 'gh'), `#!/bin/sh
+echo "$2" >> "${bin}/calls"
+cat "${bin}/$(printf '%s' "$2" | tr '/?&=' '____')" 2>/dev/null && exit 0
+echo "gh: Not Found (HTTP 404)" >&2
+exit 1
+`);
+    chmodSync(join(bin, 'gh'), 0o755);
+    const answer = (path, value, repo = 'acme/app') => writeFileSync(join(bin, `repos/${repo}/${path}`.replace(/[/?&=]/g, '_')), JSON.stringify(value));
+    let ids = 0;
+    const runs = (query, sha, given) => {
+      ids += 1;
+      if (given) {
+        answer(`actions/runs/${ids}/jobs?per_page=100`, { jobs: given.jobs });
+        answer(`actions/runs/${ids}/jobs?per_page=100`, { jobs: given.jobs }, '{owner}/{repo}');
+      }
+      answer(`actions/workflows/pipeline.yml/runs?${query}&per_page=10`, {
+        workflow_runs: given ? [{ id: ids, head_sha: sha, status: given.status, run_attempt: 1, html_url: url(ids), head_repository: { full_name: 'acme/app' } }] : [],
+      });
+      return url(ids);
+    };
+    const mainRun = (sha, name) => runs(`event=push&head_sha=${sha}`, sha, name && RUNS[name]);
+    const named = (...tests) => answer('check-runs/77/annotations?per_page=100', [{ message: `run end-to-end failed\nend-to-end: failed tests: ${tests.join(', ')}` }], '{owner}/{repo}');
+    mainRun(base, 'passed');
+    let number = 0;
+    function merge(run, change = () => {}) {
+      number += 1;
+      git(root, 'checkout', '-q', '-b', `topic-${number}`);
+      write(root, 'src/home.js', `after ${number}\n`);
+      change();
+      const passed = commit(root, `topic ${number}`);
+      git(root, 'checkout', '-q', 'main');
+      git(root, 'merge', '-q', '--squash', `topic-${number}`);
+      const sha = commit(root, `squash ${number}`);
+      push(root);
+      answer(`commits/${sha}/pulls`, [{ number, merge_commit_sha: sha, head: { sha: passed, ref: `topic-${number}`, repo: { full_name: 'acme/app' } } }]);
+      const green = { status: 'completed', jobs: [{ name: 'pipeline / end-to-end', conclusion: 'success' }, { name: 'pipeline / gate', conclusion: 'success' }] };
+      runs(`event=pull_request&head_sha=${passed}`, passed, green);
+      runs(`event=pull_request&branch=topic-${number}`, passed, green);
+      return { sha, run: mainRun(sha, run) };
+    }
+    const asked = (args, env = {}) => {
+      const r = spawnSync(process.execPath, [pipeline, ...args], {
+        cwd: root, encoding: 'utf8', env: { ...process.env, ...ident, GITHUB_ACTIONS: '', GITHUB_REPOSITORY: 'acme/app', PATH: `${bin}:${process.env.PATH}`, ...env },
+      });
+      return { status: r.status, stdout: r.stdout, stderr: r.stderr };
+    };
+    const calls = () => (existsSync(join(bin, 'calls')) ? readFileSync(join(bin, 'calls'), 'utf8') : '');
+    return { ...p, base, merge, mainRun, named, asked, calls };
+  }
+  const short = (sha) => sha.slice(0, 7);
+  const LET_GO = 'It may once a run of the main branch on it, or on an earlier commit, has passed them. '
+    + 'Wait for a run that has not finished, and start one that was cancelled again; after a failure merge the fix, and then, or when the commit has no run, release a later commit that passed.\n';
+  const SAYS = {
+    failed: ({ sha, run: at }) => `the end-to-end tests failed on ${short(sha)}: ${USERS} (${at}); every test is owed until a run passes`,
+    running: ({ sha, run: at }) => `the run on ${short(sha)} has not finished, and owes ${USERS} (${at})`,
+    cancelled: ({ sha, run: at }) => `not run on the main branch since ${short(sha)} merged: ${USERS} (${at})`,
+    none: ({ sha }) => `not run on the main branch since ${short(sha)} merged: ${USERS}`,
+  };
+
+  // covers integration: release-waits-for-the-main-branch-end-to-end-tests#1, release-waits-for-the-main-branch-end-to-end-tests#2
+  it.each(['failed', 'running', 'cancelled', 'none'])('is refused by staging before it is tagged, naming the tests, when their run is %s', (state) => {
+    const p = owing();
+    p.named(USERS);
+    const merged = p.merge(state === 'none' ? null : state);
+    expect(p.asked(['staging', 'tag', '1.5.0', '--main', 'origin/main'])).toEqual({
+      status: 1, stdout: '', stderr: `staging: ${merged.sha} may not be released yet:\n- ${SAYS[state](merged)}\n${LET_GO}`,
+    });
+    expect(git(p.origin, 'tag', '--list', '*rc*')).toBe('');
+    p.mainRun(merged.sha, 'passed');
+    expect(p.asked(['staging', 'tag', '1.5.0', '--main', 'origin/main']).stdout).toBe('tag=v1.5.0-rc.1\n');
+  });
+
+  // covers integration: release-waits-for-the-main-branch-end-to-end-tests#1, release-waits-for-the-main-branch-end-to-end-tests#5
+  it.each([[], ['--version', '1.5.0']])('is refused by the promote check where nothing goes to staging, given %j', (...version) => {
+    const p = owing({ staging: false });
+    p.named(USERS);
+    const merged = p.merge('failed');
+    const check = ['promote', 'check', merged.sha, ...version.flat()];
+    expect(p.asked(check)).toEqual({
+      status: 1, stdout: '', stderr: `promote: ${merged.sha} may not be released yet:\n- ${SAYS.failed(merged)}\n${LET_GO}`,
+    });
+    p.mainRun(merged.sha, 'passed');
+    expect(p.asked(check).status).toBe(0);
+  });
+
+  it('is not asked about again by the promote check once staging was given it', () => {
+    const p = owing();
+    const { sha } = p.merge('passed');
+    p.asked(['staging', 'tag', '1.5.0']);
+    record(p.root, 'v1.5.0-rc.1', ['pass']);
+    const before = p.calls();
+    expect(p.asked(['promote', 'check', sha, '--version', '1.5.0']).status).toBe(0);
+    expect(p.calls()).toBe(before);
+  });
+
+  // covers integration: release-waits-for-the-main-branch-end-to-end-tests#2
+  it('is refused naming the run when its failed job named no test', () => {
+    const p = owing();
+    const { sha, run: at } = p.merge('failed');
+    expect(p.asked(['release-hold']).stderr).toContain(`- the end-to-end tests failed on ${short(sha)} (${at}); every test is owed until a run passes\n`);
+  });
+
+  // covers integration: release-waits-for-the-main-branch-end-to-end-tests#1, release-waits-for-the-main-branch-end-to-end-tests#3
+  it('stays held by an earlier failure until a run passes at it or before it, and a later pass frees only what follows', () => {
+    const p = owing();
+    p.named(USERS);
+    const broken = p.merge('failed');
+    const next = p.merge('running');
+    const hold = (sha) => p.asked(['release-hold', sha]);
+    const held = hold(next.sha);
+    expect(held.status).toBe(1);
+    expect(held.stderr).toContain(`- the run on ${short(next.sha)} has not finished, and owes ${USERS} (${next.run})\n- ${SAYS.failed(broken)}\n`);
+    // No run of its own, so nothing on it failed: the earlier failure still holds it.
+    p.mainRun(next.sha, null);
+    expect(hold(next.sha).stderr).toContain(SAYS.failed(broken));
+    const fixed = p.merge('passed');
+    expect(hold(fixed.sha)).toEqual({ status: 0, stdout: `release-hold: no end-to-end test holds ${fixed.sha}\n`, stderr: '' });
+    for (const { sha } of [broken, next]) expect(hold(sha).status).toBe(1);
+    expect(hold(p.base).status).toBe(0);
+  });
+
+  it('is not held for a test the main branch has dropped since', () => {
+    const p = owing();
+    p.merge('cancelled');
+    const { sha } = p.merge(null, () => {
+      rmSync(join(p.root, USERS));
+      write(p.root, 'pipeline/end-to-end-tests.txt', 'e2e/ \n');
+    });
+    expect(p.asked(['release-hold', sha])).toMatchObject({ status: 0, stderr: '' });
+  });
+
+  // covers integration: release-waits-for-the-main-branch-end-to-end-tests#4
+  it('is refused, saying why, when GitHub does not answer or the history is not there', () => {
+    const p = owing();
+    const { sha } = p.merge(null);
+    const unknown = p.asked(['staging', 'tag', '1.5.0'], { GITHUB_REPOSITORY: 'acme/other' });
+    expect(unknown.status).toBe(1);
+    expect(unknown.stderr).toMatch(/- which end-to-end tests the main branch owes could not be told: could not ask GitHub \(gh api .*\): gh: Not Found \(HTTP 404\)\. In GitHub Actions the step needs GH_TOKEN, and its job the permissions actions: read and pull-requests: read \(this question needs actions: read\)\n/);
+    expect(git(p.origin, 'tag', '--list', '*rc*')).toBe('');
+    const shallow = join(p.dir, 'shallow');
+    git(p.dir, 'clone', '-q', '--depth', '1', `file://${p.origin}`, shallow);
+    const cut = p.asked(['release-hold', sha], { GIT_DIR: join(shallow, '.git'), GIT_WORK_TREE: shallow });
+    expect(cut.status).toBe(1);
+    expect(cut.stderr).toContain('The checkout is shallow: fetch the whole history');
+  });
+
+  // covers integration: release-waits-for-the-main-branch-end-to-end-tests#6
+  it('is held by nothing, and GitHub is not asked, without the list or without the stage', () => {
+    const p = owing({ list: false });
+    p.merge('failed');
+    expect(p.asked(['release-hold']).status).toBe(0);
+    expect(p.asked(['staging', 'tag', '1.5.0'])).toEqual({ status: 0, stdout: 'tag=v1.5.0-rc.1\n', stderr: 'staging: v1.5.0-rc.1 tagged and pushed\n' });
+    const stageless = owing();
+    git(stageless.root, 'rm', '-q', 'pipeline/end-to-end.sh');
+    commit(stageless.root, 'no end-to-end stage');
+    expect(stageless.asked(['release-hold']).status).toBe(0);
+    expect(p.calls() + stageless.calls()).toBe('');
+  });
+
+  it('is asked of a commit that exists, and of one alone', () => {
+    const { root } = project();
+    expect(run(root, 'release-hold', 'nowhere')).toMatchObject({ status: 2, stderr: 'release-hold: nowhere is not a commit here\n' });
+    for (const args of [['a', 'b'], ['--commit']]) expect(run(root, 'release-hold', ...args).status).toBe(2);
+  });
+});
+
 describe('the release line', () => {
   // covers integration: staging-checks-a-tagged-release-candidate#8
   it('names a version the notes on origin hold and no release tag does, a candidate tag being none', () => {

@@ -131,22 +131,6 @@ release-notes-stay-a-readable-size:
   seen:
     status: idea
     blockers: []
-release-waits-for-the-main-branch-end-to-end-tests:
-  band: B
-  value: 4
-  valueWhy: Without it, a project whose pull requests run only some end-to-end tests can
-    release a commit the rest have failed on.
-  effort: 4
-  effortWhy: Both release steps and /release ask one new question, and a failed test has
-    to hold until that same test passes.
-  verdict: "Do next, in the same release as the selection of end-to-end tests on pull
-    requests, which opens the gap this closes."
-  evidence: "2026-12-24: tropis-staging.yml runs the end-to-end stage with no branch
-    environment, and neither staging tag nor promote check in scripts/pipeline.mjs is
-    given the main branch's runs."
-  seen:
-    status: shaped
-    blockers: []
 setup-offers-to-create-the-repository:
   band: C
   value: 2

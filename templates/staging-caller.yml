@@ -22,10 +22,15 @@ on:
 jobs:
   staging:
     uses: ./.github/workflows/tropis-staging.yml
-    # The run pushes the candidate's tag. Naming one permission takes away every other, so
-    # add here what your deploy needs, such as id-token: write.
+    # The run pushes the candidate's tag. It also reads whether the main branch's end-to-end
+    # tests have passed, where the project keeps pipeline/end-to-end-reach.txt; checks: read
+    # lets a refusal name the tests that failed. Naming one permission takes away every
+    # other, so add here what your deploy needs, such as id-token: write.
     permissions:
+      actions: read
+      checks: read
       contents: write
+      pull-requests: read
     secrets: inherit
     with:
       commit: ${{ inputs.commit || github.sha }}
