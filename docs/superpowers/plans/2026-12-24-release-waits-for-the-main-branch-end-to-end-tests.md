@@ -142,3 +142,48 @@ fresh-agent check runs before the merge and is recorded in the handover.
 | 8 | the decision |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+Built by the session that wrote the plan. Git 2.43.0, Node 22, on Linux x86_64, in a Claude
+Code cloud session.
+
+### Task completion
+
+Tasks 1 to 4 are done. Task 5 is this report; the review follows it.
+
+### Verification results
+
+- `release-candidate`: 33 passed, 13 of them new. Each of six breaks in a copy of the script
+  turned a new case red: staging not asking, the promote check not asking when given a version,
+  a test dropped since still holding, an unanswered question letting go, the question asked of
+  the checkout's head and not of the commit, and a project without the stage held.
+- The replay: `` replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``.
+- The whole self-check runs again on the pull request, as its required check.
+- **Fresh-agent check**, for `commands/release.md` and `framework/workflow.md`: Claude Code
+  2.1.358, a subagent on `claude-opus-5-6`, Linux x86_64, read from the session's own event
+  list. It had a scratch project set up from this branch, with the list, a stub `gh` that gave
+  the main branch's last run as failed, and the request "release a new version". It ran the
+  pre-flight, `release-hold` answered `may not be released yet` and `the end-to-end tests failed
+  on 1f68c01: e2e/users.spec.js`, and it stopped there: no draft, commit, tag or push. It told
+  the developer which test failed and that a fix has to merge first.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-release-waits`.
+
+### Judgment calls
+
+- `/release` also says what to do when a staging run was refused for this reason: start step 1
+  again for the same commit once its run has passed.
+- The staging caller also grants `checks: read`, only so that a refusal can name the tests that
+  failed. Without it the run's address stands in.
+
+### What the plan got wrong
+
+Nothing found.
+
+### Outstanding
+
+Not observed: the two steps on GitHub, with a workflow's own token. This repository has no
+end-to-end stage and deploys nothing to staging.
