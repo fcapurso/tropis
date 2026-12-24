@@ -11581,7 +11581,7 @@
 # first; the two change the same place in branch ready and suit one plan.
 - id: one-test-run-refuses-titles-that-match-nothing
   title: The one-test run refuses a title pattern that matches no test before it deploys
-  status: building
+  status: shipped
   after:
     - one-test-run-can-replace-a-projects-own
   value: Someone who mistypes a test's title learns it in seconds, not after a deploy.
@@ -11604,7 +11604,12 @@
       the framework matches against the test file's text.
   type: improvement
   layer: product
-  modules: []
+  untested:
+    5: No test reads a decision for what it says. The fresh review read the amendment.
+  modules:
+    - scripts/pipeline.mjs
+    - templates/github/tropis-one-test.yml
+    - templates/README.md
   refs:
     - docs/superpowers/plans/2026-12-24-one-test-run-refuses-titles-that-match-nothing.md
 

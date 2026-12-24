@@ -125,21 +125,6 @@ main-branch-runs-only-the-end-to-end-tests-still-owed:
   seen:
     status: shaped
     blockers: []
-one-test-run-refuses-titles-that-match-nothing:
-  band: B
-  value: 2
-  valueWhy: A mistyped title costs a deploy, and can pass although nothing ran.
-  effort: 2
-  effortWhy: One optional project script, called before the environment is touched, and
-    its place in the operator guide.
-  verdict: "Do next, straight after the item that has the one-test run refuse a wrong file
-    first, which changes the same place."
-  evidence: "2026-12-24: run end-to-end in scripts/pipeline.mjs hands the pattern to the
-    stage as TROPIS_TEST_TITLES unchecked, and the one-test workflow runs it after branch
-    ready."
-  seen:
-    status: shaped
-    blockers: []
 pipeline-runs-on-gitlab:
   band: D
   value: 2

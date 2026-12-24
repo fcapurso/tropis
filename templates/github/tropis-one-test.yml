@@ -52,12 +52,20 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
-      # Refuses a wrong file before anything is created or deployed. Labels the pull
-      # request before it creates its environment, which needs pull-requests: write.
-      - run: node .tropis/scripts/pipeline.mjs branch ready "$BRANCH" --file "$FILE" --summary "$GITHUB_STEP_SUMMARY"
+      # Refuses a wrong file, and where the project has pipeline/end-to-end-list.sh a
+      # pattern that selects no test, before anything is created or deployed. Labels the
+      # pull request before it creates its environment, which needs pull-requests: write.
+      - run: |
+          set -euo pipefail
+          args=(--summary "$GITHUB_STEP_SUMMARY")
+          if [ -n "$TITLES" ]; then
+            args+=(--titles "$TITLES")
+          fi
+          node .tropis/scripts/pipeline.mjs branch ready "$BRANCH" --file "$FILE" "${args[@]}"
         env:
           BRANCH: ${{ github.ref_name }}
           FILE: ${{ inputs.file }}
+          TITLES: ${{ inputs.titles }}
           GH_TOKEN: ${{ github.token }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
       - run: |

@@ -873,12 +873,33 @@ own run, where `deploy.sh` records that one. It then runs
 `end-to-end.sh` with `TROPIS_TEST_FILE`, the file's path from the project root, and, when
 given, `TROPIS_TEST_TITLES`, the pattern. Pass them to your test tool, as in
 `npx playwright test "$TROPIS_TEST_FILE" --grep "$TROPIS_TEST_TITLES"`; a stage that reads
-neither runs its whole suite. Nothing else runs: no other stage and no gate. The run
-joins no concurrency group, so it never cancels a pull request's pending deploy; a stage that takes the stage lock takes it here
-too, and the caller then grants what the lock needs, as `pipeline.yml` does. It saves no
-cache, and keeps `end-to-end-evidence/` as a pipeline run does, which counts against the
-same storage. Locally, `node .tropis/scripts/pipeline.mjs run end-to-end --file <path>`
-runs the same selection.
+neither runs its whole suite.
+
+To have a mistyped title refused before anything is created or deployed, add
+`pipeline/end-to-end-list.sh`, which asks your test tool what the selection holds. It gets
+what the stage gets, `TROPIS_TEST_FILE`, `TROPIS_TEST_TITLES` when a pattern was given and
+your secrets, but not `TROPIS_ENVIRONMENT` or `TROPIS_BRANCH`, since there may be no
+environment yet: it must need none. It prints the selected tests, one per line, and nothing
+else. For Playwright:
+
+```bash
+set -euo pipefail
+npx playwright test "$TROPIS_TEST_FILE" --grep "${TROPIS_TEST_TITLES:-}" --no-deps --list --reporter=list | grep '›'
+```
+
+Without `--reporter=list` the tests are printed by the reporter your configuration names,
+which may print none. The `grep` keeps the lines that name a test, because Playwright
+prints a heading and a total even when it selects none. When the script prints nothing or
+fails, the run stops, naming the file and the pattern and showing what the script said;
+otherwise the run's summary lists the tests. Without the script a run with a pattern says
+that its titles were not checked before the deploy.
+
+The one-test run runs no other stage and no gate. It joins no concurrency group, so it
+never cancels a pull request's pending deploy; a stage that takes the stage lock takes it
+here too, and the caller then grants what the lock needs, as `pipeline.yml` does. It saves
+no cache, and keeps `end-to-end-evidence/` as a pipeline run does, which counts against
+the same storage. Locally, `node .tropis/scripts/pipeline.mjs run end-to-end --file
+<path>` runs the same selection.
 
 `node .tropis/scripts/pipeline.mjs run unit --file <path>` gives `pipeline/unit.sh` the
 same `TROPIS_TEST_FILE`; pass it to your test tool so one file runs, as a stage that
