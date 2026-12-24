@@ -396,6 +396,9 @@
     "covers-tags-count-in-a-projects-own-tooling-folder": [
       "Naming a folder applies to the whole history, so some legacy items may become new work.",
       "Tags in files with Windows line endings are not read when an item ships. That was so already; filed as covers-tags-in-files-with-windows-line-endings-count."
+    ],
+    "one-test-run-refuses-titles-that-match-nothing": [
+      "The check, a project script pipeline/end-to-end-list.sh, also runs when no title is given, so a file with no tests is refused too."
     ]
   },
   "models": {
