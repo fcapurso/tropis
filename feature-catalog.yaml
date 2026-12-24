@@ -11396,7 +11396,7 @@
 # one-end-to-end-spec-runs-on-a-deployed-environment (leaves nothing behind on the host).
 - id: one-test-run-can-replace-a-projects-own
   title: The one-test run keeps its evidence, labels the environment it creates and refuses a wrong file first
-  status: shaped
+  status: building
   value: A project can use the shipped one-test run instead of a workflow of its own,
     because a run leaves as much to work from as the pipeline does. One adopter compared
     the two and kept its own for three reasons, and with any one of them left such a
@@ -11429,7 +11429,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-24-one-test-run-can-replace-a-projects-own.md
 
 # Raised by first-adopter's upstream flush of 2026-12-24. Amends FW-100, whose run deploys
 # whenever the environment is not on the branch's head. The same flush first asked for the
@@ -11437,7 +11438,7 @@
 # asks for that.
 - id: one-test-run-deploys-only-for-a-change-to-the-app
   title: The one-test run does not redeploy when only tests changed
-  status: shaped
+  status: building
   type: improvement
   layer: product
   value: Someone fixing an end-to-end test tries it in the time the test takes. Today
@@ -11458,7 +11459,8 @@
       tests; a change to one deploys as today.
     - The decision record says what this changes in FW-100, and why.
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-24-one-test-run-can-replace-a-projects-own.md
 
 # Raised by first-adopter's upstream flush of 2026-12-24. That project has worked this way
 # since November 2026, with a mapping, a guard and an after-merge run of its own. Its one
