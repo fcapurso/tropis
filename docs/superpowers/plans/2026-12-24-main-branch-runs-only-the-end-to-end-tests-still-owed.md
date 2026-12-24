@@ -164,3 +164,71 @@ Code cloud session.
 - Not observed: the jobs on GitHub. This repository has no end-to-end stage.
 - No fresh-agent check is owed for `framework/`: only decisions were added there, which
   instruct no agent.
+
+## Review record
+
+Written by the session that built the plan, from the reports of five fresh Claude Code
+subagents on `claude-opus-5-6`, Linux x86_64, git 2.43.0. Three read the whole branch; the
+last two read only the fixes that changed what counts as owed. Subagent tokens: 185,039,
+160,637, 201,920, 139,280 and 139,452.
+
+### Checks re-run
+
+- By the reviewers: `pipeline` from the committed branch, twice whole and otherwise the cases
+  that bear on the change; `criteria-covered.mjs check` and the documentation check. Between
+  them they broke the script about thirty ways. Of the breaks no case noticed, those that could
+  lose a test by an ordinary route now have one.
+- By the builder, on the final commit: `pipeline`, `framework-integrity`,
+  `optional-features`, `decision-titles`, `private-material`, `host-neutral`, the replay and
+  the installed release's checks. The pull request's required check runs the whole self-check.
+
+### Found
+
+Public exposure: every reviewer read the diff it was given for names, home paths, hostnames,
+addresses and session ids: nothing.
+
+Search guidance: one sentence and one bullet of `docs/user/guides/maintainer.md` changed. Its
+title, description, name and headings still fit, and neither adds a link or a picture.
+
+1. A failed run's tests could be dropped: when it had been given every test because GitHub did
+   not answer, when it was started again, or when an earlier merge was — fixed: after a run that
+   failed, was cut short or was started again, every test is owed until one passes.
+2. A push of prose while an earlier run was still going could turn green and hide that run's
+   failure — fixed: while an earlier run may still fail, every test is owed.
+3. The list, or the list of tests, removed and put back lost what was owed — fixed: every test
+   is owed.
+4. A stacked pull request was credited with tests chosen against another base — fixed: it runs
+   every test when it merges into another branch than the main one.
+5. A stacked pull request of prose, retargeted to the main branch, was credited with tests that
+   never ran on the code under it — fixed: a pull request's tests count only where a run of its
+   branch shows they passed on that code. A first fix, running every stage on it, asked for an
+   environment nobody created; the fourth review caught that, and it was replaced.
+6. A commit pushed straight to the main branch was folded into a later pull request that also
+   held it — fixed: a commit with a run of its own, and any pushed with it, count by themselves.
+7. An older run of the same code was credited with the tests of the final diff — fixed: with
+   those of its own commit.
+8. `plan` crashed on a list not yet committed, an exact match was hidden by the rebase check,
+   and sentences in the guide, FW-048 and FW-153 were out of date — fixed.
+9. A list that keeps no listed test runs every test on every push — kept: it is safe, and the
+   list's own guard reports it.
+10. A rebase merge of 30 commits or more runs every test — kept, and FW-154 says so.
+11. A commit pushed straight to the main branch with its run suppressed, then held by a later
+    pull request, is still folded into it — kept: it needs an ungated main branch and a skipped
+    run, and nothing on GitHub tells it from a rebase merge.
+12. The stages other than the end-to-end one are still skipped for a prose pull request
+    stacked on unchecked code and retargeted — kept: it was so before this plan.
+13. Nothing here shows the jobs on GitHub — kept: this repository has no end-to-end stage. The
+    first project with the list shows them.
+
+The last correction, 7, is the edit the fifth reviewer tried and proposed, so no sixth review
+was run. No manual check: nothing has a screen.
+
+### Tests changed
+
+- `guards/pipeline.test.js`: a push planned without asking GitHub, the summary said the main
+  branch runs every test, and the main branch's job did. Criterion 1 moves all three.
+  `` replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``
+
+### Learnings routed
+
+No durable change beyond the decision and the operator guide.

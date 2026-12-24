@@ -5972,6 +5972,26 @@ exit 1
       expect(main.owed().tests).toBe('none');
     });
 
+    // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#2
+    it('counts the tests the run that passed was given, when the branch took main in and backed it out', () => {
+      const main = mainBranch();
+      git(main.root, 'checkout', '-q', '-b', 'topic');
+      const ran = change(main.root, 'src/home.js');
+      git(main.root, 'checkout', '-q', 'main');
+      main.mainRun(change(main.root, 'src/billing/a.js'), 'passed');
+      git(main.root, 'checkout', '-q', 'topic');
+      git(main.root, 'merge', '-q', '-m', 'take main in', 'main');
+      git(main.root, 'checkout', '-q', ran, '--', 'src/billing/a.js');
+      const passed = commit(main.root, 'back it out');
+      git(main.root, 'checkout', '-q', 'main');
+      git(main.root, 'merge', '-q', '--squash', 'topic');
+      const sha = commit(main.root, 'squash');
+      main.pull(sha, passed, 7);
+      main.branchRuns(7, [passed, 'end-to-end', 'skipped'], [ran, 'end-to-end', 'success']);
+      main.mainRun(sha, 'running');
+      expect(main.owed().tests).toEqual(without('e2e/home.spec.js'));
+    });
+
     // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#1
     it('asks for no such run when the change reaches no test', () => {
       const main = mainBranch();

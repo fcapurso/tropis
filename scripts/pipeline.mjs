@@ -603,7 +603,7 @@ const codeSpan = (name) => `\`${name.replace(/[`\r\n]/g, '?')}\``;
 
 /**
  * How far back along the main branch owedTests looks for a run that passed. Each commit on
- * the way costs about five requests to GitHub.
+ * the way costs about seven requests to GitHub.
  */
 export const OWED_COMMITS = 30;
 
@@ -655,11 +655,11 @@ function mainBranchRun(root, github, commit, head) {
 }
 
 /**
- * Whether GitHub shows a run of the pull request's branch in which the end-to-end tests
- * passed on the code of `passed`: at that commit, or at one that differs from it in prose and
- * framework files alone, since a later run then skips them. A pull request of prose on top of
- * another branch's code has none, though its gate is green.
- * @returns {{ ran?: boolean, error?: string, permission?: string }}
+ * The run of the pull request's branch GitHub shows in which the end-to-end tests passed on
+ * the code of `passed`: at that commit, or at one that differs from it in prose and framework
+ * files alone, since a later run then skips them. A pull request of prose on top of another
+ * branch's code has none, though its gate is green.
+ * @returns {{ at?: string, error?: string, permission?: string }} `at` is that run's commit
  */
 function pullRequestRanTests(root, github, { commit: passed, branch, from }, prose) {
   const listed = github.runs(`event=pull_request&branch=${encodeURIComponent(branch)}`);
@@ -668,9 +668,9 @@ function pullRequestRanTests(root, github, { commit: passed, branch, from }, pro
     if (!hasCommit(root, run.head_sha) || holdsSameCode(root, run.head_sha, passed, prose) !== true) continue;
     const answer = github.jobsOf(run);
     if (answer.error) return answer;
-    if (answer.jobs.some((job) => PULL_REQUEST_JOB.test(String(job.name)) && job.conclusion === 'success')) return { ran: true };
+    if (answer.jobs.some((job) => PULL_REQUEST_JOB.test(String(job.name)) && job.conclusion === 'success')) return { at: run.head_sha };
   }
-  return { ran: false };
+  return {};
 }
 
 /** Whether two commits differ in prose and framework files alone, or not at all; null when git cannot compare them. */
@@ -719,12 +719,16 @@ function addedByMerge(root, github, commit, later) {
   if (same === null) return every(`git cannot compare ${short(passed)} with ${short(commit)}`);
   if (!same) return every(`${short(commit)} holds other code than pull request #${number} passed with`);
   if (noCode(passed)) return { tests: [] };
-  const reached = reachedTests(root, { base: `${commit}^1`, head: passed, at: commit });
-  if (reached.unknown) return every(`which tests pull request #${number} ran could not be told`);
+  const unknown = `which tests pull request #${number} ran could not be told`;
+  let reached = reachedTests(root, { base: `${commit}^1`, head: passed, at: commit });
+  if (reached.unknown) return every(unknown);
   if (reached.all || reached.tests.length > 0) {
     const proof = pullRequestRanTests(root, github, merge, prose);
     if (proof.error) return proof;
-    if (!proof.ran) return every(`no run of pull request #${number} is found in which its end-to-end tests passed on the code it merged`);
+    if (!proof.at) return every(`no run of pull request #${number} is found in which its end-to-end tests passed on the code it merged`);
+    // That run chose its tests by its own commit, which may be older than the one that merged.
+    reached = reachedTests(root, { base: `${commit}^1`, head: proof.at, at: proof.at });
+    if (!reached || reached.unknown) return every(unknown);
   }
   if (reached.all) return { tests: [] };
   const ran = new Set(reached.tests);
