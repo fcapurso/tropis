@@ -192,3 +192,71 @@ GitHub. The row is added.
 
 Not observed: the two steps on GitHub, with a workflow's own token. This repository has no
 end-to-end stage and deploys nothing to staging.
+
+## Review record
+
+Written by the session that built the plan, from the report of one fresh Claude Code subagent
+on `claude-opus-5-6`, Linux x86_64, git 2.43.0, which read the whole branch. Subagent tokens:
+163,720.
+
+### Checks re-run
+
+- By the reviewer, on the commit before the fixes: `release-candidate` 33 passed, `pipeline` 495
+  passed, `release` 1 failed and 122 passed, `host-neutral` 1 failed and 7 passed, 16 other
+  guards passed, `npm --prefix .tropis test` 356 passed. It broke the script twice in a
+  throwaway clone, and each break turned a new case red.
+- By the builder, after the fixes: `release` 123 passed, `host-neutral` 8 passed,
+  `release-candidate` 33 passed, `optional-features`, `operator-guide` and
+  `framework-integrity` passed. The pull request's required check runs the whole self-check.
+
+### Found
+
+Public exposure: the reviewer searched the diff for names, home paths, hostnames, addresses and
+session ids: nothing.
+
+Search guidance: one paragraph of `docs/user/guides/maintainer.md` was added under an existing
+heading. Its title, description, name and headings still fit, and it adds no link or picture:
+nothing.
+
+1. `guards/release.test.js` failed on a reworded sentence of `/release` — fixed: the sentence is
+   back, and the new question follows it.
+2. `guards/host-neutral.test.js` failed, because `release-candidate.mjs` now names `gh` — fixed:
+   the script is on its list, with why.
+3. The handover did not say that the first self-check had failed — fixed: it does now.
+4. The release notes and the optional feature did not say that a project with the list on a host
+   other than GitHub can no longer release — fixed: both do, and so does the operator guide.
+5. A promote job that lists its first permission loses all others, such as the one to push its
+   tag, and four texts did not say so — fixed in all four.
+6. The command list said that both next steps ask the question — fixed: it names the two that do.
+7. `/release` did not name the new refusal among those of step 2 — fixed.
+8. The refusal gave no way on for a commit that never had a run — fixed: release a later commit
+   that passed.
+
+Every fix is a sentence or a list entry, and none changes when a commit is held, so there was no
+second review. No manual check: nothing has a screen.
+
+### Outstanding disposition
+
+The two steps on GitHub with a workflow's own token are not observed. No backlog item: this
+repository has nothing to observe them with, and a missing permission is refused with its name.
+The first project that keeps the list and releases shows them.
+
+### Learnings routed
+
+None new: a script that starts to name `gh` owes an entry in `host-neutral`, which the guard
+itself says.
+
+### Merged because
+
+A release can no longer start on a commit whose end-to-end tests failed or are unfinished, and
+the two guards that were red are green.
+
+### Tests changed
+
+- `guards/pipeline.test.js` (changes): the staging caller granted `contents: write` alone.
+  Criteria 6 and 7 move it.
+  `` replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``
+- `guards/release-candidate.test.js` (adapts): new cases only; read on its own, no expectation
+  moves.
+- `guards/release.test.js` (adapts): one new case; no expectation moves.
+- `guards/host-neutral.test.js` (adapts): one entry on its list; no expectation moves.
