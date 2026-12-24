@@ -187,6 +187,21 @@ one-test-run-deploys-only-for-a-change-to-the-app:
   seen:
     status: shaped
     blockers: []
+one-test-run-refuses-titles-that-match-nothing:
+  band: B
+  value: 2
+  valueWhy: A mistyped title costs a deploy, and can pass although nothing ran.
+  effort: 2
+  effortWhy: One optional project script, called before the environment is touched, and
+    its place in the operator guide.
+  verdict: "Do next, straight after the item that has the one-test run refuse a wrong file
+    first, which changes the same place."
+  evidence: "2026-12-24: run end-to-end in scripts/pipeline.mjs hands the pattern to the
+    stage as TROPIS_TEST_TITLES unchecked, and the one-test workflow runs it after branch
+    ready."
+  seen:
+    status: shaped
+    blockers: []
 pipeline-runs-on-gitlab:
   band: D
   value: 2
@@ -222,6 +237,22 @@ release-notes-stay-a-readable-size:
     on 2026-12-19."
   seen:
     status: idea
+    blockers: []
+release-waits-for-the-main-branch-end-to-end-tests:
+  band: B
+  value: 4
+  valueWhy: Without it, a project whose pull requests run only some end-to-end tests can
+    release a commit the rest have failed on.
+  effort: 4
+  effortWhy: Both release steps and /release ask one new question, and a failed test has
+    to hold until that same test passes.
+  verdict: "Do next, in the same release as the selection of end-to-end tests on pull
+    requests, which opens the gap this closes."
+  evidence: "2026-12-24: tropis-staging.yml runs the end-to-end stage with no branch
+    environment, and neither staging tag nor promote check in scripts/pipeline.mjs is
+    given the main branch's runs."
+  seen:
+    status: shaped
     blockers: []
 setup-offers-to-create-the-repository:
   band: C
