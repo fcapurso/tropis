@@ -11663,6 +11663,8 @@
   type: improvement
   layer: product
   untested:
+    7: The notes are rewritten at each release, so no test holds their words. The fresh review
+      read them.
     8: No test reads a decision for what it says. The fresh review read it.
   modules:
     - scripts/release-candidate.mjs
