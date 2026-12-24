@@ -11498,6 +11498,9 @@
       main branch's run uses, with the alternatives rejected.
   modules: []
   refs: []
+  after:
+    - one-test-run-can-replace-a-projects-own
+    - one-test-run-deploys-only-for-a-change-to-the-app
 
 # The second half of first-adopter's item above, split from it when it was absorbed.
 - id: main-branch-runs-only-the-end-to-end-tests-still-owed

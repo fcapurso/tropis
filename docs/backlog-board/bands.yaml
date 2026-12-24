@@ -163,6 +163,7 @@ one-test-run-can-replace-a-projects-own:
   effort: 3
   effortWhy: Changes to one script command, one workflow and its caller, the operator
     guide and a step by hand for projects.
+  bundle: one-test-run
   verdict: "Do next, in one plan or one after the other with
     one-test-run-deploys-only-for-a-change-to-the-app, since both change branch ready."
   evidence: "2026-12-24: tropis-one-test.yml uploads nothing, readyCommand in
@@ -178,6 +179,7 @@ one-test-run-deploys-only-for-a-change-to-the-app:
   effort: 2
   effortWhy: One comparison in branch ready; the project's list of end-to-end tests
     already exists.
+  bundle: one-test-run
   verdict: "Do next, beside one-test-run-can-replace-a-projects-own."
   evidence: "2026-12-24: readyCommand in scripts/pipeline.mjs deploys whenever the
     commit deployed.sh prints is not the head; pipeline/end-to-end-tests.txt is the list
