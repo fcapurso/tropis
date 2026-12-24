@@ -345,7 +345,11 @@
     "main-branch-runs-only-the-end-to-end-tests-still-owed",
     "covers-tags-count-in-a-projects-own-tooling-folder"
   ],
-  "marks": {},
+  "marks": {
+    "one-test-run-can-replace-a-projects-own": {
+      "state": "planning"
+    }
+  },
   "notes": {},
   "models": {
     "one-test-run-can-replace-a-projects-own": "opus",
@@ -353,5 +357,8 @@
     "main-branch-runs-only-the-end-to-end-tests-still-owed": "opus",
     "a-better-local-version-is-proposed-to-tropis": "opus",
     "covers-tags-count-in-a-projects-own-tooling-folder": "opus"
+  },
+  "moved": {
+    "one-test-run-can-replace-a-projects-own": "2026-12-24T11:16:48Z"
   }
 }
