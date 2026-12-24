@@ -44,7 +44,7 @@ Choices you can make later, each in *The pipeline*:
 - an environment of its own for each open pull request, created and removed by scripts
   you write under `pipeline/branch/`;
 - running only the end-to-end tests a change can reach on a pull request, from a list you
-  keep in `pipeline/end-to-end-reach.txt`, and all of them on the main branch after the
+  keep in `pipeline/end-to-end-reach.txt`, and the others on the main branch after the
   merge;
 - a deploy to staging before each release, under `pipeline/staging/`;
 - keeping what your end-to-end or integration stage wrote as evidence for a person to

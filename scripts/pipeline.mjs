@@ -18,12 +18,12 @@
  * checked-out commit, for a run of one end-to-end test started by hand. `plan`
  * decides which stages run from the diff. Where the project keeps
  * pipeline/end-to-end-reach.txt, a pull request's plan also chooses the end-to-end
- * tests its change reaches, a push that merged a pull request which ran only some of
- * them runs them all, and `reach` checks the list. `to-main` reads paths on standard
- * input, one per line, and prints `yes <path>` or `no <path>` for each: whether
- * a commit of it may go straight to a main branch that is not gated, from
- * pipeline/prose.txt and the framework paths; the commit hook asks it. The
- * block at the bottom runs only when this file is the program.
+ * tests its change reaches, a push runs those the pull requests merged since the main
+ * branch last passed did not run (`owed` says which), and `reach` checks the list.
+ * `to-main` reads paths on standard input, one per line, and prints `yes <path>` or
+ * `no <path>` for each: whether a commit of it may go straight to a main branch that is
+ * not gated, from pipeline/prose.txt and the framework paths; the commit hook asks it.
+ * The block at the bottom runs only when this file is the program.
  * In GitHub Actions a failing command also ends with an error annotation carrying what it said.
  */
 import { spawnSync } from 'node:child_process';
@@ -151,7 +151,28 @@ const FULL_RUN = {
 };
 
 function git(root, args) {
-  return spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+  return spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: GH_MAX_BUFFER });
+}
+
+/**
+ * The project as it stood at `revision`, or as it is checked out without one: `read` gives
+ * a file's text, or null when there is none, and `files` lists every path.
+ */
+function projectAt(root, revision) {
+  if (revision === undefined) {
+    return {
+      read: (path) => (existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : null),
+      files: () => projectFiles(root),
+    };
+  }
+  return {
+    read: (path) => {
+      const shown = git(root, ['show', `${revision}:${path}`]);
+      return shown.status === 0 ? shown.stdout : null;
+    },
+    files: () => git(root, ['ls-tree', '-r', '-z', '--name-only', '--full-tree', revision]).stdout
+      .split('\0').filter((path) => path !== ''),
+  };
 }
 
 /** `*` stays inside one path segment. `**` crosses segments, including none. */
@@ -254,18 +275,12 @@ export const TEST_LIST_STAGES = Object.freeze(['sanity', 'integration', 'end-to-
  * @returns {'sanity' | 'integration' | 'end-to-end' | 'unit'}
  */
 export function stageOfTest(root, path) {
-  return testStages(root)(path);
+  return testStages(projectAt(root))(path);
 }
 
-/** stageOfTest for many paths: the lists are read once. */
-function testStages(root) {
-  const lists = TEST_LIST_STAGES.map((stage) => {
-    try {
-      return { stage, text: readFileSync(join(root, 'pipeline', `${stage}-tests.txt`), 'utf8') };
-    } catch {
-      return { stage, text: null };
-    }
-  });
+/** stageOfTest for many paths of one projectAt: the lists are read once. */
+function testStages(project) {
+  const lists = TEST_LIST_STAGES.map((stage) => ({ stage, text: project.read(`pipeline/${stage}-tests.txt`) }));
   return (path) => lists.find(({ text }) => matchesPatterns(path, text))?.stage ?? 'unit';
 }
 
@@ -374,9 +389,8 @@ function classify(root, proseOnly) {
   return stages;
 }
 
-function readProse(root) {
-  const prosePath = join(root, 'pipeline', 'prose.txt');
-  return existsSync(prosePath) ? readFileSync(prosePath, 'utf8') : null;
+function readProse(root, revision) {
+  return projectAt(root, revision).read('pipeline/prose.txt');
 }
 
 const CODE_STAGES = STAGES.filter((stage) => stage !== 'framework' && stage !== 'deploy');
@@ -489,15 +503,17 @@ function projectFiles(root) {
 }
 
 /**
- * The project's reach list read against its files, or null when it keeps none. Each
- * entry says whether it matches a path, and the tests it reaches by name.
+ * The project's reach list read against its files, both as they stood at `revision` when
+ * one is given, or null when it keeps none. Each entry says whether it matches a path, and
+ * the tests it reaches by name.
  */
-function readReach(root) {
-  const path = join(root, REACH_LIST);
-  if (!existsSync(path)) return null;
-  const { entries: parsed, problems } = parseReach(readFileSync(path, 'utf8'));
-  const files = projectFiles(root);
-  const stageOf = testStages(root);
+function readReach(root, revision) {
+  const project = projectAt(root, revision);
+  const text = project.read(REACH_LIST);
+  if (text === null) return null;
+  const { entries: parsed, problems } = parseReach(text);
+  const files = project.files();
+  const stageOf = testStages(project);
   const isTest = (file) => stageOf(file) === 'end-to-end';
   const tests = files.filter(isTest);
   if (parsed.length === 0 && problems.length === 0) problems.push(`${REACH_LIST} has no entry`);
@@ -550,20 +566,21 @@ function changedPaths(root, base, head) {
  * file the first entry that matches it adds what it reaches; prose and framework files
  * that are no test are left out. `all` when anything is unsure (`unmatched` names the
  * files no entry matches, `why` any other reason) and when the tests reached are all there
- * are. `unknown` says the changed files could not be told at all.
+ * are. `unknown` says the changed files could not be told at all. With `at`, the list, the
+ * tests and the prose list are those of that commit rather than the checkout's.
  * @param {string} root
- * @param {{ base?: string, head?: string }} revisions
+ * @param {{ base?: string, head?: string, at?: string }} revisions
  * @returns {{ all: boolean, tests: string[], total: number, unmatched: string[], why?: string, unknown?: boolean } | null}
  */
-export function reachedTests(root, { base, head = 'HEAD' }) {
-  const reach = readReach(root);
+export function reachedTests(root, { base, head = 'HEAD', at }) {
+  const reach = readReach(root, at);
   if (!reach) return null;
   const total = reach.tests.length;
   const every = (rest) => ({ all: true, tests: reach.tests, total, unmatched: [], ...rest });
   if (reach.problems.length > 0) return every({ why: `the list has a problem: ${reach.problems[0]}` });
   const paths = changedPaths(root, base, head);
   if (!paths || paths.length === 0) return every({ why: 'the changed files could not be told', unknown: true });
-  const prose = readProse(root);
+  const prose = readProse(root, at);
   const reached = new Set();
   const unmatched = [];
   let why;
@@ -585,25 +602,154 @@ export function reachedTests(root, { base, head = 'HEAD' }) {
 const codeSpan = (name) => `\`${name.replace(/[`\r\n]/g, '?')}\``;
 
 /**
- * What a plan says of the end-to-end tests it chose, as one Markdown paragraph: the tests
- * and the files no entry matches on a pull request, and on a push why every test runs.
+ * How far back along the main branch owedTests looks for a run that passed. Each commit on
+ * the way costs up to five requests to GitHub.
  */
-function reachParagraph({ reached, event }) {
-  const names = (paths) => paths.map(codeSpan).join(', ');
-  if (event === 'push') {
-    return `**Every end-to-end test runs on the main branch:** ${reached.unknown
-      ? 'which of them the pull request ran could not be told'
-      : `the pull request ran ${reached.tests.length} of ${reached.total}`}.`;
+export const OWED_COMMITS = 30;
+
+const END_TO_END_JOB = /(^|\/ )end-to-end(-main)?$/;
+
+/**
+ * How the pipeline's push run on one commit of the main branch left the end-to-end tests:
+ * `settled` when its end-to-end job passed, or when none started and the gate passed, since
+ * the plan then found nothing owed. The job's own result is read before the gate's: a run
+ * waiting for that job starts while the gate is still to come. Otherwise `state` is
+ * `failed`, `unfinished`, or `not run` for a run that is missing, was cancelled, or
+ * stopped before the tests.
+ * @returns {{ settled?: boolean, state?: string, run?: string, error?: string, permission?: string }}
+ */
+function mainBranchRun(github, commit) {
+  const listed = github.runs(`event=push&head_sha=${commit}`);
+  if (listed.error) return listed;
+  const run = listed.runs[0];
+  if (!run) return { settled: false, state: 'not run' };
+  const answer = github.jobsOf(run);
+  if (answer.error) return answer;
+  const ran = answer.jobs.filter((job) => END_TO_END_JOB.test(String(job.name)) && job.conclusion !== 'skipped');
+  const settled = ran.some((job) => job.conclusion === 'success') || (ran.length === 0 && gateIsGreen(answer.jobs));
+  if (settled) return { settled, run: run.html_url };
+  const failed = ran.some((job) => job.conclusion === 'failure' || job.conclusion === 'timed_out');
+  const unfinished = run.status !== 'completed';
+  return { settled, state: (failed && 'failed') || (unfinished && 'unfinished') || 'not run', run: run.html_url };
+}
+
+/**
+ * The end-to-end tests one merge added to what the main branch owes: those its pull request
+ * did not run, by its own change and by the list as it stood at the merge, and none for a
+ * change of prose and framework files alone. `every` with `why` when that cannot be told, or
+ * when no pull request ran the merged code. Null for a
+ * commit that landed with a later one of `later`, as all but the last of a rebase merge do:
+ * the pull request is counted there.
+ * @returns {{ every?: boolean, tests?: string[], why?: string, error?: string, permission?: string } | null}
+ */
+function addedByMerge(root, github, commit, later) {
+  const short = (hash) => String(hash).slice(0, 7);
+  const every = (why) => ({ every: true, why });
+  const merge = github.passedMerge(commit);
+  if (merge.error) return merge;
+  if (merge.pulls.some((pull) => later.has(pull.merge_commit_sha))) return null;
+  const prose = readProse(root, commit);
+  /** Whether the change from the merge's parent to `head` holds no code; a pull request's is judged whole. */
+  const noCode = (head) => {
+    const paths = changedPaths(root, `${commit}^1`, head) ?? [];
+    return paths.length > 0 && isProseAndFramework(paths, prose);
+  };
+  if (!merge.commit) return !merge.number && noCode(commit) ? { tests: [] } : every(merge.why);
+  const { commit: passed, number } = merge;
+  // Its parent is then the branch's own commit before it, not where the pull request started.
+  if (passed === commit) return every(`${short(commit)} was pushed as pull request #${number} had it, not merged`);
+  const known = () => git(root, ['rev-parse', '--verify', '--quiet', `${passed}^{commit}`]).status === 0;
+  // The merged branch is usually deleted by now, but GitHub still serves its commits.
+  if (!known()) git(root, ['fetch', '--no-tags', '--quiet', 'origin', passed]);
+  if (!known()) return every(`${short(passed)}, where pull request #${number} passed, could not be fetched`);
+  const diff = git(root, ['diff', '--name-only', '-z', '--no-renames', passed, commit, '--']);
+  if (diff.status !== 0) return every(`git cannot compare ${short(passed)} with ${short(commit)}`);
+  const differs = diff.stdout.split('\0').filter((path) => path !== '');
+  if (differs.length > 0 && !isProseAndFramework(differs, prose)) {
+    return every(`${short(commit)} holds other code than pull request #${number} passed with`);
   }
+  if (noCode(passed)) return { tests: [] };
+  const reached = reachedTests(root, { base: `${commit}^1`, head: passed, at: commit });
+  if (reached?.unknown) return every(`which tests pull request #${number} ran could not be told`);
+  if (!reached || reached.all) return { tests: [] };
+  const ran = new Set(reached.tests);
+  return { tests: readReach(root, commit).tests.filter((test) => !ran.has(test)) };
+}
+
+/**
+ * The end-to-end tests the main branch owes at `head`: those the pull requests merged since
+ * its last run that passed did not run, each judged as addedByMerge does, and still there at
+ * `head`. Null in a project without the list. Worked out from the commits and from GitHub's
+ * record of runs each time, so there is nothing to keep: a run that failed, was cancelled or
+ * has not finished settles nothing, and its tests stay owed. `all` with `why` when every
+ * test is owed; `unknown` as well when that is only because GitHub or git could not say, or
+ * no run that passed is within OWED_COMMITS commits.
+ *
+ * `commits` lists, newest first, each commit since the run that passed (`since`), with what
+ * it added and its own run's `state`, as mainBranchRun gives it: a release step reads
+ * from it whether an owed test failed or has not run yet.
+ * @param {string} root
+ * @param {{ head?: string, repository?: string }} [options] `repository` as owner/name;
+ *   outside GitHub Actions `{owner}/{repo}` has gh fill it in from the checkout's origin
+ * @returns {{ all: boolean, tests: string[], total: number, why?: string, unknown?: boolean, permission?: string, since?: string,
+ *   commits: { commit: string, state: string, run?: string, every?: boolean, tests?: string[], why?: string }[] } | null}
+ */
+export function owedTests(root, { head = 'HEAD', repository = process.env.GITHUB_REPOSITORY } = {}) {
+  const reach = readReach(root, head);
+  if (!reach) return null;
+  const { tests } = reach;
+  const total = tests.length;
+  const commits = [];
+  const unsure = (why, permission) => ({ all: true, tests, total, why, unknown: true, permission, commits });
+  if (!repository) return unsure('GITHUB_REPOSITORY is not set, so GitHub cannot be asked');
+  const history = git(root, ['rev-list', '--first-parent', `--max-count=${OWED_COMMITS}`, head, '--']);
+  if (history.status !== 0) return unsure('git cannot list the commits of the main branch');
+  const github = workflowOnGitHub(repository, MAIN_WORKFLOW);
+  const later = new Set();
+  let since;
+  for (const commit of history.stdout.split('\n').filter((line) => line !== '')) {
+    const own = mainBranchRun(github, commit);
+    if (own.error) return unsure(own.error, own.permission);
+    if (own.settled) {
+      since = commit;
+      break;
+    }
+    const added = addedByMerge(root, github, commit, later);
+    if (added?.error) return unsure(added.error, added.permission);
+    later.add(commit);
+    if (added) commits.push({ commit, state: own.state, run: own.run, ...added });
+  }
+  if (since === undefined) return unsure(`no run of the main branch that passed was found in its last ${OWED_COMMITS} commits`);
+  const whole = commits.find(({ every }) => every);
+  const named = new Set(commits.flatMap((entry) => entry.tests ?? []));
+  const owed = whole ? tests : tests.filter((test) => named.has(test));
+  const all = whole !== undefined || (total > 0 && owed.length === total);
+  return { all, tests: owed, total, why: whole?.why ?? (all ? 'each of them is owed' : undefined), since, commits };
+}
+
+/** What owedTests found, as one Markdown paragraph. */
+function owedParagraph(owed) {
+  const passed = codeSpan(String(owed.since).slice(0, 7));
+  if (owed.all) return `**Every end-to-end test runs on the main branch:** ${owed.why.replace(/[`\r\n]/g, '?')}.`;
+  if (owed.tests.length === 0) return `**No end-to-end test is owed on the main branch:** the merges since ${passed} passed left none to run.`;
+  return `**End-to-end tests the main branch owes**, ${owed.tests.length} of ${owed.total}, which the pull requests merged since ${passed} passed did not run: ${owed.tests.map(codeSpan).join(', ')}.`;
+}
+
+/**
+ * What a pull request's plan says of the end-to-end tests it chose, as one Markdown
+ * paragraph: the tests, and the files no entry matches.
+ */
+function reachParagraph(reached) {
+  const names = (paths) => paths.map(codeSpan).join(', ');
   if (reached.all) {
     const reasons = reached.unmatched.length > 0 ? [`no entry of ${REACH_LIST} matches ${names(reached.unmatched)}`] : [];
     if (reached.why) reasons.push(reached.why.replace(/[`\r\n]/g, '?'));
     return `**Every end-to-end test runs:** ${reasons.join('; ')}.`;
   }
   if (reached.tests.length === 0) {
-    return `**No end-to-end test runs:** the change reaches none, by ${REACH_LIST}, and nothing is deployed for them. The main branch runs every one after the merge.`;
+    return `**No end-to-end test runs:** the change reaches none, by ${REACH_LIST}, and nothing is deployed for them. The main branch runs them after the merge.`;
   }
-  return `**End-to-end tests this change reaches**, ${reached.tests.length} of ${reached.total}, by ${REACH_LIST}: ${names(reached.tests)}. The main branch runs every one after the merge.`;
+  return `**End-to-end tests this change reaches**, ${reached.tests.length} of ${reached.total}, by ${REACH_LIST}: ${names(reached.tests)}. The main branch runs the others after the merge.`;
 }
 
 /**
@@ -617,30 +763,32 @@ function reachParagraph({ reached, event }) {
  *
  * Where the project keeps a reach list and the end-to-end stage would run, a pull
  * request's plan carries `reached`, the tests its change reaches, and the stage is `none`
- * when there are none. A push whose code passed runs the stage all the same, whole, unless
- * the pull request ran every test: the choice is worked out again from the pull request's
- * own change, whose files, the list included, are the ones being planned.
+ * when there are none. A push there runs the stage whenever a test is owed (owedTests),
+ * whatever the push itself changed: the run before it may have failed. `owed` then says
+ * what, or is `true` when the push plans the whole stage anyway; the job asks again when it
+ * starts, because an earlier run may have settled some of them by then.
  * @param {string} root
  * @param {{ base?: string, head?: string, passed?: string, event?: string }} [options]
- * @returns {{ stages?: Record<string, string>, reason?: string | null, passed?: string, note?: string, reached?: object, error?: string }}
+ * @returns {{ stages?: Record<string, string>, reason?: string | null, passed?: string, note?: string, reached?: object, owed?: object | true, error?: string }}
  */
 export function planStages(root, { base, head = 'HEAD', passed, event } = {}) {
   const whole = planFromDiff(root, { base, head });
   if (whole.error) return whole;
   const outcome = passed === undefined ? whole : applyPassed(root, whole, { passed, head, event });
-  if (outcome.error || whole.stages['end-to-end'] !== 'run') return outcome;
+  if (outcome.error) return outcome;
   const runs = outcome.stages['end-to-end'] === 'run';
-  if (event === 'pull_request') {
-    const reached = reachedTests(root, { base, head });
-    if (!reached) return outcome;
-    if (!reached.all && reached.tests.length === 0) return { ...outcome, stages: { ...outcome.stages, 'end-to-end': 'none' }, reached };
-    return runs ? { ...outcome, reached } : outcome;
+  if (event === 'push') {
+    if (!existsSync(join(root, REACH_LIST)) || !existsSync(join(root, 'pipeline', 'end-to-end.sh'))) return outcome;
+    if (runs) return { ...outcome, owed: true };
+    const owed = owedTests(root, { head });
+    if (!owed.all && owed.tests.length === 0) return outcome;
+    return { ...outcome, stages: { ...outcome.stages, 'end-to-end': 'run' }, owed };
   }
-  if (event !== 'push' || runs) return outcome;
-  const reached = reachedTests(root, { base, head: outcome.passed });
-  // A pull request whose list was unusable ran every test too: its plan said all.
-  if (!reached || (reached.all && !reached.unknown)) return outcome;
-  return { ...outcome, stages: { ...outcome.stages, 'end-to-end': 'run' }, reached };
+  if (event !== 'pull_request' || whole.stages['end-to-end'] !== 'run') return outcome;
+  const reached = reachedTests(root, { base, head });
+  if (!reached) return outcome;
+  if (!reached.all && reached.tests.length === 0) return { ...outcome, stages: { ...outcome.stages, 'end-to-end': 'none' }, reached };
+  return runs ? { ...outcome, reached } : outcome;
 }
 
 /**
@@ -2787,6 +2935,60 @@ function passedWarning(permission) {
     + '`node .tropis/scripts/pipeline.mjs permissions` says what to add.';
 }
 
+/** gh's answer to one request; one that could not be asked carries the permission it needs. */
+function askWith(path, permission) {
+  const answer = askGitHub(['api', path]);
+  return answer.error ? { error: answer.error, permission } : answer;
+}
+
+/** The pipeline's workflow, as main-status.mjs names it. */
+const MAIN_WORKFLOW = 'pipeline.yml';
+
+/**
+ * What GitHub says of one workflow's runs. Each answer is the value asked for, or
+ * `{ error, permission? }`; a wrong shape carries no permission.
+ * @param {string} repo owner/name
+ * @param {string | number} workflow its file name or id
+ */
+function workflowOnGitHub(repo, workflow) {
+  /** Its newest runs that match the query, newest first, as `{ runs }`. */
+  const runs = (query) => {
+    const answer = askWith(`repos/${repo}/actions/workflows/${workflow}/runs?${query}&per_page=10`, PASSED_ACTIONS);
+    if (answer.error) return answer;
+    if (!Array.isArray(answer.value?.workflow_runs)) return { error: 'the list of runs had an unexpected shape' };
+    return { runs: answer.value.workflow_runs };
+  };
+  /** One run's jobs, as `{ jobs }`. */
+  const jobsOf = (run) => {
+    const answer = askWith(`repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`, PASSED_ACTIONS);
+    if (answer.error) return answer;
+    if (!Array.isArray(answer.value?.jobs)) return { error: 'the list of jobs had an unexpected shape' };
+    return { jobs: answer.value.jobs };
+  };
+  /**
+   * The head commit a pull request passed at before it merged as `commit`, or `why` there
+   * is none, with its number when there is one; `pulls` are those GitHub gives for it.
+   */
+  const passedMerge = (commit) => {
+    const short = (hash) => String(hash).slice(0, 7);
+    const asked = askWith(`repos/${repo}/commits/${commit}/pulls`, PASSED_PULLS);
+    if (asked.error) return asked;
+    if (!Array.isArray(asked.value)) return { error: 'the list of pull requests had an unexpected shape' };
+    const pulls = asked.value;
+    const pull = pulls.find((candidate) => candidate.merge_commit_sha === commit);
+    if (!pull) return { pulls, why: `${short(commit)} was not merged from a pull request` };
+    const head = pull.head?.sha;
+    if (!head) return { error: 'the pull request has no head commit' };
+    const listed = runs(`event=pull_request&head_sha=${encodeURIComponent(head)}`);
+    if (listed.error) return listed;
+    const found = firstGreenRun(listed.runs, jobsOf);
+    if (found.error) return found;
+    if (!found.run) return { pulls, number: pull.number, why: `pull request #${pull.number} has no green run at ${short(head)}` };
+    return { pulls, commit: head, number: pull.number };
+  };
+  return { runs, jobsOf, passedMerge };
+}
+
 /**
  * Asks GitHub for a commit whose code passed this workflow, for a pull
  * request branch or for the commit a pull request merged as. Never throws:
@@ -2806,51 +3008,26 @@ function findPassed(opts, env) {
   if (env.GITHUB_ACTIONS !== 'true') return nothing('not in GitHub Actions, so nothing is skipped');
   if (!repo) return nothing('GITHUB_REPOSITORY is not set; nothing is skipped');
   if (!env.GITHUB_RUN_ID) return nothing('GITHUB_RUN_ID is not set; nothing is skipped');
-  /** A request that could not be asked carries the permission it needs; a wrong shape does not. */
-  const ask = (path, permission) => {
-    const answer = askGitHub(['api', path]);
-    return answer.error ? { error: answer.error, permission } : answer;
-  };
-  const own = ask(`repos/${repo}/actions/runs/${env.GITHUB_RUN_ID}`, PASSED_ACTIONS);
+  const own = askWith(`repos/${repo}/actions/runs/${env.GITHUB_RUN_ID}`, PASSED_ACTIONS);
   if (own.error) return failed(own.error, own.permission);
   const workflow = own.value?.workflow_id;
   if (workflow === undefined) return failed('this run has no workflow_id');
-  const listRuns = (query) => {
-    const answer = ask(`repos/${repo}/actions/workflows/${workflow}/runs?event=pull_request&${query}&per_page=10`, PASSED_ACTIONS);
-    if (answer.error) return answer;
-    if (!Array.isArray(answer.value?.workflow_runs)) return { error: 'the list of runs had an unexpected shape' };
-    return { runs: answer.value.workflow_runs };
-  };
-  const jobsOf = (run) => {
-    const answer = ask(`repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`, PASSED_ACTIONS);
-    if (answer.error) return answer;
-    if (!Array.isArray(answer.value?.jobs)) return { error: 'the list of jobs had an unexpected shape' };
-    return { jobs: answer.value.jobs };
-  };
+  const github = workflowOnGitHub(repo, workflow);
   const short = (hash) => String(hash).slice(0, 7);
 
   if (opts.merged === undefined) {
-    const listed = listRuns(`branch=${encodeURIComponent(opts.branch)}`);
+    const listed = github.runs(`event=pull_request&branch=${encodeURIComponent(opts.branch)}`);
     if (listed.error) return failed(listed.error, listed.permission);
-    const found = firstGreenRun(runsFromRepository(listed.runs, opts.repository), jobsOf);
+    const found = firstGreenRun(runsFromRepository(listed.runs, opts.repository), github.jobsOf);
     if (found.error) return failed(found.error, found.permission);
     if (!found.run) return nothing('no green run of this pull request, so it is planned from the whole diff');
     return { commit: found.run.head_sha, line: `passed: run ${found.run.id} passed at ${short(found.run.head_sha)}` };
   }
 
-  const pulls = ask(`repos/${repo}/commits/${opts.merged}/pulls`, PASSED_PULLS);
-  if (pulls.error) return failed(pulls.error, pulls.permission);
-  if (!Array.isArray(pulls.value)) return failed('the list of pull requests had an unexpected shape');
-  const pull = pulls.value.find((candidate) => candidate.merge_commit_sha === opts.merged);
-  if (!pull) return nothing(`${short(opts.merged)} was not merged from a pull request, so every stage runs`);
-  const head = pull.head?.sha;
-  if (!head) return failed('the pull request has no head commit');
-  const listed = listRuns(`head_sha=${encodeURIComponent(head)}`);
-  if (listed.error) return failed(listed.error, listed.permission);
-  const found = firstGreenRun(listed.runs, jobsOf);
-  if (found.error) return failed(found.error, found.permission);
-  if (!found.run) return nothing(`pull request #${pull.number} has no green run at ${short(head)}, so every stage runs`);
-  return { commit: head, line: `passed: pull request #${pull.number} passed at ${short(head)}` };
+  const merge = github.passedMerge(opts.merged);
+  if (merge.error) return failed(merge.error, merge.permission);
+  if (!merge.commit) return nothing(`${merge.why}, so every stage runs`);
+  return { commit: merge.commit, line: `passed: pull request #${merge.number} passed at ${short(merge.commit)}` };
 }
 
 function passedCommand(argv) {
@@ -3106,10 +3283,12 @@ function commandList() {
     '# On a pull request whose plan says end-to-end-on=environment, in one job holding the environment: deploy, then test.',
     'node .tropis/scripts/pipeline.mjs branch deploy "$BRANCH"',
     'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$BRANCH"',
-    '# On a push whose plan says end-to-end-on=environment, one run at a time: create the main branch\'s own test environment, deploy, then test. Its result is the gate\'s end-to-end-deployed.',
+    '# On a push whose plan says end-to-end-owed=yes, one run at a time and first in its job, with the whole history fetched: prints end-to-end-tests=, the tests the pull requests merged since the last run that passed did not run. On none, stop there and pass.',
+    'node .tropis/scripts/pipeline.mjs owed --commit "$COMMIT" --summary "$SUMMARY"',
+    '# Then, when the plan says end-to-end-on=environment: create the main branch\'s own test environment, deploy, then test. Its result is the gate\'s end-to-end-deployed.',
     `node .tropis/scripts/pipeline.mjs branch create ${END_TO_END_MAIN}`,
     `node .tropis/scripts/pipeline.mjs branch deploy ${END_TO_END_MAIN}`,
-    `node .tropis/scripts/pipeline.mjs run end-to-end --branch ${END_TO_END_MAIN} --summary "$SUMMARY"`,
+    `node .tropis/scripts/pipeline.mjs run end-to-end --branch ${END_TO_END_MAIN} --tests "$TESTS" --summary "$SUMMARY"`,
     `# By hand, where the project keeps ${REACH_LIST}: checks it, and says which end-to-end tests the committed change reaches.`,
     'node .tropis/scripts/pipeline.mjs reach --base origin/<the main branch>',
     '# By hand, to run one end-to-end test on a pull request\'s environment: deploys only when it is missing or a file of the product differs from this commit, then runs one file. Where pipeline/end-to-end-list.sh exists, it first stops when that finds no test in the selection. Leave out --titles to run the whole file. It labels the pull request tropis-environment before it creates one.',
@@ -3172,12 +3351,54 @@ function reachCommand(root, args) {
     return 1;
   }
   process.stdout.write(planned.reached
-    ? `${reachParagraph({ reached: planned.reached, event: 'pull_request' })}\n`
+    ? `${reachParagraph(planned.reached)}\n`
     : `reach: the end-to-end stage is ${planned.stages['end-to-end']} for this change\n`);
   return 0;
 }
 
-function writePlan(outcome, { event, summary } = {}) {
+/**
+ * `owed [--commit <revision>] [--summary <file>]`: prints `end-to-end-tests=` with `all`,
+ * the JSON array `run end-to-end --tests` takes, or `none`, for the main branch at that
+ * commit, HEAD by default. On stderr, what is owed and one line for each commit whose run
+ * did not settle it.
+ * @param {string} root
+ * @param {string[]} args
+ * @returns {number}
+ */
+function owedCommand(root, args) {
+  const opts = {};
+  for (let i = 0; i < args.length; i += 2) {
+    if (!['--commit', '--summary'].includes(args[i]) || opts[args[i]] !== undefined || !args[i + 1]) {
+      process.stderr.write('owed: takes --commit <revision> and --summary <file>, each once\n');
+      return 2;
+    }
+    opts[args[i]] = args[i + 1];
+  }
+  const resolved = git(root, ['rev-parse', '--verify', '--quiet', `${opts['--commit'] ?? 'HEAD'}^{commit}`]);
+  if (resolved.status !== 0) {
+    process.stderr.write(`owed: ${opts['--commit'] ?? 'HEAD'} is not a commit here\n`);
+    return 2;
+  }
+  const owed = owedTests(root, { head: resolved.stdout.trim() });
+  if (!owed) {
+    process.stderr.write(`owed: no ${REACH_LIST}, so each pull request ran every end-to-end test\n`);
+    process.stdout.write('end-to-end-tests=none\n');
+    return 0;
+  }
+  const paragraph = owedParagraph(owed);
+  process.stderr.write(`owed: ${paragraph}\n`);
+  for (const { commit, state, every, tests } of owed.commits) {
+    const ran = { failed: 'its end-to-end run failed', unfinished: 'its run has not finished' }[state] ?? 'its run ran none of them';
+    process.stderr.write(`owed: ${commit.slice(0, 7)} adds ${every ? 'every test' : tests.length}; ${ran}\n`);
+  }
+  if (owed.permission) process.stderr.write(`owed: GitHub was asked with the job's token, which needs \`${owed.permission}\`\n`);
+  if (opts['--summary'] !== undefined) appendFileSync(opts['--summary'], `${paragraph}\n\n`);
+  const some = owed.tests.length > 0 ? JSON.stringify(owed.tests) : 'none';
+  process.stdout.write(`end-to-end-tests=${owed.all ? 'all' : some}\n`);
+  return 0;
+}
+
+function writePlan(outcome, { summary } = {}) {
   if (outcome.error) {
     process.stderr.write(`${outcome.error}\n`);
     process.exitCode = 1;
@@ -3189,10 +3410,15 @@ function writePlan(outcome, { event, summary } = {}) {
   if (outcome.endToEndOn) lines.push(`end-to-end-on=${outcome.endToEndOn}`);
   if (outcome.reached) {
     const { all, tests } = outcome.reached;
-    if (event === 'pull_request' && (all || tests.length > 0)) lines.push(`end-to-end-tests=${all ? 'all' : JSON.stringify(tests)}`);
-    const paragraph = reachParagraph({ reached: outcome.reached, event });
+    if (all || tests.length > 0) lines.push(`end-to-end-tests=${all ? 'all' : JSON.stringify(tests)}`);
+    const paragraph = reachParagraph(outcome.reached);
     process.stderr.write(`plan: ${paragraph}\n`);
     if (summary !== undefined) appendFileSync(summary, `${paragraph}\n\n`);
+  }
+  if (outcome.owed) {
+    lines.push('end-to-end-owed=yes');
+    // Not on the summary: the job that runs them writes what is owed when it starts.
+    if (outcome.owed !== true) process.stderr.write(`plan: ${owedParagraph(outcome.owed)}\n`);
   }
   if (outcome.prose !== undefined) lines.push(`prose=${outcome.prose ? 'yes' : 'no'}`);
   if (outcome.create) lines.push(`create=${outcome.create}`);
@@ -3286,7 +3512,7 @@ if (ranDirectly) (async () => {
                 branch: slot.slot, action, prose, proseBefore, cancelledCreate,
               });
             }
-            writePlan(outcome, { event, summary });
+            writePlan(outcome, { summary });
           }
         }
       }
@@ -3358,6 +3584,14 @@ if (ranDirectly) (async () => {
       process.exitCode = 1;
     } else {
       process.exitCode = reachCommand(root, args);
+    }
+  } else if (command === 'owed') {
+    const root = projectRoot();
+    if (!root) {
+      process.stderr.write('pipeline: not a git repository\n');
+      process.exitCode = 1;
+    } else {
+      process.exitCode = owedCommand(root, args);
     }
   } else if (command === 'keep') {
     const root = projectRoot();
