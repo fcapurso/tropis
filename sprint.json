@@ -357,6 +357,9 @@
     },
     "a-better-local-version-is-proposed-to-tropis": {
       "state": "planning"
+    },
+    "covers-tags-count-in-a-projects-own-tooling-folder": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -371,6 +374,7 @@
     "one-test-run-can-replace-a-projects-own": "2026-12-24T11:16:48Z",
     "end-to-end-runs-the-tests-a-change-can-reach": "2026-12-24T11:16:52Z",
     "main-branch-runs-only-the-end-to-end-tests-still-owed": "2026-12-24T11:16:55Z",
-    "a-better-local-version-is-proposed-to-tropis": "2026-12-24T11:16:59Z"
+    "a-better-local-version-is-proposed-to-tropis": "2026-12-24T11:16:59Z",
+    "covers-tags-count-in-a-projects-own-tooling-folder": "2026-12-24T11:17:02Z"
   }
 }
