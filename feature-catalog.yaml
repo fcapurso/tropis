@@ -11632,7 +11632,7 @@
 # the main branch runs only the tests still owed. Adds to FW-044 and FW-144.
 - id: release-waits-for-the-main-branch-end-to-end-tests
   title: A release waits until the main branch's end-to-end tests have passed
-  status: shaped
+  status: building
   after:
     - main-branch-runs-only-the-end-to-end-tests-still-owed
   value: No release ships a bug that a test on the main branch has found or is about to
@@ -11663,7 +11663,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-24-release-waits-for-the-main-branch-end-to-end-tests.md
 
 # 2026-12-24, found by the reviews of covers-tags-count-in-a-projects-own-tooling-folder and
 # kept out of it, since the cure changes figures of projects that name no folder. In
