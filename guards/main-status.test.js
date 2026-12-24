@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mainStatus } from '../scripts/main-status.mjs';
+import { FAILED_TESTS } from '../scripts/pipeline.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const blueprint = resolve(here, '..');
@@ -27,6 +28,7 @@ const script = join(blueprint, 'scripts/main-status.mjs');
 // exists, and pull.json otherwise. Else `api repos/{owner}/{repo}` answers the default
 // branch, and `run list` answers runs-<n>.json on its n-th call when that file exists,
 // and runs.json otherwise.
+// `actions/runs/<id>/jobs` answers jobs.json and `check-runs/<id>/annotations` notes.json.
 // With STUB_SLOW set, every call first sleeps that many seconds.
 const STUB_GH = `#!/usr/bin/env bash
 if [ -n "$STUB_SLOW" ]; then sleep "$STUB_SLOW"; fi
@@ -38,6 +40,8 @@ if [ "$1" = api ]; then
         echo "gh: merge conflict between base and head (HTTP 422)" >&2; exit 1
       fi
       echo "{}"; exit 0 ;;
+    *actions/runs/*/jobs*) cat "$STUB_DIR/jobs.json"; exit 0 ;;
+    *check-runs/*/annotations*) cat "$STUB_DIR/notes.json"; exit 0 ;;
     *check-runs*) cat "$STUB_DIR/checks.json"; exit 0 ;;
     *rules/branches/*)
       if [ -f "$STUB_DIR/rules-fails" ]; then echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi
@@ -120,6 +124,41 @@ describe('main branch status', () => {
       + 'run list --workflow pipeline.yml --branch main --event push --limit 20 '
       + '--json status,conclusion,headSha,url,createdAt,displayTitle\n',
     );
+  });
+
+  describe('a red run whose end-to-end tests failed', () => {
+    const red = run('completed', 'failure', 'bad0000aaaaaaaa', '2026-10-31T11:00:00Z', {
+      url: 'https://github.com/acme/example/actions/runs/77',
+    });
+    const told = (jobs, notes) => {
+      runs([red]);
+      writeFileSync(join(dir, 'jobs.json'), JSON.stringify({ jobs }));
+      writeFileSync(join(dir, 'notes.json'), JSON.stringify(notes));
+    };
+    const note = [
+      { message: 'Process completed with exit code 1.' },
+      { message: `end-to-end: pipeline/end-to-end.sh exited 1\n${FAILED_TESTS}e2e/home.spec.js: opens, e2e/users.spec.js: adds one\n` },
+    ];
+    const LINE = 'Main branch: red — the pipeline failed on bad0000 (title of bad0000). Run: https://github.com/acme/example/actions/runs/77';
+
+    // covers unit: end-to-end-runs-the-tests-a-change-can-reach#5
+    it.each(['pipeline / end-to-end', 'pipeline / end-to-end-main'])('names them, from the annotation of %s', (name) => {
+      told([{ id: 4, name: 'pipeline / unit', conclusion: 'success' }, { id: 5, name, conclusion: 'failure' }], note);
+      expect(cli().stdout).toBe(`${LINE} Failed end-to-end tests: e2e/home.spec.js: opens, e2e/users.spec.js: adds one.\n`);
+      expect(log()).toContain('api repos/{owner}/{repo}/check-runs/5/annotations?per_page=100\n');
+      const waited = cli('--wait', 'HEAD', ...settles);
+      expect(waited.status).toBe(1);
+      expect(waited.stdout).toContain(' Failed end-to-end tests: e2e/home.spec.js: opens');
+    });
+
+    it.each([
+      ['another job failed', [{ id: 4, name: 'pipeline / unit', conclusion: 'failure' }], note],
+      ['the job named none', [{ id: 5, name: 'pipeline / end-to-end', conclusion: 'failure' }], note.slice(0, 1)],
+      ['GitHub answers something else', [{ id: 5, name: 'pipeline / end-to-end', conclusion: 'failure' }], { message: 'no' }],
+    ])('says only that main is red when %s', (_, jobs, notes) => {
+      told(jobs, notes);
+      expect(cli().stdout).toBe(`${LINE}\n`);
+    });
   });
 
   it('says green on one line when the last finished run passed', () => {

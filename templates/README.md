@@ -847,7 +847,62 @@ deploys the head commit with `deploy.sh`, and runs `end-to-end.sh` with
 environment. The run then does not deploy the same commit again. Run it locally against
 an environment with `node .tropis/scripts/pipeline.mjs run end-to-end --branch
 <branch>`. On a push to the main branch, and where either is missing, the end-to-end
-stage runs beside the others as before.
+stage runs beside the others as before, unless the project keeps the list below.
+
+A pull request can run only the end-to-end tests its change can reach. Copy
+`.tropis/templates/end-to-end-reach.txt` to `pipeline/end-to-end-reach.txt`, and list your
+end-to-end tests in `pipeline/end-to-end-tests.txt` (below), which says which files are
+tests. An entry is one line, and for each changed file the first entry that matches it
+decides:
+
+```text
+src/shared/ e2e/helpers/ -> all
+src/billing/ -> e2e/billing.spec.ts e2e/invoice-*.spec.ts
+tools/ -> none
+```
+
+On the left are patterns as in `pipeline/prose.txt`, separated by spaces, with `*` for a
+space in a name. On the right are tests, by path or pattern, or `none` or `all`. A changed
+test always runs. A changed file no entry matches runs every test, and so does a helper
+your tests share when an entry says so: a list that keeps helpers beside the tests needs
+one. Prose and framework files are left out. The run's summary names the tests chosen and
+the files no entry matches.
+
+The stage receives the chosen tests in `TROPIS_TEST_FILES`, one path a line. The variable
+is unset when every test is to run, and a stage that ignores it runs its whole suite. Have
+the stage also append each test that fails, one a line, to the file `TROPIS_FAILED_TESTS`
+names: a failed pipeline run then lists them in its annotation and its summary, and `/next` and the
+wait after a merge name them when the main branch is red. With Playwright and `jq`:
+
+```bash
+files=()
+if [ -n "${TROPIS_TEST_FILES:-}" ]; then mapfile -t files <<< "$TROPIS_TEST_FILES"; fi
+status=0
+PLAYWRIGHT_JSON_OUTPUT_NAME=results.json npx playwright test "${files[@]}" --reporter=github,json || status=$?
+if [ "$status" -ne 0 ]; then
+  jq -r '.. | objects | select(.ok == false) | "\(.file): \(.title)"' results.json >> "$TROPIS_FAILED_TESTS"
+fi
+exit "$status"
+```
+
+A change that reaches no test starts no end-to-end job and deploys nothing to the pull
+request's environment, which keeps the commit it had, or none. To look at such a change
+there, start the one-test run below, or run
+`node .tropis/scripts/pipeline.mjs branch deploy <branch>`.
+
+After a merge whose pull request ran only some of the tests, or none, the main branch runs
+them all, and a failure turns it red and holds the deploy. Where the branch slot is filled
+that run has an environment of its own, `end-to-end-main`: `create.sh`, `deploy.sh` and
+`end-to-end.sh` receive that name as `TROPIS_ENVIRONMENT` and `TROPIS_BRANCH`, and it stays
+between runs, so it is one more environment to pay for. No branch is called that, so a
+`create.sh` that looks up its branch must allow for it, and nothing removes the environment
+when you stop using the list. The runs after merges take turns there, one for each merge.
+Without the slot, the tests run on the runner.
+
+`node .tropis/scripts/pipeline.mjs reach` checks the list and names the tests no entry
+does; with `--base origin/<the main branch>` it also says which tests your committed change
+reaches. A framework check fails on an entry that names a test that does not exist, or whose
+pattern matches no file, so a renamed screen cannot drop its tests unnoticed.
 
 To run one end-to-end test file on a pull request's environment without a pipeline run,
 copy `.tropis/templates/one-test-caller.yml` to `.github/workflows/one-test.yml` and add

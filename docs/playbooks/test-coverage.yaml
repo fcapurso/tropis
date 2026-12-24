@@ -217,6 +217,8 @@ paths:
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/doc-currency.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/end-to-end-reach.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/entry-file.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/flush-drained.test.js

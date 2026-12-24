@@ -57,6 +57,7 @@ jobs:
       integration: ${{ steps.plan.outputs.integration }}
       end-to-end: ${{ steps.plan.outputs.end-to-end }}
       end-to-end-on: ${{ steps.plan.outputs.end-to-end-on }}
+      end-to-end-tests: ${{ steps.plan.outputs.end-to-end-tests }}
       deploy: ${{ steps.plan.outputs.deploy }}
       lines: ${{ steps.plan.outputs.lines }}
       environment: ${{ steps.plan.outputs.environment }}
@@ -144,7 +145,7 @@ jobs:
               fi
             fi
           fi
-          lines=$(node .tropis/scripts/pipeline.mjs plan --base "$base" --head "$head" --event "$EVENT_NAME" "${pr_args[@]}" "${passed_args[@]}")
+          lines=$(node .tropis/scripts/pipeline.mjs plan --base "$base" --head "$head" --event "$EVENT_NAME" --summary "$GITHUB_STEP_SUMMARY" "${pr_args[@]}" "${passed_args[@]}")
           branch=$(printf '%s\n' "$lines" | sed -n 's/^branch=//p')
           if [ -z "$branch" ]; then
             echo "plan: no branch line" >&2
@@ -424,8 +425,11 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
-      - run: node .tropis/scripts/pipeline.mjs run end-to-end
+      # The tests a pull request's change reaches, where the project keeps
+      # pipeline/end-to-end-reach.txt; every test otherwise.
+      - run: node .tropis/scripts/pipeline.mjs run end-to-end --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"
         env:
+          TESTS: ${{ needs.plan.outputs.end-to-end-tests || 'all' }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
@@ -508,7 +512,7 @@ jobs:
   # The gate takes this job's result as the stage's and does not deploy again.
   end-to-end-deployed:
     needs: [plan, sanity, unit, integration, branch-create]
-    if: ${{ !cancelled() && needs.plan.outputs.end-to-end-on == 'environment' && (needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped') && contains(fromJSON('["success","skipped"]'), needs.sanity.result) && contains(fromJSON('["success","skipped"]'), needs.unit.result) && contains(fromJSON('["success","skipped"]'), needs.integration.result) && needs.branch-create.result != 'failure' }}
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.plan.outputs.end-to-end-on == 'environment' && (needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped') && contains(fromJSON('["success","skipped"]'), needs.sanity.result) && contains(fromJSON('["success","skipped"]'), needs.unit.result) && contains(fromJSON('["success","skipped"]'), needs.integration.result) && needs.branch-create.result != 'failure' }}
     runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
     concurrency:
       group: tropis-env-${{ github.repository }}-${{ github.event.pull_request.head.ref || 'shared' }}
@@ -539,9 +543,84 @@ jobs:
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      - run: node .tropis/scripts/pipeline.mjs run end-to-end --branch "$HEAD_REF"
+      - run: node .tropis/scripts/pipeline.mjs run end-to-end --branch "$HEAD_REF" --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"
         env:
+          TESTS: ${{ needs.plan.outputs.end-to-end-tests || 'all' }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      # Writes the stage's coverage, per file as its test tool reported it, on the
+      # run's summary page. Nothing when the stage left no report.
+      - if: ${{ !cancelled() }}
+        run: node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"
+      # Keeps the stage's coverage report, the test tool's whole folder, as a
+      # download on the run.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: tropis-coverage-end-to-end
+          path: coverage/end-to-end/
+          if-no-files-found: ignore
+      # Keeps what the stage wrote to end-to-end-evidence/ on every run that was not
+      # cancelled, passed or failed: screenshots for a check of how a screen looks are
+      # needed exactly when the run passes. An absent or empty folder uploads nothing.
+      - id: evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: end-to-end-evidence
+          path: end-to-end-evidence/
+          retention-days: 7
+          if-no-files-found: ignore
+      # Links the kept evidence from the run's summary page, when there is any.
+      - if: ${{ !cancelled() && steps.evidence.outputs.artifact-url != '' }}
+        run: echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 days." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
+
+  # Every end-to-end test, on the main branch, in a project with environments that keeps
+  # pipeline/end-to-end-reach.txt: the commit just merged, in an environment kept for this
+  # run alone, called end-to-end-main whatever the main branch is called, because a
+  # permanent environment may have the main branch's name. create.sh succeeds when the
+  # environment exists already. The gate takes this job's result as the stage's, so a
+  # failure holds the deploy. Runs queue, so no merge's run is replaced by the next one's.
+  end-to-end-main:
+    needs: [plan, sanity, unit, integration]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.plan.outputs.end-to-end-on == 'environment' && (needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped') && contains(fromJSON('["success","skipped"]'), needs.sanity.result) && contains(fromJSON('["success","skipped"]'), needs.unit.result) && contains(fromJSON('["success","skipped"]'), needs.integration.result) }}
+    runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
+    concurrency:
+      group: tropis-env-${{ github.repository }}-end-to-end-main
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+          package-manager-cache: ${{ runner.environment != 'self-hosted' }}
+          cache: ${{ runner.environment != 'self-hosted' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '!.tropis/**', '!**/node_modules/**') != '' && 'npm' || '' }}
+          cache-dependency-path: |
+            **/package-lock.json
+            **/npm-shrinkwrap.json
+            !.tropis/**
+            !**/node_modules/**
+      - id: keep
+        run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
+      - id: kept
+        if: ${{ steps.keep.outputs.key != '' }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.keep.outputs.paths }}
+          key: ${{ steps.keep.outputs.key }}
+      - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
+        run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs branch create end-to-end-main
+        env:
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      - run: node .tropis/scripts/pipeline.mjs branch deploy end-to-end-main
+        env:
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      - run: node .tropis/scripts/pipeline.mjs run end-to-end --branch end-to-end-main --summary "$GITHUB_STEP_SUMMARY"
+        env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
@@ -578,7 +657,7 @@ jobs:
   # It is skipped when the plan job already decided the gate (gated=yes): a skipped job
   # passes the required check, and gated is written only by a gate step that passed.
   gate:
-    needs: [plan, sanity, unit, integration, end-to-end, end-to-end-deployed]
+    needs: [plan, sanity, unit, integration, end-to-end, end-to-end-deployed, end-to-end-main]
     # Not on a draft, as plan: a draft cannot merge, and its required check comes from
     # the run that marking it ready starts.
     if: ${{ always() && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed' && github.event.pull_request.draft != true)) && needs.plan.outputs.gated != 'yes' }}
@@ -600,7 +679,7 @@ jobs:
           UNIT: ${{ needs.unit.result }}
           INTEGRATION: ${{ needs.integration.result }}
           END_TO_END: ${{ needs.end-to-end.result }}
-          END_TO_END_DEPLOYED: ${{ needs.end-to-end-deployed.result }}
+          END_TO_END_DEPLOYED: ${{ github.event_name == 'push' && needs.end-to-end-main.result || needs.end-to-end-deployed.result }}
           REVIEW_RECORD: ${{ needs.plan.outputs.review-record }}
           PLAN_LINES: ${{ needs.plan.outputs.lines }}
         # The gate exits 1 when it holds the deploy, so this job is the run's required check.

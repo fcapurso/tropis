@@ -56,22 +56,6 @@ document-rule-reaches-a-new-document:
   seen:
     status: idea
     blockers: []
-end-to-end-runs-the-tests-a-change-can-reach:
-  band: B
-  value: 4
-  valueWhy: The end-to-end stage is usually the slowest, and every change that is not
-    prose pays for all of it.
-  effort: 4
-  effortWhy: A new list with its check, a selection in the plan and both end-to-end
-    jobs, and a main-branch run that no longer trusts a partial pass.
-  verdict: "Do next, after the two changes to the one-test run, which touch the same
-    code. Safe alone, because the main branch runs every test after a partial pass."
-  evidence: "2026-12-24: applyPassed in scripts/pipeline.mjs skips the code stages on a
-    push whose files already passed on the pull request, so a partial pass would count
-    as a full one today."
-  seen:
-    status: shaped
-    blockers: []
 framework-calls-itself-one-thing:
   band: C
   value: 2
