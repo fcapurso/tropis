@@ -417,7 +417,8 @@
     ],
     "release-waits-for-the-main-branch-end-to-end-tests": [
       "No override: to release past a failing test, fix or remove that test on main.",
-      "When GitHub cannot be asked, the release is refused, so a project that keeps the reach list but is not on GitHub cannot release. The release notes say so."
+      "When GitHub cannot be asked, the release is refused, so a project that keeps the reach list but is not on GitHub cannot release. The release notes say so.",
+      "Projects with the list must let their release workflow read runs, checks and pull requests, a step by hand in the release notes. Not run in a real GitHub release yet."
     ]
   },
   "models": {
