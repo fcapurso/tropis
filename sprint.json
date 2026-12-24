@@ -391,6 +391,9 @@
     "a-better-local-version-is-proposed-to-tropis": [
       "Agents recommend proposing only what other projects could use, and queue nothing without a yes. An adopter's next update asks once about each feature declined or taken in part; recorded choices stay.",
       "Operator guide sections already left out come up again only when Tropis changes that section."
+    ],
+    "covers-tags-count-in-a-projects-own-tooling-folder": [
+      "Naming a folder applies to the whole history, so some legacy items may become new work."
     ]
   },
   "models": {
