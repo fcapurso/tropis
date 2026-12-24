@@ -34,6 +34,10 @@
     {
       "id": "one-test-run-refuses-titles-that-match-nothing",
       "points": 2
+    },
+    {
+      "id": "release-waits-for-the-main-branch-end-to-end-tests",
+      "points": 4
     }
   ],
   "baseline": [
@@ -379,7 +383,8 @@
     "main-branch-runs-only-the-end-to-end-tests-still-owed": "opus",
     "a-better-local-version-is-proposed-to-tropis": "opus",
     "covers-tags-count-in-a-projects-own-tooling-folder": "opus",
-    "one-test-run-refuses-titles-that-match-nothing": "one-test-run-refuses-titles-that-match-nothing=opus"
+    "one-test-run-refuses-titles-that-match-nothing": "one-test-run-refuses-titles-that-match-nothing=opus",
+    "release-waits-for-the-main-branch-end-to-end-tests": "release-waits-for-the-main-branch-end-to-end-tests=opus"
   },
   "moved": {
     "one-test-run-can-replace-a-projects-own": "2026-12-24T11:16:48Z",
