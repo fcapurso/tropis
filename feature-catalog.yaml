@@ -11429,6 +11429,8 @@
     - The decision record says what changed in FW-100 and FW-103, and why.
   type: improvement
   layer: product
+  untested:
+    7: No test reads a decision for what it says. The fresh review read the amendments.
   modules:
     - scripts/pipeline.mjs
     - templates/github/tropis-one-test.yml
@@ -11464,6 +11466,8 @@
     - A project without a list of end-to-end tests gets no guess about which files are
       tests; a change to one deploys as today.
     - The decision record says what this changes in FW-100, and why.
+  untested:
+    6: No test reads a decision for what it says. The fresh review read the amendments.
   modules:
     - scripts/pipeline.mjs
     - templates/README.md
