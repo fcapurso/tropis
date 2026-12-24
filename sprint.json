@@ -8,7 +8,8 @@
     "a-better-local-version-is-proposed-to-tropis",
     "covers-tags-count-in-a-projects-own-tooling-folder",
     "one-test-run-refuses-titles-that-match-nothing",
-    "end-to-end-runs-the-tests-a-change-can-reach"
+    "end-to-end-runs-the-tests-a-change-can-reach",
+    "main-branch-runs-only-the-end-to-end-tests-still-owed"
   ],
   "entries": [
     {
