@@ -402,6 +402,9 @@
       "The check, a project script pipeline/end-to-end-list.sh, also runs when no title is given, so a file with no tests is refused too.",
       "Without the script, a run says the titles were not checked, only if a title was given. The script is not told the environment, since there may be none yet.",
       "Not run on GitHub, since Tropis has no end-to-end stage; an adopter's first run is the real trial."
+    ],
+    "end-to-end-runs-the-tests-a-change-can-reach": [
+      "A project keeps its list in pipeline/end-to-end-reach.txt; a changed file it does not cover runs every test, and nothing changes without the list."
     ]
   },
   "models": {
