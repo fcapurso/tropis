@@ -1569,6 +1569,9 @@ them, and a promote pipeline that only tags all stay. The promotion pull request
 commit it made, and the staged commit beside it go: the version and the notes reach the
 main branch before step 1, and step 2 tags the last candidate's own commit.
 
+**Amended 2026-12-24 — both steps ask how the main branch stands, per FW-155.** Until then
+they looked only at the commit itself, by running every stage on it.
+
 ## FW-045: A project's own settings live under .tropis/, and an update moves them there
 
 **Covers:** project.json, worktree-setup.txt, update, migration, settings, ungated
@@ -1715,6 +1718,10 @@ after a release is installed.
 **Amended 2026-11-15** — the lookup's jobs state the permissions they need, and a refused lookup warns; FW-077.
 
 **Amended 2026-12-05** — the framework checks run in the plan job, and a push whose files passed skips them; FW-090.
+
+**Amended 2026-12-24** — the push that merges a pull request which ran only some end-to-end
+tests, or none, runs that stage all the same; FW-153. It runs the tests the main branch owes;
+FW-154.
 
 ## FW-049: The merge token is a ref outside branches and tags, taken through the API
 
@@ -2661,6 +2668,10 @@ that script can now read the environment it tests. The required check is still t
 gate, which needs both end-to-end jobs.
 
 **Amended 2026-12-12** — the end-to-end stage's evidence is kept on every run that was not cancelled, in both end-to-end jobs; FW-111.
+
+**Amended 2026-12-24** — a pull request whose change reaches no end-to-end test deploys
+nothing, and in a project that keeps a reach list the main branch's run tests the merged
+commit in an environment of its own; FW-153.
 
 ## FW-075: The branch hook judges the repository a command acts on
 
@@ -3655,6 +3666,43 @@ request, which nothing would remove (FW-029).
 run; without `deployed.sh` the run refuses, naming the file. An end-to-end stage that
 ignores the two variables runs its whole suite.
 
+**Amended 2026-12-24 by `one-test-run-can-replace-a-projects-own`:** an adopter compared
+this run with a workflow of its own and kept its own, for three things the run lacked.
+It now uploads `end-to-end-evidence/` and links it, as both end-to-end jobs do (FW-111):
+about a third of that adopter's runs failed, and the fix is made from the screenshots.
+`branch ready` labels the pull request `tropis-environment` before it creates an
+environment, and creates nothing when it cannot (FW-102), so the caller grants
+`pull-requests: write`. `branch ready --file` refuses a missing file, or one outside the
+project, by the rule `run end-to-end --file` has, before anything is created or deployed.
+Only creating an environment needs the new permission: a project whose own copy still
+grants read keeps every other run. Rejected: labelling on every run, which would also mark
+an environment made before the label existed, but would refuse each run of a project that
+has not yet changed its copy.
+
+**Amended 2026-12-24 by `one-test-run-deploys-only-for-a-change-to-the-app`:** the run no
+longer deploys whenever the environment is not on the branch's head. It compares the files
+of the commit `deployed.sh` prints with the head's, and deploys nothing when each one that
+differs is an end-to-end test by `pipeline/end-to-end-tests.txt`, prose or framework: a
+person fixing a test commits only the test, and waited each time for a deploy of the same
+product. The two trees are compared, not the commits between them, with a renamed file
+counted under both names, so a product file moved among the tests still deploys. Anything
+git cannot compare deploys, as after a force push. Rejected: guessing which files are
+tests from their names where the project has no list, because a wrong guess tests an old
+product and says it passed. The cost: the environment can run a commit behind the head, so
+a stage script must not insist on the head; the run's line and summary name both commits.
+
+**Amended 2026-12-24 by `one-test-run-refuses-titles-that-match-nothing`:** a pattern that
+selects no test cost a deploy first, and passed with a test tool that accepts an empty
+selection. `branch ready` now also takes the pattern and, before it touches the
+environment, asks the project's optional `pipeline/end-to-end-list.sh` which tests the
+selection holds. It stops when the script prints nothing or fails, and lists the tests on
+the summary otherwise. The project's own tool answers, because only it knows its titles:
+they are joined from the groups around a test, built in loops and repeated per browser, and
+each tool reads a pattern its own way. Rejected: matching the pattern against the file's
+text, which refuses a good pattern over a joined or built title and accepts one that only a
+comment holds. The cost: a project writes the script, and one without it is told in each
+run with a pattern that the titles were not checked.
+
 ## FW-101: A project records what starts its own workflows, and its checks hold it to the record
 
 **Covers:** workflow-triggers.yaml, workflow triggers, billed minutes, GitHub Actions, guards
@@ -3798,6 +3846,12 @@ the pull request first and waits, up to 3 minutes, while it reads `clean`, `unst
 workflow says not to merge by hand in that window. Rejected: only telling a session in
 the workflow to set auto-merge once the run has started, which reaches only a session
 that reads it.
+
+**Amended 2026-12-24 by `one-test-run-can-replace-a-projects-own`:** a draft no longer has
+to be marked ready once before the one-test workflow. That detour existed because an
+environment the one-test run created carried no label, so the close did not remove it, and
+it cost a pipeline run. The run now adds the label itself (FW-100), so closing a draft that
+was never ready starts the closing job, which removes the environment.
 
 ## FW-104: The plan job decides the gate when the plan starts no stage job
 
@@ -4101,6 +4155,9 @@ every log a failing run kept, when the stage knows which files a person needs.
 has them kept on passing runs too, and pays their storage; it should write them only
 on failure. Built by the backlog item `end-to-end-evidence-on-every-run`.
 
+**Amended 2026-12-24 by `one-test-run-can-replace-a-projects-own`:** the one-test run
+(FW-100) uploads and links the evidence in the same way, and its storage counts the same.
+
 ## FW-112: A releasing project's tags are protected by a ruleset that blocks moving them, and the host step checks it
 
 **Covers:** release, tag ruleset, GitHub, bootstrap, update
@@ -4365,6 +4422,9 @@ quoting a failure nobody had observed. Rejected: a fixed list of folders or file
 which is wrong for the next project; asking the unit stage's script whether it runs a
 file, which every project's script would have to answer; replaying through the
 end-to-end stage, which needs a deployed environment the replay cannot make.
+
+**Amended 2026-12-24** — the pattern list of end-to-end tests now also says which files a
+pull request can choose among; FW-153.
 
 ## FW-118: A project keeps its repository on any git host; what needs GitHub is listed
 
@@ -5509,6 +5569,9 @@ released, and the date beside it is the day its notes were written. Raising the 
 it, leaves candidates of a version that never ships; `/release` asks first. The promote
 pipeline must run from the main branch, where the entry is, and not from the tagged commit.
 
+**Amended 2026-12-24 — a commit held by the main branch's end-to-end tests gets no candidate
+tag, per FW-155.** Where nothing goes to staging, `promote check` refuses it.
+
 ## FW-145: Agents writing for a product's users get a shipped baseline, and the project's own style as its addition
 
 **Covers:** user documentation, writing style, tone of voice, rule areas, rule additions, customer-facing text, emails, optional features
@@ -5752,3 +5815,248 @@ update's agent settles which stays with the developer. Each release that changes
 offers it again to a project that left it, unless it said it writes that section itself. A
 section the template drops altogether stays in the guide unmentioned; none has been dropped
 so far.
+
+## FW-151: An agent raises proposing a project's better version to Tropis, once, and never queues it without a yes
+
+**Covers:** upstream proposals, optional features, hybrid and declined choices, operator guide, upstream queue, /update, setup
+
+**Date:** 2026-12-24 · **Status:** Accepted; built by the backlog item
+`a-better-local-version-is-proposed-to-tropis`. Extends FW-143 and FW-150.
+
+**Context:** FW-143 made "keep it and propose it to Tropis" the last of five answers to an
+offer. Two adopters went through the offers, kept better versions of their own under other
+answers, and were never told that Tropis could take them. The developer asked that the
+agent raise it, only for an improvement any project could use. The operator guide's offer
+(FW-150) had the same gap.
+
+**Decision:** The installed module propose-upstream.mjs holds the question, and both
+optional-features.mjs and operator-guide.mjs print it: compare the two versions, set aside an
+improvement that lives in the project's own domain, platform or code and say so, and
+otherwise recommend queueing it. Nothing is queued without the developer's yes. For a
+feature chosen as hybrid or declined, how this was settled is kept beside the choice, as
+`upstream` with `queued` or `no`, and the choice itself does not change. A choice without it
+is listed by the command that every update and setup runs, so one recorded by an earlier
+release is asked about once too. A `queued` outlives any later choice, and a `no` lapses
+when the choice changes, since the project then keeps another version; forgetting a choice
+forgets both.
+
+**Rejected:** Recording a yes as the choice proposed: it loses that a part of the feature was
+taken, and rewrites an answer the developer gave. Refusing to record hybrid or declined
+without the answer: the list repeats an unsettled one anyway, and the known form of the
+command keeps working. A script that judges whether a version is better: only a reader can.
+A record of its own for the operator guide: the reason given when a section is left says it,
+and is shown when that section is offered again.
+
+**Consequences:** The first update that brings this lists every hybrid and declined choice a
+project has; the agent settles by itself those with nothing better behind them, and asks
+about the rest. A section of the operator guide left before this is asked about only when
+Tropis changes it.
+
+## FW-152: Tags in a hidden folder count only when the project names the folder, and `.tropis/` never does
+
+**Covers:** covers tags, hidden folders, tagFolders, project settings, scanTags, legacy items, check on shipping, criteria-covered.mjs
+
+**Date:** 2026-12-24 · **Status:** Accepted; built by the backlog item
+`covers-tags-count-in-a-projects-own-tooling-folder`. Extends FW-135 (legacy items) and
+FW-136 (the check on shipping).
+
+**Context:** Every reader of covers tags skipped a folder whose name starts with a dot. A
+project that keeps its own checks in one was refused a ship each of whose criteria had a
+test, by a message saying there was no tag, and could only record them as untested.
+
+**Decision:** (1) A project names such folders under `tagFolders` in
+`.tropis/project.json`. A name lifts the dot of that folder alone: a hidden folder inside
+it is named too, or stays unread. (2) Hidden folders stay skipped unless named, because
+what is in them is mostly not the project's tests: tools keep caches, copies and worktrees
+of the project there, whose tags would count tests that no stage runs. (3) `.tropis/` is
+never read, since the guards installed there name Tropis's own backlog items. (4) The
+legacy rule and the trend apply the newest commit's setting to the whole history, so the
+first tag is the first in any folder that counts today. (5) A refusal to ship names each
+tag for the criterion that a hidden folder holds, with the folder to name. (6) The
+project's checks refuse a named folder that is not there or whose tags can never count,
+and a setting they cannot read.
+
+**Alternatives considered:** reading every tracked hidden folder, which would count
+`.tropis/` and any copy a project commits, and change the figures of projects that asked
+for nothing; a fixed list of usual names, which no list would complete; reading each
+commit's own setting for the history, which would put a jump in the trend on the day the
+folder was named and call items legacy whose criteria tests could already name.
+
+**Consequences:** Naming a folder can turn an item from legacy into new work, its
+uncovered criteria then owed: one shipped after the first tag in that folder and before the
+first tag elsewhere. No pull request is refused for it unless it ships that item again.
+
+## FW-153: A pull request runs the end-to-end tests a list says it reaches, and the main branch runs them all
+
+**Covers:** end-to-end, reach list, pipeline/end-to-end-reach.txt, test selection, end-to-end-main, failed tests, branch environment
+
+**Date:** 2026-12-24 · **Status:** Accepted; built by the backlog item
+`end-to-end-runs-the-tests-a-change-can-reach`. Amends FW-048 and FW-074.
+Amended by FW-154: after a merge the main branch runs the tests it owes, not all of them.
+
+**Context:** The end-to-end stage ran every test or none. A project whose browser tests take
+long waited for all of them on a change to one screen. An adopter had a table of its own from
+paths to tests, and proposed it with the tests run whole on the main branch afterwards.
+
+**Decision:** (1) The list is the project's own plain text file,
+pipeline/end-to-end-reach.txt, beside the other pattern lists of the pipeline. One entry a line
+gives patterns, an arrow, then tests, `none` or `all`, and the first entry that matches a
+changed file decides. (2) Whatever is unsure runs every test: a file no entry matches, a list
+with a problem, a base git cannot find. A changed test always runs. (3) `plan` makes the choice
+and prints it, so the workflow only passes it on. A change that reaches nothing plans the stage
+as `none`: no job starts and nothing is deployed for it. (4) On the push of a merge the choice is
+worked out again from the pull request's own diff and the files that passed. Unless it was
+every test, the stage runs whole. (5) That run uses an environment made for it by the branch
+slot's own scripts and kept between runs, under the fixed name `end-to-end-main`. Its runs
+queue, none replaced, and the gate waits for it, so a failure holds the deploy. A project with
+no branch slot runs the tests on the runner. (6) The stage writes the tests that failed to a
+file the pipeline names, and they reach the run's annotation (FW-113), its summary, and the
+line `/next` and every merge's wait print. (7) An installed guard fails on an entry whose test
+or pattern no longer exists, through the function `plan` uses.
+
+**Alternatives considered:**
+
+- *Where the list is kept.* A key in `.tropis/project.json` or a YAML file, which the plan step
+  could not read before packages are installed, or would crowd a file of settings; tags inside
+  each test, which every test tool writes differently and which cannot say what a shared file
+  reaches; the import graph, or a tool's own option such as Playwright's `--only-changed`,
+  which follows imports, and a browser test imports none of the screens it opens.
+- *Which environment the main branch's run uses.* The development environment the main branch
+  deploys to, which other runs and people use, and which would receive the commit before its
+  tests; the merged pull request's own environment, which is being removed at that moment and
+  ran another commit; a new environment for each merge, slow to create and one more to remove
+  when a run is cut short; the main branch's name, which a permanent environment may have.
+- *When the whole suite runs.* Once a night, which leaves a day of merges to search through.
+- *How a failure is told.* An issue opened by the pipeline, which needs another permission and
+  somebody to close it.
+
+**Consequences:** A wrong entry lets a pull request merge with a test it breaks. The main branch
+then turns red naming the test, after the merge and not before it. A project with the list and
+a branch slot pays for one more environment, and for a whole run after most merges. Nothing
+removes that environment when a project drops the list. Without the list the plan and the jobs
+are as they were.
+
+## FW-154: The main branch works out the end-to-end tests it owes from its commits and GitHub's runs, and keeps no record
+
+**Covers:** end-to-end, owed tests, main branch run, red main branch, end-to-end-main, pipeline.mjs owed, GitHub runs
+
+**Date:** 2026-12-24 · **Status:** Accepted; built by the backlog item
+`main-branch-runs-only-the-end-to-end-tests-still-owed`. Amends FW-153, points 4 and 5.
+
+**Context:** After a merge whose pull request ran some of the end-to-end tests, the main branch
+ran every test, repeating those just run. Running only the others is safe only if none is
+lost: a run on the main branch can fail, be cancelled, or still be waiting when the next merge
+lands, and the next pull request may have run other tests, under a list changed since.
+
+**Decision:** (1) What is owed is worked out each time it is needed. From the pushed commit
+back along the main branch, `owedTests` in pipeline.mjs looks at each commit's pipeline run
+until one settled the debt: its end-to-end job passed, or none started and its gate passed in a
+project that kept the list then, since nothing was owed. Each commit before that adds the tests
+its pull request did not run. (2) A pull request is judged by its own diff, with the list, the
+tests and the prose list read from the merge commit. Its tests count only where GitHub shows a
+run of its branch in which they passed on that code: a pull request of prose on top of another
+branch's code is green, and ran nothing. One of code that merges into another branch than the
+main one runs every test, because it can reach the main branch later with no new run. (3) After
+a run whose tests failed or were cut short, or that was started again, every test is owed on
+each push, prose included, until a run passes. So is it while an earlier run may still fail.
+GitHub keeps neither which tests a run was given nor those a stopped stage never reached. A run
+that was cancelled while it waited, or stopped before the tests, ran none, so it only leaves
+its own merge's tests owed. (4) Every test runs when anything is unsure: GitHub does not
+answer, code reached the main branch without a green pull request, the merged code differs from
+what passed, no run of its tests is found, or none of the last 30 commits has a run that
+passed. The summary says which. (5) The plan decides only whether the job starts. The job asks
+again when its turn comes, because the run before it has finished by then. When nothing is owed
+it creates and deploys nothing, and passes. (6) The runs still queue, none replaced, now on the
+runner as well.
+
+**Reading it for a release:** `owedTests(root, { head, repository })` answers for any commit of
+the main branch, whose history the checkout must hold. Nothing owed, and no entry of `commits`
+that is `unfinished`, means every end-to-end test has passed on the main branch or on a pull
+request since. Otherwise `tests` names what is owed and `commits` says, for each commit not
+settled, what it added, its run's address, and whether the end-to-end job `failed`, is
+`unfinished` or did not run. After a failure `tests` names them all, until a run passes.
+`unknown` with `why` means it could not be told. The names of the tests that failed are in the
+failed job's annotation (FW-153, point 6).
+
+**Alternatives considered:**
+
+- *A list of owed tests kept by the runs*, in a file, an artifact, the cache or a branch of its
+  own. A cancelled run never writes its part, two runs can write at once, an artifact or a
+  cache expires, and a branch needs permission to push. Each fails by losing a test quietly.
+- *Each push running only what its own pull request left out.* A merge after a red or cancelled
+  run would be green over tests nobody ran.
+- *After a failure, only the tests it named, or those the run was given.* A stage that stops at
+  its first failure leaves the rest unrun and names one. What a run was given would have to be
+  worked out again, and a run started again was given something else. Both were built or
+  considered, and each lost a test in some order of merges and restarts.
+- *A newer run replacing the one that waits*, which saves runs when merges come quickly. The
+  replaced merge gets no verdict, and its deploy is lost when the newer merge is prose.
+- *Taking a test off the debt when a later pull request ran it.* The main branch's own
+  environment may be what it fails on.
+
+**Consequences:** Two merges that wait for one run each run their own tests, so a test both owe
+runs twice. After a red run every push runs every test until one passes, not only what failed.
+A push of prose while an earlier run is still going starts the job too, which asks again at its
+turn. The plan and the job each ask GitHub about seven questions for each commit since the last
+run that passed. A rebase merge of 30 commits or more runs every test, even when it is prose,
+because no run that passed is within reach. The first push after a project adds the list runs
+them all too. A run older than one that passed is not looked at, so starting it again by hand
+and having it fail changes nothing. A project whose code reaches the main branch without pull
+requests runs every test each time, as before.
+
+## FW-155: A release waits for the end-to-end tests the main branch owes
+
+**Covers:** release, release-hold, staging tag, promote check, owed tests, red main branch, workflow permissions
+
+**Date:** 2026-12-24 · **Status:** Accepted; built by the backlog item
+`release-waits-for-the-main-branch-end-to-end-tests`. Amends FW-044 and FW-144.
+
+**Context:** FW-153 and FW-154 let a commit reach the main branch before every end-to-end test
+has run on it. FW-044's deploy to staging runs every stage on its commit, but the end-to-end
+stage on the runner, with no environment, so tests that need a deployed product do not run
+there. FW-144 made the commit staging checks the one that ships, and asked nothing about the
+main branch's runs. `/release` waited for the run on its own commit, which could be green
+while the run before it had failed.
+
+**Decision:** (1) `releaseHold` in release-candidate.mjs asks `owedTests` (FW-154) about the
+commit. An owed test, or a run since the last one that passed that has not finished, holds it.
+The refusal names the tests that have not run and, from the failed job's annotation, those
+that failed, or gives the run's address. (2) `staging tag` refuses a held commit before it tags
+a candidate. Where nothing goes to staging, `promote check` refuses it. Elsewhere `promote
+check` does not ask: it accepts only the candidate's own commit, which was let through.
+(3) `/release` asks through `pipeline.mjs release-hold` before it drafts, and again before it
+redrafts for a newer commit. (4) When the state cannot be read, the commit is refused. (5) Only
+a run that passed on the commit or on an earlier one lets it go. (6) A project without the list
+is never held and GitHub is not asked, since each of its pull requests ran every test.
+
+**What this adds to FW-044 and FW-144, and why:** both judged a release by its commit alone:
+its stages, and a person's check on staging. That was enough while the main branch held only
+code every test had passed on. A pull request that runs some of the tests ends that, so a
+release now also depends on what the main branch has run. The two steps, who starts them, the
+candidate and what the promote pipeline does all stay.
+
+**Alternatives considered:**
+
+- *Asking only in `/release`.* A step started by hand would go through.
+- *Running every end-to-end test on staging, or in an environment of its own, before the tag.*
+  It repeats what the main branch runs, needs an environment the project may not have, and
+  finds the failure later.
+- *Asking whether the main branch is green now.* A later green run does not say that the commit
+  being released passed, and a red one after it holds a commit that did.
+- *Freeing a held commit once a later commit passes.* The fix is then not in the release.
+- *Letting the release go when GitHub does not answer*, as the pipeline runs every test when
+  unsure. The pipeline has a safe thing to do instead; here the only safe one is to stop.
+- *An argument that overrides the hold.* It would be used under pressure, and leave no trace on
+  the main branch. Removing the test there does the same in sight of everyone.
+- *The shipped staging workflow granting itself the permissions.* GitHub refuses to start a
+  called workflow that asks for more than its caller grants, so every project would have to
+  change its own file at once. The permissions are a step by hand instead, and matter only with
+  the list.
+
+**Consequences:** A project with the list grants its release workflow `actions: read` and
+`pull-requests: read`; until it does, a private repository's release is refused, saying so.
+`checks: read` is needed only to name the tests that failed. A test that fails now and then
+holds releases until a run passes. The staging run asks at its tag step, after its stages, so
+one started by hand on a held commit fails late. A project with the list whose host is not
+GitHub cannot release, as its main branch's runs cannot be read. A project that drops the list
+is no longer held by what its main branch owed: the pull request that drops it ran every test.

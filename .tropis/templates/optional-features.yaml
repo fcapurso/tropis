@@ -262,6 +262,46 @@ features:
       as in `pipeline/prose.txt`.
     move: The same, from the patterns the test tools' own configuration names.
 
+  - id: end-to-end-reach
+    title: Only the end-to-end tests a change can reach, on a pull request
+    gives: >-
+      A pull request runs the end-to-end tests its files can affect instead of all of them.
+      The main branch runs the others after the merge, so a wrong guess is still caught.
+    broughtBy: .tropis/templates/end-to-end-reach.txt
+    templates: [end-to-end-reach.txt]
+    inUse:
+      - path: pipeline/end-to-end-reach.txt
+    needs: stage-test-lists
+    onlyWhen: >-
+      The project has a `pipeline/end-to-end.sh` that runs more than a few tests, slowly
+      enough that people wait for it.
+    candidates:
+      - '**/*{e2e,spec,test}*{map,mapping,select,affected}*'
+      - '{playwright,cypress}*.{json,yml,yaml}'
+    lookFor: >-
+      A script, table or tag that picks which browser tests run for a change, a test tool
+      option such as Playwright's `--only-changed`, and a workflow that runs the rest after
+      a merge or at night.
+    adopt: >-
+      Copy `.tropis/templates/end-to-end-reach.txt` to `pipeline/end-to-end-reach.txt` and
+      write its entries from what each test opens. Have `pipeline/end-to-end.sh` run the
+      tests `TROPIS_TEST_FILES` names and append each failing one to the file
+      `TROPIS_FAILED_TESTS` names, as `.tropis/README.md` says under *The pipeline*. Run
+      `node .tropis/scripts/pipeline.mjs reach` until it finds no problem, and show the
+      developer the entries that say none. Where `pipeline/branch/` is filled, say that the
+      main branch's run keeps one more environment, `end-to-end-main`. Where the project
+      releases versions, a release now waits for the tests the main branch owes: grant
+      `actions: read`, `checks: read` and `pull-requests: read` to the job in
+      `.github/workflows/staging.yml`, as `.tropis/templates/staging-caller.yml` does, or,
+      with nothing in `pipeline/staging/`, to the promote pipeline's job that runs
+      `promote check`, with `GH_TOKEN` on that step. A job that lists permissions has only
+      those, so list every other it uses too, such as `contents: write`. Do not offer this
+      to a project that releases from a host other than GitHub: its releases would be
+      refused, because the main branch's runs cannot be read there.
+    move: >-
+      The same, writing the entries from the project's own table, then remove what picked the
+      tests and the workflow that ran the rest.
+
   - id: branch-environments
     title: An environment of its own for each pull request
     gives: >-
@@ -301,6 +341,9 @@ features:
     adopt: >-
       Copy `.tropis/templates/one-test-caller.yml` to `.github/workflows/one-test.yml` and
       write `pipeline/branch/deployed.sh`, as `.tropis/README.md` says under *The pipeline*.
+      List the end-to-end tests in `pipeline/end-to-end-tests.txt`, so that a run after a
+      change to a test alone deploys nothing. Write `pipeline/end-to-end-list.sh`, so that a
+      mistyped title is refused before the deploy.
     move: >-
       The same, and make `pipeline/end-to-end.sh` read `TROPIS_TEST_FILE` and
       `TROPIS_TEST_TITLES` as the project's own workflow read its inputs. Then delete that

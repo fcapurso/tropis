@@ -16,7 +16,8 @@
  * pipeline runs have all finished while a check the base branch's rules require has no
  * check run (nothing will start it). A ready pull request whose head no pipeline run has
  * tested for --no-run-after seconds (180 by default) stops with exit 4 too, saying to
- * convert it to a draft and mark it ready again. Where it cannot ask — origin not on
+ * convert it to a draft and mark it ready again. A red line also names the end-to-end
+ * tests that failed, when the run's end-to-end job named them. Where it cannot ask — origin not on
  * GitHub, no gh, gh failing — it prints that it could not tell and why, and exits 0.
  *
  * The backlog report and the isolation helper import mainStatus, and merge-token.mjs
@@ -42,8 +43,8 @@ const LINE = 'Main branch:';
 
 const short = (sha) => String(sha).slice(0, 7);
 const unknown = (reason) => ({ state: 'unknown', line: `${LINE} could not tell — ${reason}.` });
-const verdict = (run) => (RED.has(run.conclusion)
-  ? { state: 'red', line: `${LINE} red — the pipeline failed on ${short(run.headSha)} (${run.displayTitle}). Run: ${run.url}` }
+const verdict = (run, failed) => (RED.has(run.conclusion)
+  ? { state: 'red', line: `${LINE} red — the pipeline failed on ${short(run.headSha)} (${run.displayTitle}). Run: ${run.url}${failed ? ` Failed end-to-end tests: ${failed}.` : ''}` }
   : { state: 'green', line: `${LINE} green — the pipeline passed on ${short(run.headSha)} (${run.displayTitle}).` });
 const newestFirst = (runs) => [...runs].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 
@@ -82,6 +83,34 @@ function listRuns(root, filter, options) {
 
 const runsOn = (root, filter, options) => listRuns(root, [...filter, '--event', 'push'], options);
 
+// What pipeline.mjs writes before the failed tests' names (its FAILED_TESTS), and so what
+// the annotation of a failed end-to-end job holds.
+const FAILED_TESTS = 'end-to-end: failed tests: ';
+
+/** failedTestsAt for a run gh listed, when it is red. */
+const failedTests = (root, run, options) => (RED.has(run.conclusion) ? failedTestsAt(root, run.url, options) : undefined);
+
+/**
+ * The end-to-end tests a run named as failed, as its annotation lists them, or undefined
+ * when no end-to-end job failed, it named none, or GitHub cannot say.
+ * @param {string} root the repository root
+ * @param {string | undefined} url the run's address
+ * @param {{ env?: NodeJS.ProcessEnv, ghTimeoutMs?: number }} [options]
+ */
+export function failedTestsAt(root, url, { env = process.env, ghTimeoutMs = 20000 } = {}) {
+  const options = { env, ghTimeoutMs };
+  const id = /\/actions\/runs\/(\d+)/.exec(url ?? '')?.[1];
+  if (id === undefined) return undefined;
+  const jobs = askGh(root, ['api', `repos/{owner}/{repo}/actions/runs/${id}/jobs?per_page=100`], options);
+  const failed = (jobs.value?.jobs ?? []).find((job) => RED.has(job?.conclusion)
+    && /(^|\/ )end-to-end(-main)?$/.test(String(job.name)));
+  if (!failed) return undefined;
+  const notes = askGh(root, ['api', `repos/{owner}/{repo}/check-runs/${failed.id}/annotations?per_page=100`], options);
+  if (!Array.isArray(notes.value)) return undefined;
+  return notes.value.flatMap((note) => String(note?.message ?? '').split('\n'))
+    .find((line) => line.startsWith(FAILED_TESTS))?.slice(FAILED_TESTS.length);
+}
+
 /** The contexts the base branch's rules require, in order; [] when GitHub cannot say. */
 function requiredChecks(root, base, options) {
   const asked = askGh(root, ['api', `repos/{owner}/{repo}/rules/branches/${encodeURIComponent(base)}?per_page=100`], options);
@@ -111,7 +140,7 @@ export function mainStatus(root, { env = process.env, ghTimeoutMs = 20000 } = {}
   if (runs.error) return unknown(runs.error);
   const finished = runs.value.find((run) => run.status === 'completed'
     && (run.conclusion === 'success' || RED.has(run.conclusion)));
-  return finished ? verdict(finished) : unknown(`no finished push run of ${WORKFLOW} on ${branch}`);
+  return finished ? verdict(finished, failedTests(root, finished, options)) : unknown(`no finished push run of ${WORKFLOW} on ${branch}`);
 }
 
 /**
@@ -133,7 +162,7 @@ export async function waitForRun(root, sha, {
     const run = runs.value[0];
     if (run?.status === 'completed') {
       if (run.conclusion === 'success') return { ...verdict(run), exit: 0 };
-      if (RED.has(run.conclusion)) return { ...verdict(run), exit: 1 };
+      if (RED.has(run.conclusion)) return { ...verdict(run, failedTests(root, run, options)), exit: 1 };
       return { ...unknown(`the pipeline run on ${short(sha)} ended ${run.conclusion} (${run.url})`), exit: 0 };
     }
     if (Date.now() >= deadline) {

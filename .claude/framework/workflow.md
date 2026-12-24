@@ -473,9 +473,10 @@ It is taken and released by git pushes alone, so it works where `gh` cannot writ
   and `gh pr ready <N> --undo`, or where `gh pr` is refused, the session's own route,
   such as its GitHub tool's ready-for-review and convert-to-draft operations):
   converting starts nothing, and the run goes on. That mark takes no token, since
-  nothing merges while auto-merge is not set. To prove a test on its own environment, do
-  that once, so the run creates the environment, then run the one-test workflow as often
-  as needed. When it is ready: take the token, rebase once on `origin/main`, commit what
+  nothing merges while auto-merge is not set. To prove a test on its own environment,
+  leave it a draft and run the one-test workflow as often as needed: it creates the
+  environment itself, and closing the pull request removes it. When it is ready: take
+  the token, rebase once on `origin/main`, commit what
   belongs in the merge (a backlog item's move to `shipped`, a review record), re-run the
   merge criteria, push with `--force-with-lease`, wait until `gh run list --branch
   <branch> --limit 1` shows the push's own run on the pushed commit, mark it ready, set
@@ -1065,8 +1066,9 @@ that had this; the rest is release-tool specific.
      carries the version and the notes. It runs every stage on that commit; tags it as the
      release candidate `vX.Y.Z-rc.N` and pushes the tag; puts staging back on the
      version production runs; deploys the candidate there; and says whether anything must
-     be upgraded by hand. Staging shows the candidate, such as `1.5.0-rc.2`. Tropis ships
-     this step: the project fills `pipeline/staging/`, and
+     be upgraded by hand. It tags no commit the main branch still owes an end-to-end test
+     for, failed or not finished. Staging shows the candidate, such as `1.5.0-rc.2`.
+     Tropis ships this step: the project fills `pipeline/staging/`, and
      `.github/workflows/tropis-staging.yml` runs it. `/release` finds the run, waits for it,
      and reads its summary.
   2. **The check**, by the developer on staging, drafted and recorded by `/release` as
@@ -1096,7 +1098,18 @@ that had this; the rest is release-tool specific.
   **Where the project leaves `pipeline/staging/` empty, there is no step 1 and no
   check.** `/release` commits the version with the notes in the same way, ending them
   `Checked on staging: no — this project does not deploy to staging`, and the promote
-  pipeline tags that commit. `promote check` needs no `--version` there.
+  pipeline tags that commit. `promote check` needs no `--version` there. Where the project
+  keeps `pipeline/end-to-end-reach.txt`, it is `promote check` that refuses a commit the
+  main branch still owes an end-to-end test for: its step then needs `GH_TOKEN`, and its
+  job the permissions `actions: read` and `pull-requests: read`, beside every other it uses,
+  since a job that lists permissions has only those.
+- **A release waits for the end-to-end tests the main branch owes.** Where a pull request
+  runs only some of them, the main branch runs the others after the merge, so it can hold
+  a commit whose tests failed or are still running. Both steps refuse that commit, and so
+  does `/release` before it drafts anything; `node .tropis/scripts/pipeline.mjs
+  release-hold <commit>` says what holds it. Only a run of the main branch that passed on
+  the commit or on an earlier one lets it go. Nothing overrides it: fix the test, or remove
+  it, through the main branch.
 - **The release is the candidate's own commit.** The version and the notes are in it before
   staging sees it, so what was checked is what ships, to the byte. `promote check` refuses
   a commit that is not the version's last candidate, and a candidate with no entry in

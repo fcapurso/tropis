@@ -1,0 +1,19 @@
+# Which end-to-end tests a change can reach, so that a pull request runs those and not the
+# whole suite. Copy to pipeline/end-to-end-reach.txt, beside pipeline/end-to-end-tests.txt,
+# which says which files are end-to-end tests, and fill it. After the merge the main branch
+# runs the tests the pull request did not.
+#
+# One entry a line: path patterns, an arrow, then the tests a change there reaches, or
+# none, or all. For each changed file the first entry that matches it decides. Patterns are
+# those of pipeline/prose.txt, separated by spaces, without the lines starting with !; write
+# * for a space in a name. A changed test always runs, and a changed file no entry matches
+# runs every test. Start with what every screen shares, then one entry per screen. A helper
+# kept in a folder pipeline/end-to-end-tests.txt lists counts as a test, and would run alone:
+# give it an entry that says all.
+#
+#   src/shared/ e2e/helpers/ -> all
+#   src/billing/ -> e2e/billing.spec.ts e2e/invoice-*.spec.ts
+#   tools/ -> none
+#
+# node .tropis/scripts/pipeline.mjs reach checks the list, and with
+# --base origin/<the main branch> says which tests the committed change reaches.

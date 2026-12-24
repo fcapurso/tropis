@@ -188,14 +188,18 @@ Do these in order. The take's report is the list: `Next:`, then *Needs a decisio
    how to offer them. Do what it says: look, tell the developer what you found, carry out
    what they choose, and record it in `.tropis/project.json`, so that no later update asks
    again. A feature the developer leaves open is not recorded, and is asked about on the
-   next update. This is the one place an update offers a feature: make no other offer for a
+   next update. It also has you raise, for new choices and recorded ones alike, whether a
+   better version of the project's own is worth proposing to Tropis; queue nothing without the
+   developer's yes. This is the one place an update offers a feature: make no other offer for a
    file the take added.
 9. **The operator guide.** Where the take's `Next:` list names
    `.tropis/scripts/operator-guide.mjs`, run that command as it is written there, clone
    path included. It lists each section of the current operator guide that the project's own,
    `.tropis/README.md`, lacks or has fallen behind on, and says how to offer them. Do what it
    says: tell the developer what each would add, write the sections they take, and record the
-   ones they leave. The project's own text in the guide is never dropped without their yes.
+   ones they leave. Where they keep the project's own text because it is better, raise
+   proposing it to Tropis as it says. The project's own text in the guide is never dropped
+   without their yes.
 10. **Each line that names something gone**, listed under *Needs a decision* as
     `<file>:<line> — names <what>, now gone`: the project's own documents still point
     at a file, command or script option this release removed. The checks catch few of
@@ -256,6 +260,7 @@ Then discard the clone. Print:
   next update offers again; and that
   `node .tropis/scripts/optional-features.mjs show <id>` says what any of them offers, a
   declined one included
+- each entry added to the upstream queue, which `/flush-upstream` sends
 - each section of the operator guide still open, which the next update offers again
 - each version in `unread`, and what was done about its quoted section
 - files kept because the project changed them
