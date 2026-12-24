@@ -52,6 +52,22 @@ backlog-file-holds-open-work:
   seen:
     status: idea
     blockers: []
+covers-tags-count-in-a-projects-own-tooling-folder:
+  band: B
+  value: 3
+  valueWhy: A project with its own checks in a hidden folder is refused a ship its tests
+    have earned.
+  effort: 3
+  effortWhy: The tag scan and the history rule both skip hidden folders, and a new
+    setting has to be listed and checked.
+  verdict: "Do next. Its plan has to say what naming a folder does to which items count
+    as legacy, since a tag there can be older than the first one counted today."
+  evidence: "2026-12-24: scanTags in scripts/coverage.js skips a folder whose name
+    starts with a dot, and returned no tag from one in a scratch project;
+    criteria-history.mjs is written to match it."
+  seen:
+    status: shaped
+    blockers: []
 document-rule-reaches-a-new-document:
   band: C
   value: 3
@@ -69,6 +85,22 @@ document-rule-reaches-a-new-document:
     documentation folders that each project chooses for itself?"
   seen:
     status: idea
+    blockers: []
+end-to-end-runs-the-tests-a-change-can-reach:
+  band: B
+  value: 4
+  valueWhy: The end-to-end stage is usually the slowest, and every change that is not
+    prose pays for all of it.
+  effort: 4
+  effortWhy: A new list with its check, a selection in the plan and both end-to-end
+    jobs, and a main-branch run that no longer trusts a partial pass.
+  verdict: "Do next, after the two changes to the one-test run, which touch the same
+    code. Safe alone, because the main branch runs every test after a partial pass."
+  evidence: "2026-12-24: applyPassed in scripts/pipeline.mjs skips the code stages on a
+    push whose files already passed on the pull request, so a partial pass would count
+    as a full one today."
+  seen:
+    status: shaped
     blockers: []
 framework-calls-itself-one-thing:
   band: C
@@ -108,6 +140,50 @@ living-documents-stay-current:
     undecided. Shape it before anyone builds; product-docs-are-published-per-release already covers the product's user documentation, so its shaping can leave that out, and architecture-page-stays-true gives the architecture page its shape."
   seen:
     status: idea
+    blockers: []
+main-branch-runs-only-the-end-to-end-tests-still-owed:
+  band: B
+  value: 3
+  valueWhy: Saves the main branch the tests a pull request already ran; the first half
+    already makes pull requests faster.
+  effort: 4
+  effortWhy: What is owed has to survive a waiting run that a newer one replaces, and be
+    judged by each merge's own list.
+  verdict: "Do next, once the selection on pull requests has shipped. It can wait a
+    sprint, at the cost of whole-suite runs on the main branch."
+  evidence: "2026-12-24: split from first-adopter's item when it was absorbed."
+  seen:
+    status: shaped
+    blockers: []
+one-test-run-can-replace-a-projects-own:
+  band: B
+  value: 3
+  valueWhy: One adopter keeps a workflow of its own because a failed run leaves no
+    screenshots and an environment can be left behind.
+  effort: 3
+  effortWhy: Changes to one script command, one workflow and its caller, the operator
+    guide and a step by hand for projects.
+  verdict: "Do next, in one plan or one after the other with
+    one-test-run-deploys-only-for-a-change-to-the-app, since both change branch ready."
+  evidence: "2026-12-24: tropis-one-test.yml uploads nothing, readyCommand in
+    scripts/pipeline.mjs adds no label, and the file is checked only by run end-to-end,
+    after the deploy."
+  seen:
+    status: shaped
+    blockers: []
+one-test-run-deploys-only-for-a-change-to-the-app:
+  band: B
+  value: 3
+  valueWhy: Each attempt at fixing a test waits for a deploy of an unchanged product.
+  effort: 2
+  effortWhy: One comparison in branch ready; the project's list of end-to-end tests
+    already exists.
+  verdict: "Do next, beside one-test-run-can-replace-a-projects-own."
+  evidence: "2026-12-24: readyCommand in scripts/pipeline.mjs deploys whenever the
+    commit deployed.sh prints is not the head; pipeline/end-to-end-tests.txt is the list
+    it can ask."
+  seen:
+    status: shaped
     blockers: []
 pipeline-runs-on-gitlab:
   band: D
