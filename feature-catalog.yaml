@@ -11430,3 +11430,32 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by first-adopter's upstream flush of 2026-12-24. Amends FW-100, whose run deploys
+# whenever the environment is not on the branch's head. The same flush first asked for the
+# run's evidence to be kept too; one-test-run-can-replace-a-projects-own (pull request 712)
+# asks for that.
+- id: one-test-run-deploys-only-for-a-change-to-the-app
+  title: The one-test run does not redeploy when only tests changed
+  status: shaped
+  type: improvement
+  layer: product
+  value: Someone fixing an end-to-end test tries it in the time the test takes. Today
+    `branch ready` deploys whenever the environment runs another commit than the branch's
+    head, so each attempt at a test, a commit that leaves the product as it was, waits
+    for a deploy of an unchanged product.
+  acceptanceCriteria:
+    - When the environment runs an earlier commit, and every file that differs between it
+      and the branch's head is an end-to-end test by the project's own list, prose or
+      framework, `branch ready` deploys nothing and the test runs against the environment
+      as it is.
+    - The line it prints, and the run's summary, name the commit the environment runs, the
+      head, and that only tests, prose or framework files differ.
+    - Any other differing file, a deleted or renamed one included, deploys as today.
+    - A deployed commit the checkout does not hold, or a comparison that fails, deploys as
+      today.
+    - A project without a list of end-to-end tests gets no guess about which files are
+      tests; a change to one deploys as today.
+    - The decision record says what this changes in FW-100, and why.
+  modules: []
+  refs: []
