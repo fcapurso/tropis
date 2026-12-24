@@ -1273,38 +1273,108 @@ function sweepCommand(root, args) {
 const COMMIT_PATTERN = /^[0-9a-f]{40}$/;
 
 /**
- * `branch ready <branch> [--summary <file>]`: makes the pull request's
- * environment run the checked-out commit and does nothing more. Refuses a
- * branch with no open pull request, or whose pull request is prose alone,
- * because an environment made for either would never be removed. Asks the
+ * Whether an environment that runs `deployed` already serves the product of `head`:
+ * `identical` when the two trees hold the same files, `tests` when every file that
+ * differs is an end-to-end test by the project's own list, prose or framework, and
+ * null when any other file differs or git cannot compare the two, as when the
+ * checkout does not hold `deployed`. A renamed file counts under both its names.
+ * @param {string} root
+ * @param {string} deployed
+ * @param {string} head
+ * @returns {'identical' | 'tests' | null}
+ */
+function productUnchanged(root, deployed, head) {
+  const diff = git(root, ['diff', '--name-only', '-z', '--no-renames', deployed, head, '--']);
+  if (diff.status !== 0) return null;
+  const paths = diff.stdout.split('\0').filter((path) => path !== '');
+  if (paths.length === 0) return 'identical';
+  const others = paths.filter((path) => stageOfTest(root, path) !== 'end-to-end');
+  return others.length === 0 || isProseAndFramework(others, readProse(root)) ? 'tests' : null;
+}
+
+/**
+ * Labels a pull request `tropis-environment`, which is what starts the job that
+ * removes its environment when it closes, so it is added before the environment is
+ * created. False, with the reason on stderr, when GitHub refuses.
+ * @param {string} repository
+ * @param {string | number} number
+ * @param {string} grant the job that needs the permission, and the shipped template that grants it
+ * @returns {boolean}
+ */
+function labelForEnvironment(repository, number, grant) {
+  const labelled = askGitHub([
+    'api', '-X', 'POST', `repos/${repository}/issues/${number}/labels`,
+    '-f', `labels[]=${ENVIRONMENT_LABEL}`,
+  ]);
+  if (labelled.error) {
+    process.stderr.write(
+      `branch: could not label pull request #${number} ${ENVIRONMENT_LABEL}, so its environment is not created: ${labelled.error}\n` +
+        `The label is what starts the job that removes the environment when the pull request closes. Grant pull-requests: write to ${grant} does.\n`,
+    );
+    return false;
+  }
+  process.stdout.write(`branch: labelled pull request #${number} ${ENVIRONMENT_LABEL}\n`);
+  return true;
+}
+
+/**
+ * Why `file` cannot be the one test to run, or null: it must be a regular file named
+ * by a path inside the project.
+ * @param {string} root
+ * @param {string} file
+ * @returns {string | null}
+ */
+function testFileProblem(root, file) {
+  if (isAbsolute(file) || file.split(/[\\/]/).includes('..')) {
+    return `--file ${file} is not a path inside the project`;
+  }
+  try {
+    if (statSync(join(root, file)).isFile()) return null;
+  } catch {
+    // Missing or unreadable: the same answer as a folder.
+  }
+  return `--file ${file} is not a file`;
+}
+
+/**
+ * `branch ready <branch> [--file <path>] [--summary <file>]`: makes the pull
+ * request's environment serve the checked-out commit's product and does nothing
+ * more. With `--file`, first refuses a path `run end-to-end --file` would refuse.
+ * Refuses a branch with no open pull request, or whose pull request is prose
+ * alone, because an environment made for either would never be removed. Asks the
  * optional slot script `pipeline/branch/deployed.sh` which full commit the
- * environment runs (nothing when it has none): creates and deploys, deploys,
- * or runs nothing. Prints one line, and appends it to the summary file.
+ * environment runs (nothing when it has none): labels the pull request, creates
+ * and deploys; deploys; or runs nothing, when it runs this commit or one that
+ * differs from it in no file of the product (`productUnchanged`). Prints one
+ * line, and appends it to the summary file.
  * @param {string} root
  * @param {string | undefined} branch
  * @param {string[]} rest
  * @returns {number}
  */
 function readyCommand(root, branch, rest) {
-  let summary;
-  if (rest.length > 0) {
-    if (rest[0] === '--if-open') {
+  const given = {};
+  for (let i = 0; i < rest.length; i += 2) {
+    const option = rest[i];
+    if (option === '--if-open') {
       process.stderr.write('branch: --if-open is for create only\n');
       return 2;
     }
-    if (rest[0] !== '--summary') {
-      process.stderr.write(`branch: unknown argument ${rest[0]}\n`);
+    if (!['--file', '--summary'].includes(option) || given[option] !== undefined) {
+      process.stderr.write(`branch: unknown argument ${option}\n`);
       return 2;
     }
-    if (rest[1] === undefined || rest[1] === '') {
-      process.stderr.write('branch: --summary needs a file\n');
+    if (rest[i + 1] === undefined || rest[i + 1] === '') {
+      process.stderr.write(`branch: ${option} needs ${option === '--file' ? 'a path' : 'a file'}\n`);
       return 2;
     }
-    if (rest.length > 2) {
-      process.stderr.write(`branch: unknown argument ${rest[2]}\n`);
-      return 2;
-    }
-    summary = rest[1];
+    given[option] = rest[i + 1];
+  }
+  const { '--file': file, '--summary': summary } = given;
+  const wrongFile = file === undefined ? null : testFileProblem(root, file);
+  if (wrongFile) {
+    process.stderr.write(`branch: ${wrongFile}\n`);
+    return 2;
   }
   const slot = branchSlot(root);
   if (slot.error) {
@@ -1375,10 +1445,16 @@ function readyCommand(root, branch, rest) {
   }
   const slotScript = (name) => join(root, 'pipeline', 'branch', `${name}.sh`);
   let line;
+  const same = printed === '' || printed === head ? null : productUnchanged(root, printed, head);
   if (printed === head) {
     line = `branch: ${resolved.name} already runs ${head}; nothing deployed`;
+  } else if (same) {
+    line = `branch: ${resolved.name} runs ${printed}; ${same === 'identical'
+      ? `${head} has the same files`
+      : `only end-to-end tests, prose or framework files differ in ${head}`}; nothing deployed`;
   } else {
     if (printed === '') {
+      if (!labelForEnvironment(repository, pull.number, 'the job in .github/workflows/one-test.yml, as .tropis/templates/one-test-caller.yml')) return 1;
       const created = runScript(root, slotScript('create'), env);
       if (created !== 0) return created;
       line = `branch: ${resolved.name} had no environment; created it and deployed ${head}`;
@@ -1490,18 +1566,7 @@ function branchCommand(root, action, branch, rest = []) {
       process.stdout.write(`branch: pull request #${openNumber} is ${state}, so its environment is not created\n`);
       return 0;
     }
-    const labelled = askGitHub([
-      'api', '-X', 'POST', `repos/${repository}/issues/${openNumber}/labels`,
-      '-f', `labels[]=${ENVIRONMENT_LABEL}`,
-    ]);
-    if (labelled.error) {
-      process.stderr.write(
-        `branch: could not label pull request #${openNumber} ${ENVIRONMENT_LABEL}, so its environment is not created: ${labelled.error}\n` +
-          'The label is what starts the job that removes the environment when the pull request closes. Grant pull-requests: write to the job that calls the pipeline, as .tropis/templates/pipeline-caller.yml does.\n',
-      );
-      return 1;
-    }
-    process.stdout.write(`branch: labelled pull request #${openNumber} ${ENVIRONMENT_LABEL}\n`);
+    if (!labelForEnvironment(repository, openNumber, 'the job that calls the pipeline, as .tropis/templates/pipeline-caller.yml')) return 1;
   }
   const env = stageEnv();
   if (!env) return 1;
@@ -1886,22 +1951,10 @@ async function runCommand(root, stage, rest = []) {
     process.stderr.write('run: --titles needs --file\n');
     return 2;
   }
-  if (file !== undefined) {
-    const segments = file.split(/[\\/]/);
-    if (isAbsolute(file) || segments.includes('..')) {
-      process.stderr.write(`run: --file ${file} is not a path inside the project\n`);
-      return 2;
-    }
-    let isFile = false;
-    try {
-      isFile = statSync(join(root, file)).isFile();
-    } catch {
-      isFile = false;
-    }
-    if (!isFile) {
-      process.stderr.write(`run: --file ${file} is not a file\n`);
-      return 2;
-    }
+  const wrongFile = file === undefined ? null : testFileProblem(root, file);
+  if (wrongFile) {
+    process.stderr.write(`run: ${wrongFile}\n`);
+    return 2;
   }
   let environment;
   if (branch !== undefined) {
@@ -2704,8 +2757,8 @@ function commandList() {
     '# On a pull request whose plan says end-to-end-on=environment, in one job holding the environment: deploy, then test.',
     'node .tropis/scripts/pipeline.mjs branch deploy "$BRANCH"',
     'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$BRANCH"',
-    '# By hand, to run one end-to-end test on a pull request\'s environment: deploys only when it is missing or not on this commit, then runs one file.',
-    'node .tropis/scripts/pipeline.mjs branch ready "$BRANCH" --summary "$SUMMARY"',
+    '# By hand, to run one end-to-end test on a pull request\'s environment: deploys only when it is missing or a file of the product differs from this commit, then runs one file. It labels the pull request tropis-environment before it creates one.',
+    'node .tropis/scripts/pipeline.mjs branch ready "$BRANCH" --file "$FILE" --summary "$SUMMARY"',
     'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$BRANCH" --file "$FILE" --titles "$TITLES"',
     '# When the gate prints deploy=run for a pull request.',
     'node .tropis/scripts/pipeline.mjs branch deploy "$BRANCH"',

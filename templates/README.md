@@ -797,12 +797,10 @@ minutes. A push run that starts after the mark creates the environment when no e
 run of the pull request did. The run that marking it ready starts creates the pull
 request's environment unless a green run of that pull request already had code, and
 skips sanity, unit, integration, the end-to-end stage and the deploy when the code is
-the code such a run passed on. To prove a test on a draft's environment, mark it ready
-once so its run creates the environment, then use the one-test workflow below: an
-environment the one-test run creates on a draft that was never ready carries no label,
-so its close does not remove it and the sweep does. While it is a draft it holds no
-merge token: it takes the token when it is marked ready, as
-`.claude/framework/workflow.md` says.
+the code such a run passed on. To prove a test on a draft's environment, run the
+one-test workflow below: it creates the environment where there is none, and closing the
+pull request removes it. While it is a draft it holds no merge token: it takes the token
+when it is marked ready, as `.claude/framework/workflow.md` says.
 
 A stage that uses something every run shares, such as one test account or one site,
 fails at random when two pull requests run at once. Give it the stage lock: in its
@@ -843,16 +841,27 @@ merge the caller first. Then run
 `gh workflow run one-test.yml --ref <branch> -f file=<path>`, adding
 `-f titles=<pattern>` to run only the tests whose titles match, or start it from the
 Actions tab. The branch needs an open pull request that is not prose alone, since an
-environment made without one would never be removed. The run deploys the environment
-only when it is missing or runs another commit, then runs `end-to-end.sh` with
-`TROPIS_TEST_FILE`, the file's path from the project root, and, when given,
-`TROPIS_TEST_TITLES`, the pattern. Pass them to your test tool, as in
+environment made without one would never be removed. A file that is missing or outside
+the project is refused before anything is created or deployed. The run creates the
+environment when there is none, first labelling the pull request `tropis-environment` so
+that closing it removes the environment; that needs `pull-requests: write` in
+`one-test.yml`, as the template grants. It deploys to an environment that runs another
+commit, unless every file that differs is prose, framework or a test that
+`pipeline/end-to-end-tests.txt` lists (below): then the environment stays as it is, and
+the run's summary names the commit it runs. So trying a test again costs no deploy once
+the project has that list, and a stage script must not insist that the environment runs
+the checked-out commit. A commit the checkout does not hold cannot be compared, so the run
+deploys: one a force push replaced, or the merge commit GitHub makes for a pull request's
+own run, where `deploy.sh` records that one. It then runs
+`end-to-end.sh` with `TROPIS_TEST_FILE`, the file's path from the project root, and, when
+given, `TROPIS_TEST_TITLES`, the pattern. Pass them to your test tool, as in
 `npx playwright test "$TROPIS_TEST_FILE" --grep "$TROPIS_TEST_TITLES"`; a stage that reads
 neither runs its whole suite. Nothing else runs: no other stage and no gate. The run
-joins no concurrency group, so it never cancels a pull request's pending deploy; a stage
-that takes the stage lock takes it here too, and the caller then grants what the lock
-needs, as `pipeline.yml` does. It saves no cache and uploads nothing. Locally,
-`node .tropis/scripts/pipeline.mjs run end-to-end --file <path>` runs the same selection.
+joins no concurrency group, so it never cancels a pull request's pending deploy; a stage that takes the stage lock takes it here
+too, and the caller then grants what the lock needs, as `pipeline.yml` does. It saves no
+cache, and keeps `end-to-end-evidence/` as a pipeline run does, which counts against the
+same storage. Locally, `node .tropis/scripts/pipeline.mjs run end-to-end --file <path>`
+runs the same selection.
 
 `node .tropis/scripts/pipeline.mjs run unit --file <path>` gives `pipeline/unit.sh` the
 same `TROPIS_TEST_FILE`; pass it to your test tool so one file runs, as a stage that

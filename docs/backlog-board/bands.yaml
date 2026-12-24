@@ -155,38 +155,6 @@ main-branch-runs-only-the-end-to-end-tests-still-owed:
   seen:
     status: shaped
     blockers: []
-one-test-run-can-replace-a-projects-own:
-  band: B
-  value: 3
-  valueWhy: One adopter keeps a workflow of its own because a failed run leaves no
-    screenshots and an environment can be left behind.
-  effort: 3
-  effortWhy: Changes to one script command, one workflow and its caller, the operator
-    guide and a step by hand for projects.
-  bundle: one-test-run
-  verdict: "Do next, in one plan or one after the other with
-    one-test-run-deploys-only-for-a-change-to-the-app, since both change branch ready."
-  evidence: "2026-12-24: tropis-one-test.yml uploads nothing, readyCommand in
-    scripts/pipeline.mjs adds no label, and the file is checked only by run end-to-end,
-    after the deploy."
-  seen:
-    status: shaped
-    blockers: []
-one-test-run-deploys-only-for-a-change-to-the-app:
-  band: B
-  value: 3
-  valueWhy: Each attempt at fixing a test waits for a deploy of an unchanged product.
-  effort: 2
-  effortWhy: One comparison in branch ready; the project's list of end-to-end tests
-    already exists.
-  bundle: one-test-run
-  verdict: "Do next, beside one-test-run-can-replace-a-projects-own."
-  evidence: "2026-12-24: readyCommand in scripts/pipeline.mjs deploys whenever the
-    commit deployed.sh prints is not the head; pipeline/end-to-end-tests.txt is the list
-    it can ask."
-  seen:
-    status: shaped
-    blockers: []
 one-test-run-refuses-titles-that-match-nothing:
   band: B
   value: 2

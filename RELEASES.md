@@ -17,7 +17,34 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+### What to do by hand
+
+**1. Let the one-test run label a pull request.** Skip this step if you have no
+`.github/workflows/one-test.yml`. In that file, under `permissions`, change
+`pull-requests: read` to `pull-requests: write`. Until you do, a run on a pull request that
+has no environment yet fails, naming the permission. Runs on an environment that already
+exists go on as before.
+
+**2. Stop your end-to-end stage insisting on the latest commit.** Only if you use the
+one-test run, have a `pipeline/end-to-end-tests.txt`, and `pipeline/end-to-end.sh` checks
+that the environment runs the branch's latest commit. Take that check out: the one-test run
+now leaves the environment a commit behind when only tests, prose or framework files
+changed, and the check would fail it.
+
+### What you can now do
+
+- **Fix an end-to-end test from what the one-test run leaves behind.** The run keeps the
+  screenshots and logs your end-to-end stage writes to `end-to-end-evidence/` for 7 days,
+  passed or failed, and links them from its summary. They count against your repository's
+  Actions storage, as a pipeline run's do.
+- **Run one end-to-end test on a draft straight away.** You no longer mark the draft ready
+  first: the run creates the environment, and closing the pull request removes it.
+- **Try a test again without waiting for a deploy.** When only end-to-end tests, prose or
+  framework files changed since the environment was deployed, the one-test run leaves it as
+  it is and says which commit it runs. This needs your end-to-end tests listed in
+  `pipeline/end-to-end-tests.txt`.
+- **Get a mistyped test name back at once.** The one-test run refuses a file that does not
+  exist before it creates or deploys anything.
 
 ## [0.20.0] — 2026-12-23
 

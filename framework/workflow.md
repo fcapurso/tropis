@@ -473,9 +473,10 @@ It is taken and released by git pushes alone, so it works where `gh` cannot writ
   and `gh pr ready <N> --undo`, or where `gh pr` is refused, the session's own route,
   such as its GitHub tool's ready-for-review and convert-to-draft operations):
   converting starts nothing, and the run goes on. That mark takes no token, since
-  nothing merges while auto-merge is not set. To prove a test on its own environment, do
-  that once, so the run creates the environment, then run the one-test workflow as often
-  as needed. When it is ready: take the token, rebase once on `origin/main`, commit what
+  nothing merges while auto-merge is not set. To prove a test on its own environment,
+  leave it a draft and run the one-test workflow as often as needed: it creates the
+  environment itself, and closing the pull request removes it. When it is ready: take
+  the token, rebase once on `origin/main`, commit what
   belongs in the merge (a backlog item's move to `shipped`, a review record), re-run the
   merge criteria, push with `--force-with-lease`, wait until `gh run list --branch
   <branch> --limit 1` shows the push's own run on the pushed commit, mark it ready, set

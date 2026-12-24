@@ -11397,7 +11397,7 @@
 # one-end-to-end-spec-runs-on-a-deployed-environment (leaves nothing behind on the host).
 - id: one-test-run-can-replace-a-projects-own
   title: The one-test run keeps its evidence, labels the environment it creates and refuses a wrong file first
-  status: building
+  status: shipped
   value: A project can use the shipped one-test run instead of a workflow of its own,
     because a run leaves as much to work from as the pipeline does. One adopter compared
     the two and kept its own for three reasons, and with any one of them left such a
@@ -11429,7 +11429,14 @@
     - The decision record says what changed in FW-100 and FW-103, and why.
   type: improvement
   layer: product
-  modules: []
+  untested:
+    7: No test reads a decision for what it says. The fresh review read the amendments.
+  modules:
+    - scripts/pipeline.mjs
+    - templates/github/tropis-one-test.yml
+    - templates/one-test-caller.yml
+    - templates/README.md
+    - framework/workflow.md
   refs:
     - docs/superpowers/plans/2026-12-24-one-test-run-can-replace-a-projects-own.md
 
@@ -11439,7 +11446,7 @@
 # asks for that.
 - id: one-test-run-deploys-only-for-a-change-to-the-app
   title: The one-test run does not redeploy when only tests changed
-  status: building
+  status: shipped
   type: improvement
   layer: product
   value: Someone fixing an end-to-end test tries it in the time the test takes. Today
@@ -11459,7 +11466,11 @@
     - A project without a list of end-to-end tests gets no guess about which files are
       tests; a change to one deploys as today.
     - The decision record says what this changes in FW-100, and why.
-  modules: []
+  untested:
+    6: No test reads a decision for what it says. The fresh review read the amendments.
+  modules:
+    - scripts/pipeline.mjs
+    - templates/README.md
   refs:
     - docs/superpowers/plans/2026-12-24-one-test-run-can-replace-a-projects-own.md
 
