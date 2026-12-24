@@ -9,7 +9,8 @@
     "covers-tags-count-in-a-projects-own-tooling-folder",
     "one-test-run-refuses-titles-that-match-nothing",
     "end-to-end-runs-the-tests-a-change-can-reach",
-    "main-branch-runs-only-the-end-to-end-tests-still-owed"
+    "main-branch-runs-only-the-end-to-end-tests-still-owed",
+    "release-waits-for-the-main-branch-end-to-end-tests"
   ],
   "entries": [
     {
