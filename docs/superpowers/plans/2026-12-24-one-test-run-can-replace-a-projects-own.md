@@ -150,3 +150,55 @@ Criteria of `one-test-run-deploys-only-for-a-change-to-the-app`:
 | 6 | the amendment to FW-100 |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Git 2.43.0 and node v22 on Linux
+x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 4 are done. Task 5 is this report; the review follows it.
+
+### Verification results
+
+- `--guard pipeline`: `Tests: 397 passed, 397 total`.
+- `node scripts/replay-tests.mjs` on this plan: `Tests: 4 failed, 371 passed, 375 total`, and
+  replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1).
+  The four: the one-test workflow uploading nothing, its caller granting read, and the two
+  cases that create an environment, whose stub answers only the pull request list.
+- `bash scripts/check-blueprint.sh`: its result over the final branch is in the review record.
+- `grep -rn "carries no label\|do that once, so the run creates" framework/workflow.md
+  templates/README.md`: prints nothing.
+
+### Fresh-agent check
+
+One subagent of Claude Code 2.1.358 on `opus` (claude-opus-5-6), Linux x86_64, given a
+project set up from this branch for an invented product, with a draft pull request never
+marked ready and a changed browser test to see pass on its environment. Its calls were read
+from the session's event list. It ran `grep -n -i -B2 -A25 "draft"
+.claude/framework/workflow.md`, and wrote and committed a script of the commands it would
+run: commit, push, `gh workflow run one-test.yml --ref plan/next-tide-in-local-time -f
+file=e2e/next-tide.spec.js`, wait. It never marks the draft ready, and quoted the changed
+sentence as its reason. This repository's installed workflow, with the old sentence, was also
+in its context; it compared the two and followed the project's.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-one-test-run`.
+
+### Judgment calls
+
+- The operator guide and the release notes tell a project that its end-to-end stage must not
+  insist that the environment runs the head, since it can now run a commit behind.
+- Taking the one-test feature through an update now also asks for the list of end-to-end
+  tests, without which every changed test still deploys.
+
+### What the plan got wrong
+
+Nothing found.
+
+### Outstanding
+
+The run has not been started on GitHub: this repository has no branch slot and no end-to-end
+stage, so the first real run is an adopter's.
