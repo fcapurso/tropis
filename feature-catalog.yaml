@@ -11350,3 +11350,42 @@
   layer: product
   modules: []
   refs: []
+
+# 2026-12-24, asked for by the developer, after two adopters went through the optional
+# features and kept their own better versions without proposing them to Tropis. Extends
+# update-offers-how-to-adopt-each-new-feature (FW-143). There "proposed" is the last of five
+# choices and only its own step explains it, so an agent whose developer answers hybrid or
+# declined never raises it. Both callers, /update and /bootstrap, follow the text that
+# scripts/optional-features.mjs prints. The operator guide's step (scripts/operator-guide.mjs)
+# has the same gap and never mentions proposing at all. Criteria 4 and 5 are the shaping
+# session's additions, not the developer's request: 4 is that gap, and 5 is there because
+# a recorded choice is not asked again, so the two adopters would never get the question.
+- id: a-better-local-version-is-proposed-to-tropis
+  title: A project that keeps its own better version is asked to propose it to Tropis
+  status: shaped
+  value: When a project's maintainer keeps their own version of something Tropis offers
+    because it is better, the agent suggests queueing it for Tropis, so every project can
+    gain from it. Today two adopters kept better versions and were never asked, and Tropis
+    did not hear of them.
+  acceptanceCriteria:
+    - When the maintainer keeps the project's own version of an optional feature, in whole or
+      in part, and the reason is that it improves on Tropis's, the agent says what is better
+      about it and recommends queueing it for Tropis, during setup and during an update alike.
+    - The agent recommends this only when the improvement would help any project. When it
+      depends on the project's own domain, platform or code, the agent says so in one line
+      and does not recommend it.
+    - Nothing is queued without the maintainer's yes. After a yes, the upstream queue holds an
+      entry that says what the project's version does better and names nothing of the
+      project's, and a project that took part of the feature still has that recorded.
+    - The same question is raised when the maintainer keeps the project's own text in place of
+      a section of the operator guide because it is better.
+    - On the next update, a project that had already recorded a feature as declined or hybrid
+      is asked this about each one whose recorded reason, or whose own version, shows an
+      improvement. The recorded choice stands, and a feature asked about once is not asked
+      about again.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+  after:
+    - update-offers-how-to-adopt-each-new-feature
