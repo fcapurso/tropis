@@ -146,3 +146,59 @@ From `docs/playbooks/test-strategy.md`:
 | 5 | `guards/optional-features.test.js` |
 
 The executor ends by appending `## Handover report` to this file and committing it.
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with git 2.43.0 and node
+on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 3 are done. The backlog's move to `shipped` is committed after the review.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh` on the commit of the work: `Self-check passed: every guard caught its defect, the clean baseline passed, and the framework repository's own guards passed.`. It runs
+  every guard, `optional-features` and `operator-guide` among them.
+- In a throwaway copy, with the list of unsettled choices taken out of the report and the
+  question out of the operator guide's steps, the cases named for them: `4 failed, 3 passed`.
+  The failures are the three about choices recorded earlier and the operator guide's.
+- Task 3, the fresh-agent check: Claude Code 2.1.358, a subagent on `opus`
+  (claude-opus-5-6), Linux x86_64, in an invented project set up from the branch. Its calls
+  were read from the session's event list and its messages from the files it sent.
+  - Its first message recommended proposing the README script, which runs the page's
+    commands, and the check of allowed imports. It said of the test level *your tide level
+    comes from the harbour itself and would not help other projects, so I do not recommend
+    proposing it*, and of the licences *you have no version of your own*.
+  - After the developer declined the README feature it asked about proposing on its own. The
+    queue file did not exist when it sent that message, and was written after *Yes, if you
+    recommend proposing something, go ahead with what you recommend.*
+  - `Recorded in .tropis/project.json: readme-upkeep, the project's version is in the queue
+    for Tropis.` The two entries name neither the project nor a file of its own. The three
+    earlier choices kept their choice, date and reason, each with an `upstream` answer: one
+    `queued`, two `no`.
+
+The messages, the project before and after, and the agent's calls are in `.review-evidence/`
+in this worktree, kept out of commits; the fresh reviewer reads them there.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-better-version`.
+
+### Judgment calls
+
+- `optional-features.mjs show` now also lists, for a hybrid or declined feature, the files
+  that may be the project's own version, since that is what the agent has to compare.
+- A `no` the agent settles by itself, for a feature with no better version behind it, is told
+  to the developer in a line rather than asked.
+- The check's developer answered the architecture question with *use your judgement*, and
+  the agent took it with the earlier yes. Kept: the developer had handed it the decision, and
+  it offered to take the entry out.
+
+### What the plan got wrong
+
+Nothing found.
+
+### Outstanding
+
+Nothing.
