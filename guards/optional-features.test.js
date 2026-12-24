@@ -459,7 +459,7 @@ describe("a better version of the project's own", () => {
   it('is asked about once, and leaves the choice as it was', () => {
     inProject({ ...INSTALLED, ...record(OLD) }, ({ run, settings: now }) => {
       expect(run('upstream', 'test-strategy-page', 'queued')).toEqual({
-        status: 0, err: '', out: "Recorded in .tropis/project.json: test-strategy-page, the project's version is in the queue for Tropis.\n",
+        status: 0, err: '', out: "Recorded in .tropis/project.json: test-strategy-page, the project's version was queued for Tropis.\n",
       });
       expect(run('upstream', 'architecture-page', 'no', '--why', 'needs our language').status).toBe(0);
       const on = expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/);
@@ -471,13 +471,13 @@ describe("a better version of the project's own", () => {
       expect(unasked(run().out)).toEqual([]);
       const shown = run('show', 'architecture-page').out;
       expect(shown).toContain('Chosen: declined (not taken), on 2026-12-23, because: ours checks itself against the code\n');
-      expect(shown).toMatch(/^Proposing: the project's version is not proposed to Tropis, since \S+, because: needs our language$/m);
+      expect(shown).toMatch(/^Proposing: the project's version is not proposed to Tropis, on \S+, because: needs our language$/m);
     });
   });
 
   // covers integration: a-better-local-version-is-proposed-to-tropis#5
   it('is asked about again only when a no was given for another choice', () => {
-    inProject({ ...INSTALLED, ...record(OLD) }, ({ run }) => {
+    inProject({ ...INSTALLED, ...record(OLD) }, ({ run, settings: now }) => {
       run('upstream', 'test-strategy-page', 'queued');
       run('upstream', 'architecture-page', 'no', '--why', 'too small');
       run('record', 'architecture-page', 'declined', '--why', 'said better');
@@ -485,6 +485,15 @@ describe("a better version of the project's own", () => {
       expect(unasked(run().out)).toEqual([]);
       run('record', 'architecture-page', 'hybrid', '--why', 'the diagrams are ours');
       expect(unasked(run().out)).toEqual(['architecture-page']);
+      // One queued stays queued through any choice, and so does one chosen as proposed.
+      run('record', 'test-strategy-page', 'adopted');
+      run('record', 'test-strategy-page', 'declined', '--why', 'ours again');
+      run('record', 'readme-upkeep', 'hybrid', '--why', 'took a part after all');
+      expect(unasked(run().out)).toEqual(['architecture-page']);
+      expect(now().optionalFeatures['readme-upkeep'].upstream).toEqual({ answer: 'queued', on: '2026-12-23' });
+      // Forgotten, there is nothing left of either.
+      run('forget', 'readme-upkeep');
+      expect(now().optionalFeatures).not.toHaveProperty('readme-upkeep');
     });
   });
 

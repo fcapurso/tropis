@@ -55,7 +55,7 @@ const KEEPS_OWN = ['hybrid', 'declined'];
 
 /** How that question is settled for a feature, once. */
 const UPSTREAM = {
-  queued: "the project's version is in the queue for Tropis",
+  queued: "the project's version was queued for Tropis",
   no: "the project's version is not proposed to Tropis",
 };
 
@@ -361,7 +361,7 @@ export function report(all) {
 /** How proposing the project's version was settled, as a line of its own. */
 const settledUpstream = ({ upstream }) => (upstream === undefined
   ? ''
-  : `\nProposing: ${UPSTREAM[upstream.answer]}${upstream.on ? `, since ${upstream.on}` : ''}${upstream.why ? `, because: ${upstream.why}` : ''}`);
+  : `\nProposing: ${UPSTREAM[upstream.answer]}${upstream.on ? `, on ${upstream.on}` : ''}${upstream.why ? `, because: ${upstream.why}` : ''}`);
 
 function shown(it) {
   const { feature, state, record, setting } = it;
@@ -461,10 +461,13 @@ function main(argv) {
     throw new FeatureError(`${choice} needs a reason: --why "<one line>".`);
   }
   // Another choice may keep another version of the project's, so a no to the old one lapses.
+  // One queued stays so whatever is chosen next, and proposed says that it was.
   const before = records[id];
-  const stays = before?.upstream !== undefined && KEEPS_OWN.includes(choice)
-    && (before.choice === choice || before.upstream.answer === 'queued');
-  records[id] = { choice, ...dated, ...(stays ? { upstream: before.upstream } : {}) };
+  const upstream = before?.choice === 'proposed' && choice !== 'proposed'
+    ? { answer: 'queued', ...(before.on ? { on: before.on } : {}) }
+    : before?.upstream;
+  const stays = upstream !== undefined && (before.choice === choice || upstream.answer === 'queued');
+  records[id] = { choice, ...dated, ...(stays ? { upstream } : {}) };
   save();
   return `Recorded in ${SETTINGS}: ${id}, ${choice}.\n`;
 }

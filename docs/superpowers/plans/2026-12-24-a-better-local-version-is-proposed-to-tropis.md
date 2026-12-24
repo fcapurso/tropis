@@ -107,6 +107,7 @@ From `docs/playbooks/test-strategy.md`:
 | `framework/DECISIONS.md` | the new decision |
 | `templates/README.md` | the operator guide says what is asked and how to settle it |
 | `docs/user/install.md` | what to expect from an update |
+| `docs/user/reference.md` | which commands add to the upstream queue |
 | `RELEASES.md` | what you can now do |
 | `feature-catalog.yaml` | shipped, modules |
 | `docs/backlog-board/bands.yaml` | the item leaves the bands |

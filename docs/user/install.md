@@ -63,7 +63,7 @@ job, and asks whether to take it, move your practice into it, keep some of both,
 or propose your practice to Tropis. It records your answer and does not ask again. When you
 keep your own version because it is better, the agent recommends proposing it to Tropis, if
 other projects could use it, and does so only on your yes. It asks this once, also about
-features you decided on in an earlier update. You
+features you declined or took in part in an earlier update. You
 then merge that branch as you would any other. Answering no, or any failure on the way,
 leaves the project exactly as it was.
 
@@ -81,8 +81,9 @@ What to expect in the result:
   update's commit.
 - **Your operator guide is brought up to date with you.** `.tropis/README.md` is yours, and no
   update rewrites it. `/update` tells you, section by section, what the current guide says and
-  yours does not, and adds what you choose. What you wrote yourself is kept. A section you
-  leave out is not offered again until Tropis changes it.
+  yours does not, and adds what you choose. What you wrote yourself is kept, and where it is
+  better than Tropis's and useful to other projects, the agent asks whether to propose it. A
+  section you leave out is not offered again until Tropis changes it.
 - **A breaking release** asks for your yes only after its steps have been shown.
 
 The commands `/update` runs, `check-version.mjs` and `take-version.mjs`, can also be run
