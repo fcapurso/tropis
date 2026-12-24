@@ -5807,7 +5807,9 @@ otherwise recommend queueing it. Nothing is queued without the developer's yes. 
 feature chosen as hybrid or declined, how this was settled is kept beside the choice, as
 `upstream` with `queued` or `no`, and the choice itself does not change. A choice without it
 is listed by the command that every update and setup runs, so one recorded by an earlier
-release is asked about once too.
+release is asked about once too. A `queued` outlives any later choice, and a `no` lapses
+when the choice changes, since the project then keeps another version; forgetting a choice
+forgets both.
 
 **Rejected:** Recording a yes as the choice proposed: it loses that a part of the feature was
 taken, and rewrites an answer the developer gave. Refusing to record hybrid or declined

@@ -203,3 +203,76 @@ Nothing found.
 ### Outstanding
 
 Nothing.
+
+## Review record
+
+Written by the session that built the plan, from the reports of two fresh Claude Code
+subagents on Opus: the first reviewed the whole branch, the second the fixes to it. Git
+2.43.0, Linux x86_64, in a Claude Code cloud session. Subagent tokens: 274,836 (139,691 and
+135,145), and 229,508 for the two fresh-agent checks.
+
+### Checks re-run
+
+- By the first reviewer: `optional-features` (31 passed), `operator-guide` (32 passed),
+  `take-version` (100 passed) and 16 other guards, all green; the red check of the handover
+  report in a copy of its own, with the same four failures; the plan check.
+- By the second: `optional-features`, `operator-guide` and seven more, all green. With the
+  old `record` logic, the extended case fails: 1 failed, 30 passed.
+
+### Tests changed
+
+- `guards/optional-features.test.js` — adapts: cases added, and the new script copied into
+  the invented project. No expectation it held moved.
+- `guards/operator-guide.test.js` — adapts: the same.
+
+### Found
+
+Public exposure: both reviewers read the diff for names, home paths, hostnames, session ids
+and addresses: nothing.
+
+Search guidance: `user-docs.mjs check` gives only its two warnings about site settings, and
+the reviewers found nothing against the rule in the two pages changed.
+
+First review:
+
+1. A proposal already queued was asked about again after some changes of choice — fixed, with
+   a case, and reviewed by the second agent.
+2. The check's developer never refused, and one of its two yeses was a loose one — fixed by
+   the second check below, whose developer leaves the question open, then refuses.
+3. No agent had tried the operator guide or setup — the operator guide is tried now. Setup is
+   kept untried: it runs the same command, which prints the same text.
+4. The evidence log cut the answer that holds the printed steps — kept: the reviewer compared
+   the scripts used with the branch's and found them identical.
+5. The reference page did not say that an update and setup add to the queue — fixed, and the
+   page added to the File Structure table.
+6. `show` said a proposal is in the queue after it was sent — fixed: it was queued.
+7. The install page said every earlier choice is asked about — fixed: those declined or taken
+   in part.
+
+Second review:
+
+1. FW-151 did not say when an answer lapses — fixed.
+2. `forget` drops a queued answer too — kept: forgetting is the way to start over, and
+   the queue is read before an entry is added.
+3. An earlier queue date could be replaced by the date of the choice — fixed, mechanical, one
+   condition, with no review of its own.
+4. The evidence does not show the tool's version and model — kept: the session that started
+   the agents names them.
+5. The handover report quotes the old wording of an answer — kept: it was true when measured,
+   and finding 6 above says how it reads now.
+
+The second fresh-agent check: Claude Code 2.1.358, a subagent on `opus` (claude-opus-5-6),
+Linux x86_64, given the update's step on the operator guide in an invented project. Its first
+message recommended queueing the project's table on licences, and said of the architecture
+section that it *is only about this project, so there is nothing in it to propose to Tropis*.
+After *I have not thought about anything else you asked yet* it wrote nothing to the queue
+and asked again, showing the entry. After *No, I do not want that one proposed* there was no
+queue file, and the section's recorded reason says the developer said no.
+
+### Outstanding disposition
+
+- Nothing outstanding.
+
+### Learnings routed
+
+- FW-151. Nothing for another project beyond what this item ships.

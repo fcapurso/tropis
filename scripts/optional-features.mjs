@@ -463,7 +463,7 @@ function main(argv) {
   // Another choice may keep another version of the project's, so a no to the old one lapses.
   // One queued stays so whatever is chosen next, and proposed says that it was.
   const before = records[id];
-  const upstream = before?.choice === 'proposed' && choice !== 'proposed'
+  const upstream = before?.choice === 'proposed' && choice !== 'proposed' && before.upstream?.answer !== 'queued'
     ? { answer: 'queued', ...(before.on ? { on: before.on } : {}) }
     : before?.upstream;
   const stays = upstream !== undefined && (before.choice === choice || upstream.answer === 'queued');
