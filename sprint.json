@@ -404,7 +404,8 @@
       "Not run on GitHub, since Tropis has no end-to-end stage; an adopter's first run is the real trial."
     ],
     "end-to-end-runs-the-tests-a-change-can-reach": [
-      "A project keeps its list in pipeline/end-to-end-reach.txt; a changed file it does not cover runs every test, and nothing changes without the list."
+      "A project keeps its list in pipeline/end-to-end-reach.txt; a changed file it does not cover runs every test, and nothing changes without the list.",
+      "After a pull request ran only some tests, main runs them all and a failure holds the deploy. Where pull requests have environments, that run keeps one more, end-to-end-main, which the project pays for."
     ]
   },
   "models": {
