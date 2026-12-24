@@ -11350,3 +11350,44 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-24). Amends FW-100 ("uploads
+# nothing") and the FW-103 consequence about a draft never marked ready; follows FW-102
+# and FW-111. Replaces, for the evidence only, the fifth criterion of
+# one-end-to-end-spec-runs-on-a-deployed-environment (leaves nothing behind on the host).
+- id: one-test-run-can-replace-a-projects-own
+  title: The one-test run keeps its evidence, labels the environment it creates and refuses a wrong file first
+  status: shaped
+  value: A project can use the shipped one-test run instead of a workflow of its own,
+    because a run leaves as much to work from as the pipeline does. One adopter compared
+    the two and kept its own for three reasons, and with any one of them left such a
+    project still keeps its own. The run uploads nothing, so a failed test leaves only its
+    log, although about a third of that adopter's runs failed, nearly all in the
+    end-to-end stage, and the fix is made from the screenshots. An environment the run
+    creates for a draft never marked ready carries no label, so closing the pull request
+    leaves it until the sweep, and for good where the project has no sweep list; the
+    guide's way around it costs a pipeline run. A mistyped file name is refused only
+    after the environment has been deployed.
+  acceptanceCriteria:
+    - The one-test run uploads end-to-end-evidence/ as both end-to-end jobs of the
+      pipeline do (FW-111), on every run that was not cancelled, for 7 days, nothing for
+      an absent or empty folder, with one line on the run's summary linking it. It still
+      saves no cache, and the operator guide says this evidence counts against the
+      repository's Actions storage too.
+    - When it has to create the environment, `branch ready` first adds the label
+      tropis-environment to the pull request, and exits 1 creating nothing when it cannot,
+      as `branch create --if-open` does (FW-102).
+    - Closing a draft that was never marked ready, whose environment the one-test run
+      created, starts the closing job, which removes the environment.
+    - The caller template grants pull-requests write. Where a project's own copy still
+      grants read, the run that would create an environment fails naming the permission,
+      and the release notes give the change as a step by hand.
+    - The workflow and the operator guide no longer say to mark a draft ready once so that
+      its environment exists or is labelled before the one-test run.
+    - A file that is missing or is not a path inside the project is refused by the same
+      rule as `run end-to-end --file`, before any environment is created or deployed.
+    - The decision record says what changed in FW-100 and FW-103, and why.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
