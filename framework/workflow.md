@@ -1066,7 +1066,8 @@ that had this; the rest is release-tool specific.
      carries the version and the notes. It runs every stage on that commit; tags it as the
      release candidate `vX.Y.Z-rc.N` and pushes the tag; puts staging back on the
      version production runs; deploys the candidate there; and says whether anything must
-     be upgraded by hand. Staging shows the candidate, such as `1.5.0-rc.2`. Tropis ships
+     be upgraded by hand. It tags no commit the main branch still owes an end-to-end test
+     for, failed or not finished. Staging shows the candidate, such as `1.5.0-rc.2`. Tropis ships
      this step: the project fills `pipeline/staging/`, and
      `.github/workflows/tropis-staging.yml` runs it. `/release` finds the run, waits for it,
      and reads its summary.
@@ -1097,7 +1098,17 @@ that had this; the rest is release-tool specific.
   **Where the project leaves `pipeline/staging/` empty, there is no step 1 and no
   check.** `/release` commits the version with the notes in the same way, ending them
   `Checked on staging: no — this project does not deploy to staging`, and the promote
-  pipeline tags that commit. `promote check` needs no `--version` there.
+  pipeline tags that commit. `promote check` needs no `--version` there. Where the project
+  keeps `pipeline/end-to-end-reach.txt`, it is `promote check` that refuses a commit the
+  main branch still owes an end-to-end test for: its step then needs `GH_TOKEN`, and its
+  job the permissions `actions: read` and `pull-requests: read`.
+- **A release waits for the end-to-end tests the main branch owes.** Where a pull request
+  runs only some of them, the main branch runs the others after the merge, so it can hold
+  a commit whose tests failed or are still running. Both steps refuse that commit, and so
+  does `/release` before it drafts anything; `node .tropis/scripts/pipeline.mjs
+  release-hold <commit>` says what holds it. Only a run of the main branch that passed on
+  the commit or on an earlier one lets it go. Nothing overrides it: fix the test, or remove
+  it, through the main branch.
 - **The release is the candidate's own commit.** The version and the notes are in it before
   staging sees it, so what was checked is what ships, to the byte. `promote check` refuses
   a commit that is not the version's last candidate, and a candidate with no entry in

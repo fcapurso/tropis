@@ -391,7 +391,7 @@ exit 1
     const held = hold(next.sha);
     expect(held.status).toBe(1);
     expect(held.stderr).toContain(`- the run on ${short(next.sha)} has not finished, and owes ${USERS} (${next.run})\n- ${SAYS.failed(broken)}\n`);
-    // Its own tests passed on the pull request, and its run stopped before the end-to-end job.
+    // No run of its own, so nothing on it failed: the earlier failure still holds it.
     p.mainRun(next.sha, null);
     expect(hold(next.sha).stderr).toContain(SAYS.failed(broken));
     const fixed = p.merge('passed');

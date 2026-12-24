@@ -152,6 +152,15 @@ release used and the command that moves it. Remember whether it printed `filled`
 `empty`.
 
 ```bash
+node .tropis/scripts/pipeline.mjs release-hold
+```
+
+Stop on exit 1, before any draft, and show its message: an end-to-end test the main branch
+owes for this commit has failed or has not finished, or that could not be told. Both release
+steps refuse such a commit too. It names the tests or the run, and what lets the commit go:
+the developer runs `/release` again once a run of the main branch has passed them.
+
+```bash
 node .tropis/scripts/stored-data.mjs
 ```
 
@@ -459,7 +468,9 @@ write an entry for this commit as a file of its own in `docs/verification/`, nam
 `docs/verification/README.md` says, its *Change* line
 ``staging deploy of `<candidate>` at `<short hash>` ``, *Result* `fail — <what the summary
 says failed>`, naming the run's URL. A run that failed before it tagged a candidate gets no
-entry: say what failed. Land the entry as paperwork (workflow.md, *Branching*). The version
+entry: say what failed. Where it says the commit `may not be released yet`, the main branch
+owes end-to-end tests for it: once a run on the main branch has passed them, step 1 is
+started again for the same commit. Land the entry as paperwork (workflow.md, *Branching*). The version
 and the notes stay. Say that once a fix has merged, `/release` goes
 *Back to staging for a newer commit*, and from there to step 1. Stop.
 
@@ -562,7 +573,8 @@ stay as they are, and never ship.
    git log <notes commit>..origin/main --format='%h|%s|%(trailers:key=Implements,valueonly)'
    ```
 
-   Map it onto the backlog as Stage 2 does, residue included. In a public project, read
+   Then run `node .tropis/scripts/pipeline.mjs release-hold origin/main`, and stop on exit 1
+   as Stage 1 does. Map the list onto the backlog as Stage 2 does, residue included. In a public project, read
    `git diff <notes commit>..origin/main` for private material first, as Stage 3 says.
 2. **Nothing in it changes anything for the notes' readers** (Stage 3's test) — a fix
    for the check that failed often does not, nor does one to something no release has had

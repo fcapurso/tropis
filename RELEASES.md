@@ -31,6 +31,16 @@ that the environment runs the branch's latest commit. Take that check out: the o
 now leaves the environment a commit behind when only tests, prose or framework files
 changed, and the check would fail it.
 
+**3. Let your release read the main branch's test runs.** Only if you release versions and
+keep, or are about to add, `pipeline/end-to-end-reach.txt` (below). A release then waits for
+the end-to-end tests your main branch still has to run, and refuses when it cannot ask.
+
+- If you deploy to staging, open `.github/workflows/staging.yml` and add `actions: read`,
+  `checks: read` and `pull-requests: read` under `permissions`, beside `contents: write`.
+- If you do not, open your own promote workflow. Give the job that runs
+  `pipeline.mjs promote check` those three permissions, beside the ones it has, and give
+  that step `GH_TOKEN: ${{ github.token }}` under `env`.
+
 ### What you can now do
 
 - **Fix an end-to-end test from what the one-test run leaves behind.** The run keeps the
@@ -50,6 +60,10 @@ changed, and the check would fail it.
   list doesn't cover runs every test. `/update` offers the list, and without it nothing
   changes. If your pull requests have environments, the main branch's run keeps one more,
   called `end-to-end-main`.
+- **Never release past a failing end-to-end test.** While a test your main branch still has to
+  pass has failed or not finished, `/release` stops before it drafts the notes, and the
+  release steps refuse the commit and name the test. This applies only if you keep the list
+  above.
 - **See which end-to-end tests failed without opening a log.** Have your end-to-end stage
   write the name of each failed test to the file `TROPIS_FAILED_TESTS` names, and the pipeline
   run's summary, `/next` and the wait after a merge name them.
