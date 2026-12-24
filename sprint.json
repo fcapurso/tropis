@@ -416,7 +416,8 @@
       "Not run live, since Tropis has no end-to-end stage."
     ],
     "release-waits-for-the-main-branch-end-to-end-tests": [
-      "No override: to release past a failing test, fix or remove that test on main."
+      "No override: to release past a failing test, fix or remove that test on main.",
+      "When GitHub cannot be asked, the release is refused, so a project that keeps the reach list but is not on GitHub cannot release. The release notes say so."
     ]
   },
   "models": {
