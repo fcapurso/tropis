@@ -46,10 +46,10 @@ changed, and the check would fail it.
 - **Run only the end-to-end tests a change can reach.** List in
   `pipeline/end-to-end-reach.txt` which tests each part of your project affects, and a pull
   request runs those instead of the whole suite. Your main branch runs the others after the
-  merge, and runs them again after each later merge until they pass. A file the list doesn't
-  cover runs every test. `/update` offers the list, and without it nothing changes. If your
-  pull requests have environments, the main branch's run keeps one more, called
-  `end-to-end-main`.
+  merge, and if one fails, every later merge runs the whole suite until it passes. A file the
+  list doesn't cover runs every test. `/update` offers the list, and without it nothing
+  changes. If your pull requests have environments, the main branch's run keeps one more,
+  called `end-to-end-main`.
 - **See which end-to-end tests failed without opening a log.** Have your end-to-end stage
   write the name of each failed test to the file `TROPIS_FAILED_TESTS` names, and the pipeline
   run's summary, `/next` and the wait after a merge name them.

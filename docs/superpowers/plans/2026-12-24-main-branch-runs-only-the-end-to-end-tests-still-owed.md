@@ -156,6 +156,11 @@ Code cloud session.
   that failed on it were run again and pass.
 - Read in GitHub's documentation on 2026-12-24: `queue: max` keeps up to 100 waiting jobs and
   cancels the rest, and a job's concurrency may read the `needs` context.
+- After two fresh reviews, decision 3 is stricter than written above: after a run that
+  failed, was cut short or was started again, and while an earlier one may still fail,
+  every test is owed, not only that run's share. A pull request into another branch than
+  the main one runs every test. Both replace special cases that lost a test in some order
+  of merges and restarts; FW-154 says how it is now.
 - Not observed: the jobs on GitHub. This repository has no end-to-end stage.
 - No fresh-agent check is owed for `framework/`: only decisions were added there, which
   instruct no agent.

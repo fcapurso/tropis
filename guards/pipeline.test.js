@@ -21,7 +21,6 @@ import {
   stagingSummary,
   environmentName,
   errorAnnotation,
-  EVERY_TEST_STEP,
   FAILED_TESTS,
   failureAnnotation,
   firstGreenRun,
@@ -5405,6 +5404,7 @@ exit 99
           HEAD_REF: 'fix/a',
           HEAD_REPO: 'acme/app',
           PR_BASE: base,
+          PR_INTO_MAIN: 'true',
           PR_HEAD: head,
           PUSH_BEFORE: '',
           PUSH_SHA: '',
@@ -5514,12 +5514,15 @@ describe('the end-to-end tests a change reaches', () => {
     // The next run starts when this one's tests end, so its gate may still be to come.
     ending: { status: 'in_progress', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'success' }] },
     'nothing owed': { status: 'completed', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'skipped' }, ...GATE_PASSED] },
-    failed: { status: 'completed', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'failure', steps: [{ name: EVERY_TEST_STEP, conclusion: 'skipped' }] }, { name: 'pipeline / gate', conclusion: 'failure' }] },
-    'failed with every test': { status: 'completed', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'failure', steps: [{ name: EVERY_TEST_STEP, conclusion: 'success' }] }] },
-    'failed and says nothing': { status: 'completed', jobs: [{ name: 'pipeline / end-to-end', conclusion: 'timed_out' }] },
+    failed: { status: 'completed', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'failure' }, { name: 'pipeline / gate', conclusion: 'failure' }] },
     cancelled: { status: 'completed', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'cancelled' }] },
+    'cut short': { status: 'completed', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'cancelled', steps: [{ name: 'Set up job' }] }] },
     'stopped before': { status: 'completed', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'skipped' }, { name: 'pipeline / gate', conclusion: 'failure' }] },
     running: { status: 'in_progress', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: null }] },
+    'running again': { status: 'in_progress', attempt: 2, jobs: [{ name: 'pipeline / end-to-end-main', conclusion: null }] },
+    // Its other stages still run, so the job that waits for them is not listed yet.
+    early: { status: 'in_progress', jobs: [{ name: 'pipeline / end-to-end', conclusion: 'skipped' }] },
+    'gate to come': { status: 'in_progress', jobs: [{ name: 'pipeline / end-to-end-main', conclusion: 'skipped' }] },
     missing: null,
   };
 
@@ -5546,7 +5549,7 @@ exit 1
       ids += 1;
       if (run) answer(`actions/runs/${ids}/jobs?per_page=100`, { jobs: run.jobs });
       answer(`actions/workflows/pipeline.yml/runs?event=${event}&head_sha=${sha}&per_page=10`, {
-        workflow_runs: run ? [{ id: ids, head_sha: sha, status: run.status, html_url: `https://example.com/runs/${ids}` }] : [],
+        workflow_runs: run ? [{ id: ids, head_sha: sha, status: run.status, run_attempt: run.attempt ?? 1, html_url: `https://example.com/runs/${ids}` }] : [],
       });
     };
     const mainRun = (sha, run) => runsAt('push', sha, RUNS[run]);
@@ -5639,6 +5642,19 @@ exit 1
     expect(planned.summary).toBe(`**Every end-to-end test runs:** ${why}.\n\n`);
   });
 
+  // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#2
+  it('runs every test on a pull request into another branch, since it can land on the main one with no new run', () => {
+    const { root, base } = project();
+    change(root, 'tools/a.js');
+    const planned = plan(root, base, { args: ['--other-base'] });
+    expect([planned.stages['end-to-end'], planned.tests]).toEqual(['run', 'all']);
+    expect(planned.summary).toBe('**Every end-to-end test runs:** the pull request merges into another branch than the main one.\n\n');
+    expect(runPipeline(root, ['plan', '--base', base, '--event', 'push', '--other-base']).status).toBe(2);
+    const step = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs.plan.steps.find(({ id }) => id === 'plan');
+    expect(step.env.PR_INTO_MAIN).toBe('${{ github.event.pull_request.base.ref == github.event.repository.default_branch }}');
+    expect(step.run).toMatch(/if \[ "\$PR_INTO_MAIN" != "true" \]; then\s+pr_args\+=\(--other-base\)/);
+  });
+
   // covers unit: end-to-end-runs-the-tests-a-change-can-reach#2
   it('runs every test, not none, when no list says which files are tests', () => {
     const { root, base } = project();
@@ -5650,7 +5666,7 @@ exit 1
     expect(planned.summary).toContain('**Every end-to-end test runs:** the list has a problem: pipeline/end-to-end-tests.txt lists no file');
     // The pull request that merged so ran them all, so the main branch owes none.
     const main = mainBranch();
-    main.merge(['src/home.js'], 'failed', () => rmSync(join(main.root, 'pipeline/end-to-end-tests.txt')));
+    main.merge(['src/home.js'], 'cancelled', () => rmSync(join(main.root, 'pipeline/end-to-end-tests.txt')));
     main.merge(['docs/a.md'], 'running', () => write(main.root, 'pipeline/end-to-end-tests.txt', 'e2e/\n!e2e/helpers/\n'));
     expect(main.owed().tests).toBe('none');
   });
@@ -5753,7 +5769,7 @@ exit 1
       const { passed } = main.merge([path], 'running');
       const planned = plan(main.root, first.sha, { event: 'push', args: ['--passed', passed], env: main.env });
       expect(planned.stages).toMatchObject({ 'end-to-end': 'run', 'end-to-end-on': 'environment', 'end-to-end-owed': 'yes' });
-      expect(main.owed().tests).toEqual(without('e2e/home.spec.js'));
+      expect(main.owed().tests).toBe('all');
     }
   });
 
@@ -5802,26 +5818,17 @@ exit 1
       ['passed', 'src/billing/a.js', ['e2e/home.spec.js', 'e2e/users.spec.js']],
       ['ending', 'src/billing/a.js', ['e2e/home.spec.js', 'e2e/users.spec.js']],
       ['nothing owed', 'src/billing/a.js', ['e2e/home.spec.js', 'e2e/users.spec.js']],
-      ['failed', 'src/shared/a.js', without('e2e/home.spec.js')],
+      ['failed', 'docs/a.md', 'all'],
+      ['cut short', 'docs/a.md', 'all'],
+      ['running', 'docs/a.md', 'all'],
       ['cancelled', 'src/shared/a.js', without('e2e/home.spec.js')],
       ['stopped before', 'src/shared/a.js', without('e2e/home.spec.js')],
-      ['running', 'src/shared/a.js', without('e2e/home.spec.js')],
       ['missing', 'src/shared/a.js', without('e2e/home.spec.js')],
     ])('after an earlier merge whose run is %s and a change to %s, is %j', (run, path, expected) => {
       const main = mainBranch();
       main.merge(['src/home.js'], run);
       main.merge([path], 'running');
       expect(main.owed().tests).toEqual(expected);
-    });
-
-    // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#1
-    it.each(['failed with every test', 'failed and says nothing'])('stays every test after a run that %s, whatever the pull requests ran', (run) => {
-      const main = mainBranch();
-      main.merge(['src/home.js'], run);
-      main.merge(['docs/a.md'], 'running');
-      const { tests, summary } = main.owed();
-      expect(tests).toBe('all');
-      expect(summary).toMatch(/the run on [0-9a-f]{7} had them all and failed/);
     });
 
     // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#1
@@ -5835,31 +5842,44 @@ exit 1
     });
 
     // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#2
-    it('is every test when a stacked pull request passed against another branch', () => {
+    it('is every test again when a run is started again, and after an earlier one was, until it passes', () => {
       const main = mainBranch();
-      const first = main.merge(['src/home.js'], 'cancelled');
-      git(main.root, 'checkout', '-q', '-b', 'stacked', first.passed);
-      write(main.root, 'src/billing/a.js', 'stacked\n');
-      const passed = commit(main.root, 'stacked');
-      git(main.root, 'checkout', '-q', 'main');
-      write(main.root, 'src/billing/a.js', 'stacked\n');
-      const sha = commit(main.root, 'squash of the stacked one');
-      main.pull(sha, passed, 9);
-      main.mainRun(sha, 'running');
+      const { sha } = main.merge(['src/shared/a.js'], 'running');
+      expect(main.owed().tests).toBe('none');
+      main.mainRun(sha, 'running again');
+      expect(main.owed().summary).toContain(`the run on ${sha.slice(0, 7)} was started again`);
+      main.merge(['src/home.js'], 'running');
       expect(main.owed().tests).toBe('all');
-      expect(main.owed().summary).toContain('pull request #9 passed against another base than the main branch it merged into');
+      main.mainRun(sha, 'passed');
+      expect(main.owed().tests).toEqual(without('e2e/home.spec.js'));
+    });
+
+    // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#2
+    it('starts the job on a prose push while an earlier run may still fail, and narrows once that has passed', () => {
+      const main = mainBranch();
+      const first = main.merge(['src/shared/a.js'], 'running');
+      const { passed } = main.merge(['docs/a.md'], 'running');
+      const planned = plan(main.root, first.sha, { event: 'push', args: ['--passed', passed], env: main.env });
+      expect(planned.stages).toMatchObject({ 'end-to-end': 'run', 'end-to-end-owed': 'yes' });
+      expect(planned.stderr).toContain(`the run on ${first.sha.slice(0, 7)} has not finished`);
+      main.mainRun(first.sha, 'ending');
+      expect(main.owed().tests).toBe('none');
+      main.mainRun(first.sha, 'gate to come');
+      expect(main.owed().tests).toBe('none');
+      main.mainRun(first.sha, 'early');
+      expect(main.owed().tests).toBe('all');
     });
 
     // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#2
     it('is every test when the list or the list of tests was away since a run that passed', () => {
       const list = 'pipeline/end-to-end-reach.txt';
       const away = mainBranch();
-      away.merge(['src/home.js'], 'failed');
+      away.merge(['src/home.js'], 'cancelled');
       away.merge([], 'nothing owed', () => rmSync(join(away.root, list)));
       away.merge([], 'running', () => write(away.root, list, LIST));
       expect(away.owed().summary).toMatch(/[0-9a-f]{7} did not keep pipeline\/end-to-end-reach\.txt, and no run since has passed/);
       const tests = mainBranch();
-      tests.merge(['src/home.js'], 'failed');
+      tests.merge(['src/home.js'], 'cancelled');
       tests.merge([], 'running', () => rmSync(join(tests.root, 'pipeline/end-to-end-tests.txt')));
       expect(tests.owed()).toMatchObject({ tests: 'all', summary: expect.stringContaining('lists no file of the project') });
     });
@@ -5916,7 +5936,7 @@ exit 1
       expect(main.owed().summary).toContain('**No end-to-end test is owed on the main branch:**');
       const { tests, stderr } = main.owed('--commit', second.sha);
       expect(tests).toBe('all');
-      expect(stderr).toContain(`owed: ${second.sha.slice(0, 7)} adds 2; its run ran none of them\nowed: ${first.sha.slice(0, 7)} adds 4; its end-to-end run failed\n`);
+      expect(stderr).toContain(`owed: ${second.sha.slice(0, 7)} adds 2; its run ran none of them\nowed: ${first.sha.slice(0, 7)} adds every test; its end-to-end run failed\n`);
     });
 
     // covers unit: main-branch-runs-only-the-end-to-end-tests-still-owed#2
@@ -6133,9 +6153,6 @@ exit 1
         expect(steps[owed]).toMatchObject({ id: 'owed', env: { COMMIT: '${{ github.sha }}', GH_TOKEN: '${{ github.token }}' } });
         const after = steps.filter((step, index) => index > owed && /pipeline\.mjs (branch|run) /.test(String(step.run)));
         expect(after).toHaveLength(id === 'end-to-end' ? 1 : 3);
-        const every = steps[steps.indexOf(after.at(-1)) - 1];
-        expect(every.name).toBe(EVERY_TEST_STEP);
-        expect(every.if).toMatch(/steps\.owed\.outputs\.end-to-end-tests == 'all' }}$/);
         for (const step of after) expect(step.if).toBe("${{ steps.owed.outputs.end-to-end-tests != 'none' }}");
         expect(after.at(-1).run).toContain('--tests "$TESTS"');
         expect(after.at(-1).env.TESTS).toMatch(/^\$\{\{ steps\.owed\.outputs\.end-to-end-tests /);
@@ -6163,7 +6180,6 @@ exit 1
         OWED,
         'node .tropis/scripts/pipeline.mjs branch create end-to-end-main',
         'node .tropis/scripts/pipeline.mjs branch deploy end-to-end-main',
-        'echo "Every end-to-end test runs."',
         'node .tropis/scripts/pipeline.mjs run end-to-end --branch end-to-end-main --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"',
         'node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"',
         EVIDENCE_LINK,

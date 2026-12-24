@@ -609,42 +609,48 @@ export const OWED_COMMITS = 30;
 
 const END_TO_END_JOB = /(^|\/ )end-to-end(-main)?$/;
 
-/**
- * The step of the main branch's end-to-end jobs that runs only when they were given every
- * test. GitHub keeps each step's conclusion with the run, so a later push can tell what a
- * failed run ran even when the reason it ran them all, such as a GitHub error, has passed.
- */
-export const EVERY_TEST_STEP = 'every end-to-end test';
-
 /** Whether the project plans what its main branch owes: it keeps the list and has the stage. */
 const plansOwed = (project) => project.read(REACH_LIST) !== null && project.read('pipeline/end-to-end.sh') !== null;
 
 /**
  * How the pipeline's push run on one commit of the main branch left the end-to-end tests:
  * `settled` when its end-to-end job passed, or when none started and the gate passed in a
- * project that kept the list then, since the plan found nothing owed. The job's own result is read before the gate's: a run
- * waiting for that job starts while the gate is still to come. Otherwise `state` is
- * `failed`, `unfinished`, or `not run` for a run that is missing, was cancelled, or
- * stopped before the tests. `ranEvery` says a failed job was given every test, or does not
- * say what it was given.
- * @returns {{ settled?: boolean, state?: string, ranEvery?: boolean, run?: string, error?: string, permission?: string }}
+ * project that kept the list then, since the plan found nothing owed. The job's own result
+ * is read before the gate's: a run waiting for that job starts while the gate is still to
+ * come. Otherwise `state` is `failed`, `unfinished`, or `not run` for a run that is missing,
+ * was cancelled before its turn, or stopped before the tests.
+ *
+ * `every` says why every test is owed whatever the merges left out, because which tests the
+ * run was given, and which of them failed, is not kept: its job started and did not pass, it
+ * was started again after an attempt this does not see, or, for any commit but `head`, it may
+ * still fail.
+ * @returns {{ settled?: boolean, state?: string, every?: string, run?: string, error?: string, permission?: string }}
  */
-function mainBranchRun(root, github, commit) {
+function mainBranchRun(root, github, commit, head) {
   const listed = github.runs(`event=push&head_sha=${commit}`);
   if (listed.error) return listed;
   const run = listed.runs[0];
   if (!run) return { settled: false, state: 'not run' };
   const answer = github.jobsOf(run);
   if (answer.error) return answer;
-  const ran = answer.jobs.filter((job) => END_TO_END_JOB.test(String(job.name)) && job.conclusion !== 'skipped');
-  const settled = ran.some((job) => job.conclusion === 'success') 
+  const jobs = answer.jobs.filter((job) => END_TO_END_JOB.test(String(job.name)));
+  const ran = jobs.filter((job) => job.conclusion !== 'skipped');
+  const settled = ran.some((job) => job.conclusion === 'success')
     || (ran.length === 0 && gateIsGreen(answer.jobs) && plansOwed(projectAt(root, commit)));
   if (settled) return { settled, run: run.html_url };
-  const failures = ran.filter((job) => job.conclusion === 'failure' || job.conclusion === 'timed_out');
-  const failed = failures.length > 0;
-  const ranEvery = failures.some((job) => (job.steps ?? []).find((step) => step.name === EVERY_TEST_STEP)?.conclusion !== 'skipped');
-  const unfinished = run.status !== 'completed';
-  return { settled, state: (failed && 'failed') || (unfinished && 'unfinished') || 'not run', ranEvery, run: run.html_url };
+  const failed = ran.some((job) => job.conclusion === 'failure' || job.conclusion === 'timed_out');
+  // A job replaced or cancelled while it waited has no step.
+  const cutShort = ran.some((job) => job.conclusion === 'cancelled' && (job.steps ?? []).length > 0);
+  // GitHub lists a job only once those it needs have ended; both are listed when none will run.
+  const over = run.status === 'completed' || (ran.length === 0 && jobs.some((job) => String(job.name).endsWith('-main')));
+  const state = (failed && 'failed') || (!over && 'unfinished') || 'not run';
+  const which = `the run on ${commit.slice(0, 7)}`;
+  const every = (failed && `${which} failed`)
+    || (cutShort && `${which} was cancelled while its tests ran`)
+    || (run.run_attempt > 1 && `${which} was started again`)
+    || (!over && commit !== head && `${which} has not finished`)
+    || undefined;
+  return { settled, state, every, run: run.html_url };
 }
 
 /**
@@ -684,19 +690,6 @@ function addedByMerge(root, github, commit, later) {
     return every(`${short(commit)} holds other code than pull request #${number} passed with`);
   }
   if (noCode(passed)) return { tests: [] };
-  // What the pull request ran was chosen against its base then. Where the branch holds code
-  // that was already on the main branch, but not where the branch left it, that base was
-  // another branch: unless the commits between are the pull request's own, from a rebase merge.
-  const fork = git(root, ['merge-base', `${commit}^1`, passed]).stdout.trim();
-  const between = fork === '' ? [] : git(root, ['diff', '--name-only', '-z', '--no-renames', fork, `${commit}^1`, '--']).stdout
-    .split('\0').filter((path) => path !== '');
-  if (between.length > 0 && !isProseAndFramework(between, prose)) {
-    const before = github.pullsOf(git(root, ['rev-parse', `${commit}^1`]).stdout.trim());
-    if (before.error) return before;
-    if (!before.pulls.some((pull) => pull.merge_commit_sha === commit)) {
-      return every(`pull request #${number} passed against another base than the main branch it merged into`);
-    }
-  }
   const reached = reachedTests(root, { base: `${commit}^1`, head: passed, at: commit });
   if (reached.unknown) return every(`which tests pull request #${number} ran could not be told`);
   if (reached.all) return { tests: [] };
@@ -707,10 +700,9 @@ function addedByMerge(root, github, commit, later) {
 /**
  * The end-to-end tests the main branch owes at `head`: those the pull requests merged since
  * its last run that passed did not run, each judged as addedByMerge does, and still there at
- * `head`. After a run that was given every test and failed, that is every test. Null in a
- * project without the list. Worked out from the commits and from GitHub's
- * record of runs each time, so there is nothing to keep: a run that failed, was cancelled or
- * has not finished settles nothing, and its tests stay owed. `all` with `why` when every
+ * `head`; or every test, when a run since then failed or may still fail. Null in a
+ * project without the list. Worked out from the commits and from GitHub's record of runs
+ * each time, so there is nothing to keep: only a run that passed settles anything. `all` with `why` when every
  * test is owed; `unknown` as well when that is only because GitHub or git could not say, or
  * no run that passed is within OWED_COMMITS commits.
  *
@@ -737,16 +729,17 @@ export function owedTests(root, { head = 'HEAD', repository = process.env.GITHUB
   const github = workflowOnGitHub(repository, MAIN_WORKFLOW);
   const later = new Set();
   let since;
-  for (const commit of history.stdout.split('\n').filter((line) => line !== '')) {
-    const own = mainBranchRun(root, github, commit);
+  const [newest, ...before] = history.stdout.split('\n').filter((line) => line !== '');
+  for (const commit of [newest, ...before]) {
+    const own = mainBranchRun(root, github, commit, newest);
     if (own.error) return unsure(own.error, own.permission);
     if (own.settled) {
       since = commit;
       break;
     }
     if (!plansOwed(projectAt(root, commit))) return unsure(`${commit.slice(0, 7)} did not keep ${REACH_LIST}, and no run since has passed`);
-    const added = own.ranEvery
-      ? { every: true, why: `the run on ${commit.slice(0, 7)} had them all and failed` }
+    const added = own.every
+      ? { every: true, why: own.every }
       : addedByMerge(root, github, commit, later);
     if (added?.error) return unsure(added.error, added.permission);
     later.add(commit);
@@ -796,15 +789,17 @@ function reachParagraph(reached) {
  *
  * Where the project keeps a reach list and the end-to-end stage would run, a pull
  * request's plan carries `reached`, the tests its change reaches, and the stage is `none`
- * when there are none. A push there runs the stage whenever a test is owed (owedTests),
- * whatever the push itself changed: the run before it may have failed. `owed` then says
- * what, or is `true` when the push plans the whole stage anyway; the job asks again when it
- * starts, because an earlier run may have settled some of them by then.
+ * when there are none. With `otherBase`, for a pull request into a branch that is not the
+ * main one, that is every test: it may land on the main branch with no new run, and is then
+ * judged as if it had always been meant for it. A push there runs the stage whenever a test
+ * is owed (owedTests), whatever the push itself changed: the run before it may have failed.
+ * `owed` then says what, or is `true` when the push plans the whole stage anyway; the job
+ * asks again when it starts, because an earlier run may have settled some of them by then.
  * @param {string} root
- * @param {{ base?: string, head?: string, passed?: string, event?: string }} [options]
+ * @param {{ base?: string, head?: string, passed?: string, event?: string, otherBase?: boolean }} [options]
  * @returns {{ stages?: Record<string, string>, reason?: string | null, passed?: string, note?: string, reached?: object, owed?: object | true, error?: string }}
  */
-export function planStages(root, { base, head = 'HEAD', passed, event } = {}) {
+export function planStages(root, { base, head = 'HEAD', passed, event, otherBase = false } = {}) {
   const whole = planFromDiff(root, { base, head });
   if (whole.error) return whole;
   const outcome = passed === undefined ? whole : applyPassed(root, whole, { passed, head, event });
@@ -818,8 +813,11 @@ export function planStages(root, { base, head = 'HEAD', passed, event } = {}) {
     return { ...outcome, stages: { ...outcome.stages, 'end-to-end': 'run' }, owed };
   }
   if (event !== 'pull_request' || whole.stages['end-to-end'] !== 'run') return outcome;
-  const reached = reachedTests(root, { base, head });
-  if (!reached) return outcome;
+  const chosen = reachedTests(root, { base, head });
+  if (!chosen) return outcome;
+  const reached = otherBase && !chosen.all
+    ? { ...chosen, all: true, unmatched: [], why: 'the pull request merges into another branch than the main one' }
+    : chosen;
   if (!reached.all && reached.tests.length === 0) return { ...outcome, stages: { ...outcome.stages, 'end-to-end': 'none' }, reached };
   return runs ? { ...outcome, reached } : outcome;
 }
@@ -1002,8 +1000,8 @@ function parsePlanArgs(argv) {
   const opts = {};
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--cancelled-create') {
-      opts['cancelled-create'] = true;
+    if (arg === '--cancelled-create' || arg === '--other-base') {
+      opts[arg.slice(2)] = true;
       continue;
     }
     if (!['--base', '--head', '--passed', '--event', '--action', '--before', '--summary'].includes(arg)) {
@@ -1026,6 +1024,9 @@ function parsePlanArgs(argv) {
   }
   if (opts.before !== undefined && opts.action !== 'synchronize') {
     return { error: 'plan: --before is for --action synchronize' };
+  }
+  if (opts['other-base'] && opts.event !== 'pull_request') {
+    return { error: 'plan: --other-base needs --event pull_request' };
   }
   if (opts['cancelled-create'] && opts.action !== 'synchronize') {
     return { error: 'plan: --cancelled-create is for --action synchronize' };
@@ -2998,21 +2999,16 @@ function workflowOnGitHub(repo, workflow) {
     if (!Array.isArray(answer.value?.jobs)) return { error: 'the list of jobs had an unexpected shape' };
     return { jobs: answer.value.jobs };
   };
-  /** The pull requests GitHub gives for a commit, as `{ pulls }`. */
-  const pullsOf = (commit) => {
-    const asked = askWith(`repos/${repo}/commits/${commit}/pulls`, PASSED_PULLS);
-    if (asked.error) return asked;
-    return Array.isArray(asked.value) ? { pulls: asked.value } : { error: 'the list of pull requests had an unexpected shape' };
-  };
   /**
    * The head commit a pull request passed at before it merged as `commit`, or `why` there
    * is none, with its number when there is one; `pulls` are those GitHub gives for it.
    */
   const passedMerge = (commit) => {
     const short = (hash) => String(hash).slice(0, 7);
-    const asked = pullsOf(commit);
+    const asked = askWith(`repos/${repo}/commits/${commit}/pulls`, PASSED_PULLS);
     if (asked.error) return asked;
-    const { pulls } = asked;
+    if (!Array.isArray(asked.value)) return { error: 'the list of pull requests had an unexpected shape' };
+    const pulls = asked.value;
     const pull = pulls.find((candidate) => candidate.merge_commit_sha === commit);
     if (!pull) return { pulls, why: `${short(commit)} was not merged from a pull request` };
     const head = pull.head?.sha;
@@ -3024,7 +3020,7 @@ function workflowOnGitHub(repo, workflow) {
     if (!found.run) return { pulls, number: pull.number, why: `pull request #${pull.number} has no green run at ${short(head)}` };
     return { pulls, commit: head, number: pull.number };
   };
-  return { runs, jobsOf, pullsOf, passedMerge };
+  return { runs, jobsOf, passedMerge };
 }
 
 /**
@@ -3530,9 +3526,9 @@ if (ranDirectly) (async () => {
             process.stderr.write(`${slot.error}\n`);
             process.exitCode = 1;
           } else {
-            const { action, before, summary, 'cancelled-create': cancelledCreate = false, ...planOpts } = parsed.opts;
+            const { action, before, summary, 'cancelled-create': cancelledCreate = false, 'other-base': otherBase = false, ...planOpts } = parsed.opts;
             const { event } = planOpts;
-            const outcome = planStages(root, planOpts);
+            const outcome = planStages(root, { ...planOpts, otherBase });
             outcome.branch = slot.slot;
             if (event !== undefined && outcome.stages) {
               outcome.endToEndOn = endToEndOn({
