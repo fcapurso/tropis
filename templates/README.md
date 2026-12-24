@@ -1048,7 +1048,9 @@ staging was checked. Where `pipeline/staging/` is empty, it asks only that the m
 hold the commit and that the version is not released, `--version` may be left out, and an
 `--allow` from an earlier release is ignored. There it also refuses a commit the main branch
 owes end-to-end tests for, as staging does elsewhere: where you keep the list, give its step
-`GH_TOKEN: ${{ github.token }}` and its job the same three read permissions. The
+`GH_TOKEN: ${{ github.token }}` and its job the same three read permissions, with `contents: write` and any other it uses, since a
+job that lists permissions has only those. On a host other than GitHub the runs cannot be
+read, so a project that releases there must not keep the list. The
 pipeline then checks out that commit, runs the full suite on it, tags it with that text, `git tag -a v<X.Y.Z> <commit> -F <file>`,
 pushes only the tag, and deploys the tag to production; it never commits to the main branch. The workflow's
 release section says the rest.

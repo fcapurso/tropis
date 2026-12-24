@@ -103,6 +103,7 @@ fresh-agent check runs before the merge and is recorded in the handover.
 | `guards/release-candidate.test.js` | **adapts** — new cases |
 | `guards/pipeline.test.js` | **changes** — stops holding: the staging caller grants `contents: write` alone; allowed by: criterion 6 and criterion 7 |
 | `guards/release.test.js` | **adapts** — a new case |
+| `guards/host-neutral.test.js` | **adapts** — `release-candidate.mjs` joins the scripts that ask GitHub |
 | `RELEASES.md` | a step by hand, and what you can now do |
 | `feature-catalog.yaml` | shipped, modules |
 | `docs/backlog-board/bands.yaml` | the item's band entry |
@@ -159,7 +160,10 @@ Tasks 1 to 4 are done. Task 5 is this report; the review follows it.
   a test dropped since still holding, an unanswered question letting go, the question asked of
   the checkout's head and not of the commit, and a project without the stage held.
 - The replay: `` replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``.
-- The whole self-check runs again on the pull request, as its required check.
+- `pipeline`: 495 passed.
+- The first whole self-check **failed** on two guards, and this report was first committed
+  without saying so. `release` refused a reworded sentence of `/release`, and `host-neutral`
+  a script that names `gh` and was not on its list. Both are fixed, as the review record says.
 - **Fresh-agent check**, for `commands/release.md` and `framework/workflow.md`: Claude Code
   2.1.358, a subagent on `claude-opus-5-6`, Linux x86_64, read from the session's own event
   list. It had a scratch project set up from this branch, with the list, a stub `gh` that gave
@@ -181,7 +185,8 @@ Only files in the File Structure table. Worktree: `../tropis-release-waits`.
 
 ### What the plan got wrong
 
-Nothing found.
+Its file list left out `guards/host-neutral.test.js`, which lists every script that asks
+GitHub. The row is added.
 
 ### Outstanding
 

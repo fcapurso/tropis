@@ -330,7 +330,7 @@ exit 1
   }
   const short = (sha) => sha.slice(0, 7);
   const LET_GO = 'It may once a run of the main branch on it, or on an earlier commit, has passed them. '
-    + 'Wait for a run that has not finished, and start one that was cancelled again; after a failure merge the fix and release a later commit.\n';
+    + 'Wait for a run that has not finished, and start one that was cancelled again; after a failure merge the fix, and then, or when the commit has no run, release a later commit that passed.\n';
   const SAYS = {
     failed: ({ sha, run: at }) => `the end-to-end tests failed on ${short(sha)}: ${USERS} (${at}); every test is owed until a run passes`,
     running: ({ sha, run: at }) => `the run on ${short(sha)} has not finished, and owes ${USERS} (${at})`,

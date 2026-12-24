@@ -1101,7 +1101,8 @@ that had this; the rest is release-tool specific.
   pipeline tags that commit. `promote check` needs no `--version` there. Where the project
   keeps `pipeline/end-to-end-reach.txt`, it is `promote check` that refuses a commit the
   main branch still owes an end-to-end test for: its step then needs `GH_TOKEN`, and its
-  job the permissions `actions: read` and `pull-requests: read`.
+  job the permissions `actions: read` and `pull-requests: read`, beside every other it uses,
+  since a job that lists permissions has only those.
 - **A release waits for the end-to-end tests the main branch owes.** Where a pull request
   runs only some of them, the main branch runs the others after the merge, so it can hold
   a commit whose tests failed or are still running. Both steps refuse that commit, and so

@@ -39,7 +39,11 @@ the end-to-end tests your main branch still has to run, and refuses when it cann
   `checks: read` and `pull-requests: read` under `permissions`, beside `contents: write`.
 - If you do not, open your own promote workflow. Give the job that runs
   `pipeline.mjs promote check` those three permissions, beside the ones it has, and give
-  that step `GH_TOKEN: ${{ github.token }}` under `env`.
+  that step `GH_TOKEN: ${{ github.token }}` under `env`. If the job lists no permissions
+  yet, also add `contents: write` and any other it uses: once a job lists one, it has only
+  those it lists.
+- If your repository is not on GitHub, do not add the list: the main branch's runs cannot be
+  read there, so every release would be refused.
 
 ### What you can now do
 

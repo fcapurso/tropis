@@ -294,7 +294,10 @@ features:
       `actions: read`, `checks: read` and `pull-requests: read` to the job in
       `.github/workflows/staging.yml`, as `.tropis/templates/staging-caller.yml` does, or,
       with nothing in `pipeline/staging/`, to the promote pipeline's job that runs
-      `promote check`, with `GH_TOKEN` on that step.
+      `promote check`, with `GH_TOKEN` on that step. A job that lists permissions has only
+      those, so list every other it uses too, such as `contents: write`. Do not offer this
+      to a project that releases from a host other than GitHub: its releases would be
+      refused, because the main branch's runs cannot be read there.
     move: >-
       The same, writing the entries from the project's own table, then remove what picked the
       tests and the workflow that ran the rest.

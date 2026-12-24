@@ -3375,7 +3375,7 @@ function commandList() {
     'node .tropis/scripts/pipeline.mjs branch remove "$BRANCH"',
     '# On a push to the main branch, daily and by hand. Removes the environments pipeline/branch/list.sh prints whose pull request closed without a run.',
     'node .tropis/scripts/pipeline.mjs branch sweep',
-    `# By hand, before a release, where the project keeps ${REACH_LIST}: exit 1, saying why, while an end-to-end test the main branch owes for the commit has failed or not finished. The next two steps ask it themselves.`,
+    `# By hand, before a release, where the project keeps ${REACH_LIST}: exit 1, saying why, while an end-to-end test the main branch owes for the commit has failed or not finished. staging tag asks it too, and so does promote check where nothing goes to staging.`,
     'node .tropis/scripts/pipeline.mjs release-hold "$COMMIT"',
     '# Deploy to staging. Started by hand for one commit on the main branch, never on a push.',
     '# Every stage first, as on a push with nothing skipped; then, with a token that may push a tag:',

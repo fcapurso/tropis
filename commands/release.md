@@ -574,10 +574,10 @@ stay as they are, and never ship.
    git log <notes commit>..origin/main --format='%h|%s|%(trailers:key=Implements,valueonly)'
    ```
 
-   Then run `node .tropis/scripts/pipeline.mjs release-hold origin/main`, and stop on exit 1
-   as Stage 1 does. Map the list onto the backlog as Stage 2 does, residue included. In a
-   public project, read `git diff <notes commit>..origin/main` for private material first,
-   as Stage 3 says.
+   Map it onto the backlog as Stage 2 does, residue included. Then run
+   `node .tropis/scripts/pipeline.mjs release-hold origin/main`, and stop on exit 1 as
+   Stage 1 does. In a public project, read `git diff <notes commit>..origin/main` for
+   private material first, as Stage 3 says.
 2. **Nothing in it changes anything for the notes' readers** (Stage 3's test) — a fix
    for the check that failed often does not, nor does one to something no release has had
    yet: say so, naming each commit and why, keep the notes, and go to *Step 1* with
@@ -645,7 +645,8 @@ the workflow's release section says.
 Say what the promote pipeline does: from a checkout of the main branch it runs
 `node .tropis/scripts/pipeline.mjs promote check <commit> --version <version> --message <file>`
 first and stops on a refusal — a commit that is not the version's last candidate, or a
-candidate with no passed check recorded on the main branch. It then checks out `<commit>`
+candidate with no passed check recorded on the main branch, or, with nothing in
+`pipeline/staging/`, a commit the main branch still owes end-to-end tests for. It then checks out `<commit>`
 and runs the full suite on it, tags it
 `v<version>`, with that file as the tag's message, which says how staging was checked,
 pushes only the tag, and deploys the tag to production, where the product shows

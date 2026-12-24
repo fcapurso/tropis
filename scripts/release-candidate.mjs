@@ -151,7 +151,7 @@ export function releaseHold(root, commit) {
     `${commit} may not be released yet:`,
     ...held.map((line) => `- ${line}`),
     'It may once a run of the main branch on it, or on an earlier commit, has passed them. '
-      + 'Wait for a run that has not finished, and start one that was cancelled again; after a failure merge the fix and release a later commit.',
+      + 'Wait for a run that has not finished, and start one that was cancelled again; after a failure merge the fix, and then, or when the commit has no run, release a later commit that passed.',
   ].join('\n');
 }
 
