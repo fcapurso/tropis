@@ -17,23 +17,37 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.21.0] — 2026-12-24
+
+This release makes end-to-end testing faster: a pull request can run only the tests its
+change can reach, your main branch runs the rest, and a release waits for them. Fixing a
+single test also takes less waiting. The new end-to-end features have automated tests but
+have not yet run in a real project's pipeline on GitHub, so watch the first runs after you
+turn them on.
+
 ### What to do by hand
 
 **1. Let the one-test run label a pull request.** Skip this step if you have no
-`.github/workflows/one-test.yml`. In that file, under `permissions`, change
-`pull-requests: read` to `pull-requests: write`. Until you do, a run on a pull request that
-has no environment yet fails, naming the permission. Runs on an environment that already
-exists go on as before.
+`.github/workflows/one-test.yml`. The run now labels the pull request, so that closing it
+removes the environment the run created.
 
-**2. Stop your end-to-end stage insisting on the latest commit.** Only if you use the
-one-test run, have a `pipeline/end-to-end-tests.txt`, and `pipeline/end-to-end.sh` checks
-that the environment runs the branch's latest commit. Take that check out: the one-test run
-now leaves the environment a commit behind when only tests, prose or framework files
-changed, and the check would fail it.
+- In that file, under `permissions`, change `pull-requests: read` to `pull-requests: write`.
+- Until you do, a run on a pull request that has no environment yet fails, naming the
+  permission. Runs on an environment that already exists go on as before.
 
-**3. Let your release read the main branch's test runs.** Only if you release versions and
-keep, or are about to add, `pipeline/end-to-end-reach.txt` (below). A release then waits for
-the end-to-end tests your main branch still has to run, and refuses when it cannot ask.
+**2. Stop your end-to-end stage insisting on the latest commit.** Skip this step unless you
+use the one-test run, have a `pipeline/end-to-end-tests.txt`, and `pipeline/end-to-end.sh`
+checks that the environment runs the branch's latest commit.
+
+- Take that check out. The one-test run now leaves the environment a commit behind when only
+  tests, prose or framework files changed, and the check would fail it.
+
+**3. Let your release read the main branch's test runs.** Skip this step unless you release
+versions and keep, or are about to add, `pipeline/end-to-end-reach.txt`, the new list
+described below. A release then waits for the end-to-end tests your main branch still has to
+run, and is refused when it cannot ask.
 
 - If you deploy to staging, open `.github/workflows/staging.yml` and add `actions: read`,
   `checks: read` and `pull-requests: read` under `permissions`, beside `contents: write`.
@@ -47,47 +61,37 @@ the end-to-end tests your main branch still has to run, and refuses when it cann
 
 ### What you can now do
 
-- **Fix an end-to-end test from what the one-test run leaves behind.** The run keeps the
-  screenshots and logs your end-to-end stage writes to `end-to-end-evidence/` for 7 days,
-  passed or failed, and links them from its summary. They count against your repository's
-  Actions storage, as a pipeline run's do.
-- **Run one end-to-end test on a draft straight away.** You no longer mark the draft ready
-  first: the run creates the environment, and closing the pull request removes it.
-- **Try a test again without waiting for a deploy.** When only end-to-end tests, prose or
-  framework files changed since the environment was deployed, the one-test run leaves it as
-  it is and says which commit it runs. This needs your end-to-end tests listed in
-  `pipeline/end-to-end-tests.txt`.
 - **Run only the end-to-end tests a change can reach.** List in
   `pipeline/end-to-end-reach.txt` which tests each part of your project affects, and a pull
-  request runs those instead of the whole suite. Your main branch runs the others after the
-  merge, and if one fails, every later merge runs the whole suite until it passes. A file the
-  list doesn't cover runs every test. `/update` offers the list, and without it nothing
-  changes. If your pull requests have environments, the main branch's run keeps one more,
-  called `end-to-end-main`.
-- **Never release past a failing end-to-end test.** While a test your main branch still has to
-  pass has failed or not finished, `/release` stops before it drafts the notes, and the
-  release steps refuse the commit and name the test. This applies only if you keep the list
-  above.
-- **See which end-to-end tests failed without opening a log.** Have your end-to-end stage
-  write the name of each failed test to the file `TROPIS_FAILED_TESTS` names, and the pipeline
-  run's summary, `/next` and the wait after a merge name them.
+  request runs those while your main branch runs the others after the merge; if your pull
+  requests have environments, that means paying for one more, `end-to-end-main`.
+- **Never release past a failing end-to-end test.** If you keep that list, a release is
+  refused while a test your main branch still has to pass has failed or not finished, and
+  nothing overrides it: you fix the test or remove it.
+- **See which end-to-end tests failed without opening a log.** Once your end-to-end stage
+  writes the failed tests to the file `TROPIS_FAILED_TESTS` names, the run's summary and
+  `/next` name them.
+- **Fix one end-to-end test with less waiting.** The one-test run now works on a draft
+  straight away, and skips the deploy when only tests, prose or framework files changed since
+  the last one, if your tests are listed in `pipeline/end-to-end-tests.txt`.
+- **See what a one-test run saw.** It keeps the screenshots and logs your end-to-end stage
+  writes to `end-to-end-evidence/` for 7 days, linked from its summary; they count against
+  your Actions storage.
 - **Get a mistyped test name back at once.** The one-test run refuses a file that does not
-  exist before it creates or deploys anything. It does the same for a title pattern that
-  matches no test once you add `pipeline/end-to-end-list.sh`, a short script that asks your
-  test tool which tests are selected; the run's summary then lists them. The operator guide,
-  `.tropis/README.md`, shows the script for Playwright. Without it, a run with a pattern
-  says that the titles were not checked.
+  exist before it deploys anything, and a title that matches no test once you add the short
+  script `pipeline/end-to-end-list.sh`.
 - **Get your better ideas into Tropis.** When you keep your own version of something because
-  it is better than what Tropis offers, the agent now says so and recommends proposing it,
-  where other projects could use it. Nothing is proposed without your yes. Your next
-  update asks this once about features you declined or took in part before, and your choices
-  stay as they are.
-- **Count the tests you keep in a hidden folder.** A test's `covers` tag was not read in a
-  folder whose name starts with a dot, so an item those tests prove could not ship. Name the
-  folder in `.tropis/project.json`, as in `"tagFolders": [".checks"]`, and its tags count on
-  the board, on the testing page and when an item ships. If you ship an item and forget to
-  name the folder, the refusal now says where the tag is and what to add. Some items marked
-  legacy may become new work, if they shipped after the first tag in that folder.
+  it is better, the agent recommends proposing it to Tropis, and does so only on your yes.
+  Your next update asks this once about features you declined or took in part before.
+- **Count the tests you keep in a hidden folder.** Name a folder that starts with a dot in
+  `.tropis/project.json`, as in `"tagFolders": [".checks"]`, and the `covers` tags of its
+  tests count, on the board and when an item ships.
+
+The section *The pipeline* in the current operator guide,
+`.tropis/templates/operator-guide.md`, shows how to set up each of the end-to-end features.
+
+Tried on this repository: v0.21.0-rc.1, passed
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.20.0] — 2026-12-23
 
