@@ -351,6 +351,9 @@
     },
     "end-to-end-runs-the-tests-a-change-can-reach": {
       "state": "planning"
+    },
+    "main-branch-runs-only-the-end-to-end-tests-still-owed": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -363,6 +366,7 @@
   },
   "moved": {
     "one-test-run-can-replace-a-projects-own": "2026-12-24T11:16:48Z",
-    "end-to-end-runs-the-tests-a-change-can-reach": "2026-12-24T11:16:52Z"
+    "end-to-end-runs-the-tests-a-change-can-reach": "2026-12-24T11:16:52Z",
+    "main-branch-runs-only-the-end-to-end-tests-still-owed": "2026-12-24T11:16:55Z"
   }
 }
