@@ -381,7 +381,8 @@
   },
   "notes": {
     "one-test-run-can-replace-a-projects-own": [
-      "Permission: only creating an environment needs the new pull-requests write permission; a project that has not changed its caller can still test on existing environments."
+      "Permission: only creating an environment needs the new pull-requests write permission; a project that has not changed its caller can still test on existing environments.",
+      "Only files in the project's own list of end-to-end tests count as tests; without the list, a changed test still deploys."
     ]
   },
   "models": {
