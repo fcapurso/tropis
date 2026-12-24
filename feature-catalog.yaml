@@ -11350,3 +11350,27 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by first-adopter's upstream flush of 2026-12-24. scanTags and
+# criteria-history.mjs skip every folder whose name starts with a dot (FW-135, FW-136).
+- id: covers-tags-count-in-a-projects-own-tooling-folder
+  title: Covers tags count in a tooling folder the project names, even a hidden one
+  status: shaped
+  type: improvement
+  layer: product
+  value: A project that keeps its own checks in a folder starting with a dot, beside
+    .tropis/, can ship an item those checks prove. Today tags there are not read, so the
+    pull request is refused though each criterion has a test, the message does not say why
+    the tags were missed, and the project has to record a tested criterion as untested.
+  acceptanceCriteria:
+    - A project may name folders in .tropis/project.json whose covers tags count although
+      their name starts with a dot. The backlog board, the testing page, the check on
+      shipping and the rule for legacy items all read them alike.
+    - .tropis/ is never read for tags, even when it is named.
+    - When the check on shipping refuses a criterion that has a tag in a folder it skips,
+      its message names the file and line of that tag and the setting that would count it.
+    - A named folder that does not exist fails the project's checks, naming it.
+    - A project that names no folder sees no change, but for the clearer message.
+    - The decision record says why hidden folders stay skipped unless named.
+  modules: []
+  refs: []
