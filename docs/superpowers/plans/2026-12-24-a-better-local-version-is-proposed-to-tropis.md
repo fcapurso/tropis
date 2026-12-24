@@ -1,0 +1,148 @@
+# A project that keeps its own better version is asked to propose it to Tropis — Implementation Plan
+
+**Goal:** a project whose maintainer keeps their own version of something Tropis offers,
+because it is better, is asked once whether to propose it to Tropis.
+
+**Backlog item:** `a-better-local-version-is-proposed-to-tropis`.
+
+**Built by its author, reviewed fresh.** Two scripts' instructions, one recorded answer and
+the texts around them fit the session that planned it.
+
+**Merge authority: self-merge**, after the fresh review.
+
+**Merges after:** one-test-run-can-replace-a-projects-own, one-test-run-deploys-only-for-a-change-to-the-app
+
+## Why
+
+Two adopters went through the optional features, kept better versions of their own and were
+never asked to propose them. Checked at `6ddd1e9`:
+
+- `scripts/optional-features.mjs` prints how to offer the features (`HOW`), and both
+  `/update` and setup follow it. "Propose it to the framework" is only the last of five
+  choices there. An agent whose developer answers `hybrid` or `declined` meets no
+  instruction that mentions it again, whatever the reason given.
+- `scripts/operator-guide.mjs` lets a project leave a section because its own text is
+  better, and mentions proposing nowhere.
+- `standing()` treats a recorded choice as closed, and the report only counts it. So the two
+  adopters, whose choices are recorded, would never get the question.
+
+## Decisions
+
+1. **The question is one text, in one small module**, `scripts/propose-upstream.mjs`, which
+   both scripts print. It has the agent compare the two versions, decide whether an
+   improvement is left once the project's domain, platform and code are taken away, say in
+   one line when none is, and otherwise say what is better and recommend queueing it.
+   Nothing is queued without a yes. It imports nothing, because the take loads
+   `operator-guide.mjs` from a clone with no packages.
+2. **The answer is recorded beside the choice**, not as another choice:
+   `optional-features.mjs upstream <id> queued`, or `upstream <id> no --why "<one line>"`, writes
+   `"upstream": { "answer", "on", "why" }` into the feature's record. A project that took
+   part of a feature stays `hybrid`, and one that declined stays `declined`. Rejected:
+   turning either into `proposed`, which loses that a part was taken and changes a choice the
+   developer made.
+3. **A `hybrid` or `declined` record without that answer is listed**, with its reason and the
+   project's files that may be its version, by the bare command every update and setup runs.
+   This serves both a choice made a minute ago and one recorded releases ago. `no` also
+   covers a version that is no improvement or only suits this project, so that each is
+   looked at once. `proposed` needs no answer: it is one.
+4. **`record` does not refuse a choice without the answer.** The list repeats it until it is
+   settled, and an older command text that records in the known form keeps working.
+5. **Recording the same choice again keeps the answer; another choice drops a `no`**, since
+   the project's version is then another. `queued` is always kept.
+6. **The operator guide records no answer of its own.** Its question is part of the steps for
+   leaving a section or keeping the project's wording. The outcome goes in the `--why` of
+   `leave`, and the list prints that reason when a changed section is offered again.
+   Criterion 5 is about features, and a guide's section is offered again only when Tropis
+   changes it.
+
+## Delivers
+
+a-better-local-version-is-proposed-to-tropis
+
+## Repositories
+
+| Checkout | Role | Isolation |
+|---|---|---|
+| `tropis` | execute here | `git worktree add ../tropis-better-version -b plan/a-better-local-version-is-proposed-to-tropis origin/main` |
+
+## Global Constraints
+
+- Edit the source folders only, never `.claude/` or `.tropis/`.
+- `operator-guide.mjs` and what it imports need no installed package.
+- A recorded choice is never changed or offered again by this.
+
+## Traps
+
+- The guard reads each line `<id> — <title>` as an offer, so the new list must not start its
+  lines that way.
+- Setup's text exists twice: `commands/bootstrap.md` and `bootstrap.md`.
+- Take the next free FW number at the rebase.
+
+## Test levels
+
+From `docs/playbooks/test-strategy.md`:
+
+- `unit`: that both scripts, the update and setup carry the question.
+- `integration`: which recorded features are listed, that an answer settles one for good,
+  that the choice stands, and what is refused, in a real repository.
+- A fresh agent works through an update's offers in a scratch project, recorded in the
+  commit body: whether an agent asks is what no guard can tell.
+- `sanity`, `end-to-end`, `by hand`: no linter and no screen; the release's candidate run
+  takes the version in this repository.
+
+## File Structure
+
+| File | Change |
+|---|---|
+| `scripts/propose-upstream.mjs` | new: the question both scripts print |
+| `scripts/optional-features.mjs` | prints it, lists the records without an answer, and the `upstream` command |
+| `scripts/operator-guide.mjs` | prints it, and the reason a section was left when it is offered again |
+| `scripts/installed-scripts.txt` | the new script |
+| `commands/update.md` | the question in items 8 and 9 of Stage 6, and in the closing list |
+| `commands/bootstrap.md` | the question in Stage 3f |
+| `bootstrap.md` | the same in Step 3e |
+| `guards/optional-features.test.js` | **adapts** — new cases, and the new script joins those copied into the invented project |
+| `guards/operator-guide.test.js` | **adapts** — the same |
+| `docs/playbooks/test-coverage.yaml` | the new script |
+| `framework/DECISIONS.md` | the new decision |
+| `templates/README.md` | the operator guide says what is asked and how to settle it |
+| `docs/user/install.md` | what to expect from an update |
+| `RELEASES.md` | what you can now do |
+| `feature-catalog.yaml` | shipped, modules |
+| `docs/backlog-board/bands.yaml` | the item leaves the bands |
+| `docs/superpowers/plans/2026-12-24-a-better-local-version-is-proposed-to-tropis.md` | handover report, review record |
+
+## Tasks
+
+1. The question's module, both scripts, and their guards' cases, `covers` tags included.
+2. `/update`, setup's two texts, the operator guide, the user page, the decision, the
+   release note and the coverage file.
+3. A fresh-agent check on Opus, in a scratch project set up from the branch, with invented
+   practices: a feature declined earlier because the project's own version does more, one
+   declined because the project is too small, one kept as `hybrid` for a reason tied to its
+   own domain, and an undecided feature the developer declines for a better practice of their
+   own. The agent is told only to run the update's step on optional features and that the
+   developer answers through a file. It passes when it recommends queueing the two general
+   improvements and neither of the others, says why not in a line, writes nothing to the
+   queue before the yes, writes entries that name nothing of the project's, and leaves
+   every recorded choice as it was.
+4. `## Handover report`, one fresh reviewer, `## Review record`.
+
+## Verification
+
+| Check | Passes | Fails |
+|---|---|---|
+| `bash scripts/check-blueprint.sh --guard optional-features` | all cases pass | with the list of unanswered records taken out of the report, the new cases fail |
+| `bash scripts/check-blueprint.sh --guard operator-guide` | all cases pass | with the question taken out of its steps, the new case fails |
+| `bash scripts/check-blueprint.sh` | passes | any guard red |
+| the fresh-agent check of task 3 | as task 3 says | any of its conditions unmet: change the text and run it again |
+| `git diff --stat origin/main...HEAD` | only files in the table | any other file |
+
+| Criterion | Backed by |
+|---|---|
+| 1, 2 | `guards/optional-features.test.js` for the text both callers print; the fresh-agent check for what an agent does with it |
+| 3 | `guards/optional-features.test.js` for the record; the fresh-agent check for the yes and the entry |
+| 4 | `guards/operator-guide.test.js` |
+| 5 | `guards/optional-features.test.js` |
+
+The executor ends by appending `## Handover report` to this file and committing it.
