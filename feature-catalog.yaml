@@ -11489,7 +11489,7 @@
 # (applyPassed in scripts/pipeline.mjs), which must not hold for a partial pass.
 - id: end-to-end-runs-the-tests-a-change-can-reach
   title: A pull request runs only the end-to-end tests its change can reach
-  status: building
+  status: shipped
   type: feature
   layer: product
   value: A small change waits for the few end-to-end tests it can affect instead of all of
@@ -11516,7 +11516,15 @@
       /update offers the feature like any other optional one.
     - The decision record says where the list is kept and which environment the
       main branch's run uses, with the alternatives rejected.
-  modules: []
+  untested:
+    8: No test reads a decision for what it says. The fresh review read it.
+  modules:
+    - scripts/pipeline.mjs
+    - scripts/main-status.mjs
+    - guards/end-to-end-reach.test.js
+    - templates/end-to-end-reach.txt
+    - templates/github/tropis-pipeline.yml
+    - templates/README.md
   refs:
     - docs/superpowers/plans/2026-12-24-end-to-end-runs-the-tests-a-change-can-reach.md
   after:

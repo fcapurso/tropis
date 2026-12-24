@@ -1716,6 +1716,9 @@ after a release is installed.
 
 **Amended 2026-12-05** — the framework checks run in the plan job, and a push whose files passed skips them; FW-090.
 
+**Amended 2026-12-24** — the push that merges a pull request which ran only some end-to-end
+tests, or none, runs that stage all the same, and every test in it; FW-153.
+
 ## FW-049: The merge token is a ref outside branches and tags, taken through the API
 
 **Covers:** merge token, git refs, REST API, force-with-lease, GitHub
@@ -2661,6 +2664,10 @@ that script can now read the environment it tests. The required check is still t
 gate, which needs both end-to-end jobs.
 
 **Amended 2026-12-12** — the end-to-end stage's evidence is kept on every run that was not cancelled, in both end-to-end jobs; FW-111.
+
+**Amended 2026-12-24** — a pull request whose change reaches no end-to-end test deploys
+nothing, and in a project that keeps a reach list the main branch's run tests the merged
+commit in an environment of its own; FW-153.
 
 ## FW-075: The branch hook judges the repository a command acts on
 
@@ -4412,6 +4419,9 @@ which is wrong for the next project; asking the unit stage's script whether it r
 file, which every project's script would have to answer; replaying through the
 end-to-end stage, which needs a deployed environment the replay cannot make.
 
+**Amended 2026-12-24** — the pattern list of end-to-end tests now also says which files a
+pull request can choose among; FW-153.
+
 ## FW-118: A project keeps its repository on any git host; what needs GitHub is listed
 
 **Covers:** GitHub, GitLab, merge block, bootstrap, workflow, host support
@@ -5868,3 +5878,52 @@ folder was named and call items legacy whose criteria tests could already name.
 **Consequences:** Naming a folder can turn an item from legacy into new work, its
 uncovered criteria then owed: one shipped after the first tag in that folder and before the
 first tag elsewhere. No pull request is refused for it unless it ships that item again.
+
+## FW-153: A pull request runs the end-to-end tests a list says it reaches, and the main branch runs them all
+
+**Covers:** end-to-end, reach list, pipeline/end-to-end-reach.txt, test selection, end-to-end-main, failed tests, branch environment
+
+**Date:** 2026-12-24 · **Status:** Accepted; built by the backlog item
+`end-to-end-runs-the-tests-a-change-can-reach`. Amends FW-048 and FW-074.
+
+**Context:** The end-to-end stage ran every test or none. A project whose browser tests take
+long waited for all of them on a change to one screen. An adopter had a table of its own from
+paths to tests, and proposed it with the tests run whole on the main branch afterwards.
+
+**Decision:** (1) The list is the project's own plain text file,
+pipeline/end-to-end-reach.txt, beside the other pattern lists of the pipeline. One entry a line
+gives patterns, an arrow, then tests, `none` or `all`, and the first entry that matches a
+changed file decides. (2) Whatever is unsure runs every test: a file no entry matches, a list
+with a problem, a base git cannot find. A changed test always runs. (3) `plan` makes the choice
+and prints it, so the workflow only passes it on. A change that reaches nothing plans the stage
+as `none`: no job starts and nothing is deployed for it. (4) On the push of a merge the choice is
+worked out again from the pull request's own diff and the files that passed. Unless it was
+every test, the stage runs whole. (5) That run uses an environment made for it by the branch
+slot's own scripts and kept between runs, under the fixed name `end-to-end-main`. Its runs
+queue, none replaced, and the gate waits for it, so a failure holds the deploy. A project with
+no branch slot runs the tests on the runner. (6) The stage writes the tests that failed to a
+file the pipeline names, and they reach the run's annotation (FW-113), its summary, and the
+line `/next` and every merge's wait print. (7) An installed guard fails on an entry whose test
+or pattern no longer exists, through the function `plan` uses.
+
+**Alternatives considered:**
+
+- *Where the list is kept.* A key in `.tropis/project.json` or a YAML file, which the plan step
+  could not read before packages are installed, or would crowd a file of settings; tags inside
+  each test, which every test tool writes differently and which cannot say what a shared file
+  reaches; the import graph, or a tool's own option such as Playwright's `--only-changed`,
+  which follows imports, and a browser test imports none of the screens it opens.
+- *Which environment the main branch's run uses.* The development environment the main branch
+  deploys to, which other runs and people use, and which would receive the commit before its
+  tests; the merged pull request's own environment, which is being removed at that moment and
+  ran another commit; a new environment for each merge, slow to create and one more to remove
+  when a run is cut short; the main branch's name, which a permanent environment may have.
+- *When the whole suite runs.* Once a night, which leaves a day of merges to search through.
+- *How a failure is told.* An issue opened by the pipeline, which needs another permission and
+  somebody to close it.
+
+**Consequences:** A wrong entry lets a pull request merge with a test it breaks. The main branch
+then turns red naming the test, after the merge and not before it. A project with the list and
+a branch slot pays for one more environment, and for a whole run after most merges. Nothing
+removes that environment when a project drops the list. Without the list the plan and the jobs
+are as they were.

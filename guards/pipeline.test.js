@@ -14,12 +14,14 @@ import YAML from 'yaml';
 import {
   cancelledCreateDecision,
   createDecision,
+  END_TO_END_MAIN,
   ENVIRONMENT_LABEL,
   endToEndOn,
   stagingSlot,
   stagingSummary,
   environmentName,
   errorAnnotation,
+  FAILED_TESTS,
   failureAnnotation,
   firstGreenRun,
   gateDecision,
@@ -28,8 +30,10 @@ import {
   matchesProse,
   matchesToMain,
   mayGoStraightToMain,
+  parseReach,
   permissionGaps,
   pullRequestProse,
+  reachFindings,
   refMatches,
   releaseTag,
   runsFromRepository,
@@ -1078,9 +1082,12 @@ describe('deploy gate', () => {
 describe('where the end-to-end stage runs', () => {
   const stagesOf = (e2e) => planOf({ 'end-to-end': e2e });
 
-  it('is the environment only for a pull request with a filled slot and a planned stage', () => {
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#4
+  it('is the environment only with a filled slot and a planned stage, on a push only where the project keeps the reach list', () => {
     expect(endToEndOn({ stages: stagesOf('run'), branch: 'filled', event: 'pull_request' })).toBe('environment');
     expect(endToEndOn({ stages: stagesOf('run'), branch: 'filled', event: 'push' })).toBe('runner');
+    expect(endToEndOn({ stages: stagesOf('run'), branch: 'filled', event: 'push', reach: true })).toBe('environment');
+    expect(endToEndOn({ stages: stagesOf('run'), branch: 'empty', event: 'push', reach: true })).toBe('runner');
     expect(endToEndOn({ stages: stagesOf('run'), branch: 'empty', event: 'pull_request' })).toBe('runner');
     expect(endToEndOn({ stages: stagesOf('empty'), branch: 'filled', event: 'pull_request' })).toBe('runner');
     expect(endToEndOn({ stages: stagesOf('skipped'), branch: 'filled', event: 'pull_request' })).toBe('runner');
@@ -1190,10 +1197,14 @@ describe('the gate with the end-to-end stage in the environment', () => {
     expect(result.stderr).toContain('held — unit did not pass');
   });
 
-  it('ignores the deployed result on a push', () => {
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#4
+  it('takes it on a push too, and then deploys as a push does', () => {
     const root = repository();
     const plan = onEnvironment();
-    const green = gate(root, { plan, event: 'push', results: { ...resultsOf(), 'end-to-end-deployed': 'failure' } });
+    const red = gate(root, { plan, event: 'push', results: resultsDeployed('failure') });
+    expect(red.status).toBe(1);
+    expect(red.stdout).toBe('deploy=held\n');
+    const green = gate(root, { plan, event: 'push', results: resultsDeployed('success') });
     expect(green.status).toBe(0);
     expect(green.stdout).toBe('deploy=run\n');
   });
@@ -4583,6 +4594,7 @@ describe('GitHub workflow', () => {
       'end-to-end',
       'branch-create',
       'end-to-end-deployed',
+      'end-to-end-main',
       'gate',
       'deploy',
       'branch-remove',
@@ -4591,7 +4603,7 @@ describe('GitHub workflow', () => {
     for (const stage of ['sanity', 'unit', 'integration', 'end-to-end']) {
       expect([stage, [].concat(jobs[stage].needs)]).toEqual([stage, ['plan']]);
     }
-    expect(jobs.gate.needs).toEqual(['plan', 'sanity', 'unit', 'integration', 'end-to-end', 'end-to-end-deployed']);
+    expect(jobs.gate.needs).toEqual(['plan', 'sanity', 'unit', 'integration', 'end-to-end', 'end-to-end-deployed', 'end-to-end-main']);
     for (const [id, job] of Object.entries(jobs)) {
       expect([id, JSON.stringify(job).includes('needs.framework')]).toEqual([id, false]);
     }
@@ -5172,7 +5184,7 @@ describe('GitHub workflow', () => {
     const commands = job.steps.filter(isProjectRun).map((step) => step.run);
     expect(commands).toEqual([
       'node .tropis/scripts/pipeline.mjs branch deploy "$HEAD_REF"',
-      'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$HEAD_REF"',
+      'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$HEAD_REF" --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"',
       'node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"',
       EVIDENCE_LINK,
     ]);
@@ -5186,9 +5198,9 @@ describe('GitHub workflow', () => {
   });
 
   // covers unit: end-to-end-evidence-on-every-run#1, end-to-end-evidence-on-every-run#3
-  it('keeps what the end-to-end stage wrote on every run that was not cancelled, in both of its jobs, and links it from the summary', () => {
+  it('keeps what the end-to-end stage wrote on every run that was not cancelled, in each of its jobs, and links it from the summary', () => {
     const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
-    for (const name of ['end-to-end', 'end-to-end-deployed']) {
+    for (const name of ['end-to-end', 'end-to-end-deployed', 'end-to-end-main']) {
       const steps = jobs[name].steps;
       const stage = steps.findIndex((step) => String(step.run).startsWith('node .tropis/scripts/pipeline.mjs run end-to-end'));
       expect(stage).toBeGreaterThan(-1);
@@ -5450,6 +5462,385 @@ exit 99
     const checks = rule('required_status_checks').parameters;
     expect(checks.strict_required_status_checks_policy).toBe(true);
     expect(checks.required_status_checks.map((c) => c.context)).toEqual([`${Object.keys(caller.jobs)[0]} / gate`]);
+  });
+});
+
+describe('the end-to-end tests a change reaches', () => {
+  const LIST = [
+    '# What every screen shares comes first.',
+    'src/shared/ e2e/helpers/ -> all',
+    'src/billing/legacy/ -> none',
+    'src/billing/ -> e2e/billing.spec.js e2e/invoice-*.spec.js',
+    'src/home.js -> e2e/home.spec.js',
+    'tools/ -> none',
+    '',
+  ].join('\n');
+  const TESTS = ['e2e/billing.spec.js', 'e2e/home.spec.js', 'e2e/invoice-one.spec.js', 'e2e/invoice-two.spec.js', 'e2e/users.spec.js'];
+
+  /** A project with the list on main; `base` is main's commit. */
+  function project({ list = LIST, slot = false } = {}) {
+    const root = repository();
+    write(root, 'pipeline/prose.txt', 'docs/\n');
+    write(root, 'pipeline/unit.sh', 'exit 0\n');
+    write(root, 'pipeline/end-to-end.sh', 'printf "%s" "${TROPIS_TEST_FILES-unset}" > "$PWD/seen.txt"\n');
+    write(root, 'pipeline/end-to-end-tests.txt', 'e2e/\n!e2e/helpers/\n');
+    if (list !== null) write(root, 'pipeline/end-to-end-reach.txt', list);
+    for (const path of [...TESTS, 'e2e/helpers/login.js', 'src/shared/a.js', 'src/billing/a.js', 'src/billing/legacy/a.js',
+      'src/home.js', 'src/other.js', 'tools/a.js', 'docs/a.md']) write(root, path, 'before\n');
+    if (slot) fillBranchSlot(root);
+    return { root, base: commit(root, 'base') };
+  }
+  function change(root, ...paths) {
+    for (const path of paths) write(root, path, 'after\n');
+    return commit(root, `change ${paths.join(' ')}`);
+  }
+  function plan(root, base, { event = 'pull_request', args = [] } = {}) {
+    const summary = join(root, '.git', 'summary.md');
+    rmSync(summary, { force: true });
+    const result = runPipeline(root, ['plan', '--base', base, '--event', event, '--summary', summary, ...args]);
+    expect([result.status, result.stderr.startsWith('plan') || result.stderr === '']).toEqual([0, true]);
+    const { stages, lines } = parsePlan(result.stdout);
+    return { stages, lines, tests: stages['end-to-end-tests'], summary: existsSync(summary) ? readFileSync(summary, 'utf8') : '' };
+  }
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#1
+  it('reads entries in order, each to all, to none or to patterns of tests', () => {
+    expect(parseReach(LIST)).toEqual({
+      entries: [
+        { line: 2, patterns: ['src/shared/', 'e2e/helpers/'], reaches: 'all' },
+        { line: 3, patterns: ['src/billing/legacy/'], reaches: [] },
+        { line: 4, patterns: ['src/billing/'], reaches: ['e2e/billing.spec.js', 'e2e/invoice-*.spec.js'] },
+        { line: 5, patterns: ['src/home.js'], reaches: ['e2e/home.spec.js'] },
+        { line: 6, patterns: ['tools/'], reaches: [] },
+      ],
+      problems: [],
+    });
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#1, end-to-end-runs-the-tests-a-change-can-reach#2
+  it.each([
+    ['the tests its entry names', ['src/billing/a.js'], ['e2e/billing.spec.js', 'e2e/invoice-one.spec.js', 'e2e/invoice-two.spec.js']],
+    ['those of every file together', ['src/billing/a.js', 'src/home.js', 'tools/a.js'], TESTS.slice(0, 4)],
+    ['a changed test, with no entry for it', ['e2e/users.spec.js'], ['e2e/users.spec.js']],
+    ['a new test', ['e2e/new.spec.js'], ['e2e/new.spec.js']],
+    ['a changed test beside a file that reaches none', ['e2e/users.spec.js', 'tools/a.js'], ['e2e/users.spec.js']],
+    ['only the code\'s, leaving prose and framework files out', ['src/home.js', 'docs/a.md', '.claude/x.md'], ['e2e/home.spec.js']],
+    ['the first entry\'s, where two match', ['src/billing/legacy/a.js', 'src/home.js'], ['e2e/home.spec.js']],
+  ])('gives a pull request %s', (_, paths, expected) => {
+    const { root, base } = project();
+    change(root, ...paths);
+    const planned = plan(root, base);
+    expect(planned.stages['end-to-end']).toBe('run');
+    expect(JSON.parse(planned.tests)).toEqual(expected);
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#2, end-to-end-runs-the-tests-a-change-can-reach#3
+  it('runs every test for a file no entry matches, and names the file', () => {
+    const { root, base } = project();
+    change(root, 'src/other.js', 'src/home.js');
+    const planned = plan(root, base);
+    expect(planned.tests).toBe('all');
+    expect(planned.summary).toBe('**Every end-to-end test runs:** no entry of pipeline/end-to-end-reach.txt matches `src/other.js`.\n\n');
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#1, end-to-end-runs-the-tests-a-change-can-reach#3
+  it.each([
+    ['an entry that reaches all', (root) => change(root, 'src/shared/a.js'), 'src/shared/a.js reaches all of them (line 2 of the list)'],
+    ['a helper kept among the tests', (root) => change(root, 'e2e/helpers/login.js'), 'e2e/helpers/login.js reaches all of them (line 2 of the list)'],
+    ['a list with a problem', (root) => {
+      write(root, 'pipeline/end-to-end-reach.txt', `${LIST}src/gone/ -> none\n`);
+      return change(root, 'src/home.js');
+    }, 'the list has a problem: pipeline/end-to-end-reach.txt:7: src/gone/ matches no file'],
+    ['tests that are all there are', (root) => change(root, ...TESTS), 'the change reaches each of them'],
+  ])('runs every test for %s, and says why', (_, arrange, why) => {
+    const { root, base } = project();
+    arrange(root);
+    const planned = plan(root, base);
+    expect(planned.tests).toBe('all');
+    expect(planned.summary).toBe(`**Every end-to-end test runs:** ${why}.\n\n`);
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#2
+  it('runs every test, not none, when no list says which files are tests', () => {
+    const { root, base } = project();
+    rmSync(join(root, 'pipeline/end-to-end-tests.txt'));
+    const passed = commit(root, 'no list of tests');
+    const planned = plan(root, base);
+    expect(planned.stages['end-to-end']).toBe('run');
+    expect(planned.tests).toBe('all');
+    expect(planned.summary).toContain('**Every end-to-end test runs:** the list has a problem: pipeline/end-to-end-tests.txt lists no file');
+    // The pull request ran them all, so the push that merges it owes none.
+    expect(plan(root, base, { event: 'push', args: ['--passed', passed] }).stages['end-to-end']).toBe('skipped');
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#2
+  it('runs every test when the base is missing', () => {
+    const { root } = project();
+    change(root, 'src/home.js');
+    const planned = plan(root, '0'.repeat(40));
+    expect(planned.tests).toBe('all');
+    expect(planned.summary).toContain('the changed files could not be told');
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#2
+  it('reads a renamed file under both names, a deleted one, and a name outside ASCII', () => {
+    const { root, base } = project();
+    git(root, 'mv', 'src/home.js', 'src/billing/home.js');
+    write(root, 'pipeline/end-to-end-reach.txt', LIST.replace('src/home.js ->', 'src/h* src/caf* ->').replace('tools/ ', 'tools/ pipeline/ '));
+    write(root, 'src/café.js', 'x\n');
+    write(root, 'src/hut.js', 'x\n');
+    git(root, 'rm', '-q', 'e2e/users.spec.js');
+    commit(root, 'moves');
+    const planned = plan(root, base);
+    expect(planned.tests).toBe('all');
+    expect(planned.summary).toContain('the change reaches each of them');
+    git(root, 'reset', '-q', '--hard', base);
+    git(root, 'mv', 'src/other.js', 'src/billing/other.js');
+    commit(root, 'a move out of a place no entry covers');
+    expect(plan(root, base).summary).toContain('matches `src/other.js`');
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#3
+  it('names the chosen tests on the summary', () => {
+    const { root, base } = project();
+    change(root, 'src/home.js');
+    expect(plan(root, base).summary).toBe('**End-to-end tests this change reaches**, 1 of 5, by pipeline/end-to-end-reach.txt: '
+      + '`e2e/home.spec.js`. The main branch runs every one after the merge.\n\n');
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#3
+  it('lets no file name write Markdown of its own into the summary', () => {
+    const { root, base } = project();
+    change(root, 'src/a`<b>.js');
+    expect(plan(root, base).summary).toContain('matches `src/a?<b>.js`');
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#3
+  it('plans none when the change reaches no test: nothing runs on an environment, and the gate passes and says why', () => {
+    const { root, base } = project({ slot: true });
+    change(root, 'tools/a.js');
+    const planned = plan(root, base);
+    expect(planned.stages['end-to-end']).toBe('none');
+    expect(planned.stages['end-to-end-on']).toBe('runner');
+    expect(planned.tests).toBeUndefined();
+    expect(planned.summary).toContain('**No end-to-end test runs:** the change reaches none');
+    const summary = join(root, '.git', 'gate.md');
+    const gate = runPipeline(root, [
+      'gate', '--plan', '-', '--event', 'pull_request', '--branch', 'filled', '--summary', summary,
+      'framework=success', 'sanity=skipped', 'unit=success', 'integration=skipped', 'end-to-end=skipped', 'end-to-end-deployed=skipped',
+    ], { input: `${planned.lines.join('\n')}\n` });
+    expect([gate.status, gate.stdout]).toEqual([0, 'deploy=skipped\n']);
+    const table = readFileSync(summary, 'utf8');
+    expect(table).toContain('| end-to-end | none — the change reaches no end-to-end test |');
+    expect(table).toContain("| deploy | skipped — the change reaches no end-to-end test, so nothing is deployed to the branch's environment |");
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#4
+  it('runs every test on the push of a merge whose pull request ran some, or none, and only the other stages stay skipped', () => {
+    for (const [paths, ran] of [[['src/home.js'], 1], [['tools/a.js'], 0]]) {
+      const { root, base } = project({ slot: true });
+      const passed = change(root, ...paths);
+      const merged = git(root, 'commit-tree', `${passed}^{tree}`, '-p', base, '-m', 'squash');
+      const planned = plan(root, base, { event: 'push', args: ['--head', merged, '--passed', passed] });
+      expect(planned.stages).toMatchObject({
+        framework: 'skipped', unit: 'skipped', 'end-to-end': 'run', 'end-to-end-on': 'environment', passed,
+      });
+      expect(planned.tests).toBeUndefined();
+      expect(planned.summary).toBe(`**Every end-to-end test runs on the main branch:** the pull request ran ${ran} of 5.\n\n`);
+    }
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#4
+  it('works that out from the pull request\'s own change, when main moved before the merge', () => {
+    const { root, base } = project();
+    git(root, 'checkout', '-q', '-b', 'topic');
+    const passed = change(root, 'src/home.js');
+    git(root, 'checkout', '-q', 'main');
+    const moved = change(root, 'docs/a.md');
+    git(root, 'merge', '-q', '--squash', 'topic');
+    commit(root, 'squash');
+    const planned = plan(root, moved, { event: 'push', args: ['--passed', passed] });
+    expect(planned.stages).toMatchObject({ unit: 'skipped', 'end-to-end': 'run', 'end-to-end-on': 'runner' });
+    expect(planned.summary).toContain('the pull request ran 1 of 5');
+    expect(base).not.toBe(moved);
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#4
+  it('runs none again after a pull request that ran every test, or prose alone', () => {
+    const whole = project();
+    const passed = change(whole.root, 'src/shared/a.js');
+    const after = plan(whole.root, whole.base, { event: 'push', args: ['--passed', passed] });
+    expect(after.stages['end-to-end']).toBe('skipped');
+    expect(after.summary).toBe('');
+    const prose = project();
+    const read = change(prose.root, 'docs/a.md');
+    expect(plan(prose.root, prose.base, { event: 'push', args: ['--passed', read] }).stages['end-to-end']).toBe('skipped');
+  });
+
+  it('runs none again on a pull request whose code passed already', () => {
+    const { root, base } = project();
+    const passed = change(root, 'src/home.js');
+    change(root, 'docs/a.md');
+    const planned = plan(root, base, { args: ['--passed', passed] });
+    expect(planned.stages['end-to-end']).toBe('skipped');
+    expect(planned.tests).toBeUndefined();
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#7
+  it('changes nothing in a project without the list', () => {
+    const { root, base } = project({ list: null, slot: true });
+    const passed = change(root, 'src/home.js');
+    const planned = plan(root, base);
+    expect(planned.lines).toEqual([
+      'framework=run', 'sanity=empty', 'unit=run', 'integration=empty', 'end-to-end=run', 'deploy=empty',
+      'end-to-end-on=environment', 'branch=filled',
+    ]);
+    expect(planned.summary).toBe('');
+    const pushed = plan(root, base, { event: 'push', args: ['--passed', passed] });
+    expect(pushed.stages).toMatchObject({ 'end-to-end': 'skipped', 'end-to-end-on': 'runner' });
+    expect(runPipeline(root, ['reach']).stdout).toBe('reach: no pipeline/end-to-end-reach.txt, so a pull request runs every end-to-end test\n');
+    expect(reachFindings(root)).toEqual([]);
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#6
+  it.each([
+    ['tools/ ->', ':1 is not an entry: write path patterns, ->, then end-to-end tests, none or all'],
+    ['tools/ none', ':1 is not an entry: write path patterns, ->, then end-to-end tests, none or all'],
+    ['-> none', ':1 is not an entry: write path patterns, ->, then end-to-end tests, none or all'],
+    ['tools/ -> none e2e/home.spec.js', ':1 mixes all or none with other words: each stands alone after ->'],
+    ['lib/ tools/ -> none', ':1: lib/ matches no file'],
+    ['tools/ -> e2e/gone.spec.js', ':1: e2e/gone.spec.js names no end-to-end test that exists'],
+    ['tools/ -> src/home.js', ':1: src/home.js is not a test pipeline/end-to-end-tests.txt lists'],
+    ['# nothing yet', ' has no entry'],
+  ])('finds what is wrong with %j', (list, problem) => {
+    const { root } = project({ list: `${list}\n` });
+    expect(reachFindings(root)).toEqual([`pipeline/end-to-end-reach.txt${problem}`]);
+    const said = runPipeline(root, ['reach']);
+    expect([said.status, said.stderr]).toEqual([1, `pipeline/end-to-end-reach.txt${problem}\n`]);
+  });
+
+  // covers unit: end-to-end-runs-the-tests-a-change-can-reach#6
+  it('finds a list of tests that lists none', () => {
+    const { root } = project({ list: 'tools/ -> none\n' });
+    rmSync(join(root, 'pipeline/end-to-end-tests.txt'));
+    expect(reachFindings(root)).toEqual(['pipeline/end-to-end-tests.txt lists no file of the project, so '
+      + 'pipeline/end-to-end-reach.txt cannot tell which files are end-to-end tests']);
+  });
+
+  it('says how much the list covers, and with --base what the committed change would run', () => {
+    const { root, base } = project();
+    expect(runPipeline(root, ['reach']).stdout).toBe('reach: 5 entries, 5 end-to-end tests\nreach: no entry names e2e/users.spec.js\n');
+    change(root, 'src/home.js');
+    expect(runPipeline(root, ['reach', '--base', base]).stdout).toContain('**End-to-end tests this change reaches**, 1 of 5');
+    git(root, 'reset', '-q', '--hard', base);
+    change(root, 'docs/a.md');
+    expect(runPipeline(root, ['reach', '--base', base]).stdout).toContain('reach: the end-to-end stage is skipped for this change\n');
+    expect(runPipeline(root, ['reach', '--base']).status).toBe(2);
+    expect(runPipeline(root, ['reach', '--head', base]).status).toBe(2);
+  });
+
+  describe('run end-to-end --tests', () => {
+    const seen = (root) => readFileSync(join(root, 'seen.txt'), 'utf8');
+
+    // covers unit: end-to-end-runs-the-tests-a-change-can-reach#2
+    it('gives the stage the chosen tests, one a line, and nothing for all or without the option', () => {
+      const { root } = project();
+      const inherited = { env: { TROPIS_TEST_FILES: 'other.js' } };
+      expect(runPipeline(root, ['run', 'end-to-end', '--tests', JSON.stringify(TESTS.slice(0, 2))], inherited).status).toBe(0);
+      expect(seen(root)).toBe('e2e/billing.spec.js\ne2e/home.spec.js');
+      for (const args of [['--tests', 'all'], []]) {
+        expect(runPipeline(root, ['run', 'end-to-end', ...args], inherited).status).toBe(0);
+        expect(seen(root)).toBe('unset');
+      }
+    });
+
+    it.each([
+      [['end-to-end', '--tests', ''], 'run: --tests needs all or a JSON array'],
+      [['end-to-end', '--tests', '[]'], 'run: --tests needs all, or a JSON array of paths as plan prints it'],
+      [['end-to-end', '--tests', 'e2e/home.spec.js'], 'run: --tests needs all, or a JSON array of paths as plan prints it'],
+      [['end-to-end', '--tests', '["../x.js"]'], 'run: --tests ../x.js is not a path inside the project'],
+      [['end-to-end', '--tests', '["e2e/gone.js"]'], 'run: --tests e2e/gone.js is not a file'],
+      [['end-to-end', '--tests', 'all', '--tests', 'all'], 'run: unknown argument --tests'],
+      [['end-to-end', '--tests', 'all', '--file', 'e2e/home.spec.js'], 'run: --tests and --file each choose the tests: give one'],
+      [['unit', '--tests', 'all'], 'run: '],
+      [['unit', '--summary', 'x.md'], 'run: '],
+    ])('refuses %j with exit 2 and runs nothing', (args, message) => {
+      const { root } = project();
+      const result = runPipeline(root, ['run', ...args]);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain(message);
+      expect(existsSync(join(root, 'seen.txt'))).toBe(false);
+    });
+
+    // covers unit: end-to-end-runs-the-tests-a-change-can-reach#5
+    it('names the tests a failed stage says failed, in its message, its annotation and the summary', () => {
+      const { root } = project();
+      const summary = join(root, 'summary.md');
+      write(root, 'pipeline/end-to-end.sh', 'printf "e2e/home.spec.js: opens\\n\\ne2e/home.spec.js: opens\\ne2e/users.spec.js: adds one\\n" >> "$TROPIS_FAILED_TESTS"\nexit 4\n');
+      const result = runPipeline(root, ['run', 'end-to-end', '--summary', summary], { env: { GITHUB_ACTIONS: 'true' } });
+      expect(result.status).toBe(4);
+      const said = `${FAILED_TESTS}e2e/home.spec.js: opens, e2e/users.spec.js: adds one`;
+      expect(result.stderr.split('\n')).toContain(said);
+      expect(result.stderr.split('\n').find((line) => line.startsWith('::error'))).toContain(said);
+      expect(readFileSync(summary, 'utf8')).toBe('**End-to-end tests that failed:**\n\n- `e2e/home.spec.js: opens`\n- `e2e/users.spec.js: adds one`\n\n');
+    });
+
+    // covers unit: end-to-end-runs-the-tests-a-change-can-reach#5
+    it('says when a failed stage named none, only where the project keeps the list', () => {
+      for (const [list, told] of [[LIST, true], [null, false]]) {
+        const { root } = project({ list });
+        write(root, 'pipeline/end-to-end.sh', 'rm "$TROPIS_FAILED_TESTS"\nexit 4\n');
+        const result = runPipeline(root, ['run', 'end-to-end']);
+        expect(result.status).toBe(4);
+        expect(result.stderr.includes('the stage named no failed test')).toBe(told);
+      }
+    });
+
+    it('says nothing of tests a passing stage named', () => {
+      const { root } = project();
+      write(root, 'pipeline/end-to-end.sh', 'echo flaky >> "$TROPIS_FAILED_TESTS"\n');
+      const result = runPipeline(root, ['run', 'end-to-end']);
+      expect([result.status, result.stderr]).toEqual([0, '']);
+    });
+  });
+
+  describe('in the shipped workflow', () => {
+    const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
+
+    // covers unit: end-to-end-runs-the-tests-a-change-can-reach#2, end-to-end-runs-the-tests-a-change-can-reach#3
+    it('passes the chosen tests to both jobs of a pull request, and starts neither when the plan says none', () => {
+      expect(jobs.plan.outputs['end-to-end-tests']).toBe('${{ steps.plan.outputs.end-to-end-tests }}');
+      expect(jobs.plan.steps.find((step) => step.id === 'plan').run).toContain('--event "$EVENT_NAME" --summary "$GITHUB_STEP_SUMMARY"');
+      for (const id of ['end-to-end', 'end-to-end-deployed']) {
+        const step = jobs[id].steps.find(({ run }) => String(run).includes('run end-to-end'));
+        expect(step.env.TESTS).toBe("${{ needs.plan.outputs.end-to-end-tests || 'all' }}");
+      }
+      // A plan of none says runner, so the deployed job does not start either.
+      expect(String(jobs['end-to-end'].if)).toContain("end-to-end == 'run'");
+      expect(endToEndOn({ stages: planOf({ 'end-to-end': 'none' }), branch: 'filled', event: 'pull_request', reach: true })).toBe('runner');
+    });
+
+    // covers unit: end-to-end-runs-the-tests-a-change-can-reach#4, end-to-end-runs-the-tests-a-change-can-reach#5
+    it('runs every test on the merged commit in the main branch\'s own environment, one run at a time, before the gate', () => {
+      const job = jobs['end-to-end-main'];
+      expect(job.needs).toEqual(['plan', 'sanity', 'unit', 'integration']);
+      expect(String(job.if)).toContain("github.event_name == 'push'");
+      expect(String(job.if)).toContain("end-to-end-on == 'environment'");
+      expect(String(jobs['end-to-end-deployed'].if)).toContain("github.event_name == 'pull_request'");
+      expect(job.concurrency).toEqual({
+        group: 'tropis-env-${{ github.repository }}-end-to-end-main', 'cancel-in-progress': false, queue: 'max',
+      });
+      expect(job.steps.filter(isProjectRun).map((step) => step.run)).toEqual([
+        'node .tropis/scripts/pipeline.mjs branch create end-to-end-main',
+        'node .tropis/scripts/pipeline.mjs branch deploy end-to-end-main',
+        'node .tropis/scripts/pipeline.mjs run end-to-end --branch end-to-end-main --summary "$GITHUB_STEP_SUMMARY"',
+        'node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"',
+        EVIDENCE_LINK,
+      ]);
+      expect(environmentName(END_TO_END_MAIN)).toBe('end-to-end-main');
+      expect(jobs.gate.steps.find((step) => step.id === 'gate').env.END_TO_END_DEPLOYED)
+        .toBe("${{ github.event_name == 'push' && needs.end-to-end-main.result || needs.end-to-end-deployed.result }}");
+    });
   });
 });
 

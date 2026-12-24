@@ -88,6 +88,7 @@ disallowed-licence:dependency-licences
 unwatched-endpoint:test-coverage-file
 unsampled-release:stored-data-file
 untranslated-page:user-docs-translations
+unreachable-end-to-end-test:end-to-end-reach
 }"
 
 fail=0

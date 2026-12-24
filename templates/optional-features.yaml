@@ -262,6 +262,38 @@ features:
       as in `pipeline/prose.txt`.
     move: The same, from the patterns the test tools' own configuration names.
 
+  - id: end-to-end-reach
+    title: Only the end-to-end tests a change can reach, on a pull request
+    gives: >-
+      A pull request runs the end-to-end tests its files can affect instead of all of them.
+      The main branch runs every one after such a merge, so a wrong guess is still caught.
+    broughtBy: .tropis/templates/end-to-end-reach.txt
+    templates: [end-to-end-reach.txt]
+    inUse:
+      - path: pipeline/end-to-end-reach.txt
+    needs: stage-test-lists
+    onlyWhen: >-
+      The project has a `pipeline/end-to-end.sh` that runs more than a few tests, slowly
+      enough that people wait for it.
+    candidates:
+      - '**/*{e2e,spec,test}*{map,mapping,select,affected}*'
+      - '{playwright,cypress}*.{json,yml,yaml}'
+    lookFor: >-
+      A script, table or tag that picks which browser tests run for a change, a test tool
+      option such as Playwright's `--only-changed`, and a workflow that runs the rest after
+      a merge or at night.
+    adopt: >-
+      Copy `.tropis/templates/end-to-end-reach.txt` to `pipeline/end-to-end-reach.txt` and
+      write its entries from what each test opens. Have `pipeline/end-to-end.sh` run the
+      tests `TROPIS_TEST_FILES` names and append each failing one to the file
+      `TROPIS_FAILED_TESTS` names, as `.tropis/README.md` says under *The pipeline*. Run
+      `node .tropis/scripts/pipeline.mjs reach` until it finds no problem, and show the
+      developer the entries that say none. Where `pipeline/branch/` is filled, say that the
+      main branch's run keeps one more environment, `end-to-end-main`.
+    move: >-
+      The same, writing the entries from the project's own table, then remove what picked the
+      tests and the workflow that ran the rest.
+
   - id: branch-environments
     title: An environment of its own for each pull request
     gives: >-

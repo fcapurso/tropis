@@ -36,12 +36,16 @@ product's dependencies in `pipeline/install.sh`, once, rather than in each stage
 
 The pipeline runs only what a change needs. A pull request that touches only prose and
 framework files skips the four filled stages, and one already green skips them again on
-the merge. A draft pull request starts nothing until it is marked ready.
+the merge, except after a pull request that ran only some of your end-to-end tests (below).
+A draft pull request starts nothing until it is marked ready.
 
 Choices you can make later, each in *The pipeline*:
 
 - an environment of its own for each open pull request, created and removed by scripts
   you write under `pipeline/branch/`;
+- running only the end-to-end tests a change can reach on a pull request, from a list you
+  keep in `pipeline/end-to-end-reach.txt`, and all of them on the main branch after the
+  merge;
 - a deploy to staging before each release, under `pipeline/staging/`;
 - keeping what your end-to-end or integration stage wrote as evidence for a person to
   look at;

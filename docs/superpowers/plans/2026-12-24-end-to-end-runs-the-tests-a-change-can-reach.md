@@ -171,3 +171,88 @@ From `docs/playbooks/test-strategy.md`:
 | 8 | the decision |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+Built by the session that wrote the plan. Git 2.43.0 on Linux x86_64, in a Claude
+Code cloud session.
+
+- Every task is done as planned. No decision changed.
+- `check-blueprint.sh`: `Self-check passed`, exit 0, with `caught` beside
+  `unreachable-end-to-end-test`. Alone before that: `pipeline`, 445 passed; `main-status`, 64;
+  `set-up-project`, 30; `optional-features`, 24, and 31 once rebased over another item's cases.
+- `npm --prefix .tropis test`: 354 passed.
+- The replay: `` replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``.
+  The three cases that failed are the three the plan's row names: the gate on a push, the
+  list of jobs, and the deployed job's command.
+- The guide's Playwright script, run with `@playwright/test` 1.63.0 on a suite with failing
+  tests: it ran only the files `TROPIS_TEST_FILES` named, wrote each failing test to the file,
+  and exited 1.
+- Not observed: the jobs on GitHub. This repository has no end-to-end stage and no
+  environments. `queue: max` in a job's `concurrency` is from GitHub's documentation.
+- No fresh-agent check is owed for `framework/`: only decisions were added there, which
+  instruct no agent.
+
+## Review record
+
+Written by the session that built the plan, from the report of one fresh Claude Code 2.1.358
+subagent on `claude-opus-5-6`, Linux x86_64, git 2.43.0. Subagent tokens: 168,860.
+
+### Checks re-run
+
+- By the reviewer: `pipeline` 445 passed, `main-status` 64, `optional-features` 31,
+  `set-up-project` 30, `private-material` 30, `decision-titles` 17, `framework-integrity`,
+  `end-to-end-reach`, the replay, and the documentation check. It rested on the handover for
+  the whole self-check and the guide's Playwright script.
+- By the builder, after the fixes and a rebase: `pipeline` 446 passed, and
+  `optional-features`, `decision-titles`, `private-material`, `framework-integrity` and
+  `end-to-end-reach`. The pull request's required check runs the whole self-check.
+
+### Found
+
+Public exposure: the reviewer read the whole diff and searched its added lines for names, home
+paths, hostnames, addresses and session ids: nothing.
+
+Search guidance: one bullet and one sentence of `docs/user/guides/maintainer.md` changed. Its
+title, description, name and headings still fit, and neither adds a link or a picture.
+
+1. With no usable list of end-to-end tests, `plan` said every test runs and planned none —
+   fixed, with a case on `plan` for the pull request and the push, seen to fail on the old
+   code.
+2. The decision's number was taken on `main` meanwhile — fixed: renumbered.
+3. A helper kept in a folder the list of tests names counts as a test and, with no entry, runs
+   alone — kept: only the project can tell a helper from a test, and the main branch runs every
+   test. The starter list now says to give it an entry, as the operator guide did.
+4. The decision's title said the main branch runs the rest — fixed: it runs them all.
+5. The maintainer's guide still said a green pull request always skips the stages on the
+   merge — fixed.
+6. Failed tests' names reached the summary as raw Markdown — fixed: written as code, as file
+   names are.
+7. A count in the handover differed from the reviewer's — fixed: both hold, one before a rebase.
+8. `queue: max` is not proven on a run here — kept: GitHub's reference gives it under
+   `jobs.<job_id>.concurrency`, refused only with `cancel-in-progress: true`. The first
+   project with a branch slot and the list shows it.
+
+The fixes are understood and mechanical, each making the code or text say what the plan
+already decided, so no second review was run. No manual check: nothing has a screen.
+
+The last rebase, over the one-test run that refuses titles, conflicted in the command list of
+`scripts/pipeline.mjs`. Both sides were kept, and a second fresh subagent on Opus reviewed the
+resolution (119,258 tokens): nothing lost. It found two small things, both fixed: the script
+that lists a selection could inherit `TROPIS_TEST_FILES`, and the text promised failed tests
+in the summary of the one-test run too. `pipeline` then passed with 457, and `main-status`,
+`optional-features`, `set-up-project`, `framework-integrity`, `private-material` and
+`decision-titles` passed.
+
+### Tests changed
+
+- `guards/pipeline.test.js`: the gate took no notice of the deployed job on a push, the
+  pipeline had eleven jobs, and the deployed job ran every test. Criteria 2 and 4 move all
+  three.
+  `` replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``
+- `guards/main-status.test.js`, `guards/set-up-project.test.js`,
+  `guards/optional-features.test.js`: cases and entries added, no expectation moved.
+
+### Learnings routed
+
+No durable change beyond the decision and the operator guide.

@@ -236,6 +236,7 @@ describe('what each offer says', () => {
       'test-coverage-file': [coverage('id: home')],
       'screen-sources': [coverage('id: home\n    sources: [src/home/**]'), coverage('sources: [src/home/**]\n    id: home')],
       'stage-test-lists': [{ 'pipeline/integration-tests.txt': 'x\n' }],
+      'end-to-end-reach': [{ 'pipeline/end-to-end-reach.txt': 'src/ -> all\n' }],
       'branch-environments': [{ 'pipeline/branch/create.sh': 'x\n' }],
       'one-test-workflow': [uses('tropis-one-test.yml')],
       staging: [{ 'pipeline/staging/deploy.sh': 'x\n' }],
