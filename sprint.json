@@ -374,6 +374,9 @@
     },
     "release-waits-for-the-main-branch-end-to-end-tests": {
       "state": "planning"
+    },
+    "one-test-run-refuses-titles-that-match-nothing": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -393,6 +396,7 @@
     "a-better-local-version-is-proposed-to-tropis": "2026-12-24T11:16:59Z",
     "covers-tags-count-in-a-projects-own-tooling-folder": "2026-12-24T11:17:02Z",
     "one-test-run-deploys-only-for-a-change-to-the-app": "2026-12-24T11:17:16Z",
-    "release-waits-for-the-main-branch-end-to-end-tests": "2026-12-24T11:59:30Z"
+    "release-waits-for-the-main-branch-end-to-end-tests": "2026-12-24T11:59:30Z",
+    "one-test-run-refuses-titles-that-match-nothing": "2026-12-24T11:59:43Z"
   }
 }
