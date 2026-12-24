@@ -348,6 +348,9 @@
   "marks": {
     "one-test-run-can-replace-a-projects-own": {
       "state": "planning"
+    },
+    "end-to-end-runs-the-tests-a-change-can-reach": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -359,6 +362,7 @@
     "covers-tags-count-in-a-projects-own-tooling-folder": "opus"
   },
   "moved": {
-    "one-test-run-can-replace-a-projects-own": "2026-12-24T11:16:48Z"
+    "one-test-run-can-replace-a-projects-own": "2026-12-24T11:16:48Z",
+    "end-to-end-runs-the-tests-a-change-can-reach": "2026-12-24T11:16:52Z"
   }
 }
