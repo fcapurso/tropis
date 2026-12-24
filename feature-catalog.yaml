@@ -11632,7 +11632,7 @@
 # the main branch runs only the tests still owed. Adds to FW-044 and FW-144.
 - id: release-waits-for-the-main-branch-end-to-end-tests
   title: A release waits until the main branch's end-to-end tests have passed
-  status: building
+  status: shipped
   after:
     - main-branch-runs-only-the-end-to-end-tests-still-owed
   value: No release ships a bug that a test on the main branch has found or is about to
@@ -11662,7 +11662,14 @@
     - The decision record says what this adds to FW-044 and FW-144, and why.
   type: improvement
   layer: product
-  modules: []
+  untested:
+    8: No test reads a decision for what it says. The fresh review read it.
+  modules:
+    - scripts/release-candidate.mjs
+    - scripts/pipeline.mjs
+    - templates/github/tropis-staging.yml
+    - templates/staging-caller.yml
+    - commands/release.md
   refs:
     - docs/superpowers/plans/2026-12-24-release-waits-for-the-main-branch-end-to-end-tests.md
 
