@@ -266,7 +266,7 @@ features:
     title: Only the end-to-end tests a change can reach, on a pull request
     gives: >-
       A pull request runs the end-to-end tests its files can affect instead of all of them.
-      The main branch runs every one after such a merge, so a wrong guess is still caught.
+      The main branch runs the others after the merge, so a wrong guess is still caught.
     broughtBy: .tropis/templates/end-to-end-reach.txt
     templates: [end-to-end-reach.txt]
     inUse:

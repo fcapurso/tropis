@@ -11534,7 +11534,7 @@
 # The second half of first-adopter's item above, split from it when it was absorbed.
 - id: main-branch-runs-only-the-end-to-end-tests-still-owed
   title: After a merge the main branch runs only the end-to-end tests the pull requests did not
-  status: building
+  status: shipped
   after:
     - end-to-end-runs-the-tests-a-change-can-reach
   type: improvement
@@ -11550,7 +11550,12 @@
     - When the main branch cannot tell what is owed, it runs every test.
     - The decision record says how the main branch knows what is owed, with the
       alternatives rejected.
-  modules: []
+  untested:
+    3: No test reads a decision for what it says. The fresh review read it.
+  modules:
+    - scripts/pipeline.mjs
+    - templates/github/tropis-pipeline.yml
+    - templates/README.md
   refs:
     - docs/superpowers/plans/2026-12-24-main-branch-runs-only-the-end-to-end-tests-still-owed.md
 

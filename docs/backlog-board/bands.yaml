@@ -95,20 +95,6 @@ living-documents-stay-current:
   seen:
     status: idea
     blockers: []
-main-branch-runs-only-the-end-to-end-tests-still-owed:
-  band: B
-  value: 3
-  valueWhy: Saves the main branch the tests a pull request already ran; the first half
-    already makes pull requests faster.
-  effort: 4
-  effortWhy: What is owed has to survive a waiting run that a newer one replaces, and be
-    judged by each merge's own list.
-  verdict: "Do next, once the selection on pull requests has shipped. It can wait a
-    sprint, at the cost of whole-suite runs on the main branch."
-  evidence: "2026-12-24: split from first-adopter's item when it was absorbed."
-  seen:
-    status: shaped
-    blockers: []
 pipeline-runs-on-gitlab:
   band: D
   value: 2

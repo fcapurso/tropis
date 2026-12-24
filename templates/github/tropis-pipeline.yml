@@ -58,6 +58,7 @@ jobs:
       end-to-end: ${{ steps.plan.outputs.end-to-end }}
       end-to-end-on: ${{ steps.plan.outputs.end-to-end-on }}
       end-to-end-tests: ${{ steps.plan.outputs.end-to-end-tests }}
+      end-to-end-owed: ${{ steps.plan.outputs.end-to-end-owed }}
       deploy: ${{ steps.plan.outputs.deploy }}
       lines: ${{ steps.plan.outputs.lines }}
       environment: ${{ steps.plan.outputs.environment }}
@@ -99,6 +100,7 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_INTO_MAIN: ${{ github.event.pull_request.base.ref == github.event.repository.default_branch }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_SHA: ${{ github.sha }}
@@ -134,6 +136,10 @@ jobs:
           pr_args=()
           if [ "$EVENT_NAME" = "pull_request" ]; then
             pr_args=(--action "$ACTION")
+            # Stacked on another branch, it can land on the main one later with no new run.
+            if [ "$PR_INTO_MAIN" != "true" ]; then
+              pr_args+=(--other-base)
+            fi
             if [ "$ACTION" = "synchronize" ]; then
               # A force push can leave the old head unfetched; it then plans as unknown.
               git fetch --no-tags --quiet origin "$PUSH_BEFORE" || true
@@ -403,8 +409,18 @@ jobs:
     needs: plan
     if: ${{ !cancelled() && (needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped') && needs.plan.outputs.end-to-end == 'run' && needs.plan.outputs.end-to-end-on != 'environment' }}
     runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
+    # On a push that owes end-to-end tests, one run at a time and none replaced, as in
+    # end-to-end-main: the next run then sees which tests this one passed. Every other
+    # run has a group of its own.
+    concurrency:
+      group: ${{ needs.plan.outputs.end-to-end-owed == 'yes' && format('tropis-end-to-end-main-{0}', github.repository) || format('tropis-end-to-end-{0}', github.run_id) }}
+      cancel-in-progress: false
+      queue: max
     steps:
+      # Telling what the main branch owes reads its history.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: ${{ needs.plan.outputs.end-to-end-owed == 'yes' && '0' || '1' }}
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
@@ -425,11 +441,21 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
-      # The tests a pull request's change reaches, where the project keeps
-      # pipeline/end-to-end-reach.txt; every test otherwise.
-      - run: node .tropis/scripts/pipeline.mjs run end-to-end --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"
+      # The tests the pull requests merged since the main branch last passed did not run,
+      # asked now rather than taken from the plan: the runs before this one have finished.
+      # On none, the steps that need tests are skipped and the job passes.
+      - id: owed
+        if: ${{ needs.plan.outputs.end-to-end-owed == 'yes' }}
+        run: node .tropis/scripts/pipeline.mjs owed --commit "$COMMIT" --summary "$GITHUB_STEP_SUMMARY" >> "$GITHUB_OUTPUT"
         env:
-          TESTS: ${{ needs.plan.outputs.end-to-end-tests || 'all' }}
+          COMMIT: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+      # Where the project keeps pipeline/end-to-end-reach.txt, the tests a pull request's
+      # change reaches, or those the main branch owes; every test otherwise.
+      - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
+        run: node .tropis/scripts/pipeline.mjs run end-to-end --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"
+        env:
+          TESTS: ${{ steps.owed.outputs.end-to-end-tests || needs.plan.outputs.end-to-end-tests || 'all' }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
@@ -577,12 +603,13 @@ jobs:
         env:
           EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
 
-  # Every end-to-end test, on the main branch, in a project with environments that keeps
-  # pipeline/end-to-end-reach.txt: the commit just merged, in an environment kept for this
-  # run alone, called end-to-end-main whatever the main branch is called, because a
+  # The end-to-end tests the main branch owes, in a project with environments that keeps
+  # pipeline/end-to-end-reach.txt: on the commit just merged, in an environment kept for
+  # these runs alone, called end-to-end-main whatever the main branch is called, because a
   # permanent environment may have the main branch's name. create.sh succeeds when the
   # environment exists already. The gate takes this job's result as the stage's, so a
-  # failure holds the deploy. Runs queue, so no merge's run is replaced by the next one's.
+  # failure holds the deploy. Runs queue, so no merge's run is replaced by the next one's,
+  # and each asks what is owed when its turn comes.
   end-to-end-main:
     needs: [plan, sanity, unit, integration]
     if: ${{ !cancelled() && github.event_name == 'push' && needs.plan.outputs.end-to-end-on == 'environment' && (needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped') && contains(fromJSON('["success","skipped"]'), needs.sanity.result) && contains(fromJSON('["success","skipped"]'), needs.unit.result) && contains(fromJSON('["success","skipped"]'), needs.integration.result) }}
@@ -593,6 +620,8 @@ jobs:
       queue: max
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
@@ -613,14 +642,26 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
-      - run: node .tropis/scripts/pipeline.mjs branch create end-to-end-main
+      # The tests the pull requests merged since the main branch last passed did not run,
+      # asked now rather than taken from the plan: the runs before this one have finished.
+      # On none, the steps that need tests are skipped and the job passes.
+      - id: owed
+        run: node .tropis/scripts/pipeline.mjs owed --commit "$COMMIT" --summary "$GITHUB_STEP_SUMMARY" >> "$GITHUB_OUTPUT"
+        env:
+          COMMIT: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+      - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
+        run: node .tropis/scripts/pipeline.mjs branch create end-to-end-main
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      - run: node .tropis/scripts/pipeline.mjs branch deploy end-to-end-main
+      - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
+        run: node .tropis/scripts/pipeline.mjs branch deploy end-to-end-main
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      - run: node .tropis/scripts/pipeline.mjs run end-to-end --branch end-to-end-main --summary "$GITHUB_STEP_SUMMARY"
+      - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
+        run: node .tropis/scripts/pipeline.mjs run end-to-end --branch end-to-end-main --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"
         env:
+          TESTS: ${{ steps.owed.outputs.end-to-end-tests }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
