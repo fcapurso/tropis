@@ -135,3 +135,27 @@ From `docs/playbooks/test-strategy.md`:
 | 3 | the decision |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+Built by the session that wrote the plan. Git 2.43.0, Node 22, on Linux x86_64, in a Claude
+Code cloud session.
+
+- Every task is done. Two rules were added while building, both in the spirit of decisions 2
+  and 4. A merge of prose and framework files alone owes nothing, though its pull request ran
+  no test. A branch pushed as it was, so that the merge commit is the pull request's own head,
+  owes every test, because the commit before it is then the branch's own.
+- `pipeline`: every case passes. Each of four breaks in a copy of the script turned its cases
+  red: a failed run taken as settled, the list read from the checkout, prose merges judged by
+  the list, and a rebase merge's commits counted apart.
+- `npm --prefix .tropis test`: 355 passed.
+- The replay: `` replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``.
+  Its seven failing cases are on a push that plans without asking GitHub, the words of the
+  summary, and the main branch's job running every test.
+- The first self-check found the new decision naming a file no project has. Fixed; the guards
+  that failed on it were run again and pass.
+- Read in GitHub's documentation on 2026-12-24: `queue: max` keeps up to 100 waiting jobs and
+  cancels the rest, and a job's concurrency may read the `needs` context.
+- Not observed: the jobs on GitHub. This repository has no end-to-end stage.
+- No fresh-agent check is owed for `framework/`: only decisions were added there, which
+  instruct no agent.

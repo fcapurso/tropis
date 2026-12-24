@@ -5941,7 +5941,7 @@ lost: a run on the main branch can fail, be cancelled, or still be waiting when 
 lands, and the next pull request may have run other tests, under a list changed since.
 
 **Decision:** (1) What is owed is worked out each time it is needed. From the pushed commit back
-along the main branch, `owedTests` in `scripts/pipeline.mjs` looks at each commit's pipeline
+along the main branch, `owedTests` in pipeline.mjs looks at each commit's pipeline
 run until one settled the debt: its end-to-end job passed, or none started and its gate passed,
 since nothing was owed. Each commit before that adds the tests its pull request did not run.
 (2) A pull request is judged by its own diff, with the list, the tests and the prose list read
