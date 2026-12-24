@@ -254,7 +254,7 @@ the two guards that were red are green.
 ### Tests changed
 
 - `guards/pipeline.test.js` (changes): the staging caller granted `contents: write` alone.
-  Criteria 6 and 7 move it.
+  Criteria 6 and 7 allow it.
   `` replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``
 - `guards/release-candidate.test.js` (adapts): new cases only; read on its own, no expectation
   moves.
