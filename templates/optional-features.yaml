@@ -301,6 +301,8 @@ features:
     adopt: >-
       Copy `.tropis/templates/one-test-caller.yml` to `.github/workflows/one-test.yml` and
       write `pipeline/branch/deployed.sh`, as `.tropis/README.md` says under *The pipeline*.
+      List the end-to-end tests in `pipeline/end-to-end-tests.txt`, so that a run after a
+      change to a test alone deploys nothing.
     move: >-
       The same, and make `pipeline/end-to-end.sh` read `TROPIS_TEST_FILE` and
       `TROPIS_TEST_TITLES` as the project's own workflow read its inputs. Then delete that

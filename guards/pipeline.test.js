@@ -2204,8 +2204,8 @@ describe('branch ready', () => {
 
   /**
    * A filled slot whose create.sh and deploy.sh log their name, a deployed.sh printing
-   * $STUB_DEPLOYED, and a stub gh answering the pull request list with $STUB_PULLS.
-   * The base commit is the first, the head adds a code file.
+   * $STUB_DEPLOYED, and a stub gh answering the pull request list with $STUB_PULLS and
+   * the label on pull request 5. The base commit is the first, the head adds a code file.
    */
   function project({ deployed = true, prose = false } = {}) {
     const root = repository();
@@ -2227,6 +2227,12 @@ if [ "$*" = "api -X GET repos/acme/app/pulls -f state=open -f head=acme:feature/
   printf '%s' "$STUB_PULLS"
   exit "\${STUB_EXIT:-0}"
 fi
+if [ "$*" = "api -X POST repos/acme/app/issues/5/labels -f labels[]=tropis-environment" ]; then
+  echo label >> "$STUB_SLOT_LOG"
+  if [ "\${STUB_LABEL_EXIT:-0}" != 0 ]; then echo "$STUB_LABEL_ERR" >&2; fi
+  printf '[]'
+  exit "\${STUB_LABEL_EXIT:-0}"
+fi
 echo "stub gh: unexpected call: $*" >&2
 exit 99
 `);
@@ -2236,7 +2242,7 @@ exit 99
     return { root, bin, calls, base, head, log: join(root, 'log.txt') };
   }
 
-  function ready(p, { deployed = '', pulls, exit = '0', repository: repo = 'acme/app', args = [] } = {}) {
+  function ready(p, { deployed = '', pulls, exit = '0', repository: repo = 'acme/app', args = [], label = '' } = {}) {
     const env = {
       PATH: `${p.bin}:${process.env.PATH}`,
       GH_TOKEN: 'stub',
@@ -2245,6 +2251,9 @@ exit 99
       STUB_PULLS: pulls ?? JSON.stringify([{ number: 5, base: { sha: p.base }, head: { sha: p.head } }]),
       STUB_EXIT: exit,
       STUB_ERR: exit === '0' ? '' : 'HTTP 502',
+      STUB_SLOT_LOG: p.log,
+      STUB_LABEL_EXIT: label === '' ? '0' : '1',
+      STUB_LABEL_ERR: label,
     };
     if (repo) env.GITHUB_REPOSITORY = repo;
     else env.GITHUB_REPOSITORY = '';
@@ -2252,17 +2261,130 @@ exit 99
   }
   const logged = (p) => (existsSync(p.log) ? readFileSync(p.log, 'utf8') : '');
 
-  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2
-  it('creates and deploys when the environment does not exist', () => {
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2, one-test-run-can-replace-a-projects-own#2
+  it('labels the pull request, creates and deploys when the environment does not exist', () => {
     const p = project();
     const result = ready(p);
     expect(result.status).toBe(0);
-    expect(logged(p)).toBe('create\ndeploy\n');
+    expect(logged(p)).toBe('label\ncreate\ndeploy\n');
+    expect(result.stdout).toContain('branch: labelled pull request #5 tropis-environment\n');
     expect(result.stdout).toContain(NEW_LINE(p.head).trimEnd());
   });
 
-  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2
-  it('deploys only when the environment runs another commit', () => {
+  // covers unit: one-test-run-can-replace-a-projects-own#2, one-test-run-can-replace-a-projects-own#4
+  it('creates nothing and exits 1 naming the permission when the label cannot be added', () => {
+    const p = project();
+    const result = ready(p, { label: 'HTTP 403: Resource not accessible by integration' });
+    expect(result.status).toBe(1);
+    expect(logged(p)).toBe('label\n');
+    expect(result.stderr).toContain('branch: could not label pull request #5 tropis-environment, so its environment is not created:');
+    expect(result.stderr).toContain('HTTP 403');
+    expect(result.stderr).toContain('Grant pull-requests: write to the job in .github/workflows/one-test.yml, as .tropis/templates/one-test-caller.yml does.');
+  });
+
+  // covers unit: one-test-run-can-replace-a-projects-own#6
+  it.each([
+    [['--file', ''], '--file needs a path'],
+    [['--file'], '--file needs a path'],
+    [['--file', '/etc/passwd'], '--file /etc/passwd is not a path inside the project'],
+    [['--file', '../x.js'], '--file ../x.js is not a path inside the project'],
+    [['--file', 'e2e/missing.js'], '--file e2e/missing.js is not a file'],
+    [['--file', 'src'], '--file src is not a file'],
+  ])('refuses %j as run end-to-end does, before asking GitHub or running a script', (args, message) => {
+    const p = project();
+    const result = ready(p, { args });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain(`branch: ${message}\n`);
+    const run = runPipeline(p.root, ['run', 'end-to-end', ...args]);
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain(`run: ${message}\n`);
+    expect(readFileSync(p.calls, 'utf8')).toBe('');
+    expect(logged(p)).toBe('');
+  });
+
+  // covers unit: one-test-run-can-replace-a-projects-own#6
+  it('goes on with a file that exists, beside the summary in either order, and takes each option once', () => {
+    const p = project();
+    const summary = join(p.root, 'summary.md');
+    for (const args of [['--file', 'src/code.js', '--summary', summary], ['--summary', summary, '--file', 'src/code.js']]) {
+      expect(ready(p, { deployed: p.head, args }).status).toBe(0);
+    }
+    expect(readFileSync(summary, 'utf8').split('\n').filter((line) => line !== '')).toHaveLength(2);
+    const twice = ready(p, { args: ['--file', 'src/code.js', '--file', 'src/code.js'] });
+    expect(twice.status).toBe(2);
+    expect(twice.stderr).toContain('branch: unknown argument --file');
+  });
+
+  describe('on an environment that runs an earlier commit', () => {
+    /** The project deployed at its head, then `change` made in one more commit. */
+    function after(change, { list = 'e2e/\n' } = {}) {
+      const p = project();
+      if (list !== null) write(p.root, 'pipeline/end-to-end-tests.txt', list);
+      write(p.root, 'e2e/one.spec.js', '// a test\n');
+      write(p.root, 'e2e/old.spec.js', '// an old test\n');
+      const deployed = commit(p.root, 'deployed');
+      change(p.root);
+      const head = commit(p.root, 'after');
+      const summary = join(mkdtempSync(join(tmpdir(), 'tropis-summary-')), 'summary.md');
+      temps.push(dirname(summary));
+      const result = ready({ ...p, head }, { deployed, args: ['--summary', summary] });
+      return { ...p, result, deployed, head, summary: readFileSync(summary, 'utf8') };
+    }
+
+    // covers unit: one-test-run-deploys-only-for-a-change-to-the-app#1, one-test-run-deploys-only-for-a-change-to-the-app#2
+    it.each([
+      ['a test changed', (root) => write(root, 'e2e/one.spec.js', '// fixed\n')],
+      ['a test with a name outside ASCII added', (root) => write(root, 'e2e/été.spec.js', '// new\n')],
+      ['a test deleted', (root) => rmSync(join(root, 'e2e/old.spec.js'))],
+      ['a test, prose and a framework file changed', (root) => {
+        write(root, 'e2e/one.spec.js', '// fixed\n');
+        write(root, 'docs/note.md', 'text\n');
+        write(root, 'AGENTS.md', 'text\n');
+      }],
+      ['prose alone changed', (root) => write(root, 'docs/note.md', 'text\n')],
+    ])('deploys nothing with %s, and says what it runs, the head and why', (_label, change) => {
+      const p = after(change);
+      expect(p.result.status).toBe(0);
+      expect(logged(p)).toBe('');
+      const line = `branch: feature-x runs ${p.deployed}; only end-to-end tests, prose or framework files differ in ${p.head}; nothing deployed\n`;
+      expect(p.result.stdout).toContain(line);
+      expect(p.summary).toBe(line);
+    });
+
+    // covers unit: one-test-run-deploys-only-for-a-change-to-the-app#1
+    it('deploys nothing when the two commits hold the same files', () => {
+      const p = after(() => {});
+      expect(p.head).not.toBe(p.deployed);
+      expect(logged(p)).toBe('');
+      expect(p.summary).toBe(`branch: feature-x runs ${p.deployed}; ${p.head} has the same files; nothing deployed\n`);
+    });
+
+    // covers unit: one-test-run-deploys-only-for-a-change-to-the-app#3
+    it.each([
+      ['a product file changed beside a test', (root) => {
+        write(root, 'e2e/one.spec.js', '// fixed\n');
+        write(root, 'src/code.js', 'y\n');
+      }],
+      ['a product file deleted', (root) => rmSync(join(root, 'src/code.js'))],
+      ['a product file renamed among the tests', (root) => git(root, 'mv', 'src/code.js', 'e2e/code.js')],
+      ['a test renamed into the product', (root) => git(root, 'mv', 'e2e/one.spec.js', 'src/one.spec.js')],
+    ])('deploys with %s', (_label, change) => {
+      const p = after(change);
+      expect(p.result.status).toBe(0);
+      expect(logged(p)).toBe('deploy\n');
+      expect(p.summary).toBe(`branch: feature-x ran ${p.deployed}; deployed ${p.head}\n`);
+    });
+
+    // covers unit: one-test-run-deploys-only-for-a-change-to-the-app#5
+    it('deploys for a changed test when the project has no list of end-to-end tests, or its list leaves the test out', () => {
+      const fix = (root) => write(root, 'e2e/one.spec.js', '// fixed\n');
+      expect(logged(after(fix, { list: null }))).toBe('deploy\n');
+      expect(logged(after(fix, { list: 'browser/\n' }))).toBe('deploy\n');
+    });
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2, one-test-run-deploys-only-for-a-change-to-the-app#4
+  it('deploys only when the environment runs a commit the checkout does not hold', () => {
     const p = project();
     const old = 'a'.repeat(40);
     const result = ready(p, { deployed: old });
@@ -2352,7 +2474,7 @@ exit 99
     const result = ready(p);
     expect(result.status).toBe(4);
     expect(result.stdout).not.toContain('branch: feature-x');
-    expect(logged(p)).toBe('');
+    expect(logged(p)).toBe('label\n');
   });
 
   // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#2
@@ -4270,12 +4392,13 @@ describe('GitHub workflow', () => {
     const setup = job.steps.find((step) => step.uses?.startsWith('actions/setup-node@'));
     expect(setup.with.cache).toBeUndefined();
     const uses = job.steps.map((step) => step.uses ?? '');
-    expect(uses.filter((u) => u.startsWith('actions/cache@') || u.startsWith('actions/upload-artifact'))).toEqual([]);
+    expect(uses.filter((u) => u.startsWith('actions/cache@') || u.startsWith('actions/cache/save@'))).toEqual([]);
     expect(uses.some((u) => u.startsWith('actions/cache/restore@'))).toBe(true);
     const pipelineSteps = job.steps.filter((step) => (step.run ?? '').includes('pipeline.mjs'));
     expect(pipelineSteps).toHaveLength(3);
     expect(pipelineSteps[0].run).toContain('pipeline.mjs keep');
-    expect(pipelineSteps[1].run).toContain('pipeline.mjs branch ready');
+    expect(pipelineSteps[1].run).toContain('pipeline.mjs branch ready "$BRANCH" --file "$FILE"');
+    expect(pipelineSteps[1].env.FILE).toBe('${{ inputs.file }}');
     expect(pipelineSteps[2].run).toContain('pipeline.mjs run end-to-end');
     const text = JSON.stringify(job);
     for (const other of ['run framework', 'run sanity', 'run unit', 'run integration', 'npm --prefix .tropis']) {
@@ -4289,7 +4412,37 @@ describe('GitHub workflow', () => {
     expect(pipelineSteps[2].env.TROPIS_SECRETS).toBeDefined();
   });
 
-  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#1, one-end-to-end-spec-runs-on-a-deployed-environment#6
+  // covers unit: one-test-run-can-replace-a-projects-own#1
+  it('keeps and links the one-test run\'s evidence with the steps the pipeline has, and says what it costs', () => {
+    const evidence = (file, job) => {
+      const { steps } = YAML.parse(readFileSync(join(blueprint, 'templates/github', file), 'utf8')).jobs[job];
+      return steps.slice(steps.findIndex((step) => step.id === 'evidence'));
+    };
+    const kept = evidence('tropis-one-test.yml', 'one-test');
+    expect(kept).toHaveLength(2);
+    expect(kept).toEqual(evidence('tropis-pipeline.yml', 'end-to-end-deployed'));
+    const guide = readFileSync(join(blueprint, 'templates/README.md'), 'utf8').replace(/\s+/g, ' ');
+    expect(guide).toContain('It saves no cache, and keeps `end-to-end-evidence/` as a pipeline run does, which counts against the same storage');
+  });
+
+  // covers unit: one-test-run-can-replace-a-projects-own#3
+  it('starts the closing job on the label the one-test run adds, for a draft too', () => {
+    const { jobs } = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8'));
+    expect(jobs['branch-remove'].if).toBe("${{ github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'tropis-environment') }}");
+    expect(jobs['branch-remove'].needs).toBeUndefined();
+  });
+
+  // covers unit: one-test-run-can-replace-a-projects-own#5
+  it('says nowhere to mark a draft ready before the one-test run', () => {
+    for (const file of ['templates/README.md', 'framework/workflow.md']) {
+      const text = readFileSync(join(blueprint, file), 'utf8').replace(/\s+/g, ' ');
+      expect(text).toMatch(/run the one-test workflow[^.]*: it creates the environment/);
+      expect(text).not.toMatch(/so (its|the) run creates the environment/);
+      expect(text).not.toContain('carries no label');
+    }
+  });
+
+  // covers unit: one-end-to-end-spec-runs-on-a-deployed-environment#1, one-end-to-end-spec-runs-on-a-deployed-environment#6, one-test-run-can-replace-a-projects-own#4
   it('ships a caller started by hand that passes both inputs and says when GitHub offers it', () => {
     const source = readFileSync(join(blueprint, 'templates/one-test-caller.yml'), 'utf8');
     const doc = YAML.parse(source);
@@ -4302,7 +4455,7 @@ describe('GitHub workflow', () => {
     expect(jobs[0].uses).toBe('./.github/workflows/tropis-one-test.yml');
     expect(jobs[0].secrets).toBe('inherit');
     expect(jobs[0].with).toEqual({ file: '${{ inputs.file }}', titles: '${{ inputs.titles }}' });
-    expect(jobs[0].permissions).toEqual({ contents: 'read', 'pull-requests': 'read' });
+    expect(jobs[0].permissions).toEqual({ contents: 'read', 'pull-requests': 'write' });
     expect(source).toContain('gh workflow run one-test.yml --ref <branch> -f file=<path>');
     expect(source.replace(/\s*\n#\s*/g, ' ')).toContain('only once its file is on the default branch');
   });

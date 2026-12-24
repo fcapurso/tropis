@@ -3655,6 +3655,31 @@ request, which nothing would remove (FW-029).
 run; without `deployed.sh` the run refuses, naming the file. An end-to-end stage that
 ignores the two variables runs its whole suite.
 
+**Amended 2026-12-24 by `one-test-run-can-replace-a-projects-own`:** an adopter compared
+this run with a workflow of its own and kept its own, for three things the run lacked.
+It now uploads `end-to-end-evidence/` and links it, as both end-to-end jobs do (FW-111):
+about a third of that adopter's runs failed, and the fix is made from the screenshots.
+`branch ready` labels the pull request `tropis-environment` before it creates an
+environment, and creates nothing when it cannot (FW-102), so the caller grants
+`pull-requests: write`. `branch ready --file` refuses a missing file, or one outside the
+project, by the rule `run end-to-end --file` has, before anything is created or deployed.
+Only creating an environment needs the new permission: a project whose own copy still
+grants read keeps every other run. Rejected: labelling on every run, which would also mark
+an environment made before the label existed, but would refuse each run of a project that
+has not yet changed its copy.
+
+**Amended 2026-12-24 by `one-test-run-deploys-only-for-a-change-to-the-app`:** the run no
+longer deploys whenever the environment is not on the branch's head. It compares the files
+of the commit `deployed.sh` prints with the head's, and deploys nothing when each one that
+differs is an end-to-end test by `pipeline/end-to-end-tests.txt`, prose or framework: a
+person fixing a test commits only the test, and waited each time for a deploy of the same
+product. The two trees are compared, not the commits between them, with a renamed file
+counted under both names, so a product file moved among the tests still deploys. Anything
+git cannot compare deploys, as after a force push. Rejected: guessing which files are
+tests from their names where the project has no list, because a wrong guess tests an old
+product and says it passed. The cost: the environment can run a commit behind the head, so
+a stage script must not insist on the head; the run's line and summary name both commits.
+
 ## FW-101: A project records what starts its own workflows, and its checks hold it to the record
 
 **Covers:** workflow-triggers.yaml, workflow triggers, billed minutes, GitHub Actions, guards
@@ -3798,6 +3823,12 @@ the pull request first and waits, up to 3 minutes, while it reads `clean`, `unst
 workflow says not to merge by hand in that window. Rejected: only telling a session in
 the workflow to set auto-merge once the run has started, which reaches only a session
 that reads it.
+
+**Amended 2026-12-24 by `one-test-run-can-replace-a-projects-own`:** a draft no longer has
+to be marked ready once before the one-test workflow. That detour existed because an
+environment the one-test run created carried no label, so the close did not remove it, and
+it cost a pipeline run. The run now adds the label itself (FW-100), so closing a draft that
+was never ready starts the closing job, which removes the environment.
 
 ## FW-104: The plan job decides the gate when the plan starts no stage job
 
@@ -4100,6 +4131,9 @@ every log a failing run kept, when the stage knows which files a person needs.
 **Consequences:** A stage that already writes logs to the folder on every run now
 has them kept on passing runs too, and pays their storage; it should write them only
 on failure. Built by the backlog item `end-to-end-evidence-on-every-run`.
+
+**Amended 2026-12-24 by `one-test-run-can-replace-a-projects-own`:** the one-test run
+(FW-100) uploads and links the evidence in the same way, and its storage counts the same.
 
 ## FW-112: A releasing project's tags are protected by a ruleset that blocks moving them, and the host step checks it
 
