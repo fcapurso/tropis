@@ -38,3 +38,7 @@ before its Stage 1.
 ## 2026-12-23 on 7ea936c: skipped
 
 - Why: no command's `description` or `when_to_use` changed since the last release, 0.19.0.
+
+## 2026-12-24 on e919c08: skipped
+
+- Why: no command's `description` or `when_to_use` changed since the last release, 0.20.0.
