@@ -11637,3 +11637,20 @@
   layer: product
   modules: []
   refs: []
+
+# 2026-12-24, found by the reviews of covers-tags-count-in-a-projects-own-tooling-folder and
+# kept out of it, since the cure changes figures of projects that name no folder. In
+# scripts/criteria-history.mjs the pattern that reads a line of git grep ends in (.*)$, and
+# the dot does not match a carriage return.
+- id: covers-tags-in-files-with-windows-line-endings-count
+  title: Covers tags in files committed with Windows line endings count when an item ships
+  status: idea
+  type: bug
+  layer: product
+  value: A project whose test files are committed with Windows line endings is refused a
+    ship with "has no covers tag" although the board counts the same tags, and its legacy
+    items are told as if it had none. A tag moved unchanged out of another project's folder
+    is missed as the first tag in the same way.
+  acceptanceCriteria: []
+  modules: []
+  refs: []
