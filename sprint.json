@@ -5,7 +5,8 @@
   "archive": true,
   "archived": [
     "one-test-run-can-replace-a-projects-own",
-    "a-better-local-version-is-proposed-to-tropis"
+    "a-better-local-version-is-proposed-to-tropis",
+    "covers-tags-count-in-a-projects-own-tooling-folder"
   ],
   "entries": [
     {
