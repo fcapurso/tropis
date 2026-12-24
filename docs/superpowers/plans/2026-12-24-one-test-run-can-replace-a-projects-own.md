@@ -101,7 +101,7 @@ From `docs/playbooks/test-strategy.md`:
 | `templates/optional-features.yaml` | taking the feature lists the end-to-end tests too |
 | `framework/workflow.md` | a draft needs no ready mark before the one-test run |
 | `framework/DECISIONS.md` | FW-100, FW-103 and FW-111 amended |
-| `guards/pipeline.test.js` | **changes** — stops holding: the one-test workflow uploads nothing, its caller grants pull-requests read, and `branch ready` creates an environment asking GitHub only for the pull request list; allowed by: criterion 1 |
+| `guards/pipeline.test.js` | **changes** — stops holding: the one-test workflow uploads nothing, its caller grants pull-requests read, and `branch ready` creates an environment asking GitHub only for the pull request list; allowed by: criterion 1 for the upload, criterion 4 for the caller, criterion 2 for the label |
 | `RELEASES.md` | the step by hand and what you can now do |
 | `feature-catalog.yaml` | shipped, modules |
 | `docs/backlog-board/bands.yaml` | the items' band entries |
@@ -202,3 +202,64 @@ Nothing found.
 
 The run has not been started on GitHub: this repository has no branch slot and no end-to-end
 stage, so the first real run is an adopter's.
+
+## Review record
+
+Written by the session that built the plan, from the report of one fresh Claude Code
+subagent on Opus (claude-opus-5-6), which reviewed `f6f0392`. Git 2.43.0 and node v22,
+Linux x86_64, in a Claude Code cloud session. Subagent tokens: 152,942.
+
+### Checks re-run
+
+- By the reviewer: `bash scripts/check-blueprint.sh`, `Self-check passed: every guard caught
+  its defect, the clean baseline passed, and the framework repository's own guards passed.`;
+  `--guard pipeline`, `Tests: 397 passed, 397 total`; `optional-features`, 24 passed;
+  `private-material`, 30 passed; the replay and the plan check, as reported.
+- It broke the code and the workflows ten ways in throwaway clones, and `--guard pipeline`
+  failed each time: the label skipped, its refusal ignored, the file check removed,
+  `--no-renames` and `-z` removed, a failed comparison read as unchanged, tests guessed from
+  their names, the retention changed, `--file` dropped from the workflow, the caller back to
+  read.
+- The fixes below change text only. The pull request's required check runs the self-check
+  over them before anything merges.
+
+### Found
+
+Public exposure: the reviewer read the whole diff for names, home paths, hostnames,
+addresses and session ids: nothing in the files.
+
+1. The step a project may have to take, removing a check that the environment runs the head,
+   was not under the steps by hand — fixed.
+2. A commit GitHub makes for a pull request's own run is not in the one-test run's checkout,
+   so the first run after a pipeline deploy may still deploy — kept: criterion 4 of the
+   second item asks for that. The operator guide now says so. Reasoned from how checkout
+   works, not seen on GitHub.
+3. The test's row named one of the three criteria that allow its changes — fixed.
+4. The fresh-agent check was not in the commit's body — fixed: it is in the squash commit's.
+5. The refusal names `one-test.yml` also when a person runs `branch ready` by hand — kept:
+   the workflow is where the command runs, and the refusal quotes GitHub's own reason too.
+6. An unwrapped line in the operator guide — kept: it is a command to copy, which a line
+   break would split.
+
+### Outstanding disposition
+
+The run's first start on GitHub is an adopter's: this repository has no branch slot and no
+end-to-end stage. No backlog item, since nothing is left to build. No manual check is owed:
+nothing has a screen.
+
+### Learnings routed
+
+None generalises beyond what the operator guide now says.
+
+### Merged because
+
+The fresh review found no defect in the behaviour, every finding is answered above and the
+checks pass.
+
+### Tests changed
+
+- `guards/pipeline.test.js` — **changes**: the one-test workflow uploading nothing, its
+  caller granting read, and `branch ready` creating an environment with no other question to
+  GitHub stopped holding, by criteria 1, 4 and 2. The replay failed on those three alone, in
+  four cases:
+  replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1)

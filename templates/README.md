@@ -850,9 +850,11 @@ commit, unless every file that differs is prose, framework or a test that
 `pipeline/end-to-end-tests.txt` lists (below): then the environment stays as it is, and
 the run's summary names the commit it runs. So trying a test again costs no deploy once
 the project has that list, and a stage script must not insist that the environment runs
-the checked-out commit. It then runs `end-to-end.sh` with `TROPIS_TEST_FILE`, the file's
-path from the project root, and, when given, `TROPIS_TEST_TITLES`, the pattern. Pass
-them to your test tool, as in
+the checked-out commit. A commit the checkout does not hold cannot be compared, so the run
+deploys: one a force push replaced, or the merge commit GitHub makes for a pull request's
+own run, where `deploy.sh` records that one. It then runs
+`end-to-end.sh` with `TROPIS_TEST_FILE`, the file's path from the project root, and, when
+given, `TROPIS_TEST_TITLES`, the pattern. Pass them to your test tool, as in
 `npx playwright test "$TROPIS_TEST_FILE" --grep "$TROPIS_TEST_TITLES"`; a stage that reads
 neither runs its whole suite. Nothing else runs: no other stage and no gate. The run
 joins no concurrency group, so it never cancels a pull request's pending deploy; a stage that takes the stage lock takes it here
