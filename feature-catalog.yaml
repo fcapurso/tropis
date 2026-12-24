@@ -11550,3 +11550,39 @@
     - The decision record says why hidden folders stay skipped unless named.
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-24). Follows
+# end-to-end-runs-the-tests-a-change-can-reach (pull request 714), and has to hold too once
+# the main branch runs only the tests still owed. Adds to FW-044 and FW-144.
+- id: release-waits-for-the-main-branch-end-to-end-tests
+  title: A release waits until the main branch's end-to-end tests have passed
+  status: shaped
+  value: No release ships a bug that a test on the main branch has found or is about to
+    find. Once a pull request runs only the end-to-end tests its change can reach, the
+    rest run after the merge, so the main branch can hold a commit whose tests are still
+    running or have failed. Nothing holds a release for that today. Deploy to staging runs
+    the end-to-end stage without an environment, so tests that need a deployed one do not
+    run there. Neither release step asks how the main branch stands, and /release asks
+    only about the run of its own commit, which can be green without the test that failed
+    on the commit before.
+  acceptanceCriteria:
+    - Deploy to staging refuses a commit, before it tags a candidate, while an end-to-end
+      test the main branch owes for that commit or an earlier one is unfinished or has
+      failed. Where a project does not deploy to staging, the promote check refuses it
+      instead.
+    - The refusal names the tests, or the run when it cannot name them, and says whether
+      they failed or have not finished.
+    - A failed test holds releases until it has passed on the main branch at the commit
+      being released or an earlier one that has the fix. A later green run that did not
+      run that test does not release the hold.
+    - When the state cannot be read, the step refuses and says why.
+    - The check is in the scripts the two steps run, so a step started by hand is held as
+      well. /release asks the same question before it drafts the notes, and stops there.
+    - A project whose pull requests each run every end-to-end test sees no change.
+    - The release notes give as a step by hand any permission a project's own release
+      workflows must add.
+    - The decision record says what this adds to FW-044 and FW-144, and why.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
