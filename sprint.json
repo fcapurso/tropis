@@ -405,7 +405,8 @@
     ],
     "end-to-end-runs-the-tests-a-change-can-reach": [
       "A project keeps its list in pipeline/end-to-end-reach.txt; a changed file it does not cover runs every test, and nothing changes without the list.",
-      "After a pull request ran only some tests, main runs them all and a failure holds the deploy. Where pull requests have environments, that run keeps one more, end-to-end-main, which the project pays for."
+      "After a pull request ran only some tests, main runs them all and a failure holds the deploy. Where pull requests have environments, that run keeps one more, end-to-end-main, which the project pays for.",
+      "The run, /next and the wait after a merge name the failed tests; no issue is opened. The new jobs have not run on GitHub, since Tropis has no end-to-end tests."
     ]
   },
   "models": {
