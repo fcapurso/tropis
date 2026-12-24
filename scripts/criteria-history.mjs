@@ -8,7 +8,9 @@
  * first-parent history, that added a covers tag where `scanTags` reads tags. Such an item
  * shipped before tests could name its criteria: its uncovered criteria are not gaps owed,
  * and its covered ones count as covered. When no commit ever added a tag, every shipped
- * item is legacy; when the history starts with tags, nothing is.
+ * item is legacy; when the history starts with tags, nothing is. The folders the project
+ * names in `tagFolders` at the commit asked about count for the whole history, the time
+ * before they were named included (FW-152).
  *
  * Every function answers rather than throws: the board's commit hook builds the board,
  * and a git failure there must not fail a commit. A history that cannot say is
@@ -16,19 +18,29 @@
  */
 import { spawnSync } from 'node:child_process';
 import YAML from './load-yaml.mjs';
-import { coverageFacts, coverageSplit, manualCovers, tagsInLine } from './coverage.js';
+import {
+  coverageFacts, coverageSplit, folderCounts, manualCovers, tagFolders, tagsInLine,
+} from './coverage.js';
 import { LEGACY_LOG, VERIFICATION_DIR } from './verification.js';
 
 const TAG_PATTERN = 'covers (sanity|unit|integration|end-to-end): [a-z0-9][a-z0-9-]*#[0-9]';
-/** Where `scanTags` does not look, as git pathspecs. A folder holding its own catalog is left out after the search. */
-const PATHSPECS = [
+/**
+ * Where no setting makes `scanTags` look, `.tropis` apart, as git pathspecs. A folder
+ * holding its own catalog is left out after the search.
+ */
+const ANY_FOLDER = [
   '.',
   ':(exclude)docs',
   ':(exclude)coverage',
   ':(exclude)feature-catalog.yaml',
-  ':(exclude,glob)**/.*/**',
   ':(exclude,glob)**/node_modules/**',
 ];
+/**
+ * Where to search with these folders named. Git cannot take one folder back out of an
+ * exclusion, so once a folder is named every hidden one is searched, and `folderCounts`
+ * says which finds count.
+ */
+const pathspecs = (named) => [...ANY_FOLDER, `:(exclude,glob)**/${named.length === 0 ? '.*' : '.tropis'}/**`];
 const MAX_POINTS = 60;
 const BUFFER = 256 * 1024 * 1024;
 
@@ -75,13 +87,15 @@ function pathsAt(root, commit) {
   return r.status === 0 ? r.stdout.split('\0').filter(Boolean) : [];
 }
 
-/**
- * The covers tags `commit` holds, as `scanTags` would find them in a checkout of it,
- * from tracked text files. Sorted by file then line.
- * @returns {{ file: string, line: number, level: string, id: string, n: number }[]}
- */
-export function tagsAt(root, commit) {
-  const r = git(root, ['grep', '-I', '-n', '-E', '-e', TAG_PATTERN, commit, '--', ...PATHSPECS]);
+/** The folders the project names in `tagFolders` at `commit`. */
+const tagFoldersAt = (root, commit) => tagFolders(filesAt(root, commit, ['.tropis/project.json']).get('.tropis/project.json'));
+
+const folderOf = (file) => file.slice(0, Math.max(0, file.lastIndexOf('/')));
+
+/** The covers tags of tracked text files `specs` reach at `commit`, another project's left out. Sorted by file then line. */
+function grepTags(root, commit, specs) {
+  // -z: git otherwise quotes a path holding a letter outside ASCII.
+  const r = git(root, ['grep', '-I', '-n', '-z', '-E', '-e', TAG_PATTERN, commit, '--', ...specs]);
   if (r.status !== 0) return [];
   const nested = pathsAt(root, commit)
     .filter((p) => p !== 'feature-catalog.yaml' && p.endsWith('/feature-catalog.yaml'))
@@ -89,11 +103,41 @@ export function tagsAt(root, commit) {
   const tags = [];
   for (const raw of lines(r.stdout)) {
     const rest = raw.startsWith(`${commit}:`) ? raw.slice(commit.length + 1) : raw;
-    const m = /^(.*?):(\d+):(.*)$/.exec(rest);
+    const m = /^([^\0]*)\0(\d+)[\0:](.*)$/.exec(rest);
     if (!m || nested.some((dir) => m[1].startsWith(dir))) continue;
     tags.push(...tagsInLine(m[1], Number(m[2]), m[3]));
   }
   return tags.sort((a, b) => (a.file === b.file ? a.line - b.line : (a.file < b.file ? -1 : 1)));
+}
+
+/**
+ * The covers tags `commit` holds, as `scanTags` would find them in a checkout of it,
+ * from tracked text files. Sorted by file then line.
+ * @param {string} root
+ * @param {string} commit
+ * @param {string[]} [named] the folders to count as named; the commit's own unless given
+ * @returns {{ file: string, line: number, level: string, id: string, n: number }[]}
+ */
+export function tagsAt(root, commit, named = tagFoldersAt(root, commit)) {
+  return grepTags(root, commit, pathspecs(named)).filter((t) => folderCounts(folderOf(t.file), named));
+}
+
+/**
+ * The covers tags `commit` holds that `tagsAt` passes over because a name on their path
+ * starts with a dot, each with the folder that would make it count if `tagFolders` named
+ * it: the path down to the last such name. `folder` is null in `.tropis`, which nothing
+ * makes count.
+ * @returns {{ file: string, line: number, level: string, id: string, n: number, folder: string | null }[]}
+ */
+export function hiddenTagsAt(root, commit) {
+  const named = tagFoldersAt(root, commit);
+  return grepTags(root, commit, ANY_FOLDER)
+    .filter((t) => !folderCounts(folderOf(t.file), named))
+    .map((t) => {
+      const parts = folderOf(t.file).split('/');
+      const folder = parts.slice(0, parts.findLastIndex((part) => part.startsWith('.')) + 1).join('/');
+      return { ...t, folder: folderCounts(folder, [folder]) ? folder : null };
+    });
 }
 
 /** Every verification entry at `commit` as one text, joined as `verificationText` joins a checkout's. */
@@ -127,13 +171,15 @@ function catalogAt(root, commit) {
 /**
  * The oldest first-parent commit of `at` that added a covers tag, or null when none did.
  * `git log -G` alone also matches a tag added inside another project's folder, so the
- * commit must hold a tag `tagsAt` counts.
+ * commit must hold a tag `tagsAt` counts. With a folder named, hidden folders are
+ * searched too, so renames are read as a deletion and an addition: -G skips a pure rename,
+ * which may move a tag from a folder that does not count to one that does.
  */
-function firstTagCommit(root, at) {
+function firstTagCommit(root, at, named) {
   const r = git(root, ['log', '--first-parent', '--diff-merges=first-parent', '--no-patch', '--format=%H',
-    '-G', TAG_PATTERN, at, '--', ...PATHSPECS]);
+    ...(named.length === 0 ? [] : ['--no-renames']), '-G', TAG_PATTERN, at, '--', ...pathspecs(named)]);
   if (r.status !== 0) return { error: (lines(r.stderr)[0] ?? `git log exited ${r.status}`) };
-  const found = lines(r.stdout).reverse().find((c) => tagsAt(root, c).length > 0);
+  const found = lines(r.stdout).reverse().find((c) => tagsAt(root, c, named).length > 0);
   return { commit: found ?? null };
 }
 
@@ -145,7 +191,7 @@ function firstTagCommit(root, at) {
  */
 export function legacyItems(root, at = 'HEAD') {
   if (!hasHistory(root, at)) return unknown(at === 'HEAD' ? 'not a git checkout' : `git cannot find ${at}`);
-  const first = firstTagCommit(root, at);
+  const first = firstTagCommit(root, at, tagFoldersAt(root, at));
   if (first.error) return unknown(`git could not read the history: ${first.error}`);
   if (first.commit === null) {
     const catalog = catalogAt(root, at) ?? [];
@@ -184,12 +230,13 @@ export function coverageTrend(root, legacy) {
     if (commit === legacy.since.commit) break;
   }
   const days = [...byDay.keys()].slice(0, MAX_POINTS).reverse();
+  const named = tagFoldersAt(root, 'HEAD');
   const points = [];
   for (const day of days) {
     const commit = byDay.get(day);
     const catalog = catalogAt(root, commit);
     if (catalog === null) continue;
-    const facts = coverageFacts({ catalog, tags: tagsAt(root, commit), manual: manualCovers(verificationAt(root, commit), catalog) });
+    const facts = coverageFacts({ catalog, tags: tagsAt(root, commit, named), manual: manualCovers(verificationAt(root, commit), catalog) });
     const split = coverageSplit(facts, legacy.ids);
     points.push({
       day,

@@ -214,6 +214,24 @@ describe('the criteria list on the page', () => {
   });
 });
 
+describe('a tag in a hidden folder the project names', () => {
+  // covers integration: covers-tags-count-in-a-projects-own-tooling-folder#1
+  it('counts on the page and in its trend, with where it is', () => {
+    const dir = project();
+    put(dir, '.checks/more.test.js', tagLine('unit', 'fresh#2'));
+    commit(dir, '2026-11-03', 'a tag nobody reads');
+    expect(build(dir, ['--offline']).status).toBe(0);
+    expect(dataOf(dir).split.newWork).toEqual({ criteria: 2, covered: 1, gaps: 1 });
+    put(dir, '.tropis/project.json', '{ "tagFolders": [".checks"] }\n');
+    commit(dir, '2026-11-04', 'the folder is named');
+    expect(build(dir, ['--offline']).status).toBe(0);
+    const data = dataOf(dir);
+    expect(data.items[0].c[1]).toEqual({ text: 'Fresh two.', lv: ['unit'], at: ['.checks/more.test.js:1 (unit)'] });
+    expect(data.split.newWork).toEqual({ criteria: 2, covered: 2, gaps: 0 });
+    expect(data.trend.points.map((p) => [p.day, p.newWork.covered])).toEqual([['2026-11-02', 1], ['2026-11-03', 2], ['2026-11-04', 2]]);
+  });
+});
+
 describe('a criterion that says why it is not tested', () => {
   const page = () => {
     const html = readFileSync(resolve(here, '../templates/testing-page.html'), 'utf8');

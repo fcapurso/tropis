@@ -44,7 +44,7 @@ Run from the project's root.
 | `npm --prefix .tropis run docs` | opens the product's user documentation as the next version, reloading as you edit |
 | `npm --prefix .tropis run notices` | writes `THIRD-PARTY-NOTICES.md` for the product's dependencies |
 | `node .tropis/scripts/main-status.mjs` | whether the main branch's last pipeline run passed; with `--pull-request <N>`, waits for a pull request to merge and the run after it |
-| `node .tropis/scripts/criteria-covered.mjs check` | names each acceptance criterion of an item your branch's commits move to shipped that has no covers tag, no passed check by hand and no reason under `untested`, as the pipeline will when the pull request opens |
+| `node .tropis/scripts/criteria-covered.mjs check` | names each acceptance criterion of an item your branch's commits move to shipped that has no covers tag, no passed check by hand and no reason under `untested`, as the pipeline will when the pull request opens; it also names a tag it passed over in a hidden folder, and the setting that would count it |
 | `node .tropis/scripts/backlog-item-named.mjs check --body-file <file>` | whether a pull request from your branch, with the description in that file, names its backlog item or says why it has none, as the pipeline will ask when it opens |
 | `node .tropis/scripts/merge-token.mjs` | who holds the merge token, and for how long |
 | `node .tropis/scripts/sprint.mjs status` | where the agreed sprint stands |

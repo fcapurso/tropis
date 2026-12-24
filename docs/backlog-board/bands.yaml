@@ -38,22 +38,6 @@ backlog-file-holds-open-work:
   seen:
     status: idea
     blockers: []
-covers-tags-count-in-a-projects-own-tooling-folder:
-  band: B
-  value: 3
-  valueWhy: A project with its own checks in a hidden folder is refused a ship its tests
-    have earned.
-  effort: 3
-  effortWhy: The tag scan and the history rule both skip hidden folders, and a new
-    setting has to be listed and checked.
-  verdict: "Do next. Its plan has to say what naming a folder does to which items count
-    as legacy, since a tag there can be older than the first one counted today."
-  evidence: "2026-12-24: scanTags in scripts/coverage.js skips a folder whose name
-    starts with a dot, and returned no tag from one in a scratch project;
-    criteria-history.mjs is written to match it."
-  seen:
-    status: shaped
-    blockers: []
 document-rule-reaches-a-new-document:
   band: C
   value: 3

@@ -732,6 +732,26 @@ describe('the board splits new work from legacy, and links to the testing page',
   // Assembled, so this file's own source holds no tag for the project's guard to read.
   const tagLine = (refs) => `// cov${'ers'} unit: ${refs}\n`;
 
+  // covers integration: covers-tags-count-in-a-projects-own-tooling-folder#1
+  it('counts a tag in a hidden folder only once the project names the folder', () => {
+    const dir = stage(CLOSED_CATALOG, BANDS);
+    try {
+      git(dir, ['init', '-q', '-b', 'main']);
+      commitAll(dir, 'start');
+      mkdirSync(join(dir, '.checks'));
+      writeFileSync(join(dir, '.checks/a.test.js'), tagLine('done#1'));
+      commitAll(dir, 'a tag nobody reads');
+      expect(build(dir).status).toBe(0);
+      expect(grab(page(dir), 'COVERAGE').covered).toBe(0);
+      writeFileSync(join(dir, '.tropis/project.json'), '{ "tagFolders": [".checks"] }\n');
+      commitAll(dir, 'the folder is named');
+      expect(build(dir).status).toBe(0);
+      expect(grab(page(dir), 'COVERAGE').covered).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   // covers integration: criteria-gaps-split-new-from-legacy#2, criteria-gaps-split-new-from-legacy#3
   it('counts an item shipped before the first tag as legacy, and its tagged criterion as covered', () => {
     const dir = stage(CLOSED_CATALOG, BANDS);

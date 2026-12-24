@@ -8,7 +8,9 @@
  * modules; issues, when present, is a non-empty list of issue numbers; untested, when
  * present, maps the item's own criterion numbers to reasons (FW-136); and a shipped
  * entry's modules exist. And every covers tag in the project's
- * files names a backlog item and one of its acceptance criteria (FW-082).
+ * files names a backlog item and one of its acceptance criteria (FW-082), and every
+ * folder `tagFolders` in .tropis/project.json names for such tags is there and is one
+ * whose tags can count (FW-152).
  *
  * Unlike most guards, this one is copied into every set-up project: it checks the
  * project's catalog and command, not the blueprint's tree. Without it an incomplete entry
@@ -19,7 +21,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import YAML from 'yaml';
-import { scanTags, tagProblems, untestedProblems } from '../scripts/coverage.js';
+import {
+  scanTags, tagFolderProblems, tagProblems, untestedProblems,
+} from '../scripts/coverage.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // In a set-up project this file is .tropis/guards/, two levels below the root.
@@ -174,6 +178,11 @@ describe('catalog invariants', () => {
 
   it('names only backlog items and their criteria in covers tags', () => {
     expect(tagProblems(scanTags(root), catalog)).toEqual([]);
+  });
+
+  // covers unit: covers-tags-count-in-a-projects-own-tooling-folder#4
+  it('names in tagFolders only folders that are there and can hold covers tags', () => {
+    expect(tagFolderProblems(root)).toEqual([]);
   });
 
   it("finds every shipped entry's modules", () => {

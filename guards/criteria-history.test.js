@@ -67,6 +67,8 @@ function history(steps) {
   return dir;
 }
 
+const naming = (...tagFolders) => ({ '.tropis/project.json': `${JSON.stringify({ tagFolders })}\n` });
+
 describe('which items are legacy', () => {
   // covers integration: criteria-gaps-split-new-from-legacy#1
   it('is every item shipped at the parent of the first commit that added a tag, and no other', async () => {
@@ -166,5 +168,89 @@ describe('covered criteria over time', () => {
     const none = history([['2026-11-01', { 'feature-catalog.yaml': catalog(item('old', 'shipped')) }]]);
     expect(coverageTrend(none, legacyItems(none))).toEqual({ why: 'no commit has added a covers tag yet' });
     expect(coverageTrend(none, { state: 'unknown', why: 'not a git checkout' })).toEqual({ why: 'legacy cannot be told: not a git checkout' });
+  });
+});
+
+describe('hidden folders the project names', () => {
+  // covers integration: covers-tags-count-in-a-projects-own-tooling-folder#1, covers-tags-count-in-a-projects-own-tooling-folder#2
+  it('are read at a commit as scanTags reads them in its checkout', async () => {
+    const { tagsAt } = await load();
+    const { scanTags } = await loadCoverage();
+    const line = tag('unit', 'old#1');
+    const files = {
+      'feature-catalog.yaml': catalog(item('old', 'shipped')),
+      'src/a.js': line,
+      '.checks/b.js': line,
+      '.checks/é/ü.js': line,
+      '.checks/.cache/c.js': line,
+      '.checks/node_modules/d.js': line,
+      '.checks/theirs/feature-catalog.yaml': '[]\n',
+      '.checks/theirs/e.js': line,
+      '.other/é.js': line,
+      'é/.other/f.js': line,
+      '.tropis/guards/g.js': line,
+      'docs/.site/h.js': line,
+    };
+    const read = (names) => {
+      const dir = history([['2026-11-01', { ...files, ...(names ? naming(...names) : {}) }]]);
+      const at = tagsAt(dir, 'HEAD');
+      expect(at).toEqual(scanTags(dir));
+      return at.map((t) => t.file);
+    };
+    expect(read(null)).toEqual(['src/a.js']);
+    expect(read(['.checks'])).toEqual(['.checks/b.js', '.checks/é/ü.js', 'src/a.js']);
+    expect(read(['.checks', '.checks/.cache', '.tropis', '.tropis/guards', 'docs/.site', '.checks/theirs']))
+      .toEqual(['.checks/.cache/c.js', '.checks/b.js', '.checks/é/ü.js', 'src/a.js']);
+  });
+
+  const steps = (last) => [
+    ['2026-11-01', { 'feature-catalog.yaml': catalog(item('old', 'shipped')) }],
+    ['2026-11-02', { '.other/x.js': tag('unit', 'old#1') }],
+    ['2026-11-03', { 'feature-catalog.yaml': catalog(item('old', 'shipped'), item('mid', 'shipped')) }],
+    ['2026-11-04', { '.checks/x.js': tag('unit', 'mid#1') }],
+    ['2026-11-05', { 'feature-catalog.yaml': catalog(item('old', 'shipped'), item('mid', 'shipped'), item('late', 'shipped')) }],
+    ['2026-11-06', { 'src/a.js': tag('unit', 'late#1') }],
+    ['2026-11-07', last],
+  ];
+
+  // covers integration: covers-tags-count-in-a-projects-own-tooling-folder#1
+  it('count from their first tag for the legacy rule and the trend, though named later', async () => {
+    const { legacyItems, coverageTrend } = await load();
+    const dir = history(steps(naming('.checks')));
+    const legacy = legacyItems(dir);
+    expect([...legacy.ids].sort()).toEqual(['mid', 'old']);
+    expect(legacy.since.date.slice(0, 10)).toBe('2026-11-04');
+    const { points } = coverageTrend(dir, legacy);
+    expect(points.map((p) => [p.day, p.legacy.covered, p.newWork.covered])).toEqual([
+      ['2026-11-04', 1, 0], ['2026-11-05', 1, 0], ['2026-11-06', 1, 1], ['2026-11-07', 1, 1],
+    ]);
+  });
+
+  // covers integration: covers-tags-count-in-a-projects-own-tooling-folder#1
+  it('count from the commit that moved a tag, unchanged, out of a folder that does not count', async () => {
+    const { legacyItems } = await load();
+    const moved = (to, named) => {
+      const dir = history([
+        ['2026-11-01', { 'feature-catalog.yaml': catalog(item('old', 'shipped')), ...(named ? naming('.checks') : {}) }],
+        ['2026-11-02', { '.old/x.js': tag('unit', 'old#1') }],
+      ]);
+      run(dir, ['mv', '.old', to]);
+      if (!named) put(dir, '.tropis/project.json', naming('.checks')['.tropis/project.json']);
+      run(dir, ['add', '-A']);
+      run(dir, ['commit', '-q', '-m', 'move']);
+      put(dir, 'feature-catalog.yaml', catalog(item('old', 'shipped'), item('late', 'shipped')));
+      run(dir, ['commit', '-q', '-am', 'late ships']);
+      return [...legacyItems(dir).ids];
+    };
+    expect(moved('.checks', false)).toEqual(['old']);
+    expect(moved('tests', true)).toEqual(['old']);
+  });
+
+  // covers integration: covers-tags-count-in-a-projects-own-tooling-folder#5
+  it('change nothing for the legacy rule where none is named', async () => {
+    const { legacyItems } = await load();
+    const legacy = legacyItems(history(steps({ 'README.md': 'x\n' })));
+    expect([...legacy.ids].sort()).toEqual(['late', 'mid', 'old']);
+    expect(legacy.since.date.slice(0, 10)).toBe('2026-11-06');
   });
 });
