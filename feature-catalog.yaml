@@ -11743,3 +11743,28 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-25). The operator guide's example for
+# pipeline/end-to-end-tests.txt is one whole folder. It was written for the replay, and the
+# reach list and the owed tests (FW-153, FW-154) read the same file since.
+- id: only-files-that-hold-tests-count-as-end-to-end-tests
+  title: The guide's list of end-to-end tests names test files, not the folder they are in
+  status: shaped
+  value: A project that follows the guide gets a choice of tests it can run. Its example
+    lists a whole folder, so helpers and a README in it count as tests. A pull request
+    that changes only that README then deploys, and hands the test tool a file without a
+    test in it, which Playwright fails with "No tests found". The main branch owes the
+    helpers after every merge that ran some of the tests, and the totals in the summary
+    count them.
+  acceptanceCriteria:
+    - The operator guide's example lists test files by a pattern, says why a whole folder
+      is wrong once the project keeps a reach list, and says what a changed helper then
+      does in the replay, the reach list and the one-test run.
+    - The reach list's template and the guide's part on it agree with that example, also
+      on where helpers belong.
+    - The reach command says so when the list of tests holds a file such as a README that
+      no test tool can run.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
