@@ -11768,3 +11768,25 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-25). In scripts/pipeline.mjs, branch
+# ready prints this sentence whenever the project's deployed.sh printed nothing.
+- id: one-test-run-says-what-it-found-before-deploying
+  title: The one-test run does not say an environment was missing when it was there
+  status: shaped
+  value: Whoever reads the run's summary can trust what it says of the environment. It
+    says "had no environment; created it and deployed" whenever the project's script
+    names no commit. That script can name none either when the environment exists but its
+    last deploy failed part-way, or was made before the project recorded the commit. The
+    reader then looks for a removal that never happened. The run itself does the right
+    thing, since creating an environment that exists changes nothing.
+  acceptanceCriteria:
+    - When the project's script names no commit, the summary claims a missing environment
+      only when that is known, and otherwise says that no finished deploy was found.
+    - The operator guide says what the script prints for an environment that exists with
+      no finished deploy.
+    - A project's existing script keeps working unchanged.
+  type: bug
+  layer: product
+  modules: []
+  refs: []
