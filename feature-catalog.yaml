@@ -11691,3 +11691,31 @@
   acceptanceCriteria: []
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-25). In firstGreenRun of
+# scripts/pipeline.mjs an error on one run's jobs ends the search. FW-154's rule stands:
+# every test runs when GitHub gives no answer at all.
+- id: main-branch-finds-the-passed-run-right-after-a-merge
+  title: Right after a merge, the main branch finds the run that passed and repeats no tests
+  status: shaped
+  value: A merge costs only the end-to-end tests still owed, as promised. Today it can cost
+    all of them. Merging closes the pull request, which starts one more pipeline run on
+    the same commit, and for its first seconds GitHub answers 404 when asked for that
+    run's jobs. The main branch's plan asks just then, takes the 404 for GitHub not
+    answering, and runs every test, though the run before it had passed. One adopter's
+    first merge of prose alone ran the whole suite for 25 minutes this way, asked 21
+    seconds after that run started, and the same question minutes later answered that
+    nothing was owed.
+  acceptanceCriteria:
+    - When the jobs of a newer run cannot be read and an older run of the same commit has
+      a green gate, the older run counts as the one that passed.
+    - The same holds where the main branch looks for the run in which a pull request's
+      end-to-end tests passed.
+    - When no run that passed is found and the jobs of one could not be read, every test
+      runs as today, and the summary says which run could not be read and why.
+    - A merge of prose alone, planned while the jobs of the run its closing started still
+      answer 404, owes no test and starts no end-to-end job.
+  type: bug
+  layer: product
+  modules: []
+  refs: []
