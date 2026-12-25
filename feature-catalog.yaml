@@ -11691,3 +11691,33 @@
   acceptanceCriteria: []
   modules: []
   refs: []
+
+# Raised by first-adopter's upstream flush of 2026-12-25. Changes FW-100, which rejected
+# the environment's concurrency group because GitHub kept one pending job per group. A
+# group can now keep up to 100 waiting (`queue: max`, GitHub, May 2026), and FW-154's jobs
+# already use it. The stage lock FW-100 names instead covers the test command, so a deploy
+# can still replace the product under a running test, and a project has to set it up.
+- id: one-test-run-waits-its-turn-in-the-environment
+  title: A one-test run waits for a deploy or a test run already using its environment
+  status: shaped
+  type: improvement
+  layer: product
+  value: A person can start one test while the pull request's pipeline is running, and
+    both results mean something. Today the two run side by side in one environment. A
+    deploy can replace the product in the middle of the test, and a suite that clears
+    what earlier runs left deletes the other run's data, so either can fail with nothing
+    wrong in the code.
+  acceptanceCriteria:
+    - A one-test run and the pipeline's jobs that create, deploy, test or remove the same
+      branch's environment never run at the same time. The later one waits.
+    - Neither cancels the other, running or waiting. The pipeline's own jobs in that group
+      then keep more than one waiting too, because a job that does not cancels whatever
+      waits before it.
+    - Runs in different branches' environments do not wait for each other.
+    - A check fails when the one-test run and the pipeline name an environment's group
+      differently.
+    - The release notes say what a project with its own copy of the caller has to change,
+      if anything.
+    - The decision record says what this changes in FW-100, and why.
+  modules: []
+  refs: []
