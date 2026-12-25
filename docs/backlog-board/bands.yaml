@@ -56,6 +56,17 @@ document-rule-reaches-a-new-document:
   seen:
     status: idea
     blockers: []
+files-end-to-end-tests-share-are-listed-apart:
+  band: B
+  value: 3
+  valueWhy: "Trying a fixed helper with one test costs a deploy, or the helper is owed as a test."
+  effort: 3
+  effortWhy: "A new list read by the one-test run, the plan, the owed tests, the replay and a guard."
+  verdict: "Do next, after only-files-that-hold-tests-count-as-end-to-end-tests."
+  evidence: "2026-12-25: productUnchanged in scripts/pipeline.mjs sets aside only tests, prose and framework files."
+  seen:
+    status: shaped
+    blockers: []
 framework-calls-itself-one-thing:
   band: C
   value: 2
@@ -94,6 +105,50 @@ living-documents-stay-current:
     undecided. Shape it before anyone builds; product-docs-are-published-per-release already covers the product's user documentation, so its shaping can leave that out, and architecture-page-stays-true gives the architecture page its shape."
   seen:
     status: idea
+    blockers: []
+main-branch-finds-the-passed-run-right-after-a-merge:
+  band: A
+  value: 4
+  valueWhy: "Every merge can hit it, and it undoes the saving that running only the owed tests was built for."
+  effort: 2
+  effortWhy: "One search in pipeline.mjs and its warning, with tests for both callers."
+  verdict: "Do now. A merge can repeat the whole end-to-end suite for no reason, about 25 minutes in one adopter's case."
+  evidence: "2026-12-25: firstGreenRun in scripts/pipeline.mjs returns the error of the first run whose jobs cannot be read, without looking at older runs."
+  seen:
+    status: shaped
+    blockers: []
+one-test-run-says-what-it-found-before-deploying:
+  band: B
+  value: 2
+  valueWhy: "A misleading line in a summary; the run itself does the right thing."
+  effort: 1
+  effortWhy: "One sentence in branch ready and one in the guide."
+  verdict: "Do next. Small, and it suits a plan with another change to the one-test run."
+  evidence: "2026-12-25: branch ready in scripts/pipeline.mjs says there was no environment whenever deployed.sh prints nothing."
+  seen:
+    status: shaped
+    blockers: []
+one-test-run-waits-its-turn-in-the-environment:
+  band: B
+  value: 4
+  valueWhy: "A deploy can replace the product under a running test, and either run can fail with nothing wrong in the code."
+  effort: 3
+  effortWhy: "Concurrency groups across two workflows, a check that they agree, and an amended decision."
+  verdict: "Do next. It reverses the part of FW-100 that rejected the group, for a reason that no longer holds. Its plan has to cover the pull request's end-to-end job, which is outside the environment's group today."
+  evidence: "2026-12-25: tropis-one-test.yml has no concurrency group, and GitHub's documentation describes queue: max, which keeps up to 100 waiting."
+  seen:
+    status: shaped
+    blockers: []
+only-files-that-hold-tests-count-as-end-to-end-tests:
+  band: B
+  value: 3
+  valueWhy: "A project that follows the guide's example gets helpers and a README counted as tests."
+  effort: 2
+  effortWhy: "Guide and template text, and one warning in the reach command."
+  verdict: "Do next, before files-end-to-end-tests-share-are-listed-apart, which changes the same guide text."
+  evidence: "2026-12-25: templates/README.md gives the one line e2e/ as the example for pipeline/end-to-end-tests.txt."
+  seen:
+    status: shaped
     blockers: []
 pipeline-runs-on-gitlab:
   band: D
@@ -140,6 +195,17 @@ setup-offers-to-create-the-repository:
   verdict: "Creating a remote repository is outward-facing and hard to undo, so whether setup should do it at all is the open question. Decide that before shaping; project-has-one-display-name, which gives it the name to suggest, has shipped."
   seen:
     status: idea
+    blockers: []
+tests-that-check-their-own-run-always-run-along:
+  band: B
+  value: 3
+  valueWhy: "Faults caused by the main branch's own tests go unseen in projects that have such a test."
+  effort: 3
+  effortWhy: "A mark in the reach list, read by the plan, the owed tests, the summary and the guard."
+  verdict: "Do next. One adopter works around it in its own script, which the run's summary cannot show."
+  evidence: "2026-12-25: templates/end-to-end-reach.txt has no way to mark a test that always runs along."
+  seen:
+    status: shaped
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
