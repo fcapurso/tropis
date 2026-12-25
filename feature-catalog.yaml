@@ -11719,3 +11719,27 @@
   layer: product
   modules: []
   refs: []
+
+# Raised by adopter-053214's upstream flush (2026-12-25). Adds to FW-153 and FW-154.
+- id: tests-that-check-their-own-run-always-run-along
+  title: A test that checks the run it is part of runs whenever other end-to-end tests do
+  status: shaped
+  value: A fault that the main branch's own end-to-end tests cause is seen there. Some
+    tests check no screen but the run they are part of, such as one that reads the
+    deployed app's log for errors once the others are done. What it found on the pull
+    request says nothing of a later run, yet the main branch leaves it out, because the
+    pull request ran it. One adopter now adds that test to every selection in its own
+    end-to-end script, which the run's summary does not know of.
+  acceptanceCriteria:
+    - A project can mark, in its reach list, the tests that run whenever any other
+      end-to-end test runs, on a pull request and on the main branch.
+    - Such a test alone starts no end-to-end job, and it is never the only thing the main
+      branch owes.
+    - The plan's summary and the tests given to the stage name it with the others.
+    - The check of the reach list refuses a mark that names no end-to-end test.
+    - A list without the mark behaves as before.
+    - The operator guide shows the mark with one example.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
