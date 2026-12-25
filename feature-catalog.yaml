@@ -11691,3 +11691,31 @@
   acceptanceCriteria: []
   modules: []
   refs: []
+
+# Raised by first-adopter's upstream flush of 2026-12-25. Goes with
+# only-files-that-hold-tests-count-as-end-to-end-tests (pull request 741), which has the
+# guide say where helpers belong today; this gives them a place.
+- id: files-end-to-end-tests-share-are-listed-apart
+  title: A project can list the files its end-to-end tests share, apart from the tests
+  status: shaped
+  type: improvement
+  layer: product
+  value: Someone fixing a helper that tests share tries it with one test and waits for no
+    deploy. Today the list of end-to-end tests has no place for such a file. Listed, it
+    counts as a test, which the main branch then owes. Left out, it counts as part of the
+    product, so a one-test run deploys a product that has not changed.
+  acceptanceCriteria:
+    - A project can name the files its end-to-end tests share, such as helpers, fixtures
+      and the test tool's configuration, apart from the tests themselves.
+    - When only such files, tests, prose or framework files differ from what the
+      environment runs, a one-test run deploys nothing.
+    - Such a file is never handed to the end-to-end stage as a test, never owed by the
+      main branch, and never counted in a summary's total of tests.
+    - On a pull request a changed one runs every end-to-end test, unless the reach list
+      says otherwise.
+    - A check fails on a line that matches no file, and on a file listed both as a test
+      and as shared.
+    - A project that lists none sees no change.
+    - The decision record says where the list is kept, with the alternatives rejected.
+  modules: []
+  refs: []
