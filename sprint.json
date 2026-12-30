@@ -422,7 +422,8 @@
       "Passed its tests but has not yet run on a real pull request."
     ],
     "a-stage-gets-only-the-secrets-it-names": [
-      "The list is pipeline/secrets.txt. /update drafts it and asks before writing it."
+      "The list is pipeline/secrets.txt. /update drafts it and asks before writing it.",
+      "A project without a list works as before, with a warning on each run."
     ]
   },
   "models": {
