@@ -10,6 +10,61 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
+a-commit-that-adds-a-password-is-refused:
+  band: A
+  value: 3
+  valueWhy: "Before a push, removing the secret is enough; after it, the secret has to be replaced."
+  effort: 2
+  effortWhy: "A hook beside the shipped commit hook, reusing the known-key patterns."
+  verdict: "Do now, last of release 1."
+  seen:
+    status: shaped
+    blockers:
+      - a-known-key-in-a-pull-request-holds-the-merge
+a-job-leaves-no-test-output-on-the-runner:
+  band: A
+  value: 3
+  valueWhy: "A project with a runner of its own leaves evidence and sign-ins for its next job."
+  effort: 2
+  effortWhy: "A last step in each job and a few ignore lines."
+  verdict: "Do now, in release 1."
+  evidence: "2026-12-30: no shipped workflow deletes what a job left."
+  seen:
+    status: shaped
+    blockers: []
+a-known-key-in-a-pull-request-holds-the-merge:
+  band: A
+  value: 4
+  valueWhy: "A key pasted by mistake is stopped before the main branch, in every project."
+  effort: 3
+  effortWhy: "A pattern search in an existing job and a list of allowed findings."
+  verdict: "Do now, in release 1, before the commit check, which reads its allowed findings."
+  seen:
+    status: shaped
+    blockers: []
+a-saved-secret-in-a-pull-request-holds-the-merge:
+  band: A
+  value: 4
+  valueWhy: "It catches an ordinary password, which no search for known kinds of keys can."
+  effort: 4
+  effortWhy: "A workflow of its own on a sensitive trigger, and a test for each protection."
+  verdict: "Do now, in release 1, after the known-key check. It reverses part of FW-087, for a reason its decision record gives."
+  evidence: "2026-12-30: GitHub's documentation says pull_request_target takes the workflow from the default branch and is blocked by default in public repositories."
+  seen:
+    status: shaped
+    blockers:
+      - evidence-is-searched-before-it-is-uploaded
+a-stage-gets-only-the-secrets-it-names:
+  band: A
+  value: 5
+  valueWhy: "Today a mistake in any stage or package can reach every secret of the repository."
+  effort: 5
+  effortWhy: "Every job that runs a project script changes, installs move to a step of their own, and the update writes the first list."
+  verdict: "Do now, in release 1. Its plan settles first how the shipped workflows name a project secret: GitHub sends a job all of them unless each is written out by name."
+  evidence: "2026-12-30: every job that runs a project script passes toJSON(secrets), pipeline/install.sh included."
+  seen:
+    status: shaped
+    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3
@@ -55,6 +110,17 @@ document-rule-reaches-a-new-document:
     documentation folders that each project chooses for itself?"
   seen:
     status: idea
+    blockers: []
+evidence-is-searched-before-it-is-uploaded:
+  band: A
+  value: 5
+  valueWhy: "It closes the one gap through which a password or a session can leave a run in a file."
+  effort: 5
+  effortWhy: "A search inside pipeline.mjs that also reads archives and packed reports, in four kinds of run."
+  verdict: "Do now, first of release 1. Four other items build on its search."
+  evidence: "2026-12-30: tropis-pipeline.yml uploads end-to-end-evidence/ and integration-evidence/ as the stage left them, and the operator guide suggests a trace."
+  seen:
+    status: shaped
     blockers: []
 files-end-to-end-tests-share-are-listed-apart:
   band: B
@@ -150,6 +216,39 @@ only-files-that-hold-tests-count-as-end-to-end-tests:
   seen:
     status: shaped
     blockers: []
+own-workflows-can-run-the-same-secret-checks:
+  band: A
+  value: 3
+  valueWhy: "Tests a project runs outside the pipeline get the same protection."
+  effort: 2
+  effortWhy: "One command over the two checks release 1 builds, and an example job."
+  verdict: "Do now, in release 1, once the evidence and log checks exist."
+  seen:
+    status: shaped
+    blockers:
+      - evidence-is-searched-before-it-is-uploaded
+      - stage-output-is-cleaned-before-it-reaches-the-log
+own-workflows-upload-only-what-is-approved:
+  band: B
+  value: 3
+  valueWhy: "A new upload in a project's own workflow is seen by nobody today."
+  effort: 2
+  effortWhy: "A check like the one for workflow triggers, and a record the update fills."
+  verdict: "Do next, in release 2."
+  seen:
+    status: shaped
+    blockers: []
+pictures-of-a-test-are-checked-as-they-are-taken:
+  band: A
+  value: 4
+  valueWhy: "No check can read a picture afterwards, so nothing else keeps a secret out of a screenshot."
+  effort: 3
+  effortWhy: "A list to read and compare, a setting and a guide section; the helper is written elsewhere."
+  verdict: "Do now, in release 1. A stand-in for the helper is enough to build and test it."
+  seen:
+    status: shaped
+    blockers:
+      - evidence-is-searched-before-it-is-uploaded
 pipeline-runs-on-gitlab:
   band: D
   value: 2
@@ -196,6 +295,40 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
+shipped-deploys-can-use-a-github-environment:
+  band: B
+  value: 3
+  valueWhy: "A project can keep deploy secrets where only the main branch reaches them."
+  effort: 2
+  effortWhy: "Two settings the shipped jobs read, and a guide section."
+  verdict: "Do next, in release 2."
+  evidence: "2026-12-30: no job of the shipped workflows names a GitHub environment."
+  seen:
+    status: shaped
+    blockers: []
+shipped-workflows-name-actions-by-exact-commit:
+  band: B
+  value: 3
+  valueWhy: "What runs in a project changes only when it takes a release."
+  effort: 2
+  effortWhy: "A few actions to pin, a guard and a routine to refresh them."
+  verdict: "Do next, in release 2."
+  evidence: "2026-12-30: the shipped workflows name actions by tag, such as actions/checkout@v7."
+  seen:
+    status: shaped
+    blockers: []
+stage-output-is-cleaned-before-it-reaches-the-log:
+  band: A
+  value: 4
+  valueWhy: "A session cookie or a typed code in a log is hidden by nothing today."
+  effort: 4
+  effortWhy: "A live filter between the stage and the log, with annotations and the summary page."
+  verdict: "Do now, in release 1."
+  evidence: "2026-12-30: pipeline.mjs hands a stage the job log directly (stdio inherit), so nothing can filter it yet."
+  seen:
+    status: shaped
+    blockers:
+      - evidence-is-searched-before-it-is-uploaded
 tests-that-check-their-own-run-always-run-along:
   band: B
   value: 3
@@ -204,6 +337,17 @@ tests-that-check-their-own-run-always-run-along:
   effortWhy: "A mark in the reach list, read by the plan, the owed tests, the summary and the guard."
   verdict: "Do next. One adopter works around it in its own script, which the run's summary cannot show."
   evidence: "2026-12-25: templates/end-to-end-reach.txt has no way to mark a test that always runs along."
+  seen:
+    status: shaped
+    blockers: []
+this-repositorys-checks-cannot-write:
+  band: B
+  value: 3
+  valueWhy: "The release jobs run the checks and their packages with a token that can push."
+  effort: 2
+  effortWhy: "The checks and the tag split into two jobs, and a guard."
+  verdict: "Do next, in release 2. The gap is in the release jobs: the pull request pipeline can already only read."
+  evidence: "2026-12-30: ci.yml runs the self-check in a job with contents: write."
   seen:
     status: shaped
     blockers: []
