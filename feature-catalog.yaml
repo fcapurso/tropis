@@ -12048,7 +12048,7 @@
 # already has the secrets, and FW-109, where the documentation upload gets every secret.
 - id: a-stage-gets-only-the-secrets-it-names
   title: Each pipeline job gives a project's script only the secrets the project lists for it
-  status: shaped
+  status: building
   value: A mistake in one stage, or in a package it installs, can reach only what that
     stage needs. Today every job that runs a project's script receives every secret of
     the repository.
@@ -12075,7 +12075,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-30-a-stage-gets-only-the-secrets-it-names.md
 
 # Release 1.
 - id: a-job-leaves-no-test-output-on-the-runner
