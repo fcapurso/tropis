@@ -12103,7 +12103,7 @@
 # Release 1.
 - id: a-known-key-in-a-pull-request-holds-the-merge
   title: A pull request that adds a recognisable key or token cannot merge
-  status: shaped
+  status: building
   value: A key pasted into a file by mistake is caught before it is on the main branch,
     in every project, without GitHub's paid secret scanning.
   acceptanceCriteria:
@@ -12123,7 +12123,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-30-a-known-key-in-a-pull-request-holds-the-merge.md
 
 # Release 1. This check runs on pull_request_target, which FW-087 turned down for
 # removing environments because it has the repository's secrets on events a fork can
