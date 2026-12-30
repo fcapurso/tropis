@@ -19,17 +19,6 @@ a-commit-that-adds-a-password-is-refused:
   verdict: "Do now, last of release 1."
   seen:
     status: shaped
-    blockers:
-      - a-known-key-in-a-pull-request-holds-the-merge
-a-known-key-in-a-pull-request-holds-the-merge:
-  band: A
-  value: 4
-  valueWhy: "A key pasted by mistake is stopped before the main branch, in every project."
-  effort: 3
-  effortWhy: "A pattern search in an existing job and a list of allowed findings."
-  verdict: "Do now, in release 1, before the commit check, which reads its allowed findings."
-  seen:
-    status: building
     blockers: []
 a-saved-secret-in-a-pull-request-holds-the-merge:
   band: A

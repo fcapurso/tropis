@@ -37,6 +37,12 @@ step to it. Skip this step if your `.github/workflows/pipeline.yml` calls
   so does any other `.env` file a line of your own allows, such as `!.env.sample`. If you
   keep files of your own in a folder named `test-results` or `.auth`, add a line such as
   `!fixtures/test-results/` to the end of your `.gitignore` after the update.
+- **Stop a pasted key before it reaches your main branch.** On GitHub, a pull request whose
+  commits add a recognisable key or token, such as an AWS or GitHub one or a private key,
+  can no longer merge, and you turn nothing on. The message names the file, the line and
+  the kind of key, never the value. A made-up key in a test is allowed one at a time, with a
+  reason. Only new commits are searched, so a key already in your history holds nothing up,
+  and still has to be replaced. An ordinary password is not found.
 
 ## [0.21.0] — 2026-12-24
 

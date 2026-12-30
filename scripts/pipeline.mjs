@@ -25,6 +25,8 @@
  * `to-main` reads paths on standard input, one per line, and prints `yes <path>` or
  * `no <path>` for each: whether a commit of it may go straight to a main branch that is
  * not gated, from pipeline/prose.txt and the framework paths; the commit hook asks it.
+ * `run framework` also searches the commits a GitHub event brings for known kinds of keys
+ * (known-keys.mjs), and fails on one the project does not allow.
  * The block at the bottom runs only when this file is the program.
  * In GitHub Actions a failing command also ends with an error annotation carrying what it said.
  */
@@ -2419,6 +2421,48 @@ function chosenTests(root, value) {
 }
 
 /**
+ * Searches the commits this GitHub event brings for known kinds of keys, before the
+ * framework's tests, so a failure there does not hide a key. Imported here, not at the
+ * top: several guards copy this script into a scratch project without known-keys.mjs.
+ * @returns {Promise<number>} 0 when they add none, or outside GitHub Actions
+ */
+async function newKeys(root) {
+  if (process.env.GITHUB_ACTIONS !== 'true') return 0;
+  const { checkEvent } = await import('./known-keys.mjs');
+  const { lines, exit } = await checkEvent(root);
+  (exit === 0 ? process.stdout : process.stderr).write(lines.map((line) => `${line}\n`).join(''));
+  return exit;
+}
+
+/** The framework's own tests, the project's framework script and, for the gate, the missing review records. */
+async function frameworkChecks(root, script, env, output) {
+  delete env.TROPIS_REVIEW_RECORD;
+  if (output !== undefined) env.TROPIS_REVIEW_RECORD = 'gate';
+  const tests = spawnSync('npm', ['--prefix', '.tropis', 'test'], { cwd: root, env, stdio: 'inherit' });
+  const status = tests.status ?? 1;
+  if (status !== 0) {
+    process.stderr.write(`framework: npm --prefix .tropis test exited ${status}\n`);
+    return status;
+  }
+  if (existsSync(script)) {
+    const scripted = stageScript(root, 'framework', script, env);
+    if (scripted !== 0) return scripted;
+  }
+  if (output === undefined) return 0;
+  // The same call the review-record guard makes, so the gate names what the guard left
+  // out. Imported here, not at the top: several guards copy this script into a scratch
+  // .tropis/scripts/ without review-records.js and its imports.
+  const { onPullRequest, reviewRecordFindings } = await import('./review-records.js');
+  const missing = reviewRecordFindings(root, { pullRequest: onPullRequest() }).missing
+    .map((entry) => entry.slice(0, entry.indexOf(': a handover report')));
+  for (const name of missing) {
+    process.stderr.write(`framework: ${name} has a handover report and no review record; the code stages run, and the gate holds until the record is written\n`);
+  }
+  appendFileSync(output, `review-record=${missing.join(' ')}\n`);
+  return 0;
+}
+
+/**
  * Exit status of one stage, run from the project root. `--branch <branch>`
  * after `end-to-end` runs the stage as `branch deploy` runs its script, with
  * `TROPIS_ENVIRONMENT` and `TROPIS_BRANCH` set, and refuses as `branch` does
@@ -2555,30 +2599,9 @@ async function runCommand(root, stage, rest = []) {
   if (titles !== undefined) env.TROPIS_TEST_TITLES = titles;
   const script = join(root, 'pipeline', `${stage}.sh`);
   if (stage === 'framework') {
-    delete env.TROPIS_REVIEW_RECORD;
-    if (output !== undefined) env.TROPIS_REVIEW_RECORD = 'gate';
-    const tests = spawnSync('npm', ['--prefix', '.tropis', 'test'], { cwd: root, env, stdio: 'inherit' });
-    const status = tests.status ?? 1;
-    if (status !== 0) {
-      process.stderr.write(`framework: npm --prefix .tropis test exited ${status}\n`);
-      return status;
-    }
-    if (existsSync(script)) {
-      const scripted = stageScript(root, stage, script, env);
-      if (scripted !== 0) return scripted;
-    }
-    if (output === undefined) return 0;
-    // The same call the review-record guard makes, so the gate names what the guard left
-    // out. Imported here, not at the top: several guards copy this script into a scratch
-    // .tropis/scripts/ without review-records.js and its imports.
-    const { onPullRequest, reviewRecordFindings } = await import('./review-records.js');
-    const missing = reviewRecordFindings(root, { pullRequest: onPullRequest() }).missing
-      .map((entry) => entry.slice(0, entry.indexOf(': a handover report')));
-    for (const name of missing) {
-      process.stderr.write(`framework: ${name} has a handover report and no review record; the code stages run, and the gate holds until the record is written\n`);
-    }
-    appendFileSync(output, `review-record=${missing.join(' ')}\n`);
-    return 0;
+    const keys = await newKeys(root);
+    const checks = await frameworkChecks(root, script, env, output);
+    return checks || keys;
   }
   if (!existsSync(script)) {
     process.stdout.write(`${stage}: empty — no pipeline/${stage}.sh\n`);
@@ -3336,7 +3359,7 @@ function commandList() {
     'node .tropis/scripts/pipeline.mjs clean',
     '# When the plan says framework=run, before the framework stage.',
     'npm --prefix .tropis ci',
-    '# When the plan says framework=run. It says skipped only on a push whose files passed. --output names the plans that lack a review record, for the gate.',
+    '# When the plan says framework=run. It says skipped only on a push whose files passed. In GitHub Actions it also searches the new commits for known kinds of keys, and needs the whole history: fetch-depth 0. --output names the plans that lack a review record, for the gate.',
     'node .tropis/scripts/pipeline.mjs run framework --output "$OUTPUT"',
   ];
   for (const stage of STAGES) {

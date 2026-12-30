@@ -6,7 +6,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -122,6 +122,13 @@ function runPipeline(root, args, { env, input } = {}) {
     env: { ...process.env, GITHUB_ACTIONS: '', TROPIS_REMOVE_RETRY_SECONDS: '0', ...env },
     input,
   });
+}
+
+/** What GitHub gives a job of the event that started it, in a file inside the ignored .git. */
+function eventEnv(root, name, event) {
+  const path = join(root, '.git', 'event.json');
+  writeFileSync(path, JSON.stringify({ repository: { default_branch: 'main' }, ...event }));
+  return { GITHUB_EVENT_NAME: name, GITHUB_EVENT_PATH: path };
 }
 
 function parsePlan(stdout) {
@@ -3292,7 +3299,7 @@ describe('a failure in GitHub Actions', () => {
   it('annotates a failed framework check', () => {
     const root = repository();
     write(root, '.tropis/package.json', '{"scripts":{"test":"false"}}\n');
-    const result = runPipeline(root, ['run', 'framework'], { env: inActions });
+    const result = runPipeline(root, ['run', 'framework'], { env: { ...inActions, ...eventEnv(root, 'workflow_dispatch', {}) } });
     expect(result.status).toBe(1);
     expect(annotations(result.stderr)).toEqual(['::error title=pipeline run framework failed::framework: npm --prefix .tropis test exited 1']);
   });
@@ -3377,6 +3384,28 @@ describe('run, gate and commands', () => {
     write(root, 'pipeline/framework.sh', 'exit 4\n');
     const result = runPipeline(root, ['run', 'framework']);
     expect(result.status).toBe(4);
+  });
+
+  // covers integration: a-known-key-in-a-pull-request-holds-the-merge#1
+  // covers integration: a-known-key-in-a-pull-request-holds-the-merge#3
+  // covers integration: a-known-key-in-a-pull-request-holds-the-merge#4
+  it.each(['pull_request', 'push'])('fails the framework stage on a %s that adds a known key, though its tests pass', (name) => {
+    const root = repository();
+    write(root, '.tropis/package.json', '{"scripts":{"test":"true"}}\n');
+    const base = commit(root, 'base');
+    const secret = createHash('sha256').update('made up').digest('hex').slice(0, 36);
+    write(root, 'src/a.js', `const token = '${['ghp', secret].join('_')}';\n`);
+    const head = commit(root, 'a key');
+    const event = name === 'push' ? { before: base, after: head } : { pull_request: { base: { sha: base }, head: { sha: head } } };
+    const env = { GITHUB_ACTIONS: 'true', ...eventEnv(root, name, event) };
+    const out = join(root, '.git', 'output');
+    const held = runPipeline(root, ['run', 'framework', '--output', out], { env });
+    expect(held.status).toBe(1);
+    expect(held.stderr).toContain('src/a.js:1: GitHub token');
+    expect(held.stderr).toMatch(/^::error title=pipeline run framework failed::known-keys: /m);
+    expect(held.stdout + held.stderr).not.toContain(secret);
+    // Outside GitHub Actions there is no event, so a run by hand searches nothing.
+    expect(runPipeline(root, ['run', 'framework']).status).toBe(0);
   });
 
   it('stops the framework stage when its tests fail', () => {
