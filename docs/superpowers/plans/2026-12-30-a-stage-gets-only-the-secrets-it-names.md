@@ -362,6 +362,17 @@ Second review:
 The fixes after the second review take out what it found wrong or are mechanical, and had no
 review of their own beyond the cases and the full self-check.
 
+A third fresh subagent on Opus (191,746 tokens) reviewed how the branch was combined with the two
+items it merges after, at 3e6f31d. It found nothing of the three lost, and one thing wrong:
+
+1. Staging a commit from before this release ran a command that commit does not have — fixed: both
+   install steps of the staging workflow are skipped there, and a case holds it.
+
+After combining, the case about a secret both a pull request and production use needed an event
+for the new search of commits, and got one. The full self-check was not run again here on the
+combined branch: the guards it touches passed one by one, and the pull request's required check
+runs all of them.
+
 No screen changes, so there is no manual check.
 
 ### Learnings routed

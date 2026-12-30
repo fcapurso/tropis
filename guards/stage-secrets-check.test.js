@@ -161,8 +161,10 @@ describe('the shipped workflows', () => {
         else if (id === 'deploy' && file === 'tropis-pipeline.yml') expect(named).toBe("${{ github.event_name == 'pull_request' && 'branch-deploy' || 'deploy' }}");
         else if (id === 'branch-sweep') expect(named).toBe('branch-list');
         else expect(named.split(' ').sort()).toEqual([...new Set(own.slice(1).flatMap((b) => b.serves.split(', ')))].sort());
-        // The step runs whenever the first script's step does.
-        if (own[0].if !== undefined) expect(own[0].if).toBe(own[1].if);
+        // The step runs whenever the first script's step does, but that staging runs on a chosen
+        // commit, which may be older than the command.
+        if (file === 'tropis-staging.yml') expect(own[0].if).toBe("${{ hashFiles('.tropis/scripts/stage-secrets.mjs') != '' }}");
+        else if (own[0].if !== undefined) expect(own[0].if).toBe(own[1].if);
       }
     }
   });
