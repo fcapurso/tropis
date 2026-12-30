@@ -398,6 +398,9 @@
     },
     "own-workflows-can-run-the-same-secret-checks": {
       "state": "planning"
+    },
+    "a-saved-secret-in-a-pull-request-holds-the-merge": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -419,6 +422,7 @@
     "a-job-leaves-no-test-output-on-the-runner": "2026-12-30T17:29:16Z",
     "stage-output-is-cleaned-before-it-reaches-the-log": "2026-12-30T17:29:19Z",
     "pictures-of-a-test-are-checked-as-they-are-taken": "2026-12-30T17:29:22Z",
-    "own-workflows-can-run-the-same-secret-checks": "2026-12-30T17:29:24Z"
+    "own-workflows-can-run-the-same-secret-checks": "2026-12-30T17:29:24Z",
+    "a-saved-secret-in-a-pull-request-holds-the-merge": "2026-12-30T17:29:26Z"
   }
 }
