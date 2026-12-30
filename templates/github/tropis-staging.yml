@@ -28,7 +28,8 @@ on:
 # run any fork's code. The operator guide's pipeline section says how to choose.
 # Clean: a runner of your own keeps its disk between jobs, so there every job ends, also
 # after a failure, by deleting what it left (pipeline.mjs clean, FW-156). It stays the
-# last step, after the uploads.
+# last step, after the uploads. A commit from before the release that brought it has no
+# such script, and the step is then skipped.
 jobs:
   framework:
     uses: ./.github/workflows/tropis-framework-checks.yml
@@ -74,7 +75,7 @@ jobs:
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
       - name: clean
-        if: ${{ always() && runner.environment == 'self-hosted' }}
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
         run: node .tropis/scripts/pipeline.mjs clean
 
   deploy:
@@ -127,5 +128,5 @@ jobs:
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
       - name: clean
-        if: ${{ always() && runner.environment == 'self-hosted' }}
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
         run: node .tropis/scripts/pipeline.mjs clean

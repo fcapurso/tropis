@@ -82,6 +82,36 @@ describe('pipeline.mjs clean', () => {
     expect(at.clean().status).toBe(0);
   });
 
+  // covers unit: a-job-leaves-no-test-output-on-the-runner#1
+  it('cleans a submodule a stage fetched, at any depth', () => {
+    const at = runner();
+    const library = (name, inner) => {
+      const dir = join(at.dir, name);
+      mkdirSync(dir);
+      git(dir, 'init', '-q', '-b', 'main');
+      write(dir, 'code.js', 'committed\n');
+      if (inner) git(dir, '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'add', inner, 'inner');
+      git(dir, 'add', '-A');
+      git(dir, 'commit', '-qm', name);
+      return dir;
+    };
+    const outer = library('outer-library', library('inner-library'));
+    git(at.root, '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'add', outer, 'lib');
+    git(at.root, 'commit', '-qm', 'a library');
+    git(at.root, '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'update', '--init', '--recursive');
+    for (const folder of ['lib', 'lib/inner']) {
+      write(at.root, `${folder}/test-results/trace.zip`);
+      write(at.root, `${folder}/code.js`, 'changed\n');
+    }
+    const r = at.clean();
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    for (const folder of ['lib', 'lib/inner']) {
+      expect([folder, existsSync(join(at.root, folder, 'test-results'))]).toEqual([folder, false]);
+      expect([folder, readFileSync(join(at.root, folder, 'code.js'), 'utf8')]).toEqual([folder, 'committed\n']);
+    }
+  });
+
   // covers unit: a-job-leaves-no-test-output-on-the-runner#2
   it('stays inside the working folder: a file beside it stays, and a link is deleted but not what it leads to', () => {
     const at = runner();
@@ -149,7 +179,7 @@ describe('pipeline.mjs clean', () => {
     write(at.tmp, 'left.txt');
     symlinkSync(at.dir, join(at.tmp, 'up'));
     const refused = [
-      '~/', '$TMPDIR/', '~/*', '$TMPDIR/**', at.dir, `${at.dir}/ho*`, at.root, dirname(at.root), `${at.tmp}/up/home`, '/',
+      '~/', '$TMPDIR/', '~/*', '$TMPDIR/**', '~/.*', '$TMPDIR/*.*', at.dir, `${at.dir}/ho*`, at.root, dirname(at.root), `${at.tmp}/up/home`, '/',
       'coverage/', '~/../home', '$HOME/x', '~/a*/b',
     ];
     write(at.root, 'pipeline/clean.txt', `${refused.join('\n')}\n$TMPDIR/left.txt\n`);
@@ -196,7 +226,7 @@ describe('the shipped workflows', () => {
         where,
         last: {
           name: 'clean',
-          if: "${{ always() && runner.environment == 'self-hosted' }}",
+          if: "${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}",
           run: 'node .tropis/scripts/pipeline.mjs clean',
         },
       });

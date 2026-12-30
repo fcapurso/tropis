@@ -74,8 +74,8 @@ your repository's own setting says.
 
 Setup and updates add the evidence folders, `test-results/`, `.auth/` and `.env` files to
 your `.gitignore`, so that nobody commits them by mistake. `.env.example` stays allowed,
-and so does any file a line of your own allows. A file you had already committed stays
-committed.
+and so does any other `.env` file a line of your own allows, such as `!.env.sample`. A file
+you had already committed stays committed.
 
 ## Your dependencies
 

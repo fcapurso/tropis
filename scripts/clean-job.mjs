@@ -19,7 +19,8 @@ const FORM = 'expected an absolute path, or one starting with ~/ or $TMPDIR/, wi
 
 const real = (path) => {
   try {
-    return realpathSync(path);
+    // The native one also gives a name its case as the disk holds it, where case is ignored.
+    return realpathSync.native(path);
   } catch {
     return resolve(path);
   }
@@ -48,7 +49,7 @@ export function cleanList(text, { home, tmp }) {
     if (!isAbsolute(path) || line.split(/[\\/]/).includes('..')) return [{ ...entry, error: FORM }];
     path = resolve(path);
     if (dirname(path).includes('*')) return [{ ...entry, error: FORM }];
-    if (/^\*+$/.test(basename(path))) return [{ ...entry, error: 'names everything in a folder' }];
+    if (!/[\p{L}\p{N}]/u.test(basename(path))) return [{ ...entry, error: 'its last name holds no letter or digit, so it could name everything in a folder' }];
     return [{ ...entry, path }];
   });
 }
@@ -100,7 +101,9 @@ export function cleanCommand(root, args, env = process.env) {
   // The reset first: a file the project commits may hold what the job wrote into it.
   const reset = git('reset', '--quiet', '--hard', 'HEAD');
   const cleaned = git('clean', '--quiet', '-ffdx');
-  if (reset && cleaned) say('the working folder is back to its commit; every other file in it is deleted');
+  // Neither of the two enters a submodule a stage fetched.
+  const submodules = git('submodule', '--quiet', 'foreach', '--recursive', 'git reset --quiet --hard HEAD && git clean --quiet -ffdx');
+  if (reset && cleaned && submodules) say('the working folder is back to its commit; every other file in it is deleted');
 
   const list = join(root, CLEAN_LIST);
   if (!existsSync(list)) return status;
@@ -118,7 +121,7 @@ export function cleanCommand(root, args, env = process.env) {
       if (found.length === 0) say(`${line}: already gone`);
       for (const file of found) {
         // A link is deleted itself, so only its own place counts, not where it leads.
-        const place = join(real(dirname(file)), basename(file));
+        const place = lstatSync(file).isSymbolicLink() ? join(real(dirname(file)), basename(file)) : real(file);
         if (kept.some((folder) => holds(file, folder) || holds(place, folder))) {
           fail(`${where}: ${file} is or holds the working folder, the home folder or a temporary folder, not deleted`);
           continue;

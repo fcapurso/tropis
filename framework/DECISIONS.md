@@ -6075,13 +6075,15 @@ elsewhere. Until then evidence, test results and saved sign-ins stay on that dis
 
 **Decision:** (1) The last step of every job in the shipped workflows is `pipeline.mjs clean`,
 with `always()` and only on a self-hosted runner. (2) It resets the project's folder to its
-commit and deletes every other file in it, ignored or not. (3) It then deletes what the project
+commit and deletes every other file in it, ignored or not, in submodules too. (3) It then deletes what the project
 names in `pipeline/clean.txt`, for files outside that folder. A line that would take in the
-project's folder, the home folder or a temporary folder is refused. (4) What is already gone is
+project's folder, the home folder or a temporary folder is refused, and so is one whose last
+name holds no letter or digit. (4) What is already gone is
 no failure; what cannot be deleted fails the job. (5) Anywhere but in a job on a self-hosted
 runner, it deletes nothing. (6) Setup and an update add the evidence folders, `test-results/`,
 `.auth/`, `.env` and `.env.*` to `.gitignore`, and allow `.env.example`. The two `.env` lines go
-first, because in an ignore file the last match wins and the project's own lines must.
+first, because in an ignore file the last match wins, and a project often keeps some `.env.*`
+file with a line of its own.
 
 **Alternatives considered:**
 

@@ -1147,10 +1147,11 @@ starts clean each time. Jobs on GitHub's machines keep their caches.
 A machine GitHub provides is thrown away after a job, and a runner of your own is not.
 So there every job ends, also after a failure, by deleting what it left in the project's
 folder: evidence, test results, saved sign-ins, installed packages and any other file
-your commit does not hold. A committed file the job changed goes back to the commit. The
-uploads come first, so what GitHub keeps is not affected, and the next job's checkout
-would have deleted the same files. A file your scripts write elsewhere stays, unless you
-name it in `pipeline/clean.txt`, one path per line, with `#` for comments:
+your commit does not hold, in submodules too. A committed file the job changed goes back
+to the commit. The uploads come first, so what GitHub keeps is not affected, and the
+next job's checkout would have deleted the same files. A file your scripts write
+elsewhere stays, unless you name it in `pipeline/clean.txt`, one path per line, with `#`
+for comments:
 
     # The report our end-to-end tests write.
     $TMPDIR/acme-report-*
@@ -1158,12 +1159,13 @@ name it in `pipeline/clean.txt`, one path per line, with `#` for comments:
 
 A path is absolute, or starts with `~/` for the home folder or `$TMPDIR/` for the
 system's temporary folder, and `*` may stand for any part of its last name. A path that
-is already gone is fine. One that cannot be deleted fails the job, and so does a line that
-would take in the project's folder, the home folder or a temporary folder whole. If two
-runners share a machine, name only files that a job of the other cannot be using. The
-command is `node .tropis/scripts/pipeline.mjs clean`, and it deletes nothing anywhere but
-in a job on a self-hosted runner. A workflow of your own that runs there can end with the
-same step: copy the last step of a job in `.github/workflows/tropis-pipeline.yml`.
+is already gone is fine. One that cannot be deleted fails the job, and so does a line
+that would take in the project's folder, the home folder or a temporary folder whole, or
+whose last name holds no letter or digit, such as `~/.*`. If two runners share a
+machine, name only files that a job of the other cannot be using. The command is
+`node .tropis/scripts/pipeline.mjs clean`, and it deletes nothing anywhere but in a job
+on a self-hosted runner. A workflow of your own that runs there can end with the same step:
+copy the last step of a job in `.github/workflows/tropis-pipeline.yml`.
 
 Tropis ships the pipeline and replaces its copy on update. To own the pipeline,
 copy `.github/workflows/tropis-pipeline.yml` to

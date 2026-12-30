@@ -34,7 +34,9 @@ step to it. Skip this step if your `.github/workflows/pipeline.yml` calls
   `pipeline/clean.txt`.
 - **Keep test output and `.env` files out of commits.** Your `.gitignore` gains the evidence
   folders, `test-results/`, `.auth/` and `.env` files. `.env.example` stays allowed, and
-  your own lines still win.
+  so does any other `.env` file a line of your own allows, such as `!.env.sample`. If you
+  keep files of your own in a folder named `test-results` or `.auth`, add a line such as
+  `!fixtures/test-results/` to the end of your `.gitignore` after the update.
 
 ## [0.21.0] — 2026-12-24
 
