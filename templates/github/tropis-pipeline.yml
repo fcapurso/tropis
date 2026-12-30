@@ -33,6 +33,9 @@ on:
 # label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
 # is unset or empty, or the repository is public, where a runner of your own would
 # run any fork's code. The operator guide's pipeline section says how to choose.
+# Clean: a runner of your own keeps its disk between jobs, so there every job ends, also
+# after a failure, by deleting what it left (pipeline.mjs clean, FW-156). It stays the
+# last step, after the uploads.
 jobs:
   plan:
     # A push, or a pull request's event other than its close, once the pull request
@@ -271,6 +274,9 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs host --summary "$GITHUB_STEP_SUMMARY"
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   sanity:
     needs: plan
@@ -313,6 +319,9 @@ jobs:
           name: tropis-coverage-sanity
           path: coverage/sanity/
           if-no-files-found: ignore
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   unit:
     needs: plan
@@ -355,6 +364,9 @@ jobs:
           name: tropis-coverage-unit
           path: coverage/unit/
           if-no-files-found: ignore
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   integration:
     needs: plan
@@ -404,6 +416,9 @@ jobs:
           path: integration-evidence/
           retention-days: 7
           if-no-files-found: ignore
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   end-to-end:
     needs: plan
@@ -485,6 +500,9 @@ jobs:
         run: echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 days." >> "$GITHUB_STEP_SUMMARY"
         env:
           EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   # Opening or reopening a pull request that is not prose creates the environment,
   # and so does the first push that gives a prose pull request other changes, once
@@ -530,6 +548,9 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   # On a pull request with a filled branch slot, the end-to-end stage tests the
   # pull request's own commit in its environment. It waits for the other stages
@@ -602,6 +623,9 @@ jobs:
         run: echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 days." >> "$GITHUB_STEP_SUMMARY"
         env:
           EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   # The end-to-end tests the main branch owes, in a project with environments that keeps
   # pipeline/end-to-end-reach.txt: on the commit just merged, in an environment kept for
@@ -691,6 +715,9 @@ jobs:
         run: echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 days." >> "$GITHUB_STEP_SUMMARY"
         env:
           EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   # A condition with no status function is combined with success(), which is
   # false once an empty stage was skipped. always() runs the gate anyway.
@@ -731,6 +758,9 @@ jobs:
             "integration=$INTEGRATION" "end-to-end=$END_TO_END" "end-to-end-deployed=$END_TO_END_DEPLOYED" \
             "review-record=$REVIEW_RECORD")
           echo "deploy=${decision#deploy=}" >> "$GITHUB_OUTPUT"
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   # !cancelled() rather than always(), so a cancelled run does not deploy.
   # A skipped create is not a failure: a later push still deploys.
@@ -772,6 +802,9 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs run deploy
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   # A closed pull request labelled tropis-environment starts this job alone: branch
   # create labels a pull request before it creates its environment, so a pull
@@ -824,6 +857,9 @@ jobs:
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
   # The net under branch-remove. A pull request closed while in merge conflict starts
   # no run, so branch-remove never runs for it; an event can also be lost, or a removal
   # fail. This removes, through remove.sh, each environment pipeline/branch/list.sh
@@ -867,3 +903,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean

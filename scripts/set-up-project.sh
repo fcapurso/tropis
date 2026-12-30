@@ -184,6 +184,17 @@ append_once() {
   if [ -s "$file" ] && [ -n "$(tail -c1 "$file")" ]; then printf '\n' >> "$file"; fi
   printf '%s\n' "$line" >> "$file"
 }
+# Put first in the file instead of last, for a line that must lose to the project's own: in
+# an ignore file the last match wins. Compared as it stands: the project's /.env covers no
+# .env deeper in the project.
+prepend_once() {
+  local file="$PROJECT/$1" line="$2" rest=""
+  if [ -f "$file" ]; then
+    if grep -qxF -- "$line" "$file"; then return 0; fi
+    rest=$(cat "$file"; printf x)
+  fi
+  printf '%s\n%s' "$line" "${rest%x}" > "$file"
+}
 # An export-ignore line for $1, anchored to the root. Skipped when the project already has
 # a line for that path, with or without the slash, that sets, unsets (-export-ignore) or
 # unspecifies (!export-ignore) the attribute: a later line wins, so appending would undo
@@ -204,6 +215,15 @@ append_once .gitignore '.claude/settings.local.json'
 append_once .gitignore 'docs/backlog-board/index.html'
 append_once .gitignore 'docs/testing/'
 append_once .gitignore 'coverage/'
+append_once .gitignore 'end-to-end-evidence/'
+append_once .gitignore 'integration-evidence/'
+append_once .gitignore 'test-results/'
+append_once .gitignore '.auth/'
+# First, so that a project's own line that keeps one, such as !.env.test, still wins; the
+# example file last, so that it is kept under a wider line the project has, such as .env*.
+prepend_once .gitignore '.env.*'
+prepend_once .gitignore '.env'
+append_once .gitignore '!.env.example'
 append_once .gitattributes '# The framework and its planning material: kept out of any exported copy (git archive).'
 for p in .claude/ .tropis/ CLAUDE.md AGENTS.md feature-catalog.yaml \
          docs/superpowers/ docs/backlog-board/ docs/verification/ docs/project-brief.md docs/readme/ \

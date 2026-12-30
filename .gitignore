@@ -1,3 +1,5 @@
+.env
+.env.*
 .self-check/
 .tropis/node_modules/
 # Also a link of that name, which a worktree may make to share an install; the line above matches only a folder.
@@ -7,3 +9,8 @@ docs/backlog-board/index.html
 coverage/
 .tropis/docs-site/node_modules/
 docs/testing/
+end-to-end-evidence/
+integration-evidence/
+test-results/
+.auth/
+!.env.example

@@ -26,6 +26,9 @@ on:
 # label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
 # is unset or empty, or the repository is public, where a runner of your own would
 # run any fork's code. The operator guide's pipeline section says how to choose.
+# Clean: a runner of your own keeps its disk between jobs, so there every job ends, also
+# after a failure, by deleting what it left (pipeline.mjs clean, FW-156). It stays the
+# last step, after the uploads.
 jobs:
   framework:
     uses: ./.github/workflows/tropis-framework-checks.yml
@@ -70,6 +73,9 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs run ${{ matrix.stage }}
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   deploy:
     needs: stages
@@ -120,3 +126,6 @@ jobs:
       - run: node .tropis/scripts/pipeline.mjs staging deploy --summary "$GITHUB_STEP_SUMMARY"
         env:
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean

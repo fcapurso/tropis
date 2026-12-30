@@ -936,6 +936,45 @@ describe('take-version.mjs', () => {
     expect(r.stdout).toContain('extra');
   }), SLOW);
 
+  // covers integration: a-job-leaves-no-test-output-on-the-runner#4
+  it('puts the ignore lines for .env files first, so the project\'s own lines still win, and the others last', () => inWorld({}, (w) => {
+    const own = '# Ours.\n/test-results/\n.env.*\n!.env.test\n';
+    write(w.project, '.gitignore', own);
+    w.commit();
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    const ignore = read(w.project, '.gitignore');
+    expect(ignore.startsWith(`.env\n${own}`)).toBe(true);
+    const lines = ignore.split('\n');
+    for (const line of ['.env', '.env.*', '!.env.example', 'end-to-end-evidence/', 'integration-evidence/', '.auth/']) {
+      expect([line, lines.filter((l) => l === line).length]).toEqual([line, 1]);
+    }
+    expect(lines).not.toContain('test-results/');
+    const ignored = (path) => spawnSync('git', ['check-ignore', '-q', path], { cwd: w.project }).status === 0;
+    expect(['.env', '.env.local', '.env.test', '.env.example', 'e2e/.auth/user.json', 'test-results/a'].map((path) => [path, ignored(path)]))
+      .toEqual([['.env', true], ['.env.local', true], ['.env.test', false], ['.env.example', false], ['e2e/.auth/user.json', true], ['test-results/a', true]]);
+  }), SLOW);
+
+  it('writes the same ignore file as setup does for a project with none, and for one with its own lines', () => {
+    for (const own of ['', '.env*\n', '/.env\n/test-results/\n', '!.env.test\nbuild']) {
+      const parent = mkdtempSync(join(tmpdir(), 'tv-same-'));
+      try {
+        const [bare, project] = ['bare', 'project'].map((name) => join(parent, name));
+        for (const dir of [bare, project]) {
+          mkdirSync(dir);
+          git(dir, 'init', '-q', '-b', 'main');
+          if (dir === project) write(dir, '.gitignore', own);
+          expect(spawnSync('bash', [join(blueprint, 'scripts/set-up-project.sh'), dir], { encoding: 'utf8' }).status).toBe(0);
+        }
+        expect(appendMissingLines(own, read(bare, '.gitignore'))).toBe(read(project, '.gitignore'));
+      } finally {
+        rmSync(parent, { recursive: true, force: true });
+      }
+    }
+  }, SLOW);
+
   it('adds no ignore or export-ignore line the project has in the other form', () => inWorld({}, (w) => {
     edit(w.project, '.gitattributes', (t) => {
       const next = t.replace(/^\/(\S+ export-ignore)$/gm, '$1');

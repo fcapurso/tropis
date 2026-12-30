@@ -4609,7 +4609,8 @@ describe('GitHub workflow', () => {
     for (const [id, job] of Object.entries(jobs)) {
       expect([id, JSON.stringify(job).includes('needs.framework')]).toEqual([id, false]);
     }
-    const hostStep = jobs.plan.steps.at(-1);
+    // Last but for the step that cleans a self-hosted runner: clean-job.test.js holds that one.
+    const hostStep = jobs.plan.steps.at(-2);
     expect(hostStep.name).toBe('host');
     expect(String(hostStep.if)).toContain('!cancelled()');
     expect(hostStep.run).toBe('node .tropis/scripts/pipeline.mjs host --summary "$GITHUB_STEP_SUMMARY"');
@@ -4748,7 +4749,7 @@ describe('GitHub workflow', () => {
     // keep, kept and the unnamed TROPIS_PACKAGES_READY step restore installed packages:
     // framework-checks-workflow.test.js holds them.
     // runner warns when TROPIS_RUNS_ON is ignored: runner-choice.test.js holds it.
-    expect(kinds).toEqual(['actions/checkout', 'sweep', 'actions/setup-node', 'plan', 'keep', 'kept', 'undefined', 'framework', 'issues', 'criteria', 'item', 'gate', 'runner', 'host']);
+    expect(kinds).toEqual(['actions/checkout', 'sweep', 'actions/setup-node', 'plan', 'keep', 'kept', 'undefined', 'framework', 'issues', 'criteria', 'item', 'gate', 'runner', 'host', 'clean']);
     expect(steps[0].with['fetch-depth']).toBe(0);
     const framework = steps.find((step) => step.id === 'framework');
     expect(framework.if).toBe("${{ steps.plan.outputs.framework == 'run' }}");
@@ -4759,7 +4760,7 @@ describe('GitHub workflow', () => {
     expect(env.GH_TOKEN).toBeUndefined();
     expect(jobs.plan.outputs.framework).toBe('${{ steps.plan.outputs.framework }}');
     expect(jobs.plan.outputs['framework-result']).toBe("${{ (steps.issues.outcome == 'failure' || steps.criteria.outcome == 'failure' || steps.item.outcome == 'failure') && 'failure' || steps.framework.outcome }}");
-    const host = steps.at(-1);
+    const host = steps.at(-2);
     expect(host.name).toBe('host');
     expect(host.if).toBe('${{ !cancelled() }}');
   });
@@ -5223,7 +5224,7 @@ describe('GitHub workflow', () => {
       expect(link.if).toBe("${{ !cancelled() && steps.evidence.outputs.artifact-url != '' }}");
       expect(link.run).toBe(EVIDENCE_LINK);
       expect(link.env).toEqual({ EVIDENCE_URL: '${{ steps.evidence.outputs.artifact-url }}' });
-      expect(steps.at(-1)).toBe(link);
+      expect(steps.at(-2)).toBe(link);
     }
   });
 
@@ -5242,7 +5243,7 @@ describe('GitHub workflow', () => {
     const steps = jobs.integration.steps;
     const run = steps.findIndex((step) => step.run === 'node .tropis/scripts/pipeline.mjs run integration');
     expect(run).toBeGreaterThan(-1);
-    const upload = steps.at(-1);
+    const upload = steps.at(-2);
     expect(steps.indexOf(upload)).toBeGreaterThan(run);
     expect(upload.if).toBe('failure()');
     expect(upload.uses).toBe('actions/upload-artifact@v7');

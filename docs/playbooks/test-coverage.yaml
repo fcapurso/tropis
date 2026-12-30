@@ -39,6 +39,8 @@ paths:
     automated: guards/check-version.test.js
   - path: scripts/ci-minutes.mjs
     automated: guards/ci-minutes.test.js
+  - path: scripts/clean-job.mjs
+    automated: guards/clean-job.test.js
   - path: scripts/closing-issues.mjs
     automated: guards/closing-issues.test.js
   - path: scripts/command-at-position.py
@@ -188,6 +190,8 @@ paths:
   - path: guards/check-version.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/ci-minutes.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/clean-job.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/closing-issues.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy

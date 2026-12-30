@@ -158,7 +158,11 @@ features:
       says. A scheduled or otherwise unattended job, or one that deploys to production or
       does anything else that cannot be undone, keeps its runner, with the comment
       `# Stays on GitHub's runners: <why>` above its `runs-on`. Apply each on yes. While the
-      variable is set, the framework checks fail on a job left with neither.
+      variable is set, the framework checks fail on a job left with neither. Last, look in
+      the stage scripts and the test tool's configuration for files written outside the
+      project's folder, such as a report in a temporary folder or a saved sign-in in the
+      home folder, and propose a line in `pipeline/clean.txt` for each: a job deletes only
+      what is in the project's folder by itself.
     move: >-
       Set `TROPIS_RUNS_ON` to the labels the project's own workflows already ask for, then go
       on as for adopting it.

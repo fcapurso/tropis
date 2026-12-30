@@ -6060,3 +6060,41 @@ holds releases until a run passes. The staging run asks at its tag step, after i
 one started by hand on a held commit fails late. A project with the list whose host is not
 GitHub cannot release, as its main branch's runs cannot be read. A project that drops the list
 is no longer held by what its main branch owed: the pull request that drops it ran every test.
+
+## FW-156: On a runner of the project's own, each job ends by deleting everything it left
+
+**Covers:** self-hosted runners, pipeline.mjs clean, clean.txt, evidence, saved sign-ins, .gitignore, .env files
+
+**Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
+`a-job-leaves-no-test-output-on-the-runner`
+
+**Context:** Since FW-106 a project can run its jobs on a machine of its own. A machine GitHub
+provides is thrown away after a job; a project's own keeps its disk. The next job's checkout
+cleans the project's folder, but that can be days later, and it never reaches a file written
+elsewhere. Until then evidence, test results and saved sign-ins stay on that disk.
+
+**Decision:** (1) The last step of every job in the shipped workflows is `pipeline.mjs clean`,
+with `always()` and only on a self-hosted runner. (2) It resets the project's folder to its
+commit and deletes every other file in it, ignored or not. (3) It then deletes what the project
+names in `pipeline/clean.txt`, for files outside that folder. A line that would take in the
+project's folder, the home folder or a temporary folder is refused. (4) What is already gone is
+no failure; what cannot be deleted fails the job. (5) Anywhere but in a job on a self-hosted
+runner, it deletes nothing. (6) Setup and an update add the evidence folders, `test-results/`,
+`.auth/`, `.env` and `.env.*` to `.gitignore`, and allow `.env.example`. The two `.env` lines go
+first, because in an ignore file the last match wins and the project's own lines must.
+
+**Alternatives considered:**
+
+- *A list of folders to delete.* It would miss the folder a project's test tool chose, and say
+  nothing. Deleting everything costs nothing, since the next checkout does the same.
+- *A hook of the runner itself, run after each job.* It is set on each machine, outside the
+  repository, so nothing would show that one lacks it.
+- *A warning instead of a failure when a file cannot be deleted.* It is easily missed, and a
+  file the runner's user cannot delete stops the next checkout anyway.
+- *Keeping coverage reports for 7 days too.* The testing page reads the main branch's newest
+  report, which can be older than a week.
+
+**Consequences:** A job that is killed, or whose machine goes off, does not reach the step, and
+the next checkout then cleans as before. A project that owns its copy of the pipeline adds the
+step by hand. Two runners on one machine share its temporary folder, so `pipeline/clean.txt`
+must not name what the other's job is using.

@@ -86,7 +86,7 @@ Refuse to continue if that exits non-zero. It writes these, inside the project o
 | `AGENTS.md` | the entry file, from the template |
 | `CLAUDE.md` | the single line `@AGENTS.md` |
 | `feature-catalog.yaml`, `docs/verification/README.md` | the backlog, and the record of manual checks: one file per check in `docs/verification/`, the README holding the entry template |
-| `.gitignore`, `.gitattributes` | lines appended once, never replacing yours: ignore `.tropis/node_modules/`, and keep the framework out of any exported copy |
+| `.gitignore`, `.gitattributes` | lines added once, never replacing yours: ignore `.tropis/node_modules/`, what test runs leave (evidence, `test-results/`, sign-ins saved in `.auth/`) and `.env` files other than `.env.example`, and keep the framework out of any exported copy |
 
 It does not commit. A project's additions to a framework document go in its own `AGENTS.md`, because each framework version replaces `.claude/framework/`.
 

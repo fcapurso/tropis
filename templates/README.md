@@ -608,6 +608,7 @@ where an update merges one or moves it, its report says so.
 | `pipeline/prose.txt` | the pipeline's plan, its branch environments and the paperwork queue; the commit hook, through `pipeline.mjs to-main` | one pattern per line: *The pipeline* |
 | `pipeline/<stage>.sh` | `pipeline.mjs run <stage>` | a bash script run from the project root: *The pipeline* |
 | `pipeline/install.sh`, `pipeline/keep.txt` | `pipeline.mjs`, before the first script a job runs, and `pipeline.mjs keep` | a bash script; a path and a version file per line: *The pipeline* |
+| `pipeline/clean.txt` | `pipeline.mjs clean`, the last step of each job on a runner of your own | a path outside the project's folder per line: *The pipeline* |
 | `pipeline/framework.sh` | the framework stage, after the framework's own checks | a bash script |
 | `pipeline/branch/` | `pipeline.mjs branch`, `plan` and `branch sweep` | `create.sh`, `deploy.sh`, `remove.sh`, and `list.sh` and `permanent.txt` where used: *The pipeline* |
 | `pipeline/staging/` | `.github/workflows/tropis-staging.yml`, through `pipeline.mjs staging` | `reset.sh` and `deploy.sh`: `/release` |
@@ -1142,6 +1143,27 @@ caches are skipped` and the reason, and its setup-node step lists
 `package-manager-cache: false` among its inputs. `pipeline/keep.txt` is not used
 there: what it names stays on the runner's own disk between jobs, unless the runner
 starts clean each time. Jobs on GitHub's machines keep their caches.
+
+A machine GitHub provides is thrown away after a job, and a runner of your own is not.
+So there every job ends, also after a failure, by deleting what it left in the project's
+folder: evidence, test results, saved sign-ins, installed packages and any other file
+your commit does not hold. A committed file the job changed goes back to the commit. The
+uploads come first, so what GitHub keeps is not affected, and the next job's checkout
+would have deleted the same files. A file your scripts write elsewhere stays, unless you
+name it in `pipeline/clean.txt`, one path per line, with `#` for comments:
+
+    # The report our end-to-end tests write.
+    $TMPDIR/acme-report-*
+    ~/.acme/sign-in.json
+
+A path is absolute, or starts with `~/` for the home folder or `$TMPDIR/` for the
+system's temporary folder, and `*` may stand for any part of its last name. A path that
+is already gone is fine. One that cannot be deleted fails the job, and so does a line that
+would take in the project's folder, the home folder or a temporary folder whole. If two
+runners share a machine, name only files that a job of the other cannot be using. The
+command is `node .tropis/scripts/pipeline.mjs clean`, and it deletes nothing anywhere but
+in a job on a self-hosted runner. A workflow of your own that runs there can end with the
+same step: copy the last step of a job in `.github/workflows/tropis-pipeline.yml`.
 
 Tropis ships the pipeline and replaces its copy on update. To own the pipeline,
 copy `.github/workflows/tropis-pipeline.yml` to

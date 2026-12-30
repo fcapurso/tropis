@@ -64,6 +64,19 @@ not passed, and lets nobody bypass it. The release tag ruleset stops a pushed ta
 moved by anyone but a repository administrator, so a version names the code that was
 released.
 
+## What a test run leaves behind
+
+On a runner of your own, each job of the pipeline ends by deleting what it left in the
+project's folder, such as evidence, test results and saved sign-ins, also when it failed.
+List what your scripts write elsewhere on that machine in `pipeline/clean.txt`, and that is
+deleted too. GitHub keeps uploaded evidence for 7 days, and coverage reports for as long as
+your repository's own setting says.
+
+Setup and updates add the evidence folders, `test-results/`, `.auth/` and `.env` files to
+your `.gitignore`, so that nobody commits them by mistake. `.env.example` stays allowed,
+and so does any file a line of your own allows. A file you had already committed stays
+committed.
+
 ## Your dependencies
 
 Tropis's own packages are installed into `.tropis/` and never become your product's
