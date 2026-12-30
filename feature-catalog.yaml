@@ -12001,7 +12001,7 @@
 # Release 1.
 - id: stage-output-is-cleaned-before-it-reaches-the-log
   title: A stage's output is cleaned of secrets on its way to the job log
-  status: shaped
+  status: building
   value: Reading a failed run's log, or giving it to someone, gives away no session and
     nothing a test typed. GitHub hides only the values saved as secrets, so a cookie, a
     one-time code or a secret written in another form passes unseen.
@@ -12025,7 +12025,7 @@
   layer: product
   blockedBy: [evidence-is-searched-before-it-is-uploaded]
   modules: []
-  refs: []
+  refs: [docs/superpowers/plans/2026-12-30-stage-output-is-cleaned-before-it-reaches-the-log.md]
 
 # Release 1.
 - id: own-workflows-can-run-the-same-secret-checks
