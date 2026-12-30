@@ -17,7 +17,26 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+### What to do by hand
+
+**If you own a copy of the pipeline and run it on a machine of your own**, add the clean-up
+step to it. Skip this step if your `.github/workflows/pipeline.yml` calls
+`tropis-pipeline.yml`.
+
+- In your `project-pipeline.yml`, end each job with the step called `clean` that ends each
+  job of `.github/workflows/tropis-pipeline.yml`.
+
+### What you can now do
+
+- **Leave nothing on a runner of your own.** Each job now ends by deleting what it left in
+  the project's folder: evidence, test results, saved sign-ins. It does so after a failure
+  too. If your scripts write files elsewhere on that machine, name them in
+  `pipeline/clean.txt`.
+- **Keep test output and `.env` files out of commits.** Your `.gitignore` gains the evidence
+  folders, `test-results/`, `.auth/` and `.env` files. `.env.example` stays allowed, and
+  so does any other `.env` file a line of your own allows, such as `!.env.sample`. If you
+  keep files of your own in a folder named `test-results` or `.auth`, add a line such as
+  `!fixtures/test-results/` to the end of your `.gitignore` after the update.
 
 ## [0.21.0] — 2026-12-24
 

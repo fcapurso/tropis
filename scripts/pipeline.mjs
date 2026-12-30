@@ -20,6 +20,7 @@
  * pipeline/end-to-end-reach.txt, a pull request's plan also chooses the end-to-end
  * tests its change reaches, a push runs those the pull requests merged since the main
  * branch last passed did not run (`owed` says which), and `reach` checks the list.
+ * `clean` ends each job on a self-hosted runner: it deletes what the job left.
  * `release-hold` says whether one that failed or has not finished holds a release.
  * `to-main` reads paths on standard input, one per line, and prints `yes <path>` or
  * `no <path>` for each: whether a commit of it may go straight to a main branch that is
@@ -3331,6 +3332,8 @@ function commandList() {
     'node .tropis/scripts/pipeline.mjs permissions',
     '# In each job that runs a stage, before it, where the host keeps files between jobs. Prints key= and paths for the host\'s cache; on an exact hit, set TROPIS_PACKAGES_READY=true for the steps after it.',
     'node .tropis/scripts/pipeline.mjs keep',
+    '# Last in every job, also after a failure, on a machine that keeps its disk between jobs. Deletes every file the job left in its checkout, and those pipeline/clean.txt names. Not on GitHub Actions: set RUNNER_ENVIRONMENT=self-hosted and GITHUB_WORKSPACE to the checkout for this command alone.',
+    'node .tropis/scripts/pipeline.mjs clean',
     '# When the plan says framework=run, before the framework stage.',
     'npm --prefix .tropis ci',
     '# When the plan says framework=run. It says skipped only on a push whose files passed. --output names the plans that lack a review record, for the gate.',
@@ -3677,6 +3680,17 @@ if (ranDirectly) (async () => {
       process.exitCode = 1;
     } else {
       process.exitCode = keepCommand(root);
+    }
+  } else if (command === 'clean') {
+    const { cleanCommand, ELSEWHERE } = await import('./clean-job.mjs');
+    // It deletes, so it must find the project's own repository, whatever a job has set.
+    for (const name of ELSEWHERE) delete process.env[name];
+    const root = projectRoot();
+    if (!root) {
+      process.stderr.write('pipeline: not a git repository\n');
+      process.exitCode = 1;
+    } else {
+      process.exitCode = cleanCommand(root, args);
     }
   } else if (command === 'commands') {
     process.stdout.write(commandList());

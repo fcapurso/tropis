@@ -4477,6 +4477,8 @@ const EVIDENCE_LINK = 'echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 da
 
 // A run step other than the two that restore installed packages (pipeline.mjs keep and
 // the TROPIS_PACKAGES_READY line), which framework-checks-workflow.test.js checks.
+// The last step of every job: clean-job.test.js holds it.
+const CLEAN = 'node .tropis/scripts/pipeline.mjs clean';
 const isProjectRun = (step) => Boolean(step.run) && step.id !== 'keep' && !String(step.run).includes('TROPIS_PACKAGES_READY');
 
 describe('GitHub workflow', () => {
@@ -4505,7 +4507,8 @@ describe('GitHub workflow', () => {
     expect(uses.filter((u) => u.startsWith('actions/cache@') || u.startsWith('actions/cache/save@'))).toEqual([]);
     expect(uses.some((u) => u.startsWith('actions/cache/restore@'))).toBe(true);
     const pipelineSteps = job.steps.filter((step) => (step.run ?? '').includes('pipeline.mjs'));
-    expect(pipelineSteps).toHaveLength(3);
+    expect(pipelineSteps).toHaveLength(4);
+    expect(pipelineSteps[3].run).toBe(CLEAN);
     expect(pipelineSteps[0].run).toContain('pipeline.mjs keep');
     expect(pipelineSteps[1].run).toContain('pipeline.mjs branch ready "$BRANCH" --file "$FILE"');
     expect(pipelineSteps[1].env.FILE).toBe('${{ inputs.file }}');
@@ -4531,7 +4534,7 @@ describe('GitHub workflow', () => {
       return steps.slice(steps.findIndex((step) => step.id === 'evidence'));
     };
     const kept = evidence('tropis-one-test.yml', 'one-test');
-    expect(kept).toHaveLength(2);
+    expect(kept).toHaveLength(3);
     expect(kept).toEqual(evidence('tropis-pipeline.yml', 'end-to-end-deployed'));
     const guide = readFileSync(join(blueprint, 'templates/README.md'), 'utf8').replace(/\s+/g, ' ');
     expect(guide).toContain('It saves no cache, and keeps `end-to-end-evidence/` as a pipeline run does, which counts against the same storage');
@@ -4609,7 +4612,8 @@ describe('GitHub workflow', () => {
     for (const [id, job] of Object.entries(jobs)) {
       expect([id, JSON.stringify(job).includes('needs.framework')]).toEqual([id, false]);
     }
-    const hostStep = jobs.plan.steps.at(-1);
+    // Last but for the step that cleans a self-hosted runner: clean-job.test.js holds that one.
+    const hostStep = jobs.plan.steps.at(-2);
     expect(hostStep.name).toBe('host');
     expect(String(hostStep.if)).toContain('!cancelled()');
     expect(hostStep.run).toBe('node .tropis/scripts/pipeline.mjs host --summary "$GITHUB_STEP_SUMMARY"');
@@ -4748,7 +4752,7 @@ describe('GitHub workflow', () => {
     // keep, kept and the unnamed TROPIS_PACKAGES_READY step restore installed packages:
     // framework-checks-workflow.test.js holds them.
     // runner warns when TROPIS_RUNS_ON is ignored: runner-choice.test.js holds it.
-    expect(kinds).toEqual(['actions/checkout', 'sweep', 'actions/setup-node', 'plan', 'keep', 'kept', 'undefined', 'framework', 'issues', 'criteria', 'item', 'gate', 'runner', 'host']);
+    expect(kinds).toEqual(['actions/checkout', 'sweep', 'actions/setup-node', 'plan', 'keep', 'kept', 'undefined', 'framework', 'issues', 'criteria', 'item', 'gate', 'runner', 'host', 'clean']);
     expect(steps[0].with['fetch-depth']).toBe(0);
     const framework = steps.find((step) => step.id === 'framework');
     expect(framework.if).toBe("${{ steps.plan.outputs.framework == 'run' }}");
@@ -4759,7 +4763,7 @@ describe('GitHub workflow', () => {
     expect(env.GH_TOKEN).toBeUndefined();
     expect(jobs.plan.outputs.framework).toBe('${{ steps.plan.outputs.framework }}');
     expect(jobs.plan.outputs['framework-result']).toBe("${{ (steps.issues.outcome == 'failure' || steps.criteria.outcome == 'failure' || steps.item.outcome == 'failure') && 'failure' || steps.framework.outcome }}");
-    const host = steps.at(-1);
+    const host = steps.at(-2);
     expect(host.name).toBe('host');
     expect(host.if).toBe('${{ !cancelled() }}');
   });
@@ -5189,6 +5193,7 @@ describe('GitHub workflow', () => {
       'node .tropis/scripts/pipeline.mjs run end-to-end --branch "$HEAD_REF" --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"',
       'node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"',
       EVIDENCE_LINK,
+      CLEAN,
     ]);
     expect(String(jobs['end-to-end'].if)).toContain("end-to-end-on != 'environment'");
     expect([].concat(jobs['end-to-end'].needs)).toEqual(['plan']);
@@ -5223,7 +5228,7 @@ describe('GitHub workflow', () => {
       expect(link.if).toBe("${{ !cancelled() && steps.evidence.outputs.artifact-url != '' }}");
       expect(link.run).toBe(EVIDENCE_LINK);
       expect(link.env).toEqual({ EVIDENCE_URL: '${{ steps.evidence.outputs.artifact-url }}' });
-      expect(steps.at(-1)).toBe(link);
+      expect(steps.at(-2)).toBe(link);
     }
   });
 
@@ -5242,7 +5247,7 @@ describe('GitHub workflow', () => {
     const steps = jobs.integration.steps;
     const run = steps.findIndex((step) => step.run === 'node .tropis/scripts/pipeline.mjs run integration');
     expect(run).toBeGreaterThan(-1);
-    const upload = steps.at(-1);
+    const upload = steps.at(-2);
     expect(steps.indexOf(upload)).toBeGreaterThan(run);
     expect(upload.if).toBe('failure()');
     expect(upload.uses).toBe('actions/upload-artifact@v7');
@@ -6270,6 +6275,7 @@ exit 1
         'node .tropis/scripts/pipeline.mjs run end-to-end --branch end-to-end-main --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"',
         'node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"',
         EVIDENCE_LINK,
+        CLEAN,
       ]);
       expect(environmentName(END_TO_END_MAIN)).toBe('end-to-end-main');
       expect(jobs.gate.steps.find((step) => step.id === 'gate').env.END_TO_END_DEPLOYED)

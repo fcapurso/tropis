@@ -650,6 +650,34 @@ describe('set-up-project.sh', () => {
     }
   });
 
+  // covers integration: a-job-leaves-no-test-output-on-the-runner#4
+  it('ignores what test runs leave and .env files, and leaves an example file and what the project keeps alone', () => {
+    const left = [
+      'end-to-end-evidence/a.png', 'integration-evidence/a.txt', 'test-results/a/trace.zip',
+      '.auth/user.json', 'playwright/.auth/user.json', '.env', '.env.production', 'web/.env', 'web/.env.production',
+    ];
+    const lines = ['.env', '.env.*', '!.env.example', 'end-to-end-evidence/', 'integration-evidence/', 'test-results/', '.auth/'];
+    for (const [own, kept] of [
+      [null, []],
+      ['.env*\n', []],
+      ['/test-results/\n/.env\n!.env.test\n!.env.example\nno-newline', ['.env.test']],
+    ]) {
+      const { parent, dir } = repository(own === null ? {} : { '.gitignore': own });
+      try {
+        expect(runSetup(dir).status).toBe(0);
+        const ignored = (path) => spawnSync('git', ['check-ignore', '-q', path], { cwd: dir }).status === 0;
+        for (const path of left) expect([own, path, ignored(path)]).toEqual([own, path, true]);
+        for (const path of ['.env.example', 'web/.env.example', ...kept]) expect([own, path, ignored(path)]).toEqual([own, path, false]);
+        const text = readFileSync(join(dir, '.gitignore'), 'utf8');
+        const now = text.split('\n').map((line) => line.replace(/^\/(?!\.env$)/, ''));
+        for (const line of lines) expect([own, line, now.filter((l) => l === line).length]).toEqual([own, line, 1]);
+        if (own !== null) expect(text).toContain(own);
+      } finally {
+        rmSync(parent, { recursive: true, force: true });
+      }
+    }
+  });
+
   it('writes each export-ignore line anchored, so a file of the same name deeper in the project is exported', () => {
     const { parent, dir } = repository();
     try {
@@ -686,7 +714,7 @@ describe('set-up-project.sh', () => {
       const attrs = readFileSync(join(dir, '.gitattributes'), 'utf8').split('\n');
       const unanchored = (l) => l.replace(/^\//, '');
       expect(attrs.slice(0, 2)).toEqual(['CLAUDE.md export-ignore', '/.tropis/ export-ignore']);
-      expect(ignore[0]).toBe('/.tropis/node_modules/');
+      expect(ignore.slice(0, 3)).toEqual(['.env', '.env.*', '/.tropis/node_modules/']);
       expect(attrs.filter((l) => unanchored(l) === 'CLAUDE.md export-ignore')).toHaveLength(1);
       expect(attrs.filter((l) => unanchored(l) === '.tropis/ export-ignore')).toHaveLength(1);
       expect(ignore.filter((l) => unanchored(l) === '.tropis/node_modules/')).toHaveLength(1);

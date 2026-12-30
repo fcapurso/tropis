@@ -315,9 +315,14 @@ function patternOf(line) {
   return { path: pattern.replace(/^\//, ''), attributes };
 }
 
+/** The ignore lines that must lose to a project's own `!` line, as setup's `prepend_once` writes them. */
+const IGNORED_FIRST = ['.env', '.env.*'];
+
 /**
- * The project's text with the lines of `nextText` it lacks appended. A line with a leading
- * slash and the same line without one count as the same line. With `attributes`, an
+ * The project's text with the lines of `nextText` it lacks appended, or put first for one of
+ * IGNORED_FIRST: in an ignore file the last match wins, and the project's own must. A line with a leading
+ * slash and the same line without one count as the same line, but not for IGNORED_FIRST,
+ * where the project's /.env covers no .env deeper in it. With `attributes`, an
  * export-ignore line is also skipped when the project has any line for that path that
  * sets, unsets (-export-ignore) or unspecifies (!export-ignore) the attribute: a later
  * line wins, so appending would undo a path the project keeps in its exports.
@@ -333,7 +338,8 @@ export function appendMissingLines(projectText, nextText, { attributes = false }
     : []);
   const missing = [];
   for (const line of nextText.split('\n')) {
-    if (line === '' || have.has(unanchored(line)) || missing.includes(line)) continue;
+    const held = !attributes && IGNORED_FIRST.includes(line) ? lines.includes(line) : have.has(unanchored(line));
+    if (line === '' || held || missing.includes(line)) continue;
     if (attributes) {
       const { path, attributes: a } = patternOf(line);
       if (a.includes('export-ignore') && decided.has(path)) continue;
@@ -341,9 +347,12 @@ export function appendMissingLines(projectText, nextText, { attributes = false }
     missing.push(line);
   }
   if (missing.length === 0) return projectText;
-  const base = projectText ?? '';
+  const first = attributes ? [] : missing.filter((line) => IGNORED_FIRST.includes(line));
+  const last = missing.filter((line) => !first.includes(line));
+  const base = `${first.map((line) => `${line}\n`).join('')}${projectText ?? ''}`;
+  if (last.length === 0) return base;
   const lead = base !== '' && !base.endsWith('\n') ? '\n' : '';
-  return `${base}${lead}${missing.join('\n')}\n`;
+  return `${base}${lead}${last.join('\n')}\n`;
 }
 
 /**
