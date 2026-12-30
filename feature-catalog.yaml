@@ -11994,7 +11994,6 @@
       pages, or a password the job does not know shown as ordinary text.
   type: improvement
   layer: product
-  blockedBy: [evidence-is-searched-before-it-is-uploaded]
   modules:
     - scripts/picture-lists.mjs
     - scripts/evidence-check.mjs
