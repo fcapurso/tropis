@@ -3682,12 +3682,14 @@ if (ranDirectly) (async () => {
       process.exitCode = keepCommand(root);
     }
   } else if (command === 'clean') {
+    const { cleanCommand, ELSEWHERE } = await import('./clean-job.mjs');
+    // It deletes, so it must find the project's own repository, whatever a job has set.
+    for (const name of ELSEWHERE) delete process.env[name];
     const root = projectRoot();
     if (!root) {
       process.stderr.write('pipeline: not a git repository\n');
       process.exitCode = 1;
     } else {
-      const { cleanCommand } = await import('./clean-job.mjs');
       process.exitCode = cleanCommand(root, args);
     }
   } else if (command === 'commands') {

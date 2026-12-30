@@ -9,7 +9,7 @@
  * GITHUB_WORKSPACE: typed by hand in a checkout it would destroy uncommitted work.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
@@ -64,8 +64,17 @@ function existing(path) {
   return readdirSync(folder).filter((file) => pattern.test(file)).sort().map((file) => join(folder, file));
 }
 
-/** Variables that would point git at another repository than the project's. */
-const ELSEWHERE = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE', 'GIT_PREFIX'];
+/** The names in a folder, none where it cannot be read. */
+function entries(folder) {
+  try {
+    return readdirSync(folder);
+  } catch {
+    return [];
+  }
+}
+
+/** Variables that would point git at another repository than the one it is run in. */
+export const ELSEWHERE = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE', 'GIT_PREFIX'];
 
 /**
  * Returns the project's folder to its commit and deletes every other file in it. Git's
@@ -81,45 +90,50 @@ function cleanCheckout(root, fail) {
     whole = false;
     fail(text);
   };
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !ELSEWHERE.includes(name)));
   const git = (...command) => {
-    const ran = spawnSync('git', command, { cwd: root, env, encoding: 'utf8', maxBuffer: Infinity });
+    const ran = spawnSync('git', command, { cwd: root, encoding: 'utf8', maxBuffer: Infinity });
     if (ran.status !== 0) {
       left(`git ${command.join(' ')} failed, so files of this job are left in ${root}: ${(ran.stderr || ran.error?.message || '').trim()}`);
     }
     return ran.stdout ?? '';
   };
   // Emptied, not deleted: a commit with a submodule has its folder.
-  const empty = (folder) => {
-    const found = lstatSync(folder, { throwIfNoEntry: false });
-    if (!found) return;
-    // A folder above it may be a link the job made and git could not delete.
-    if (!holds(real(root), real(dirname(folder)))) {
-      left(`${folder} leads out of the working folder, not emptied`);
-      return;
-    }
-    for (const file of found.isDirectory() ? readdirSync(folder).map((name) => join(folder, name)) : [folder]) {
-      try {
-        rmSync(file, { recursive: true, force: true });
-      } catch (error) {
-        left(`could not delete ${file}: ${error.message}`);
+  const empty = (path) => {
+    const folder = join(root, path);
+    try {
+      const found = lstatSync(folder, { throwIfNoEntry: false });
+      if (!found) return;
+      // A folder above it may be a link the job made and git could not delete.
+      if (real(dirname(folder)) !== join(real(root), dirname(path))) {
+        left(`${folder} is reached through a link, not emptied`);
+        return;
       }
+      // One by one first, so that a file that cannot be deleted does not keep the others.
+      for (const name of found.isDirectory() ? entries(folder) : []) {
+        try {
+          rmSync(join(folder, name), { recursive: true, force: true });
+        } catch { /* The next deletion meets it again and says so. */ }
+      }
+      rmSync(folder, { recursive: true, force: true });
+      mkdirSync(folder);
+    } catch (error) {
+      left(`could not delete what this job left in ${folder}: ${error.message}`);
     }
   };
 
   // The reset first: a file the project commits may hold what the job wrote into it.
-  git('reset', '--quiet', '--hard', 'HEAD');
+  git('-c', 'submodule.recurse=false', 'reset', '--quiet', '--hard', 'HEAD');
   git('clean', '--quiet', '-ffdx');
   // Mode 160000 is a submodule, listed in .gitmodules or not.
   const submodules = git('ls-files', '--stage', '-z').split('\0')
     .filter((entry) => entry.startsWith('160000 ')).map((entry) => entry.slice(entry.indexOf('\t') + 1));
   for (const path of submodules) {
-    if (path.includes('\ufffd')) left(`the submodule ${path} has a name that is not UTF-8, not emptied`);
-    else empty(join(root, path));
+    // Such a name is not UTF-8, and no path made from it finds the folder.
+    if (path.includes('\ufffd')) left(`the submodule ${path} has a name that cannot be read, not emptied`);
+    else empty(path);
   }
-  if (submodules.length > 0 && lstatSync(join(root, '.git'), { throwIfNoEntry: false })?.isDirectory()) {
-    empty(join(root, '.git/modules'));
-  }
+  // Also where this commit has no submodule: an earlier one may have.
+  if (lstatSync(join(root, '.git'), { throwIfNoEntry: false })?.isDirectory()) empty('.git/modules');
   return whole;
 }
 
@@ -171,6 +185,10 @@ export function cleanCommand(root, args, env = process.env) {
       fail(`${where}: could not look for it: ${error.message}`);
     }
     for (const file of found) {
+      if (file.includes('\ufffd')) {
+        fail(`${where}: ${file} has a name that cannot be read, not deleted`);
+        continue;
+      }
       try {
         // A link is deleted itself, so only its own place counts, not where it leads.
         const link = lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink();

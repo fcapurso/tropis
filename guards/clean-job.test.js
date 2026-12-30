@@ -133,22 +133,65 @@ describe('pipeline.mjs clean', () => {
   // covers unit: a-job-leaves-no-test-output-on-the-runner#2
   it('cleans the project whatever repository the environment names', () => {
     const at = runner();
-    const other = join(at.dir, 'other');
+    const other = join(at.dir, 'work/app/other');
     git(at.dir, 'init', '-q', '-b', 'main', other);
     write(other, 'work.txt');
     git(other, 'add', '-A');
     git(other, 'commit', '-qm', 'other');
     write(other, 'work.txt', 'not committed\n');
     write(at.root, 'test-results/trace.zip');
-    const r = at.clean({ GIT_DIR: join(other, '.git'), GIT_WORK_TREE: other });
+    const r = at.clean({ GITHUB_WORKSPACE: join(at.dir, 'work/app'), GIT_DIR: join(other, '.git'), GIT_WORK_TREE: other });
     expect([r.status, r.stderr]).toEqual([0, '']);
     expect(readFileSync(join(other, 'work.txt'), 'utf8')).toBe('not committed\n');
     expect(existsSync(join(at.root, 'test-results'))).toBe(false);
   });
 
+  // covers unit: a-job-leaves-no-test-output-on-the-runner#1
+  it('empties what git kept of a submodule this commit no longer has', () => {
+    const at = runner();
+    write(at.root, '.git/modules/lib/config');
+    expect([at.clean().status, readdirSync(join(at.root, '.git/modules'))]).toEqual([0, []]);
+  });
+
+  // Linux alone lets a file have a name that is not UTF-8.
+  // covers unit: a-job-leaves-no-test-output-on-the-runner#1
+  (process.platform === 'linux' ? it : it.skip)('never says it deleted a file whose name it cannot read', () => {
+    const at = runner({ list: '$TMPDIR/report-*\n' });
+    git(at.root, 'update-index', '--add', '--cacheinfo', `160000,${git(at.root, 'rev-parse', 'HEAD').trim()},lib`);
+    git(at.root, 'commit', '-qm', 'a library');
+    mkdirSync(join(at.root, 'lib'));
+    const unreadable = (folder, name) => Buffer.concat([Buffer.from(`${folder}/${name}`), Buffer.from([0xe9])]);
+    writeFileSync(unreadable(join(at.root, 'lib'), 'r'), 'x');
+    writeFileSync(unreadable(at.tmp, 'report-'), 'x');
+    const r = at.clean();
+    expect(readdirSync(join(at.root, 'lib'))).toEqual([]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('has a name that cannot be read, not deleted');
+    expect(r.stdout).not.toContain('deleted ' + at.tmp);
+  });
+
+  const asUser = process.getuid?.() === 0 ? it.skip : it;
+
+  // covers unit: a-job-leaves-no-test-output-on-the-runner#1
+  asUser('goes on past a submodule folder it cannot read, and fails', () => {
+    const at = runner({ list: '$TMPDIR/report.html\n' });
+    for (const name of ['one', 'two']) git(at.root, 'update-index', '--add', '--cacheinfo', `160000,${git(at.root, 'rev-parse', 'HEAD').trim()},${name}`);
+    git(at.root, 'commit', '-qm', 'two libraries');
+    for (const name of ['one', 'two']) write(at.root, `${name}/test-results/trace.zip`);
+    write(at.tmp, 'report.html');
+    chmodSync(join(at.root, 'one'), 0);
+    const r = at.clean();
+    chmodSync(join(at.root, 'one'), 0o755);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain(`could not delete what this job left in ${join(at.root, 'one')}`);
+    expect(r.stdout).not.toContain('every other file in it is deleted');
+    expect(readdirSync(join(at.root, 'two'))).toEqual([]);
+    expect(existsSync(join(at.tmp, 'report.html'))).toBe(false);
+  });
+
   // Root can delete from a folder without write permission, so there the case cannot arise.
   // covers unit: a-job-leaves-no-test-output-on-the-runner#2
-  (process.getuid?.() === 0 ? it.skip : it)('does not follow a link git could not delete out of the working folder', () => {
+  asUser('does not follow a link git could not delete out of the working folder', () => {
     const at = runner();
     git(at.root, 'update-index', '--add', '--cacheinfo', `160000,${git(at.root, 'rev-parse', 'HEAD').trim()},pkg/dir/lib`);
     git(at.root, 'commit', '-qm', 'a library');
@@ -159,7 +202,7 @@ describe('pipeline.mjs clean', () => {
     const r = at.clean();
     chmodSync(join(at.root, 'pkg'), 0o755);
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('leads out of the working folder, not emptied');
+    expect(r.stderr).toContain('is reached through a link, not emptied');
     expect(existsSync(join(at.dir, 'outside/lib/keep.txt'))).toBe(true);
   });
 

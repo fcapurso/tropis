@@ -6100,8 +6100,9 @@ wins, and a project often keeps some `.env.*` file with a line of its own.
 - *Keeping coverage reports for 7 days too.* The testing page reads the main branch's newest
   report, which can be older than a week.
 
-**Consequences:** A job that is killed, or whose machine goes off, does not reach the step, and
-the next job then cleans the project's folder: its checkout does, and its own last step does
-the submodules. A job on a project's own runner fetches its submodules whole each time. A
-project that owns its copy of the pipeline adds the step by hand. Two runners on one machine share its temporary folder, so `pipeline/clean.txt`
-must not name what the other's job is using.
+**Consequences:** A job that is killed, or whose machine goes off, does not reach the step,
+and the next job then cleans the project's folder: its checkout does, and its own last step
+does the submodules. A job on a project's own runner fetches its submodules whole each time.
+A project that owns its copy of the pipeline adds the step by hand. Two runners on one
+machine share its temporary folder, so `pipeline/clean.txt` must not name what the other's
+job is using.
