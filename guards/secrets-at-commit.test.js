@@ -149,6 +149,10 @@ describe('a commit that adds a secret', () => {
     ['git -c user.name="A B" add a.txt; ls n*.txt | xargs git add; git commit -m x'],
     ['git \\\n  add a.txt; ls n*.txt | xargs git add; git commit -m x'],
     ['eval "git add new.txt"; git commit -m x'],
+    ['/usr/bin/git add new.txt; git commit -m x'],
+    ['git add new.txt\n\ngit commit -m x'],
+    ['(cd src && ls); git add new.txt;\ngit commit -m x'],
+    ['(cd src && git add ../new.txt)\n\ngit commit -m x 2>&1 | tail -3'],
     ['mkdir -p made; git -C made add ../new.txt; git commit -m x'],
     ['git add -A && git -c user.name=A -c user.email=a@example.com commit -m x'],
   ])('sees a new file staged by the same command: %s', (command) => {

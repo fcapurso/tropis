@@ -123,7 +123,7 @@ From `docs/playbooks/test-strategy.md`:
 | `scripts/git-calls.py` | new: the git calls a command makes, each with its folder and words |
 | `scripts/commit-secrets.mjs` | new: what the commit adds, the values, the named texts, the entries |
 | `scripts/hook-reply.sh` | `reply_ask` |
-| `scripts/command-at-position.py` | a word no longer ends at `@`, `:` or `+`, so `git -c user.email=a@example.com commit` is seen |
+| `scripts/command-at-position.py` | a word no longer ends at `@`, `:` or `+`, so `git -c user.email=a@example.com commit` is seen; operators that touch, as a blank line or `);`, are read one by one, so the commit after them is seen |
 | `scripts/known-keys.mjs` | two kinds an allowed entry may name; what the script needs is exported |
 | `scripts/installed-hooks.txt` | the hook and the reader |
 | `scripts/installed-scripts.txt` | the script |
@@ -185,7 +185,7 @@ search taken out of the hook, 45 of the guard's 60 failed. The reviews added cas
 
 ### Verification results
 
-- `secrets-at-commit`: 79 passed, after the reviews. `known-keys`: 50 passed. `--guard rule-delivery`: 211
+- `secrets-at-commit`: 83 passed, after the reviews. `known-keys`: 50 passed. `--guard rule-delivery`: 211
   passed.
 - The hook installed in a scratch project and run by Claude Code 2.1.358 itself, with a local
   stand-in for the model that asks for one `git add -A && git … commit`: with a value of the

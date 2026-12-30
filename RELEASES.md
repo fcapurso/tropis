@@ -96,7 +96,8 @@ below: once the list exists, the checks fail for such a job, naming it.
   key, is refused, and nothing has to be replaced yet. One that gives a text to
   something whose name ends in password, secret or token asks you first. The message
   names the file and the line, never the value. A commit you make outside such a session
-  is not read. It starts with the first session after the update.
+  is not read. It starts with the first session after the update. The other commit hooks
+  now also see a commit that follows a blank line or a command in brackets.
 - **Give each pipeline script only the secrets it needs.** `/update` reads your scripts, drafts
   a list of which secret each one uses, asks you about any it cannot place, and writes it as
   `pipeline/secrets.txt` with your yes. From then on a script receives only what its line names,

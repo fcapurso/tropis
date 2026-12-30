@@ -42,6 +42,8 @@ CONSUMES_NEXT = {'-C', '-c', '-R', '--repo'}
 # shlex with punctuation_chars returns && and || as one token each, and an
 # unquoted newline as its own token. ( opens a command position too.
 SEPARATORS = {'&&', '||', '|', '&', ';', '\n', '('}
+_TOUCHING = re.compile(r'[();<>|&\n]{2,}')
+_OPERATORS = re.compile(r'&&|\|\||[|&]*[<>][<>|&]*|[();|&\n]')
 _ASSIGN = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=')
 _HEREDOC = re.compile(
     r"""(?<!<)<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|([A-Za-z_][A-Za-z0-9_]*))"""
@@ -62,7 +64,10 @@ def tokenize(text):
     # remove_comments, which knows about quotes; this function stays as it is
     # because branch-in-worktree.sh calls it.
     lexer.commenters = ''
-    return list(lexer)
+    # shlex joins operators that touch, as in `);`, a blank line or `;` and a newline, and
+    # a joined one is no separator: the command after it would not be seen.
+    return [part for token in lexer
+            for part in (_OPERATORS.findall(token) if _TOUCHING.fullmatch(token) else [token])]
 
 
 def wrapper_name(token):

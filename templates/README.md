@@ -863,15 +863,16 @@ file and the line, never the value.
   `.gitignore`.
 - **It leaves out what is hardly a secret** in an `.env` file: values under 8 characters, a
   plain word such as `postgres`, paths, addresses with neither a password nor a long mix of
-  letters and digits, a token or key
-  without a digit and, under any other name, what is not a long mix of letters and digits.
-  It leaves out a value your last commit already holds, too: this commit does not add it.
+  letters and digits, a token or key without a digit and, under any other name, what is not
+  a long mix of letters and digits. It leaves out a value your last commit already holds, too: this commit does not add it.
 - **It lets through what stands for a value or says it is made up**, here and in an `.env`
   file: a reference such as `${X}` or `process.env.X`, and a text that holds the word
   `test`, `example` or `your`. A name such as `apiKey` is not one of the three it asks about.
 - **It reads the files as they are before the command runs.** A file that the same command
   writes and then commits is not seen, and one the same command takes off the stage still
-  counts. An ignored file that a loop, `xargs` or `sh -c` adds by force is not seen either.
+  counts. An ignored file that a loop, `xargs` or `sh -c` adds by force is not seen either,
+  and neither is a new file added by a script, by another language or by a command held in
+  a variable.
   Where the command does not make plain which folder it commits in, or the folder is
   no repository yet, the agent is told to read the diff itself.
 - **When nobody can answer the question**, as in a run without a person, the commit is not

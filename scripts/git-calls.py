@@ -87,9 +87,9 @@ def git_call(words, current, watched, known):
 
 def hides_add(words):
     """Whether a command other than git runs a `git add`: as words of its own, or quoted
-    for a shell. A text that only names one, as echo or grep has, does not count."""
+    for a shell. A quoted text that only names one, as echo or grep has, does not count."""
     for place, word in enumerate(words):
-        if word == 'git' and git_call(words[place + 1:], None, {'add', 'stage'}, {}):
+        if cap.wrapper_name(word) == 'git' and git_call(words[place + 1:], None, {'add', 'stage'}, {}):
             return True
     return bool(words) and cap.wrapper_name(words[0]) in RUNNERS and any(_ADD.search(word) for word in words)
 
