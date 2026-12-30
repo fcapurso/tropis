@@ -953,8 +953,8 @@ describe('take-version.mjs', () => {
     }
     expect(lines).not.toContain('test-results/');
     const ignored = (path) => spawnSync('git', ['check-ignore', '-q', path], { cwd: w.project }).status === 0;
-    expect(['.env', '.env.local', '.env.test', '.env.example', 'e2e/.auth/user.json', 'test-results/a'].map((path) => [path, ignored(path)]))
-      .toEqual([['.env', true], ['.env.local', true], ['.env.test', false], ['.env.example', false], ['e2e/.auth/user.json', true], ['test-results/a', true]]);
+    expect(['.env', '.env.production', '.env.test', '.env.example', 'e2e/.auth/user.json', 'test-results/a'].map((path) => [path, ignored(path)]))
+      .toEqual([['.env', true], ['.env.production', true], ['.env.test', false], ['.env.example', false], ['e2e/.auth/user.json', true], ['test-results/a', true]]);
   }), SLOW);
 
   it('writes the same ignore file as setup does for a project with none, and for one with its own lines', () => {

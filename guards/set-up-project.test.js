@@ -654,7 +654,7 @@ describe('set-up-project.sh', () => {
   it('ignores what test runs leave and .env files, and leaves an example file and what the project keeps alone', () => {
     const left = [
       'end-to-end-evidence/a.png', 'integration-evidence/a.txt', 'test-results/a/trace.zip',
-      '.auth/user.json', 'playwright/.auth/user.json', '.env', '.env.local', 'web/.env', 'web/.env.production',
+      '.auth/user.json', 'playwright/.auth/user.json', '.env', '.env.production', 'web/.env', 'web/.env.production',
     ];
     const lines = ['.env', '.env.*', '!.env.example', 'end-to-end-evidence/', 'integration-evidence/', 'test-results/', '.auth/'];
     for (const [own, kept] of [
@@ -714,7 +714,7 @@ describe('set-up-project.sh', () => {
       const attrs = readFileSync(join(dir, '.gitattributes'), 'utf8').split('\n');
       const unanchored = (l) => l.replace(/^\//, '');
       expect(attrs.slice(0, 2)).toEqual(['CLAUDE.md export-ignore', '/.tropis/ export-ignore']);
-      expect(ignore[0]).toBe('/.tropis/node_modules/');
+      expect(ignore.slice(0, 3)).toEqual(['.env', '.env.*', '/.tropis/node_modules/']);
       expect(attrs.filter((l) => unanchored(l) === 'CLAUDE.md export-ignore')).toHaveLength(1);
       expect(attrs.filter((l) => unanchored(l) === '.tropis/ export-ignore')).toHaveLength(1);
       expect(ignore.filter((l) => unanchored(l) === '.tropis/node_modules/')).toHaveLength(1);

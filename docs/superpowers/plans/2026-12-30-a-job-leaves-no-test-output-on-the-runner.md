@@ -113,8 +113,8 @@ From `docs/playbooks/test-strategy.md`:
 | `framework/DECISIONS.md` | the decision |
 | `.gitignore` | the lines setup writes |
 | `guards/clean-job.test.js` | new |
-| `guards/pipeline.test.js` | **changes** — stops holding: the end-to-end evidence link, the integration evidence upload and the host step are each the last step of their job; allowed by: criterion 1 |
-| `guards/set-up-project.test.js` | **adapts** — new cases for the ignore lines |
+| `guards/pipeline.test.js` | **changes** — stops holding: no step follows the end-to-end evidence link, the integration evidence upload, the host step or the one-test run's stage; allowed by: criterion 1 |
+| `guards/set-up-project.test.js` | **changes** — new cases for the ignore lines; stops holding: a project's own first ignore line stays the first in its file; allowed by: criterion 4 |
 | `guards/take-version.test.js` | **adapts** — a new case for the ignore lines a take adds |
 | `docs/playbooks/test-coverage.yaml` | the new script and guard |
 | `RELEASES.md` | what you can now do, and the step by hand for an owned pipeline |
@@ -136,7 +136,7 @@ From `docs/playbooks/test-strategy.md`:
 |---|---|---|
 | `bash scripts/check-blueprint.sh --guard clean-job` | all cases pass | names the failing case |
 | `bash scripts/check-blueprint.sh` | ends in `Self-check passed` | names the failing guard |
-| `node scripts/replay-tests.mjs docs/superpowers/plans/2026-12-30-a-job-leaves-no-test-output-on-the-runner.md` | `guards/pipeline.test.js` fails on the three positions its row names | it passes, or fails elsewhere |
+| `node scripts/replay-tests.mjs docs/superpowers/plans/2026-12-30-a-job-leaves-no-test-output-on-the-runner.md` | `guards/pipeline.test.js` and `guards/set-up-project.test.js` fail on what their rows say stops holding | it passes, or fails elsewhere |
 | `git diff --stat origin/main...HEAD` | only files in the table | any other file |
 
 | Criterion | Backed by |
