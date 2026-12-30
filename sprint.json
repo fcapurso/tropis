@@ -448,7 +448,8 @@
       "An update does not turn it on in existing projects. Until a project does, each run warns about unlisted pictures, and the release notes say how to turn it on.",
       "New projects start with it on. Tropis ships no helper, so a new project keeps no picture until it has one.",
       "GIFs and PNGs of one pixel, and the picture Playwright puts in its own report, do not count as pictures; otherwise reports would be left out.",
-      "Coverage reports are left as they are; the guide says not to put test pictures there."
+      "Coverage reports are left as they are; the guide says not to put test pictures there.",
+      "Tried on real Playwright output but not run on GitHub; the first project that turns it on is the first real run."
     ]
   },
   "models": {
