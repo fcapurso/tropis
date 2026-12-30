@@ -12080,7 +12080,7 @@
 # Release 1.
 - id: a-job-leaves-no-test-output-on-the-runner
   title: Evidence, test results and saved sign-ins are gone from the runner after each job
-  status: shaped
+  status: building
   value: On a runner of its own, a project's next job finds nothing the last one left. A
     machine GitHub provides is thrown away after a job, and a project's own is not.
   acceptanceCriteria:
@@ -12097,7 +12097,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-30-a-job-leaves-no-test-output-on-the-runner.md
 
 # Release 1.
 - id: a-known-key-in-a-pull-request-holds-the-merge
