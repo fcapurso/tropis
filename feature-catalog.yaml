@@ -12168,7 +12168,7 @@
 # whole secrets object, in a single step, because it has to compare all of them.
 - id: a-saved-secret-in-a-pull-request-holds-the-merge
   title: A pull request that contains one of the project's saved secrets cannot merge
-  status: shaped
+  status: building
   value: An ordinary password in code or in a document is caught too, which no search
     for known kinds of keys can do. It guards against mistakes, not against someone with
     write access who means to get around it, who can run a workflow with the secrets
@@ -12210,7 +12210,8 @@
   after: [a-known-key-in-a-pull-request-holds-the-merge]
   blockedBy: [evidence-is-searched-before-it-is-uploaded]
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-30-a-saved-secret-in-a-pull-request-holds-the-merge.md
 
 # Release 1.
 - id: a-commit-that-adds-a-password-is-refused
