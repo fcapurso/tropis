@@ -12216,7 +12216,7 @@
 # Release 1.
 - id: a-commit-that-adds-a-password-is-refused
   title: A coding session refuses a commit that adds a password or a key
-  status: building
+  status: shipped
   value: A secret is caught while it is still only on one computer, where removing it is
     enough. Once it is pushed it has to be replaced.
   acceptanceCriteria:
@@ -12230,7 +12230,29 @@
       made outside one is stopped only at the pull request.
   type: improvement
   layer: product
-  blockedBy: [a-known-key-in-a-pull-request-holds-the-merge]
+  untested:
+    5: No test reads the guide for what it says. The fresh reviews read the section.
+  modules:
+    - scripts/secrets-at-commit.sh
+    - scripts/commit-secrets.mjs
+    - scripts/git-calls.py
+    - scripts/command-at-position.py
+    - scripts/hook-reply.sh
+    - scripts/known-keys.mjs
+  refs:
+    - docs/superpowers/plans/2026-12-30-a-commit-that-adds-a-password-is-refused.md
+
+- id: branch-hook-lets-a-listing-of-branches-through
+  title: The branch hook refuses only a command that creates a branch
+  status: idea
+  value: An agent that lists branches in the main checkout is not told to make a worktree
+    for a branch named `)`, `2` or `>`. Today the hook takes what follows the listing, as in
+    `(git branch)`, `git branch 2>&1 | head` and `git branch >/dev/null`, for a new
+    branch's name. It reads the body of a heredoc as commands too, so a file that quotes
+    `git checkout -b` is refused.
+  acceptanceCriteria: []
+  type: bug
+  layer: product
   modules: []
   refs:
     - docs/superpowers/plans/2026-12-30-a-commit-that-adds-a-password-is-refused.md

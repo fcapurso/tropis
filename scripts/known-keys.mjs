@@ -68,7 +68,11 @@ export const KINDS = Object.freeze([
   { name: 'age secret key', fixed: 16, pattern: /AGE-SECRET-KEY-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}/ },
 ].map((kind) => Object.freeze({ ...kind, pattern: new RegExp(`${START}(?:${kind.pattern.source})`, 'g') })));
 
-const KIND_NAMES = new Set([...KINDS.map((kind) => kind.name), PRIVATE_KEY]);
+/** What the commit hook alone finds (commit-secrets.mjs). An entry may name them; nothing here looks for them. */
+export const ENV_VALUE = 'value from an .env file';
+export const NAMED_TEXT = 'text named as a secret';
+
+const KIND_NAMES = new Set([...KINDS.map((kind) => kind.name), PRIVATE_KEY, ENV_VALUE, NAMED_TEXT]);
 
 const sha256 = (text) => createHash('sha256').update(text, 'latin1').digest('hex');
 
@@ -232,7 +236,7 @@ function git(root, args) {
 }
 
 /** Runs git and gives `read` each line of its output, however long the output is. */
-function eachLine(root, args, read) {
+export function eachLine(root, args, read) {
   return new Promise((resolve, reject) => {
     const child = spawn('git', args, { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] });
     let parts = [];
@@ -266,7 +270,7 @@ function eachLine(root, args, read) {
 }
 
 /** What could not be read, in words that are safe to print. */
-class Unread extends Error {}
+export class Unread extends Error {}
 
 /**
  * Every known key the commits `revisions` selects add, the newest commit first, each
@@ -342,7 +346,7 @@ export function allowedKeys(text) {
 }
 
 /** A path as one safe line. */
-const shown = (path) => path.replace(/[\p{Cc}\u2028\u2029]/gu, '?');
+export const shown = (path) => path.replace(/[\p{Cc}\u2028\u2029]/gu, '?');
 
 /**
  * What the commits add, against what the project allows at `head`.

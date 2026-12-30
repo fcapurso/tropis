@@ -55,6 +55,12 @@ paths:
     automated: guards/backlog-item-named.test.js
   - path: scripts/known-keys.mjs
     automated: guards/known-keys.test.js
+  - path: scripts/commit-secrets.mjs
+    automated: guards/secrets-at-commit.test.js
+  - path: scripts/secrets-at-commit.sh
+    automated: guards/secrets-at-commit.test.js
+  - path: scripts/git-calls.py
+    automated: guards/secrets-at-commit.test.js
   - path: scripts/criteria-covered.mjs
     automated: guards/criteria-covered.test.js
   - path: scripts/criteria-history.mjs
@@ -212,6 +218,8 @@ paths:
   - path: guards/coverage.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/backlog-item-named.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/secrets-at-commit.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/known-keys.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy

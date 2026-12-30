@@ -25,7 +25,7 @@ that creates the worktree instead. Your own commands in a terminal are not affec
 `.tropis/project.json` holds the project's own settings: `name`, `public`, `ungated`,
 `optionalFeatures` (*Your choice of optional features*), `operatorGuide` (*Keeping this
 guide up to date*), `timeZone`, `tagFolders` (*What to type*), `allowedKeys` (*The
-pipeline*) and `testPatterns`, an
+pipeline*, and *A commit that adds a secret* there) and `testPatterns`, an
 array of globs for test files beyond the usual conventions, which a plan must mark when it
 edits one that exists.
 No update replaces it; an update moves an older `.claude/project.json` into it.
@@ -597,7 +597,7 @@ where an update merges one or moves it, its report says so.
 
 | File | What reads it | Format |
 |---|---|---|
-| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `allowedKeys` the framework stage's search for keys; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs; `evidence` the search of test evidence | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The pipeline*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
+| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `allowedKeys` the framework stage's search for keys and the commit hook's search for secrets; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs; `evidence` the search of test evidence | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The pipeline*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
 | `.tropis/README.md`, this guide | the people who work on the project; `operator-guide.mjs` | Markdown: *Keeping this guide up to date* |
 | `.tropis/worktree-setup.txt` | the prompt `/dispatch` prints, for each worktree a plan creates | one command per line, `#` for comments: *Setting up a working copy* |
 | `AGENTS.md` | every agent session, through `CLAUDE.md`; the entry-file check; `generate-rules.mjs` for the files it imports | Markdown, starting with the workflow's `@` import |
@@ -842,6 +842,48 @@ What it does not do:
 - **It needs the whole history.** Tropis's own workflows fetch it. A workflow of yours that
   runs `pipeline.mjs run framework` checks out with `fetch-depth: 0`; if it does not, the
   stage fetches the rest itself, and fails when it cannot.
+
+**A commit that adds a secret is refused while it is still on your computer.** In a session
+with Tropis's hooks, one reads what a `git commit` would add before the commit is made. It
+refuses the commit when that, or its message, holds a value from one of the project's
+`.env` files that git ignores, or a key of a kind listed above. Taking it out of the file
+is enough then, because nothing has left the computer. When the commit gives a text to
+something whose name ends in password, secret or token, as in `dbPassword = "…"` or
+`AWS_SECRET_ACCESS_KEY=…`, Claude Code asks you whether to go on. Each message names the
+file and the line, never the value.
+
+- **It works only in a session with Tropis's hooks.** A commit you make yourself in a
+  terminal, or one that a script, a git alias or `bash -c` makes, is not read. A recognisable key in
+  it is stopped only at the pull request, as above, and an ordinary password is not stopped
+  there by this search.
+- **It reads the `.env` files on this computer**: those of the folder the commit is made in
+  and of the main checkout, whose file a worktree does not have. Without them it still finds
+  recognisable keys. An `.env` file that git does not ignore is a file like any other: its
+  values are not looked for, and `git add -A` puts it in the commit. Keep `.env*` in
+  `.gitignore`.
+- **It leaves out what is hardly a secret** in an `.env` file: values under 8 characters, a
+  plain word such as `postgres`, paths, addresses with neither a password nor a long mix of
+  letters and digits, a token or key without a digit and, under any other name, what is not
+  a long mix of letters and digits. It leaves out a value your last commit already holds,
+  too: this commit does not add it.
+- **It lets through what stands for a value or says it is made up**, here and in an `.env`
+  file: a reference such as `${X}` or `process.env.X`, and a text that holds the word
+  `test`, `example` or `your`. A name such as `apiKey` is not one of the three it asks about.
+- **It reads the files as they are before the command runs.** A file that the same command
+  writes and then commits is not seen, and one the same command takes off the stage still
+  counts. An ignored file that a loop, `xargs` or `sh -c` adds by force is not seen either,
+  and neither is a new file added by a script, by another language or by a command held in
+  a variable.
+  Where the command does not make plain which folder it commits in, or the folder is
+  no repository yet, the agent is told to read the diff itself.
+- **When nobody can answer the question**, as in a run without a person, the commit is not
+  made, and the agent is told why.
+
+To allow one finding that is no secret, run `node .tropis/scripts/commit-secrets.mjs entries`.
+It prints an entry for each finding in the checkout's changes. Put the one you mean in
+`allowedKeys` with your reason: the hook and the pull request's check read the same list.
+Do it only for a value that may be public, because the entry holds its SHA-256, from which a
+short password can be guessed.
 
 A plan that has a handover report and no review record does not stop the code stages.
 The framework checks leave that finding to the gate: the stages run, and the gate holds

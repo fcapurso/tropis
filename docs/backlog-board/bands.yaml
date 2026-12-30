@@ -10,16 +10,6 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
-a-commit-that-adds-a-password-is-refused:
-  band: A
-  value: 3
-  valueWhy: "Before a push, removing the secret is enough; after it, the secret has to be replaced."
-  effort: 2
-  effortWhy: "A hook beside the shipped commit hook, reusing the known-key patterns."
-  verdict: "Do now, last of release 1."
-  seen:
-    status: building
-    blockers: []
 a-saved-secret-in-a-pull-request-holds-the-merge:
   band: A
   value: 4

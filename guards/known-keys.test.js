@@ -439,6 +439,9 @@ describe('an allowed finding', () => {
   it('is refused when it could cover more than one finding or gives no reason', () => {
     const faults = (entries) => allowedKeys(settings(entries)).faults.map((fault) => fault.replace(/^.*entry 1 /, ''));
     expect(faults([entry()])).toEqual([]);
+    // What the commit hook alone finds is allowed in the same list (FW-160).
+    expect(faults([entry({ kind: 'value from an .env file' })])).toEqual([]);
+    expect(faults([entry({ kind: 'text named as a secret' })])).toEqual([]);
     expect(faults([{ file: 'a.txt', kind: 'AWS access key', reason: 'x' }])).toEqual(['has no sha256']);
     expect(faults([{ kind: 'AWS access key', sha256: sha('x') }])).toEqual(['has no file, no reason']);
     expect(faults([entry({ sha256: '*' })])).toEqual(['needs the whole SHA-256 of one key, as the finding gives it']);

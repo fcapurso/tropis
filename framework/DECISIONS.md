@@ -317,7 +317,7 @@ total, and identical in appearance to a hook with nothing to say.
 **Covers:** hooks, hook-reply.sh, rule delivery, Cursor, Claude Code, additionalContext
 
 **Date:** 2026-10-12 · **Status:** Accepted. Its statement that Claude Code loads every
-rule at session start is replaced by FW-009.
+rule at session start is replaced by FW-009, and FW-160 lets a hook answer `"ask"`.
 
 **Decision:** No hook delivers rules, and `inject-rules.sh` is not shipped. A hook speaks
 only at a moment nothing else serves — writing a rule, decision record or framework
@@ -6279,3 +6279,51 @@ formats as version 1.63 writes them; a later version that packs its data otherwi
 check cannot read, which are left out, never uploaded unread. Text in a new form is still searched
 for every secret and header. A project with its own copy of the workflow gets the search with the
 script, and adds the condition on its uploads by hand.
+
+## FW-160: A commit hook refuses the project's own secrets, asks a person about a text named as one, and never decides that itself
+
+**Covers:** secrets, commit hook, .env files, commit-secrets.mjs, permission ask, allowedKeys, hook replies, git-calls.py
+
+**Date:** 2026-12-30 · **Status:** Accepted
+
+**Context:** The pull request's search (FW-157) knows keys with a recognisable form and runs
+after the push, when a key has to be replaced. It cannot know an ordinary password. The
+computer that makes the commit holds the project's `.env` files, which say what the
+project's own secrets are, and there taking the text out is enough.
+
+**Decision:** `secrets-at-commit.sh`, wired on Bash, reads what a `git commit` would add
+before it runs: what is staged, and the files that `git add` in the same command, `-a`
+or a path would take. Where the command does not say which files, it reads every change;
+where it does not say which folder, the agent is told as well. A value of an `.env` file
+git ignores, or a known kind of key, refuses the commit, exit 2. A text given to a name
+that ends in password, secret or token is a guess, so the hook answers `"ask"` and
+Claude Code puts the commit in front of the person. That reply is written once, as
+`reply_ask` in `hook-reply.sh`. The `.env` files are those of the checkout, of its main
+checkout, since a worktree has none, and of the session's project when it commits
+elsewhere. Findings are allowed in the list FW-157 made, under two kinds of its own.
+
+**Rejected:**
+- *Refusing a text named as a secret too.* Many are made up, and the only way on would be an
+  entry in the settings for each.
+- *Telling the agent about it and letting the commit run.* The advice arrives after the
+  commit is made.
+- *A git hook.* It would see every commit, but it is not in the repository, git skips it
+  with one option, and it can ask nobody. The pull request's search is the one that sees all.
+- *Every `.env` value, whatever it is.* `production`, `postgres` and a port stand in ordinary
+  files.
+- *The SHA-256 in the message, as FW-157 gives it.* That of a short password can be guessed
+  from. A command prints it for a value that is no secret, and that value is then committed
+  beside it.
+- *Refusing when the search cannot run.* A machine without Node.js could not commit, and the
+  hook would be taken out.
+
+**What this changes in FW-008:** a hook replied with no permission key at all. It still never answers `"allow"`. It may
+answer `"ask"`, which approves nothing.
+
+**Consequences:** In a run with nobody to answer, the question is a refusal, and the
+agent reads why. A commit made outside such a session, by a script or by an alias, is
+not read, and neither is a file the same command writes before committing it. A password
+of one plain word or under 8 characters is not compared, and a value the last commit
+already holds is not added again, so it is let be: a refusal in each new file would get
+the hook removed. A session that commits for long with nobody near waits at the
+question.
