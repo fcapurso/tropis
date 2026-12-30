@@ -226,7 +226,7 @@ function step(p, args, { env = {}, file = 'pipeline.mjs', secrets = SECRETS } = 
   const seen = join(p.root, '..', `${p.root.split('/').pop()}-seen.txt`);
   made.push(seen);
   rmSync(seen, { force: true });
-  const inherited = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(GH_|GITHUB_|TROPIS_|RUNNER_)/.test(k)));
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(GH_|GITHUB_|TROPIS_|RUNNER_)/i.test(k)));
   const r = spawnSync(process.execPath, [script(file), ...args], {
     cwd: p.root,
     encoding: 'utf8',

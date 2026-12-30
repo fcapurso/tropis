@@ -373,6 +373,10 @@ for the new search of commits, and got one. The full self-check was not run agai
 combined branch: the guards it touches passed one by one, and the pull request's required check
 runs all of them.
 
+That check's first run failed one case of `stage-secrets-check` and nothing else: the case ran its
+invented project with the job's own `github_token`, which its setup removed only in capitals.
+Fixed in the setup, and seen to pass with that variable set.
+
 No screen changes, so there is no manual check.
 
 ### Learnings routed
