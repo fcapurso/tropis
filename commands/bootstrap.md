@@ -97,11 +97,15 @@ setup.
 **GitHub.** Offer to write `.github/workflows/pipeline.yml` from
 `.tropis/templates/pipeline-caller.yml` and `.github/workflow-triggers.yaml` from
 `.tropis/templates/workflow-triggers.yaml`, and to create `pipeline/` holding a
-`prose.txt` from `.tropis/templates/prose.txt`. Every other stage starts empty.
+`prose.txt` from `.tropis/templates/prose.txt` and a `secrets.txt` from
+`.tropis/templates/stage-secrets.txt`, then run
+`node .tropis/scripts/stage-secrets.mjs write`: no script receives a secret until
+`secrets.txt` names it for that script. Every other stage starts empty.
 A stage is filled by `pipeline/<stage>.sh`, run with `bash` from the project
 root. `pipeline/framework.sh` is the project's own checks of framework files,
-and it runs after Tropis's checks in the framework stage. Tropis never writes
-or reads anything under `pipeline/` except to run it.
+and it runs after Tropis's checks in the framework stage. After setup Tropis
+only reads and runs what is under `pipeline/`, apart from the first `secrets.txt` an
+older project's update writes with the developer.
 
 A project that gives each pull request an environment fills `pipeline/branch/`, and
 also `pipeline/branch/list.sh`, copied from `.tropis/templates/branch-list.sh`, so the

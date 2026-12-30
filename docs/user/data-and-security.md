@@ -53,10 +53,16 @@ repository on GitHub.
 
 ## Secrets and permissions in CI
 
-Your stage scripts receive your repository's secrets as environment variables, as any CI
-job does, so treat a change to `pipeline/` as you would a change to the workflow itself.
-The workflow that calls the pipeline asks for no more than it needs: to read runs and
-contents, and to label pull requests where the project gives each one an environment.
+Each of your pipeline's scripts receives only the secrets `pipeline/secrets.txt` lists for
+it, as environment variables. `pipeline/install.sh` runs in a step of its own first, so a
+package's install script sees only what the list names for `install`; a stage that installs
+packages itself shows them that stage's secrets, and the run warns. You can mark a secret
+as production's, and the checks then fail if the list would give it to a pull request's
+build. A project without that file gives every script every secret, and each run warns
+until you add it. Someone who can change `pipeline/` or the list can change what a script
+receives, so treat a change there as you would a change to the workflow itself. The
+workflow that calls the pipeline asks for no more than it needs: to read runs and contents,
+and to label pull requests where the project gives each one an environment.
 `node .tropis/scripts/pipeline.mjs permissions` says what your workflow withholds.
 
 On GitHub, the pipeline searches the commits of each pull request, and of each push to your

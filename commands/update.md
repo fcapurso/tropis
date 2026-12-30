@@ -200,7 +200,19 @@ Do these in order. The take's report is the list: `Next:`, then *Needs a decisio
    ones they leave. Where they keep the project's own text because it is better, raise
    proposing it to Tropis as it says. The project's own text in the guide is never dropped
    without their yes.
-10. **Each line that names something gone**, listed under *Needs a decision* as
+10. **The list of secrets.** Where the take's `Next:` list names
+    `.tropis/scripts/stage-secrets.mjs`, the project has no `pipeline/secrets.txt`, so each
+    of its pipeline scripts still receives every secret. Say so. Read the names of the
+    repository's secrets as that line says, never a value, and run the command with them, or
+    without `--secrets` when they cannot be read. It drafts the list from what the scripts
+    use and says what is unclear. Look in the project first for what you can settle yourself.
+    Then ask the developer each question that is left, show the list as it would be written,
+    and ask once whether to write it. On yes, do what the command says: write the file, fill
+    the workflows, run the check, all to be committed with the update. Where the developer
+    says yes to moving an install to `pipeline/install.sh`, do that in the same change. When
+    they would rather wait, write nothing: scripts receive every secret as before, each run
+    warns, and the next update asks again.
+11. **Each line that names something gone**, listed under *Needs a decision* as
     `<file>:<line> — names <what>, now gone`: the project's own documents still point
     at a file, command or script option this release removed. The checks catch few of
     them, and no later update lists them again. Do this item last, since the items above edit
@@ -241,7 +253,9 @@ Body, in this order:
 2. Which required steps were done, and which were declined.
 3. Each optional feature chosen, with its choice, as step 8 of Stage 6 recorded it.
 4. Each section of the operator guide written or left, as step 9 of Stage 6 did it.
-5. This line, exactly:
+5. Which secrets each script now receives, by name, as step 10 of Stage 6 wrote them, or
+   that the list waits.
+6. This line, exactly:
 
 ```
 Fresh-agent check: not run; this installs a released version, checked before its release.
@@ -262,6 +276,9 @@ Then discard the clone. Print:
   declined one included
 - each entry added to the upstream queue, which `/flush-upstream` sends
 - each section of the operator guide still open, which the next update offers again
+- when step 10 of Stage 6 wrote `pipeline/secrets.txt`: that a script which needs a secret
+  the list does not name for it now runs without it, so the developer reads the first runs
+  after the merge; when it did not, that every script still receives every secret
 - each version in `unread`, and what was done about its quoted section
 - files kept because the project changed them
 - each line that still names something gone and was left uncorrected, with its file

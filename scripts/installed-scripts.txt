@@ -58,3 +58,4 @@ optional-features.mjs
 propose-upstream.mjs
 operator-guide.mjs
 clean-job.mjs
+stage-secrets.mjs

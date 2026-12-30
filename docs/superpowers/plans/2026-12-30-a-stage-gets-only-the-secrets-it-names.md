@@ -156,7 +156,6 @@ From `docs/playbooks/test-strategy.md`:
 | `scripts/take-version.mjs` | fills the blocks; names `propose` under `Next:` |
 | `scripts/set-up-project.sh` | the guard and the template; fills the blocks where a list exists |
 | `scripts/installed-scripts.txt` | the new script |
-| `scripts/check-blueprint.sh` | the new guard, where its list needs it |
 | `templates/github/tropis-pipeline.yml` | the blocks and the install steps |
 | `templates/github/tropis-staging.yml` | the same, and a step per stage |
 | `templates/github/tropis-one-test.yml` | the blocks and the install step |
@@ -166,15 +165,18 @@ From `docs/playbooks/test-strategy.md`:
 | `templates/branch-list.sh` | which secrets it gets |
 | `templates/README.md` | the operator guide |
 | `commands/update.md` | the first list |
+| `commands/bootstrap.md` | setup writes the list |
 | `framework/DECISIONS.md` | a new decision; FW-095 and FW-109 amended |
 | `docs/user/data-and-security.md` | what a stage script receives |
+| `docs/user/reference.md` | the list among the project's files |
 | `docs/playbooks/test-coverage.yaml` | the new script and guards, where the file exists |
 | `guards/stage-secrets.test.js` | new: the installed check |
 | `guards/stage-secrets-check.test.js` | new: the script's own cases |
 | `guards/pipeline.test.js` | **changes** — stops holding: packages install in the step that has the scripts' secrets, and the staging stages share one run line; allowed by: criterion 6 and criterion 1 |
-| `guards/framework-checks-workflow.test.js` | **adapts** — the install steps |
+| `guards/set-up-project.test.js` | **changes** — stops holding: no shipped workflow has a block the project fills; allowed by: criterion 2 |
 | `guards/take-version.test.js` | **adapts** — new cases |
-| `guards/user-docs.test.js` | **adapts** — new cases |
+| `guards/user-docs.test.js` | **adapts** — copies the module |
+| `guards/user-docs-search.test.js` | **adapts** — copies the module |
 | `guards/release.test.js` | **adapts** — copies the module |
 | `guards/backlog-board.test.js` | **adapts** — copies the module |
 | `guards/board-hooks.test.js` | **adapts** — copies the module |
@@ -182,7 +184,6 @@ From `docs/playbooks/test-strategy.md`:
 | `guards/next-report.test.js` | **adapts** — copies the module |
 | `guards/paperwork.test.js` | **adapts** — copies the module |
 | `guards/host-neutral.test.js` | **adapts** — the script joins those that name GitHub |
-| `guards/framework-integrity.test.js` | **adapts** — the list joins the files a project may lack |
 | `RELEASES.md` | what you can now do, and the update's question |
 | `feature-catalog.yaml` | shipped, modules |
 | `docs/backlog-board/bands.yaml` | the item's band entry |
@@ -222,4 +223,149 @@ From `docs/playbooks/test-strategy.md`:
 | 7 | a case where a stage that installs passes and warns; the fresh-agent check for the offer |
 | 8 | cases on a marked name listed for a pull request's job, and on an unmarked one both get |
 
-Append a handover report to this file when the work is committed.
+## Handover report
+
+Written by the session that wrote the plan and built it: Claude Code 2.1.358, git 2.43.0, Node
+22.24.0, Linux x86_64, in a cloud session.
+
+### Task completion
+
+Tasks 1 to 6 are done. The item's move to `shipped` is committed with the review record.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh`: `Self-check passed: every guard caught its defect, the clean
+  baseline passed, and the framework repository's own guards passed.` on f51edc8. A first run on
+  909d6e1 failed one case, `set-up-project`'s list of the shipped files with a block the project
+  fills, which the four workflows join.
+- `node scripts/replay-tests.mjs` on this plan: `fails` for `guards/pipeline.test.js` and
+  `guards/set-up-project.test.js`, on what their rows name.
+- actionlint 1.7.7 on the four workflows, unfilled and filled from a sample list: only
+  `unexpected key "queue" for "concurrency"`, which it says of the same lines on the main branch.
+- Filling the workflows from a list and then taking the list away gives the shipped text back.
+- **No workflow of this change has run on GitHub.** This repository calls the installed
+  release's pipeline, so the new workflows run first in the project that takes the release.
+- Task 6, the fresh-agent check: a subagent on `opus` (claude-opus-5-6) in an invented project,
+  Harbour, set up from the main branch and updated from this branch, with four made-up secrets, one of them used
+  nowhere. It was told to carry out Stage 6 of `/update` and that it could not ask. Its calls were
+  read from the session's event list. It ran `node .tropis/scripts/stage-secrets.mjs propose
+  --secrets HARBOUR_LIVE_KEY,HARBOUR_DEV_KEY,TEST_ACCOUNT_PASSWORD,OLD_MAIL_KEY`, read the scripts,
+  tried a corrected list in a scratch copy (`stage-secrets: filled
+  .github/workflows/tropis-docs.yml, …`, then `check 0`, then `103 passed, 103 total`), and stopped
+  with its questions: whether `OLD_MAIL_KEY` is still needed, whether to move the install to
+  `pipeline/install.sh`, and whether to write the list. It wrote nothing in the project before a
+  yes, as the step asks, so the list was written only in the scratch copy.
+  It corrected one thing the draft cannot know, that a script naming two keys uses only one
+  of them, and found one gap: `deploy.sh` calls `gh`, and neither the draft nor the run gave it a
+  token `gh` reads. Fixed, with a case: a script that calls `gh` is drafted with `github_token`,
+  and a script listed for it has it as `GH_TOKEN` too.
+
+### Scope
+
+Only files in the File Structure table, which this change corrects: three rows for files the work
+left untouched are gone (`scripts/check-blueprint.sh`, `guards/framework-integrity.test.js`,
+`guards/framework-checks-workflow.test.js`), and four for files it needed are in
+(`commands/bootstrap.md`, `docs/user/reference.md`, `guards/set-up-project.test.js`,
+`guards/user-docs-search.test.js`).
+
+### Judgment calls
+
+- A listed secret the run was not given is a warning, not a failure: a pull request from a fork
+  is given none.
+- The take refuses, before writing, a project whose list has an error.
+- A plan that fails prints no warning about the missing list, since no script runs after it.
+- Setup and the pipeline feature write a list with every job empty, so a new project starts strict.
+
+### What the plan got wrong
+
+Decision 5 left `github_token` under that one name, which `gh` does not read.
+
+### Outstanding
+
+Nothing.
+
+## Review record
+
+Written by the session that built the plan, from the reports of two fresh Claude Code subagents
+on Opus: the first reviewed the whole branch at 062457f, the second the fixes to it at 41a75c6.
+Claude Code 2.1.358, git 2.43.0, Linux x86_64, in a cloud session. Subagent tokens: 349,336
+(192,554 and 156,782), and 125,985 for the fresh-agent check.
+
+### Checks re-run
+
+- By the first reviewer: `bash scripts/check-blueprint.sh`, passed; the replay, `fails` for both
+  files with a **changes** row; actionlint 1.7.12 on the workflows, unfilled and filled, with only
+  the message about `queue`; the file list against the plan's table; `stage-secrets-check` with the
+  code broken in four ways, three of them caught there and the fourth, a misspelt condition of a
+  staging step, held by `guards/pipeline.test.js`.
+- By the second: `stage-secrets-check`, 46 passed; 15 invented workflows and seven invented
+  projects; 14 single changes to the code, seven of them not caught.
+
+### Tests changed
+
+- `guards/pipeline.test.js` — changes, as its row says; allowed by criterion 6 and criterion 1.
+  replay `guards/pipeline.test.js`: fails
+- `guards/set-up-project.test.js` — changes, as its row says; allowed by criterion 2.
+  replay `guards/set-up-project.test.js`: fails
+- `guards/take-version.test.js` — adapts: four cases added.
+- `guards/host-neutral.test.js` — adapts: two scripts join the list of those that name GitHub.
+- `guards/user-docs.test.js`, `guards/user-docs-search.test.js`, `guards/release.test.js`,
+  `guards/backlog-board.test.js`, `guards/board-hooks.test.js`, `guards/coverage.test.js`,
+  `guards/next-report.test.js`, `guards/paperwork.test.js` — adapts: each copies the new module
+  into its invented project.
+
+### Found
+
+Public exposure: both reviewers read for names, home paths, hostnames, addresses and wording that
+tells of something in a project: nothing.
+
+Search guidance: `user-docs.mjs check` gives only its two warnings about site settings; the two
+pages changed keep their titles, descriptions and headings, and still fit them.
+
+First review:
+
+1. The draft said nothing of a secret one script uses and another reaches unseen — fixed: it asks,
+   naming the files.
+2. `production-only` missed a name in another case, and a workflow of the project's own that names
+   the secret — the first fixed; the second built, taken out after the second review, and stated
+   as a limit in the guide and FW-158.
+3. The release note told a project with its own promote workflow to skip a step it needs — fixed.
+4. An own copy without the install step installs without the secrets of `install`, and the warning
+   gave another cause — fixed in the warning.
+5. The user page and the release note said an install sees no secret — fixed: it sees what the list
+   names for `install`.
+6. Bare `yarn` and other commands were not seen to install packages — fixed.
+7. A staging run whose stage fails gives no warning of a missing list — kept: every run of the
+   pipeline warns, and so does the staging run that gets as far as deploying.
+8. The `deploy` job names production's secrets in a step a pull request skips — kept, and stated
+   in the guide and FW-158. A job of its own for production is the backlog item
+   `shipped-deploys-can-use-a-github-environment`'s to weigh.
+9. A script can read the step's own secrets from its parent process — kept, and stated in the
+   guide and FW-158.
+10. Long lines — fixed.
+
+Second review:
+
+1. to 4. The two checks added on a project's own workflows failed projects with nothing wrong,
+   missed others, and one crashed — fixed by taking both out. FW-158 says why.
+5. The draft counted a file it had not read as read — fixed, and it now reads a script with no
+   extension. That the question names the file and not the jobs is kept: which job runs a file
+   nothing was seen to run is what it asks.
+6. Needless questions — fixed: workflows and sample settings are left out, and so is the question
+   where the names of the secrets were not given.
+7. Yarn's flags, and a pattern whose time doubled with each option — fixed, with a case each.
+8. New behaviour no case held — fixed for the reserved names and the two npm commands. The rest
+   went with the two checks, but for the environment of a whole workflow, which is kept: it is
+   read by the same expression as a job's.
+9. Text: the promises about the install step are gone with its check; the long lines are fixed.
+
+The fixes after the second review take out what it found wrong or are mechanical, and had no
+review of their own beyond the cases and the full self-check.
+
+No screen changes, so there is no manual check.
+
+### Learnings routed
+
+- A check that judges a project's own workflow by its text fails projects with nothing wrong: in
+  FW-158, among the alternatives.
+- What a script receives and its limits: the operator guide and `docs/user/data-and-security.md`.

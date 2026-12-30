@@ -32,17 +32,6 @@ a-saved-secret-in-a-pull-request-holds-the-merge:
     status: shaped
     blockers:
       - evidence-is-searched-before-it-is-uploaded
-a-stage-gets-only-the-secrets-it-names:
-  band: A
-  value: 5
-  valueWhy: "Today a mistake in any stage or package can reach every secret of the repository."
-  effort: 5
-  effortWhy: "Every job that runs a project script changes, installs move to a step of their own, and the update writes the first list."
-  verdict: "Do now, in release 1. Its plan settles first how the shipped workflows name a project secret: GitHub sends a job all of them unless each is written out by name."
-  evidence: "2026-12-30: every job that runs a project script passes toJSON(secrets), pipeline/install.sh included."
-  seen:
-    status: shaped
-    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3

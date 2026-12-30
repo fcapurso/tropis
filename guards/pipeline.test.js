@@ -4508,7 +4508,9 @@ const EVIDENCE_LINK = 'echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 da
 // the TROPIS_PACKAGES_READY line), which framework-checks-workflow.test.js checks.
 // The last step of every job: clean-job.test.js holds it.
 const CLEAN = 'node .tropis/scripts/pipeline.mjs clean';
-const isProjectRun = (step) => Boolean(step.run) && step.id !== 'keep' && !String(step.run).includes('TROPIS_PACKAGES_READY');
+// The step that installs packages runs none of a stage's own scripts: stage-secrets-check.test.js says where it stands.
+const isInstall = (step) => String(step.run).includes('pipeline.mjs install ');
+const isProjectRun = (step) => Boolean(step.run) && step.id !== 'keep' && !isInstall(step) && !String(step.run).includes('TROPIS_PACKAGES_READY');
 
 describe('GitHub workflow', () => {
   // What a stage's condition says of the framework checks: they passed in the plan job,
@@ -4535,7 +4537,7 @@ describe('GitHub workflow', () => {
     const uses = job.steps.map((step) => step.uses ?? '');
     expect(uses.filter((u) => u.startsWith('actions/cache@') || u.startsWith('actions/cache/save@'))).toEqual([]);
     expect(uses.some((u) => u.startsWith('actions/cache/restore@'))).toBe(true);
-    const pipelineSteps = job.steps.filter((step) => (step.run ?? '').includes('pipeline.mjs'));
+    const pipelineSteps = job.steps.filter((step) => (step.run ?? '').includes('pipeline.mjs') && !isInstall(step));
     expect(pipelineSteps).toHaveLength(4);
     expect(pipelineSteps[3].run).toBe(CLEAN);
     expect(pipelineSteps[0].run).toContain('pipeline.mjs keep');
@@ -5323,7 +5325,7 @@ describe('GitHub workflow', () => {
     }
     const deployCheckout = checkouts(staging.jobs.deploy)[0];
     expect(deployCheckout.with['fetch-depth']).toBe(0);
-    const stageRun = staging.jobs.stages.steps.find(isProjectRun);
+    const stageRuns = staging.jobs.stages.steps.filter((step) => String(step.run).includes('pipeline.mjs run '));
     const deployRun = staging.jobs.deploy.steps.find((step) => String(step.run).includes('staging deploy'));
     const tagRun = staging.jobs.deploy.steps.find((step) => String(step.run).includes('staging tag'));
     expect(tagRun.run).toBe('node .tropis/scripts/pipeline.mjs staging tag "$VERSION" --main "origin/$MAIN_BRANCH"');
@@ -5336,9 +5338,10 @@ describe('GitHub workflow', () => {
     expect(setup).toBeLessThan(staging.jobs.deploy.steps.indexOf(tagRun));
     expect(staging.jobs.deploy.steps.indexOf(tagRun)).toBeLessThan(staging.jobs.deploy.steps.indexOf(deployRun));
     expect(staging.on.workflow_call.inputs.version.required).toBe(true);
-    expect(stageRun.env.TROPIS_SECRETS).toBe('${{ toJSON(secrets) }}');
     expect(deployRun.env.TROPIS_SECRETS).toBe('${{ toJSON(secrets) }}');
-    expect(stageRun.run).toBe('node .tropis/scripts/pipeline.mjs run ${{ matrix.stage }}');
+    // A step for each stage, since each names its own secrets.
+    expect(stageRuns.map((step) => [step.if, step.run, step.env.TROPIS_SECRETS])).toEqual(staging.jobs.stages.strategy.matrix.stage
+      .map((stage) => [`\${{ matrix.stage == '${stage}' }}`, `node .tropis/scripts/pipeline.mjs run ${stage}`, '${{ toJSON(secrets) }}']));
     expect(deployRun.run).toBe('node .tropis/scripts/pipeline.mjs staging deploy --summary "$GITHUB_STEP_SUMMARY"');
     const stagesAt = stagingText.indexOf('\n  stages:');
     expect(stagingText.slice(0, stagesAt)).toContain('no gate');

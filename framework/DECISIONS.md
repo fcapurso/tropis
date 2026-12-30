@@ -3482,7 +3482,8 @@ covers. Hosts other than GitHub get no cancel.
 **Covers:** pipeline, actions/cache, keep.txt, node_modules, GitHub Actions
 
 **Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
-`stage-jobs-restore-installed-packages`.
+`stage-jobs-restore-installed-packages`. Amended by FW-158: on GitHub the install is a
+step of its own, before any script's secrets.
 
 **Decision:** A project puts its install in `pipeline/install.sh`. `pipeline.mjs` runs it
 once per job, before the first project script, unless `TROPIS_PACKAGES_READY` is
@@ -4065,6 +4066,8 @@ Built by the backlog item `product-docs-are-published-per-release`.
 ## FW-109: A release publishes the user documentation through a shipped workflow and the project's own upload script
 
 **Covers:** user documentation, tropis-docs.yml, publish.sh, promote pipeline, tags
+
+**Status:** Amended by FW-158: the upload script receives only the secrets listed for it.
 
 **Context:** FW-108 builds a project's user documentation into one folder per
 major.minor version, and leaves the upload to the project. The backlog item
@@ -6150,3 +6153,71 @@ finding is allowed. A new kind of key is a release of Tropis, and renaming a kin
 entries that name it. A SHA-256 says nothing of a long random value, which every kind here
 is. An ordinary password is not found. Neither is anything on another host than GitHub
 Actions, where the command is run by hand or in the project's own CI.
+
+## FW-158: Each pipeline script receives only the secrets a list in the project names for it
+
+**Covers:** secrets, pipeline/secrets.txt, GITHUB_TOKEN, install step, production-only, shipped workflows, project-owned blocks
+
+**Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
+`a-stage-gets-only-the-secrets-it-names`. Amends FW-095 and FW-109.
+
+**Context:** Every shipped job handed `toJSON(secrets)` to its script, and packages were
+installed in that same step. So a unit test, and any package's install script, could read the
+key that deploys to production. What a script receives should be what it needs, so that one bad
+dependency or one careless script reaches as little as possible.
+
+**Decision:** (1) `pipeline/secrets.txt` lists, for each script the pipeline runs, the names of
+the secrets it receives. A script with no line receives none. `github_token` is a name like any
+other. (2) `stage-secrets.mjs write` puts the names into the workflows, each inside a
+`project-owned` block that says which lines of the list it serves, and the take fills them
+again from the list when it brings a new workflow. (3) A step that runs scripts of more than
+one line receives them all, and `pipeline.mjs` gives each script its own. (4) Packages install
+in a step of their own, before any script's secrets, with what is listed for `install`. (5) A
+check fails when a workflow and the list differ, when a job that runs a project's script takes
+every secret, and when a secret marked `production-only` is listed for something a pull request
+can start. Names compare without regard to case, as GitHub's do. A secret not marked that both
+a pull request and production receive is only reported. (6) A project with no list goes on as
+before and each run warns; the update drafts the first list from what the scripts use, and the
+developer confirms it.
+
+**What this adds to FW-095 and FW-109, and why:** FW-095 ran `pipeline/install.sh` in the step
+of the first script, which was enough to install once and skip it later. A step has one set of
+variables, so an install that must not see a script's secrets needs its own. What a job keeps,
+and when it installs, stay. FW-109 gave the upload script the repository's secrets as a stage
+script gets them, and still does: that now means the ones listed for it.
+
+**Alternatives considered:**
+
+- *Giving a job every secret and having `pipeline.mjs` pass on only the listed ones.* No workflow
+  would change, but every secret would still be on the runner, in the step's own environment,
+  where the script can read it.
+- *Reading the list in the workflow.* GitHub decides which secrets a job gets from names written
+  in the workflow: `secrets[name]` with a computed name takes them all. So the names must be in
+  the file, and the file must be written from the list.
+- *A GitHub environment for each stage.* It works for a deploy, but a project would have to make
+  and fill a dozen of them by hand, on a plan that has them.
+- *One list for the end-to-end script.* It runs against a pull request, the main branch's own
+  environment and one chosen test, and a key for one would reach the others.
+- *Failing a project that has no list.* The first list needs a person's answers, so an update
+  would turn every run red until someone had time.
+- *Failing when a pull request's build and production share a secret.* Some keys are the same by
+  design, and only the project knows. Marking one makes the check strict for it.
+- *Failing when a project's own workflow names a marked secret, or lacks the install step.* Built,
+  and taken out in review. Whether a pull request reaches a job depends on its conditions, on the
+  jobs it needs and on who calls the workflow, and a value can come under another name. Read from
+  the text, that failed projects with nothing wrong. The guide states the limit instead.
+
+**Consequences:** A script that needs a new secret needs a line and a run of `write`, in the
+same change. A listed secret that does not exist gives a warning, because the pipeline cannot
+tell a wrong name from one not created yet. A stage that installs packages itself does so
+beside its own secrets, and warns. The check finds a job that runs a project's script by the
+command it runs, so a script reached through a project's own action is not seen. A script that
+looks for them can read the secrets of the step that started it, so the step, not the script,
+is the real border. The `deploy` job serves pull requests and the main branch, each through its
+own step: a pull request's run skips the step that names production's secrets, and the file
+still names them in that job. Whether GitHub sends a job the secrets of a step it skips is not
+documented; a job of its own for production would settle it. `actions/checkout` still leaves
+the run's token where git reads it. A pull request can change the list and the workflow
+together, so review stays what decides who gets a secret; `production-only` catches the
+mistake, not intent. On another host than GitHub the list has no workflow to fill, and nothing
+is limited by it.

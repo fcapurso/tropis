@@ -200,7 +200,7 @@ cpSync('.', process.argv[process.argv.indexOf('--outDir') + 1] + '/given', { rec
       } : {}),
     });
     mkdirSync(join(root, '.tropis/scripts'), { recursive: true });
-    for (const file of ['user-docs.mjs', 'user-docs-languages.mjs', 'user-docs-words.mjs', 'user-docs-search.mjs']) {
+    for (const file of ['user-docs.mjs', 'user-docs-languages.mjs', 'user-docs-words.mjs', 'user-docs-search.mjs', 'stage-secrets.mjs']) {
       cpSync(join(blueprint, 'scripts', file), join(root, '.tropis/scripts', file));
     }
     return root;

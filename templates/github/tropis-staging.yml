@@ -22,6 +22,7 @@ on:
 # when one exists.
 # Installed packages: as in tropis-pipeline.yml.
 # On a self-hosted runner neither cache is used, as in tropis-pipeline.yml.
+# Secrets: as in tropis-pipeline.yml.
 # Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
 # label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
 # is unset or empty, or the repository is public, where a runner of your own would
@@ -71,9 +72,36 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
-      - run: node .tropis/scripts/pipeline.mjs run ${{ matrix.stage }}
+      - run: node .tropis/scripts/pipeline.mjs install ${{ matrix.stage }}
         env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
+      # A step for each stage, since a block of secrets names one list.
+      - if: ${{ matrix.stage == 'sanity' }}
+        run: node .tropis/scripts/pipeline.mjs run sanity
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for sanity
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
+      - if: ${{ matrix.stage == 'unit' }}
+        run: node .tropis/scripts/pipeline.mjs run unit
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for unit
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
+      - if: ${{ matrix.stage == 'integration' }}
+        run: node .tropis/scripts/pipeline.mjs run integration
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for integration
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
+      - if: ${{ matrix.stage == 'end-to-end' }}
+        run: node .tropis/scripts/pipeline.mjs run end-to-end
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for end-to-end
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - name: clean
         if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
         run: node .tropis/scripts/pipeline.mjs clean
@@ -109,6 +137,11 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install staging
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       # The commit staging is about to get becomes the candidate v<version>-rc.<N>, tagged
       # and pushed here because an agent's session may not push a tag. The next command
       # deploys that tag. Pushing it needs contents: write from the job that calls this
@@ -126,7 +159,9 @@ jobs:
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
       - run: node .tropis/scripts/pipeline.mjs staging deploy --summary "$GITHUB_STEP_SUMMARY"
         env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for staging
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - name: clean
         if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
         run: node .tropis/scripts/pipeline.mjs clean

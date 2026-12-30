@@ -19,7 +19,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const shipped = resolve(here, '../scripts');
 // What the report imports, copied beside it into .tropis/scripts/ in every staged project.
 const REPORT_FILES = ['next.mjs', 'plan-branches.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'main-status.mjs',
-  'merge-token.mjs', 'paperwork.mjs', 'auto-merge.mjs', 'pipeline.mjs',
+  'merge-token.mjs', 'paperwork.mjs', 'auto-merge.mjs', 'pipeline.mjs', 'stage-secrets.mjs',
   'release-candidate.mjs', 'installed-files.js', 'verification.js'];
 
 const HEADER_ONLY_BANDS = `# Bands and verdicts, with no rows yet.

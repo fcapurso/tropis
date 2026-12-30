@@ -137,6 +137,8 @@ paths:
     automated: guards/sprint.test.js
   - path: scripts/stage-lock.mjs
     automated: guards/stage-lock.test.js
+  - path: scripts/stage-secrets.mjs
+    automated: guards/stage-secrets-check.test.js
   - path: scripts/stale-checks.mjs
     automated: guards/stale-checks.test.js
   - path: scripts/stored-data.mjs
@@ -306,6 +308,10 @@ paths:
   - path: guards/sprint.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/stage-lock.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/stage-secrets-check.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/stage-secrets.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/stale-checks.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy

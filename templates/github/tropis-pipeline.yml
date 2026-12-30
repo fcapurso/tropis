@@ -29,6 +29,11 @@ on:
 # pipeline/keep.txt, the runner and the Node version (pipeline.mjs keep), and on an
 # exact hit sets TROPIS_PACKAGES_READY so install.sh does not run. No restore-keys: a
 # changed lock file installs from scratch.
+# Secrets: a step that runs a project's script has a TROPIS_SECRETS line in a block of its
+# own, naming the jobs of pipeline/secrets.txt it serves. Without that list the line passes
+# every secret of the repository, and each run warns. With it, stage-secrets.mjs write
+# fills in the names listed and nothing else, and a script finds only those in its step.
+# Packages are installed in a step before, with what the list gives install.
 # Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
 # label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
 # is unset or empty, or the repository is public, where a runner of your own would
@@ -305,9 +310,16 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install sanity
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - run: node .tropis/scripts/pipeline.mjs run sanity
         env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for sanity
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
       - if: ${{ !cancelled() }}
@@ -350,9 +362,16 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install unit
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - run: node .tropis/scripts/pipeline.mjs run unit
         env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for unit
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
       - if: ${{ !cancelled() }}
@@ -395,9 +414,16 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install integration
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - run: node .tropis/scripts/pipeline.mjs run integration
         env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for integration
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
       - if: ${{ !cancelled() }}
@@ -466,13 +492,21 @@ jobs:
         env:
           COMMIT: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
+      - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
+        run: node .tropis/scripts/pipeline.mjs install end-to-end
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       # Where the project keeps pipeline/end-to-end-reach.txt, the tests a pull request's
       # change reaches, or those the main branch owes; every test otherwise.
       - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
         run: node .tropis/scripts/pipeline.mjs run end-to-end --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"
         env:
           TESTS: ${{ steps.owed.outputs.end-to-end-tests || needs.plan.outputs.end-to-end-tests || 'all' }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for end-to-end
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
       - if: ${{ !cancelled() }}
@@ -543,12 +577,19 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install branch-create
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - run: node .tropis/scripts/pipeline.mjs branch create "$HEAD_REF" --if-open "$PR_NUMBER"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-create
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - name: clean
         if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
         run: node .tropis/scripts/pipeline.mjs clean
@@ -587,15 +628,24 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install branch-deploy end-to-end
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - run: node .tropis/scripts/pipeline.mjs branch deploy "$HEAD_REF"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-deploy
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - run: node .tropis/scripts/pipeline.mjs run end-to-end --branch "$HEAD_REF" --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"
         env:
           TESTS: ${{ needs.plan.outputs.end-to-end-tests || 'all' }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for end-to-end
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
       - if: ${{ !cancelled() }}
@@ -676,18 +726,30 @@ jobs:
           COMMIT: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
       - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
+        run: node .tropis/scripts/pipeline.mjs install branch-create branch-deploy end-to-end-main
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
+      - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
         run: node .tropis/scripts/pipeline.mjs branch create end-to-end-main
         env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-create
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
         run: node .tropis/scripts/pipeline.mjs branch deploy end-to-end-main
         env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-deploy
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
         run: node .tropis/scripts/pipeline.mjs run end-to-end --branch end-to-end-main --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"
         env:
           TESTS: ${{ steps.owed.outputs.end-to-end-tests }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for end-to-end-main
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
       - if: ${{ !cancelled() }}
@@ -794,15 +856,24 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install ${{ github.event_name == 'pull_request' && 'branch-deploy' || 'deploy' }}
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - if: github.event_name == 'pull_request'
         run: node .tropis/scripts/pipeline.mjs branch deploy "$HEAD_REF"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-deploy
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - if: github.event_name != 'pull_request'
         run: node .tropis/scripts/pipeline.mjs run deploy
         env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for deploy
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - name: clean
         if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
         run: node .tropis/scripts/pipeline.mjs clean
@@ -854,10 +925,18 @@ jobs:
           git fetch --no-tags --quiet origin "$PR_HEAD" || true
           node .tropis/scripts/pipeline.mjs plan --closed --base "$PR_BASE" --head "$PR_HEAD" >> "$GITHUB_OUTPUT"
       - if: steps.plan.outputs.branch == 'filled' && steps.plan.outputs.prose != 'yes'
+        run: node .tropis/scripts/pipeline.mjs install branch-remove
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
+      - if: steps.plan.outputs.branch == 'filled' && steps.plan.outputs.prose != 'yes'
         run: node .tropis/scripts/pipeline.mjs branch remove "$HEAD_REF" --summary "$GITHUB_STEP_SUMMARY"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-remove
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - name: clean
         if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
         run: node .tropis/scripts/pipeline.mjs clean
@@ -900,10 +979,17 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install branch-list
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - run: node .tropis/scripts/pipeline.mjs branch sweep --summary "$GITHUB_STEP_SUMMARY"
         env:
           GH_TOKEN: ${{ github.token }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-list, branch-remove
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - name: clean
         if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
         run: node .tropis/scripts/pipeline.mjs clean

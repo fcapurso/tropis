@@ -452,6 +452,10 @@ describe('set-up-project.sh', () => {
         '.claude/commands/refresh-board.md',
         '.claude/commands/release.md',
         '.claude/framework/workflow.md',
+        '.github/workflows/tropis-docs.yml',
+        '.github/workflows/tropis-one-test.yml',
+        '.github/workflows/tropis-pipeline.yml',
+        '.github/workflows/tropis-staging.yml',
         '.tropis/guards/rule-claims.test.js',
       ]);
     } finally {

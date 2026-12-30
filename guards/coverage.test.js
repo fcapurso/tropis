@@ -468,7 +468,7 @@ describe('the shipped workflows', () => {
 });
 
 describe('the per-file summary, as installed', () => {
-  const SUMMARY_SCRIPTS = ['coverage-summary.mjs', 'coverage.js', 'pipeline.mjs'];
+  const SUMMARY_SCRIPTS = ['coverage-summary.mjs', 'coverage.js', 'pipeline.mjs', 'stage-secrets.mjs'];
   const install = () => {
     const dir = scratch('coverage-summary-');
     const r = spawnSync('git', ['init', '-q', dir], { encoding: 'utf8' });
