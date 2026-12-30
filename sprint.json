@@ -3,7 +3,9 @@
   "budget": 30,
   "way": "session",
   "archive": true,
-  "archived": [],
+  "archived": [
+    "a-job-leaves-no-test-output-on-the-runner"
+  ],
   "entries": [
     {
       "id": "evidence-is-searched-before-it-is-uploaded",
