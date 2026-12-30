@@ -18,7 +18,7 @@ a-commit-that-adds-a-password-is-refused:
   effortWhy: "A hook beside the shipped commit hook, reusing the known-key patterns."
   verdict: "Do now, last of release 1."
   seen:
-    status: shaped
+    status: building
     blockers: []
 a-saved-secret-in-a-pull-request-holds-the-merge:
   band: A
