@@ -40,7 +40,7 @@ a-known-key-in-a-pull-request-holds-the-merge:
   effortWhy: "A pattern search in an existing job and a list of allowed findings."
   verdict: "Do now, in release 1, before the commit check, which reads its allowed findings."
   seen:
-    status: shaped
+    status: building
     blockers: []
 a-saved-secret-in-a-pull-request-holds-the-merge:
   band: A
