@@ -416,7 +416,8 @@
       "Not yet run on a real self-hosted runner, macOS or Windows: an adopter's first job is the first real run. The last small fixes, after the fifth review, have tests but no further review."
     ],
     "a-known-key-in-a-pull-request-holds-the-merge": [
-      "The search runs inside the existing framework check, so projects have no new required check to set up."
+      "The search runs inside the existing framework check, so projects have no new required check to set up.",
+      "It reads every new commit, not only the final result."
     ]
   },
   "models": {
