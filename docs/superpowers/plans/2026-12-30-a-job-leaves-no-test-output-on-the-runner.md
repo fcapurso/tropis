@@ -147,3 +147,49 @@ From `docs/playbooks/test-strategy.md`:
 | 4 | cases asking `git check-ignore` after setup and after a take, with no file, with lines the project has, and with its own `!` lines |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Git 2.43.0 and node v22 on Linux
+x86_64, in a Claude Code cloud session, and GitHub's `ubuntu-latest` where it says so.
+
+### Task completion
+
+Tasks 1 to 4 are done. Task 5 is this report; the review follows it.
+
+### Verification results
+
+- `bash scripts/check-blueprint.sh`, run by the pull request's unit stage on GitHub at
+  `a2f16ce` (https://github.com/fcapurso/tropis/actions/runs/52806342387): `Self-check
+  passed: every guard caught its defect, the clean baseline passed, and the framework
+  repository's own guards passed.` It includes `guards/clean-job.test.js`.
+- `--guard clean-job` alone was not run here: the session's permission mode refused it,
+  because the guard deletes files, though only in folders it makes. The developer allowed the
+  test, and it ran on GitHub as above.
+- `node .tropis/scripts/replay-tests.mjs` on this plan, at `a2f16ce`:
+  - replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  - replay `guards/set-up-project.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+
+  The eight cases that failed in the first are the ones that held the last step of a job or
+  the whole list of its steps. The one in the second held the project's own line as the first.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-clean-runner`.
+
+### Judgment calls
+
+- `/tmp` is refused whole even where `TMPDIR` names another folder.
+- A project's `/.env` does not count as `.env`, unlike the other lines, whose leading slash
+  is ignored: it covers no `.env` deeper in the project.
+
+### What the plan got wrong
+
+- It marked `guards/set-up-project.test.js` **adapts**. A case there held the project's own
+  line as the first of its ignore file, which criterion 4 ends, so the row now says
+  **changes**. The `guards/pipeline.test.js` row now also names the one-test run.
+
+### Outstanding
+
+The step has not run on a real self-hosted runner. This repository is public, so it can have
+none: the first run is an adopter's.
