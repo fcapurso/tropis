@@ -401,6 +401,9 @@
     },
     "a-saved-secret-in-a-pull-request-holds-the-merge": {
       "state": "planning"
+    },
+    "a-commit-that-adds-a-password-is-refused": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -423,6 +426,7 @@
     "stage-output-is-cleaned-before-it-reaches-the-log": "2026-12-30T17:29:19Z",
     "pictures-of-a-test-are-checked-as-they-are-taken": "2026-12-30T17:29:22Z",
     "own-workflows-can-run-the-same-secret-checks": "2026-12-30T17:29:24Z",
-    "a-saved-secret-in-a-pull-request-holds-the-merge": "2026-12-30T17:29:26Z"
+    "a-saved-secret-in-a-pull-request-holds-the-merge": "2026-12-30T17:29:26Z",
+    "a-commit-that-adds-a-password-is-refused": "2026-12-30T17:29:30Z"
   }
 }
