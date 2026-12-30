@@ -24,7 +24,8 @@ that creates the worktree instead. Your own commands in a terminal are not affec
 
 `.tropis/project.json` holds the project's own settings: `name`, `public`, `ungated`,
 `optionalFeatures` (*Your choice of optional features*), `operatorGuide` (*Keeping this
-guide up to date*), `timeZone`, `tagFolders` (*What to type*) and `testPatterns`, an
+guide up to date*), `timeZone`, `tagFolders` (*What to type*), `allowedKeys` (*The
+pipeline*) and `testPatterns`, an
 array of globs for test files beyond the usual conventions, which a plan must mark when it
 edits one that exists.
 No update replaces it; an update moves an older `.claude/project.json` into it.
@@ -596,7 +597,7 @@ where an update merges one or moves it, its report says so.
 
 | File | What reads it | Format |
 |---|---|---|
-| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
+| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `allowedKeys` the framework stage's search for keys; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The pipeline*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
 | `.tropis/README.md`, this guide | the people who work on the project; `operator-guide.mjs` | Markdown: *Keeping this guide up to date* |
 | `.tropis/worktree-setup.txt` | the prompt `/dispatch` prints, for each worktree a plan creates | one command per line, `#` for comments: *Setting up a working copy* |
 | `AGENTS.md` | every agent session, through `CLAUDE.md`; the entry-file check; `generate-rules.mjs` for the files it imports | Markdown, starting with the workflow's `@` import |
@@ -713,6 +714,41 @@ pull request opened by a bot such as Dependabot, or by GitHub's *Revert* button,
 without one: add the line, or an item, when you take it, then re-run the failed run as
 above. `node .tropis/scripts/backlog-item-named.mjs check --body-file <file>` gives the
 same answer for your branch's commits and a description you have written to a file.
+
+**A key or token in a new commit holds the merge.** On GitHub the framework stage searches
+the commits a pull request adds, and those a push brings to the main branch, for keys whose
+issuer gives them a recognisable form: access keys and tokens of AWS, GitHub, GitLab,
+Atlassian, Slack, Google, Stripe, npm and others, and private keys. It reads every commit's added
+lines and its message, so a key that a later commit took out again still counts. It names
+the file, the line, the commit and the kind of key, never the value. It is part of the
+framework checks, so the check your main branch already requires holds the merge, and there
+is nothing to turn on.
+
+When it stops a real key, replace the key first, where it was issued. It was pushed, so
+treat it as known to others: taking it out of the file does not take it out of the history.
+Then either take the commit out of the branch, or allow the finding with "replaced" as the
+reason. When it stops a made-up key, as in a test, allow that finding. The message ends with
+the entry to add to `.tropis/project.json`, in the pull request itself, and you write the reason:
+`{ "allowedKeys": [{ "file": "tests/sign-in.test.js", "kind": "GitHub token", "sha256":
+"<64 characters>", "reason": "made up for the test" }] }`. An entry allows one value in one
+file, wherever it moves in it. Nothing switches off a kind of key or a folder. A test that
+builds its made-up key from parts when it runs needs no entry, and a host that scans what is
+pushed lets it through too. A Google API key made for a web page, as Firebase gives out, is
+public by design and has the same form as a secret one: limit what it may be used for, then
+allow it.
+
+What it does not do:
+
+- **It does not search old commits.** A key already in your history does not hold a merge,
+  and still has to be replaced: whoever can read the repository can read it.
+- **It does not find an ordinary password**, or a key with no recognisable form, such as a
+  random text in a variable named `secret`.
+- **It runs on GitHub Actions only.** Before a push, or on another host's CI, run
+  `node .tropis/scripts/known-keys.mjs check --base origin/<the main branch>`, which exits 1
+  on a finding.
+- **It needs the whole history.** Tropis's own workflows fetch it. A workflow of yours that
+  runs `pipeline.mjs run framework` checks out with `fetch-depth: 0`; if it does not, the
+  stage fetches the rest itself, and fails when it cannot.
 
 A plan that has a handover report and no review record does not stop the code stages.
 The framework checks leave that finding to the gate: the stages run, and the gate holds

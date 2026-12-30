@@ -53,6 +53,8 @@ paths:
     automated: guards/coverage.test.js
   - path: scripts/backlog-item-named.mjs
     automated: guards/backlog-item-named.test.js
+  - path: scripts/known-keys.mjs
+    automated: guards/known-keys.test.js
   - path: scripts/criteria-covered.mjs
     automated: guards/criteria-covered.test.js
   - path: scripts/criteria-history.mjs
@@ -202,6 +204,8 @@ paths:
   - path: guards/coverage.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/backlog-item-named.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/known-keys.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/criteria-covered.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy

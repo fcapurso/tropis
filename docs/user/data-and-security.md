@@ -59,6 +59,13 @@ The workflow that calls the pipeline asks for no more than it needs: to read run
 contents, and to label pull requests where the project gives each one an environment.
 `node .tropis/scripts/pipeline.mjs permissions` says what your workflow withholds.
 
+On GitHub, the pipeline searches the commits of each pull request, and of each push to your
+main branch, for keys and tokens with a recognisable form, such as a GitHub token or a
+private key, and holds the merge on one. It says where the key is and never prints it. It
+does not find an ordinary password, and it does not search older commits: a key already in
+your history still has to be replaced. The search runs in your own CI and sends nothing
+anywhere.
+
 The main branch's ruleset refuses force pushes, deletion and any merge whose checks have
 not passed, and lets nobody bypass it. The release tag ruleset stops a pushed tag being
 moved by anyone but a repository administrator, so a version names the code that was

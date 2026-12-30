@@ -6106,3 +6106,47 @@ does the submodules. A job on a project's own runner fetches its submodules whol
 A project that owns its copy of the pipeline adds the step by hand. Two runners on one
 machine share its temporary folder, so `pipeline/clean.txt` must not name what the other's
 job is using.
+
+## FW-157: The framework stage searches new commits for keys with a recognisable form, and a project allows one finding at a time
+
+**Covers:** secrets, known-keys.mjs, allowedKeys, framework stage, pull request check, private keys, required check, git history
+
+**Date:** 2026-12-30 · **Status:** Accepted
+
+**Context:** Nothing Tropis ships looked at whether a commit adds a key. GitHub's own
+scanning is paid for in a private repository, and once a key is pushed it has to be
+replaced, so the main branch is the last place to notice one. A check that is wrong about
+ordinary files is soon switched off, and so is one that is a second thing to require.
+
+**Decision:** `pipeline.mjs run framework` searches the commits the GitHub event brings,
+reading them from the event file. Every caller of that command gets it: the shipped
+pipeline, the framework checks workflow and a project's own copy of the pipeline. Its
+failure is the framework stage's. A pull request's commits are those neither its base nor the default
+branch holds. Each commit's added lines and message are read, not the final diff, since a
+key taken out again was still pushed. The kinds, in known-keys.mjs, are those whose issuer
+fixed a prefix or a shape. A project allows one finding by file, kind and the SHA-256 of the
+value, with a reason, in `allowedKeys` of its settings, read from the searched commit.
+
+**Rejected:**
+- *A step or a job of its own in the workflow.* A project with its own copy of the pipeline
+  would not have it. A second required check never reports on a commit marked to skip CI,
+  and its pull request would wait for ever.
+- *Running a scanner such as gitleaks.* It is a program to download, pin and keep current on
+  every runner, and its general rules judge by variable names and randomness, which stops
+  ordinary files. Its public list was read for the formats.
+- *Allowing by path, by kind or by a comment on the line.* Each lets the next, real key
+  through. A line number moves with every edit, and the value itself may not be written down.
+- *Passing when the commits cannot be read.* It would look like a search that found nothing.
+- *Searching what a branch was stacked on.* A pull request into another branch is searched
+  without that branch's commits, which its own pull request brings.
+
+**Consequences:** A pull request stacked on another and then pointed at the main branch
+while that other is unmerged gets no run until its next push, so until then the other's
+commits are searched only in its own pull request. A push of a squash is read as one commit,
+so where the push is searched, a file renamed and largely rewritten over several commits can
+show an old or allowed key as added in the new file: that one run fails, and the next does
+not. A key pushed and then replaced holds its pull request until the commit goes or the
+finding is allowed. A new kind of key is a release of Tropis, and renaming a kind breaks the
+entries that name it. A SHA-256 says nothing of a long random value, which every kind here
+is. An ordinary password is not found. Neither is anything on another host than GitHub
+Actions, where the command is run by hand or in the project's own CI.

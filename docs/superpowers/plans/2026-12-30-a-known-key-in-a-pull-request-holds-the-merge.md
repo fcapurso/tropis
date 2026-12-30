@@ -154,3 +154,124 @@ From `docs/playbooks/test-strategy.md`:
 | 6 | `known-keys` guard: the message, and that no output holds the value |
 
 The plan ends with a handover report appended to this file and committed.
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with node v22.24.0 and
+git 2.43.0 on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 3 are done. The cases were written beside the script, not before it. The two
+cases of `run framework` were seen to fail without the call.
+
+### Verification results
+
+- Before the review: `--guard known-keys`: 49 passed. `--guard pipeline`: 497 passed. `linked-start`,
+  `installed-files`, `test-coverage-file`, `framework-integrity`, `private-material`,
+  `decision-titles` and `host-neutral` passed.
+- With the call replaced by `0` in a throwaway commit, `--guard pipeline`: 2 failed, 495
+  passed, the two being "fails the framework stage on a pull_request that adds a known key"
+  and the same on a push.
+- `node scripts/known-keys.mjs check --base <the first commit>`: "add no recognisable key",
+  exit 0, in about 2 seconds, and the same for this branch's own commits.
+- The full self-check runs on the commit that carries this report; the review record gives
+  its result.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-known-key`.
+
+### Judgment calls
+
+- A push searched without a known earlier commit says so in its line, rather than failing.
+- A private key's SHA-256 is of its key material alone, so one entry fits the key however a
+  file writes its line breaks.
+- A made-up key that repeats fewer than 8 characters is taken for a placeholder, and so, since the reviews, are words after a
+  token's prefix.
+
+### What the plan got wrong
+
+Decision 1 says a push skipped for its pull request's green run had its commits searched
+there. That run leaves out the commits of a branch it was stacked on.
+
+### Outstanding
+
+The search has not run on a real GitHub event: this repository runs its installed release,
+so the first run here comes once a release with this is installed.
+
+## Review record
+
+Written by the session that built the plan, from the reports of two fresh Claude Code
+subagents on Opus (`opus`): one of the whole change, one of the fixes to it. Node v22.24.0,
+git 2.43.0, Linux x86_64, in a Claude Code cloud session.
+
+Subagent tokens: 131,555 and 125,375.
+
+### Checks re-run
+
+By the first reviewer, on the work and its handover report: the full self-check, "Self-check
+passed"; the eight guards the handover names or implies, all passed, known-keys 49 and
+pipeline 497; the call replaced by `0`, 2 failed and 495 passed; the search of this
+repository's whole history, no key, in 6.2 seconds against the handover's 2; 60 made-up merges with
+lines that look like a diff, none read wrongly.
+
+By the second, on the fixes: known-keys 49 passed; each fix undone alone failed a case; the
+speed of the patterns on long lines before and after.
+
+By this session, after the last fixes: known-keys 50 passed, and 1 failed with the last fix
+to private keys undone. The full self-check on the merged commit is the pull request's
+required check.
+
+### Tests changed
+
+No expectation held on the main branch moved. This one gained cases, and its case of a
+failing framework check now names an event, as GitHub does:
+
+- `guards/pipeline.test.js`
+
+### Found
+
+Public exposure: both reviewers read the diff for private material: none.
+
+Search guidance: `user-docs.mjs check` names no page. The three changed pages keep their
+titles, descriptions and links: nothing to fix.
+
+1. A private key on one line, as an .env file holds it, was missed — fixed, with cases.
+2. The decision said a push finds what a stacked pull request, pointed at the main branch
+   with no new run, did not search. A push whose files its pull request's run passed is not
+   searched — fixed in the text, and kept in the behaviour: the other pull request searches
+   those commits, and searching them twice would hold a project whose pull requests go into a
+   long-lived branch for that branch's old keys.
+3. A squash can show an allowed or old key as added where its commits did not, when a file
+   is renamed and largely rewritten — kept and written in the decision: it fails one run of
+   the main branch at most, and only where the push is searched.
+4. Words after a GitLab or GitHub prefix were taken for a token — fixed, with cases.
+5. The troubleshooting row quoted only one form of the message — fixed, and a row added for
+   a search that could not run.
+6. A key straight after `\u0022` or `\x22` was missed — fixed, with cases.
+7. A Google key made for a web page is public by design — kept as a finding, since it has the
+   form of a secret one; the guide says how to allow it.
+8. The fix for 4 made the GitHub pattern slow on a long line — fixed: its parts are
+   bounded, and the speed case holds such a line.
+9. The fix for 1 let an edit beside an old private key count as adding it — fixed, with a
+   case.
+10. A one-line private key with an encryption header on the same line, or with `%0A` for its
+    line breaks, is missed — kept: neither is a form a tool writes.
+11. Two texts said less than the code does — fixed.
+
+### Outstanding disposition
+
+The search has not run on a real GitHub event. This repository takes the release after it is
+cut, and its first pull request then shows it.
+
+### Learnings routed
+
+No durable change beyond the decision record. That a pattern whose tail can fail is read
+again from every start is in a comment beside the pattern, and a case holds it.
+
+### Merged because
+
+Both reviews reported and each finding is answered above. The fixes to 8 to 11 are the ones
+the second reviewer proposed, made by this session: they narrow the first fixes, and each
+that changes what is found has a case.

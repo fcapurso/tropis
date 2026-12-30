@@ -12113,7 +12113,7 @@
 # Release 1.
 - id: a-known-key-in-a-pull-request-holds-the-merge
   title: A pull request that adds a recognisable key or token cannot merge
-  status: building
+  status: shipped
   value: A key pasted into a file by mistake is caught before it is on the main branch,
     in every project, without GitHub's paid secret scanning.
   acceptanceCriteria:
@@ -12132,7 +12132,10 @@
     - The message names the file, the line and the kind of key, never the value.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/known-keys.mjs
+    - scripts/pipeline.mjs
+    - guards/known-keys.test.js
   refs:
     - docs/superpowers/plans/2026-12-30-a-known-key-in-a-pull-request-holds-the-merge.md
 
