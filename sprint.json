@@ -434,6 +434,9 @@
       "A password typed by a test does stop it. Playwright's HTML report shows such passwords, so projects that keep that report must adapt their tests; the release notes and guide say how.",
       "The search knows only the secrets given to that stage's own step.",
       "Not yet run in a real project's pipeline; that happens once the release is installed."
+    ],
+    "a-commit-that-adds-a-password-is-refused": [
+      "A value the last commit already holds is let through, because refusing it in every new file would get the hook removed."
     ]
   },
   "models": {
