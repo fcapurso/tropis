@@ -410,7 +410,8 @@
     "a-job-leaves-no-test-output-on-the-runner": [
       "Submodule folders are emptied whole, so a job that uses them fetches them again each time.",
       "Very broad lines in pipeline/clean.txt, such as ~/.*, are refused.",
-      "Jobs on commits from before this release skip the clean-up step."
+      "Jobs on commits from before this release skip the clean-up step.",
+      "Not yet run on a real self-hosted runner, macOS or Windows: an adopter's first job is the first real run. The last small fixes, after the fifth review, have tests but no further review."
     ]
   },
   "models": {
