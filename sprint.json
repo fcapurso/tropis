@@ -428,6 +428,9 @@
       "A secret marked production-only fails the checks if the list would give it to a pull request's build; an unmarked secret shared with production is only reported.",
       "Two checks on a project's own workflows were taken out, because they failed projects with nothing wrong. The guide states that limit.",
       "The changed workflows have not run in a real project yet; that starts once a release is installed."
+    ],
+    "evidence-is-searched-before-it-is-uploaded": [
+      "An obviously made-up password, such as wrong-password, does not stop a stage."
     ]
   },
   "models": {
