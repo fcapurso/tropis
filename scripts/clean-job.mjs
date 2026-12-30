@@ -9,7 +9,7 @@
  * GITHUB_WORKSPACE: typed by hand in a checkout it would destroy uncommitted work.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
@@ -57,11 +57,61 @@ export function cleanList(text, { home, tmp }) {
 /** The paths an entry stands for that exist, a link itself rather than what it leads to. */
 function existing(path) {
   const name = basename(path);
-  if (!name.includes('*')) return lstatSync(path, { throwIfNoEntry: false }) ? [path] : [];
   const folder = dirname(path);
-  if (!existsSync(folder)) return [];
+  if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) return [];
+  if (!name.includes('*')) return lstatSync(path, { throwIfNoEntry: false }) ? [path] : [];
   const pattern = new RegExp(`^${name.split(/\*+/).map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`, 's');
   return readdirSync(folder).filter((file) => pattern.test(file)).sort().map((file) => join(folder, file));
+}
+
+/**
+ * Returns a checkout to its commit and deletes every other file in it, submodules
+ * included. Git's reset and clean enter no submodule, and `git submodule foreach` skips
+ * one that was not fetched and stops at the first it cannot read, so each is done here.
+ * @param {string} dir the checkout
+ * @param {(text: string) => void} fail told of each thing that is left
+ * @returns {boolean} whether nothing is left
+ */
+function cleanCheckout(dir, fail) {
+  let whole = true;
+  const left = (text) => {
+    whole = false;
+    fail(text);
+  };
+  const run = (...command) => spawnSync('git', command, { cwd: dir, encoding: 'utf8', maxBuffer: Infinity });
+  const git = (...command) => {
+    const ran = run(...command);
+    if (ran.status !== 0) {
+      left(`git ${command.join(' ')} failed, so files of this job are left in ${dir}: ${(ran.stderr || ran.error?.message || '').trim()}`);
+    }
+    return ran.stdout ?? '';
+  };
+  // The reset first: a file the project commits may hold what the job wrote into it.
+  git('reset', '--quiet', '--hard', 'HEAD');
+  git('clean', '--quiet', '-ffdx');
+  // Mode 160000 is a submodule, listed in .gitmodules or not.
+  const submodules = git('ls-files', '--stage', '-z').split('\0').filter((entry) => entry.startsWith('160000 '));
+  for (const entry of submodules) {
+    const path = join(dir, entry.slice(entry.indexOf('\t') + 1));
+    try {
+      const found = lstatSync(path, { throwIfNoEntry: false });
+      if (!found) continue;
+      if (!found.isDirectory()) {
+        rmSync(path, { force: true });
+        continue;
+      }
+      // Without a repository of its own, git run in the folder would act on the one above.
+      const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: path, encoding: 'utf8' });
+      if (top.status === 0 && real(top.stdout.replace(/\r?\n$/, '')) === real(path)) {
+        if (!cleanCheckout(path, fail)) whole = false;
+        continue;
+      }
+      for (const file of readdirSync(path)) rmSync(join(path, file), { recursive: true, force: true });
+    } catch (error) {
+      left(`could not delete what this job left in ${path}: ${error.message}`);
+    }
+  }
+  return whole;
 }
 
 /**
@@ -91,19 +141,7 @@ export function cleanCommand(root, args, env = process.env) {
     return status;
   }
 
-  const git = (...command) => {
-    const ran = spawnSync('git', command, { cwd: root, encoding: 'utf8' });
-    if (ran.status !== 0) {
-      fail(`git ${command.join(' ')} failed, so files of this job are left in ${root}: ${(ran.stderr || ran.error?.message || '').trim()}`);
-    }
-    return ran.status === 0;
-  };
-  // The reset first: a file the project commits may hold what the job wrote into it.
-  const reset = git('reset', '--quiet', '--hard', 'HEAD');
-  const cleaned = git('clean', '--quiet', '-ffdx');
-  // Neither of the two enters a submodule a stage fetched.
-  const submodules = git('submodule', '--quiet', 'foreach', '--recursive', 'git reset --quiet --hard HEAD && git clean --quiet -ffdx');
-  if (reset && cleaned && submodules) say('the working folder is back to its commit; every other file in it is deleted');
+  if (cleanCheckout(root, fail)) say('the working folder is back to its commit; every other file in it is deleted');
 
   const list = join(root, CLEAN_LIST);
   if (!existsSync(list)) return status;
@@ -121,7 +159,8 @@ export function cleanCommand(root, args, env = process.env) {
       if (found.length === 0) say(`${line}: already gone`);
       for (const file of found) {
         // A link is deleted itself, so only its own place counts, not where it leads.
-        const place = lstatSync(file).isSymbolicLink() ? join(real(dirname(file)), basename(file)) : real(file);
+        const link = lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink();
+        const place = link ? join(real(dirname(file)), basename(file)) : real(file);
         if (kept.some((folder) => holds(file, folder) || holds(place, folder))) {
           fail(`${where}: ${file} is or holds the working folder, the home folder or a temporary folder, not deleted`);
           continue;

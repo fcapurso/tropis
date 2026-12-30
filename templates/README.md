@@ -1141,8 +1141,9 @@ what your lock files say, as `npm ci` does. A job's log shows this: its keep ste
 prints `keep: a self-hosted runner (RUNNER_ENVIRONMENT=self-hosted), so GitHub's
 caches are skipped` and the reason, and its setup-node step lists
 `package-manager-cache: false` among its inputs. `pipeline/keep.txt` is not used
-there: what it names stays on the runner's own disk between jobs, unless the runner
-starts clean each time. Jobs on GitHub's machines keep their caches.
+there: what it names outside the project's folder stays on the runner's own disk between
+jobs, unless the runner starts clean each time. Jobs on GitHub's machines keep their
+caches.
 
 A machine GitHub provides is thrown away after a job, and a runner of your own is not.
 So there every job ends, also after a failure, by deleting what it left in the project's
@@ -1165,7 +1166,9 @@ whose last name holds no letter or digit, such as `~/.*`. If two runners share a
 machine, name only files that a job of the other cannot be using. The command is
 `node .tropis/scripts/pipeline.mjs clean`, and it deletes nothing anywhere but in a job
 on a self-hosted runner. A workflow of your own that runs there can end with the same step:
-copy the last step of a job in `.github/workflows/tropis-pipeline.yml`.
+copy the last step of a job in `.github/workflows/tropis-pipeline.yml`. A job on a commit
+from before the release that brought the step skips it, and one that is killed never
+reaches it: the next job's checkout then cleans the project's folder.
 
 Tropis ships the pipeline and replaces its copy on update. To own the pipeline,
 copy `.github/workflows/tropis-pipeline.yml` to

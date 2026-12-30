@@ -69,8 +69,9 @@ released.
 On a runner of your own, each job of the pipeline ends by deleting what it left in the
 project's folder, such as evidence, test results and saved sign-ins, also when it failed.
 List what your scripts write elsewhere on that machine in `pipeline/clean.txt`, and that is
-deleted too. GitHub keeps uploaded evidence for 7 days, and coverage reports for as long as
-your repository's own setting says.
+deleted too. A job that is killed, or whose machine goes off, does not reach that step, and
+the next job cleans the project's folder instead. GitHub keeps uploaded evidence for 7
+days, and coverage reports for as long as your repository's own setting says.
 
 Setup and updates add the evidence folders, `test-results/`, `.auth/` and `.env` files to
 your `.gitignore`, so that nobody commits them by mistake. `.env.example` stays allowed,

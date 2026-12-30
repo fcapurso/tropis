@@ -112,6 +112,54 @@ describe('pipeline.mjs clean', () => {
     }
   });
 
+  // covers unit: a-job-leaves-no-test-output-on-the-runner#1
+  it.each([
+    ['was not fetched', () => {}],
+    ['has an empty .git folder', (lib) => mkdirSync(join(lib, '.git'), { recursive: true })],
+    ['has a .git file that leads nowhere', (lib) => write(lib, '.git', 'gitdir: ../nowhere\n')],
+  ])('empties the folder of a submodule that %s, listed in .gitmodules or not', (_, prepare) => {
+    const at = runner();
+    git(at.root, 'update-index', '--add', '--cacheinfo', `160000,${git(at.root, 'rev-parse', 'HEAD').trim()},lib`);
+    git(at.root, 'commit', '-qm', 'a library');
+    mkdirSync(join(at.root, 'lib'));
+    prepare(join(at.root, 'lib'));
+    write(at.root, 'lib/test-results/trace.zip');
+    const r = at.clean();
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(readdirSync(join(at.root, 'lib'))).toEqual([]);
+    expect(existsSync(join(at.root, 'src/app.js'))).toBe(true);
+  });
+
+  // covers unit: a-job-leaves-no-test-output-on-the-runner#1
+  it('goes on to the next submodule when one cannot be cleaned, and fails', () => {
+    const at = runner();
+    for (const name of ['one', 'two']) {
+      git(at.root, 'init', '-q', '-b', 'main', name);
+      write(at.root, `${name}/code.js`);
+      git(join(at.root, name), 'add', '-A');
+      git(join(at.root, name), 'commit', '-qm', name);
+      git(at.root, '-c', 'advice.addEmbeddedRepo=false', 'add', name);
+    }
+    git(at.root, 'commit', '-qm', 'two libraries');
+    write(at.root, 'one/.git/index.lock', '');
+    write(at.root, 'two/test-results/trace.zip');
+    const r = at.clean();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain(`files of this job are left in ${join(at.root, 'one')}`);
+    expect(r.stdout).not.toContain('every other file in it is deleted');
+    expect(existsSync(join(at.root, 'two/test-results'))).toBe(false);
+  });
+
+  // covers unit: a-job-leaves-no-test-output-on-the-runner#2
+  it('counts a path below a file as already gone', () => {
+    const at = runner({ list: '~/.acme/sign-in.json\n~/.acme/report-*\n' });
+    write(at.home, '.acme', 'a file\n');
+    const r = at.clean();
+    expect([r.status, r.stderr]).toEqual([0, '']);
+    expect(existsSync(join(at.home, '.acme'))).toBe(true);
+  });
+
   // covers unit: a-job-leaves-no-test-output-on-the-runner#2
   it('stays inside the working folder: a file beside it stays, and a link is deleted but not what it leads to', () => {
     const at = runner();
