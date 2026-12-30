@@ -145,6 +145,10 @@ describe('a commit that adds a secret', () => {
     ["ls n*.txt | xargs -I{} sh -c 'git add {}' && git commit -m x"],
     ["# don't stage the rest\nls n*.txt | xargs git add\ngit commit -m 'x'"],
     ['bash <<EOF\ngit add a.txt; ls n*.txt | xargs git add\ngit commit -m x\nEOF'],
+    ['git log -1 --format="last commit %h"; ls n*.txt | xargs git add; git commit -m "x"'],
+    ['git -c user.name="A B" add a.txt; ls n*.txt | xargs git add; git commit -m x'],
+    ['git \\\n  add a.txt; ls n*.txt | xargs git add; git commit -m x'],
+    ['eval "git add new.txt"; git commit -m x'],
     ['mkdir -p made; git -C made add ../new.txt; git commit -m x'],
     ['git add -A && git -c user.name=A -c user.email=a@example.com commit -m x'],
   ])('sees a new file staged by the same command: %s', (command) => {
@@ -179,7 +183,13 @@ describe('a commit that adds a secret', () => {
       expect([words, answer(dir, `git commit -m "${words}"`)]).toEqual([words, 'silent']);
       expect([words, answer(dir, `git add src/b.txt && git commit -m "$(cat <<'EOF'\n${words}\nEOF\n)"`)]).toEqual([words, 'silent']);
     }
-    expect(answer(dir, 'git remote add x y; git commit -m x')).toBe('silent');
+    for (const command of [
+      'git remote add x y; git commit -m x',
+      'echo "I ran git add already"; git commit -m x',
+      "grep -rn 'git add' . ; git commit -m x",
+      'MSG="explain git add"; git commit -m "$MSG"',
+      'git commit -m x && echo --body "run git add first"',
+    ]) expect([command, answer(dir, command)]).toEqual([command, 'silent']);
     expect(answer(dir, 'git add src/b.txt && git commit -m "$(cat <<\'EOF\'\na.txt\nEOF\n)"')).toBe('silent');
     expect(answer(dir, 'git commit -a -n -m x')).toBe('refused');
     put(dir, { 'a.txt': 'a\n' });
@@ -508,6 +518,16 @@ describe('the values of an .env file', () => {
     put(dir, { 'a.txt': `x${value}\n` });
     git(dir, 'commit', '-qm', 'inside a longer word', 'a.txt');
     expect(answer(dir, 'git commit -am x')).toBe('refused');
+  });
+
+  it('let be one the last commit holds, whatever the person has git grep print', () => {
+    const dir = project();
+    put(dir, { 'a.txt': `${PASSWORD}\n` });
+    git(dir, 'commit', '-qam', 'in');
+    for (const name of ['grep.lineNumber', 'grep.column', 'grep.fullName']) git(dir, 'config', name, 'true');
+    git(dir, 'config', 'color.ui', 'always');
+    put(dir, { 'src/b.txt': `${PASSWORD}\n` });
+    expect(answer(dir, 'git commit -am x')).toBe('silent');
   });
 
   it('let be one that is part of another the last commit holds', () => {

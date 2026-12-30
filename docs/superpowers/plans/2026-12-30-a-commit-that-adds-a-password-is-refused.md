@@ -185,7 +185,7 @@ search taken out of the hook, 45 of the guard's 60 failed. The reviews added cas
 
 ### Verification results
 
-- `secrets-at-commit`: 74 passed, after the reviews. `known-keys`: 50 passed. `--guard rule-delivery`: 211
+- `secrets-at-commit`: 79 passed, after the reviews. `known-keys`: 50 passed. `--guard rule-delivery`: 211
   passed.
 - The hook installed in a scratch project and run by Claude Code 2.1.358 itself, with a local
   stand-in for the model that asks for one `git add -A && git … commit`: with a value of the

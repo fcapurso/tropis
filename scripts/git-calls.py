@@ -4,8 +4,8 @@
 #   calls  each git call it makes at command position with one of the subcommands given as
 #          arguments, in order: {"sub": "commit", "words": ["-m", "…"], "dir": "/abs/path"}
 #   said   the text of each `git commit` in it, and of a heredoc on its line
-#   adds   how many times the text runs `git add` or `git stage`, wherever it stands, as
-#          after xargs or in quotes; more than the calls listed means one was not read
+#   hidden whether another command runs a `git add` or `git stage` that is not among the
+#          calls, as xargs, find -exec or sh -c does
 # `words` are what follows the subcommand. `dir` is the folder the call acts on, after a
 # cd or pushd before it and git's -C, or null where the text does not say. A variable the
 # command sets itself, or that is in the environment, is read. A word holds \x02 where a
@@ -36,7 +36,9 @@ TAKES_NEXT = cap.CONSUMES_NEXT | {'--git-dir', '--work-tree', '--namespace', '--
 _VARIABLE = re.compile(r'\$(?:([A-Za-z_][A-Za-z0-9_]*)|\{([A-Za-z_][A-Za-z0-9_]*)\})')
 # Bounded: from each `git` of a long message it would otherwise read to the end.
 _COMMIT = re.compile(r'\bgit\b[^\n;&|]{0,300}?\scommit\b')
-_ADD = re.compile(r'\bgit(?:[ \t]+-[Cc][ \t]+\S+|[ \t]+-\S+){0,6}[ \t]+(?:add|stage)\b')
+_ADD = re.compile(r'\bgit\b[^\n;&|]{0,300}?\s(?:add|stage)\b')
+# Commands that run a text they are given, so that a `git add` quoted in one is run.
+RUNNERS = cap.SHELLS | {'eval', 'xargs', 'find', 'parallel', 'timeout', 'nice'}
 UNKNOWN = '\x02'
 
 
@@ -83,12 +85,22 @@ def git_call(words, current, watched, known):
     return {'sub': words[place], 'words': without_redirections(words[place + 1:]), 'dir': current}
 
 
-def calls_in(text, current, watched, known):
+def hides_add(words):
+    """Whether a command other than git runs a `git add`: as words of its own, or quoted
+    for a shell. A text that only names one, as echo or grep has, does not count."""
+    for place, word in enumerate(words):
+        if word == 'git' and git_call(words[place + 1:], None, {'add', 'stage'}, {}):
+            return True
+    return bool(words) and cap.wrapper_name(words[0]) in RUNNERS and any(_ADD.search(word) for word in words)
+
+
+def calls_in(text, current, watched, known, hidden):
+    """The calls in `text`. Adds to the list `hidden` what `hides_add` finds."""
     stripped, shells = cap.strip_heredocs(text)
     reduced, inners = cap.extract_substitutions(cap.remove_comments(stripped), UNKNOWN)
     found = []
     for nested in [*inners, *shells]:
-        found.extend(calls_in(nested, current, watched, known))
+        found.extend(calls_in(nested, current, watched, known, hidden))
     tokens = cap.tokenize(reduced.replace('\\\n', ''))
     saved = []
     index = 0
@@ -122,6 +134,8 @@ def calls_in(text, current, watched, known):
                 if cap.is_assignment(word):
                     name, value = word.split('=', 1)
                     known[name] = _VARIABLE.sub(lambda other: known.get(other[1] or other[2]) or other[0], value)
+        elif hides_add(tokens[start:end]):
+            hidden.append(True)
         index = max(end, index + 1)
     return found
 
@@ -197,24 +211,11 @@ def commits_said(text):
     return said
 
 
-def adds_said(text):
-    """How often the text runs `git add`, quoted for another shell or not. What a commit's
-    own words, a comment or a heredoc that no shell reads say of it does not count."""
-    plain = cap.remove_comments(without_bodies(text)[0])
-    kept = []
-    place = 0
-    for found in _COMMIT.finditer(plain):
-        if found.end() > place:
-            kept.append(plain[place:found.end()])
-            place = end_of_command(plain, found.end())
-    kept.append(plain[place:])
-    return len(_ADD.findall('\n'.join(kept))) + sum(adds_said(body) for body in cap.strip_heredocs(text)[1])
-
-
 if __name__ == '__main__':
     command = sys.stdin.read()
     try:
-        calls = calls_in(command, os.getcwd(), set(sys.argv[1:]), dict(os.environ))
-        print(json.dumps({'calls': calls, 'said': commits_said(command), 'adds': adds_said(command)}))
+        hidden = []
+        calls = calls_in(command, os.getcwd(), set(sys.argv[1:]), dict(os.environ), hidden)
+        print(json.dumps({'calls': calls, 'said': commits_said(command), 'hidden': bool(hidden)}))
     except (ValueError, RecursionError):
         print('null')

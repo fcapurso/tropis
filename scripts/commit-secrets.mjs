@@ -419,7 +419,7 @@ async function findingsOf(top, scope, messages, tops) {
   const fresh = new Set(head ? [...found.values()].map(({ value }) => value).filter((value) => value !== undefined) : []);
   for (let before = -1; fresh.size > 0 && fresh.size !== before;) {
     before = fresh.size;
-    const held = git(top, ['grep', '-oh', '--text', '--word-regexp', '--fixed-strings', '-f', '-', 'HEAD'], `${[...fresh].join('\n')}\n`);
+    const held = git(top, ['grep', '-oh', '--no-color', '--no-line-number', '--no-column', '--text', '--word-regexp', '--fixed-strings', '-f', '-', 'HEAD'], `${[...fresh].join('\n')}\n`);
     for (const value of (held.stdout ?? '').split('\n')) fresh.delete(value);
   }
   const findings = [...found.values()].filter((finding) => (
@@ -485,12 +485,11 @@ export async function hook(command, cwd) {
   let parsed = readCommand(command, cwd);
   if (parsed === null) {
     if (!COMMIT.test(command)) return { exit: 0, text: '' };
-    parsed = { calls: [{ sub: 'commit', words: [], dir: null }], said: [command.slice(command.search(COMMIT))], adds: 1 };
+    parsed = { calls: [{ sub: 'commit', words: [], dir: null }], said: [command.slice(command.search(COMMIT))], hidden: true };
   }
   const { calls } = parsed;
   const said = parsed.said.map((text) => Buffer.from(text, 'utf8').toString('latin1'));
   const isAdd = (call) => call.sub !== 'commit';
-  const isUnread = parsed.adds > calls.filter(isAdd).length;
   const session = topOf(cwd);
   const held = new Map();
   const unread = new Set();
@@ -509,7 +508,7 @@ export async function hook(command, cwd) {
     // One in a folder the command has yet to make can stage anything.
     const unmade = before.some((other) => other.dir !== null && !existsSync(other.dir));
     const adds = before.filter((other) => (other.dir === null || (existsSync(other.dir) && topOf(other.dir) === top)));
-    const scope = scopeOf(call, adds, isUnread || unmade);
+    const scope = scopeOf(call, adds, parsed.hidden || unmade);
     const messages = [...said, ...messageIn(call.dir, commitTakes(call.words).messageFile)];
     const result = await findingsOf(top, scope, messages, checkoutsFor(top, session));
     for (const finding of result.findings) held.set(`${top}\0${keyOf(finding)}`, finding);

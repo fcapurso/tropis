@@ -845,11 +845,12 @@ What it does not do:
 
 **A commit that adds a secret is refused while it is still on your computer.** In a session
 with Tropis's hooks, one reads what a `git commit` would add before the commit is made. It
-refuses the commit when that, or its message, holds a value from one of the project's `.env` files that git
-ignores, or a key of a kind listed above. Taking it out of the file is enough then, because
-nothing has left the computer. When the commit gives a text to something whose name ends
-in password, secret or token, as in `dbPassword = "…"` or `AWS_SECRET_ACCESS_KEY=…`, Claude
-Code asks you whether to go on. Each message names the file and the line, never the value.
+refuses the commit when that, or its message, holds a value from one of the project's
+`.env` files that git ignores, or a key of a kind listed above. Taking it out of the file
+is enough then, because nothing has left the computer. When the commit gives a text to
+something whose name ends in password, secret or token, as in `dbPassword = "…"` or
+`AWS_SECRET_ACCESS_KEY=…`, Claude Code asks you whether to go on. Each message names the
+file and the line, never the value.
 
 - **It works only in a session with Tropis's hooks.** A commit you make yourself in a
   terminal, or one that a script, a git alias or `bash -c` makes, is not read. A recognisable key in
@@ -861,7 +862,8 @@ Code asks you whether to go on. Each message names the file and the line, never 
   values are not looked for, and `git add -A` puts it in the commit. Keep `.env*` in
   `.gitignore`.
 - **It leaves out what is hardly a secret** in an `.env` file: values under 8 characters, a
-  plain word such as `postgres`, paths, addresses with neither a password nor a long mix of letters and digits, a token or key
+  plain word such as `postgres`, paths, addresses with neither a password nor a long mix of
+  letters and digits, a token or key
   without a digit and, under any other name, what is not a long mix of letters and digits.
   It leaves out a value your last commit already holds, too: this commit does not add it.
 - **It lets through what stands for a value or says it is made up**, here and in an `.env`
@@ -869,7 +871,8 @@ Code asks you whether to go on. Each message names the file and the line, never 
   `test`, `example` or `your`. A name such as `apiKey` is not one of the three it asks about.
 - **It reads the files as they are before the command runs.** A file that the same command
   writes and then commits is not seen, and one the same command takes off the stage still
-  counts. Where the command does not make plain which folder it commits in, or the folder is
+  counts. An ignored file that a loop, `xargs` or `sh -c` adds by force is not seen either.
+  Where the command does not make plain which folder it commits in, or the folder is
   no repository yet, the agent is told to read the diff itself.
 - **When nobody can answer the question**, as in a run without a person, the commit is not
   made, and the agent is told why.
