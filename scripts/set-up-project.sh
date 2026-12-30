@@ -138,9 +138,14 @@ const value = process.argv[3];
 const text = fs.readFileSync(process.argv[1], "utf8");
 fs.writeFileSync(process.argv[2], text.replaceAll("{{PROJECT_NAME}}", () => value));
 ' "$BP/templates/README.md" "$PROJECT/.tropis/README.md" "${name:-$(basename "$PROJECT")}"
-if [ -n "$name" ]; then
-  node -e 'process.stdout.write(JSON.stringify({ name: process.argv[1] }, null, 2) + "\n")' "$name" > "$PROJECT/.tropis/project.json"
-fi
+# The project's settings: its name, when given, and the secrets' names that are no password.
+node --input-type=module -e '
+import { pathToFileURL } from "node:url";
+const [script, name] = process.argv.slice(1);
+const { FIRST_NOT_PASSWORDS } = await import(pathToFileURL(script).href);
+const settings = { ...(name ? { name } : {}), evidence: { notPasswords: FIRST_NOT_PASSWORDS } };
+process.stdout.write(`${JSON.stringify(settings, null, 2)}\n`);
+' "$BP/scripts/evidence-check.mjs" "$name" > "$PROJECT/.tropis/project.json"
 cp "$BP"/templates/project-brief.md "$BP"/templates/readme-skeleton.md "$BP"/templates/readme-skeleton-closed.md \
    "$PROJECT/.tropis/templates/"
 # Under another name than its source: beside the other templates README.md would read as theirs.

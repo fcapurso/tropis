@@ -30,8 +30,7 @@ a-saved-secret-in-a-pull-request-holds-the-merge:
   evidence: "2026-12-30: GitHub's documentation says pull_request_target takes the workflow from the default branch and is blocked by default in public repositories."
   seen:
     status: shaped
-    blockers:
-      - evidence-is-searched-before-it-is-uploaded
+    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3
@@ -77,17 +76,6 @@ document-rule-reaches-a-new-document:
     documentation folders that each project chooses for itself?"
   seen:
     status: idea
-    blockers: []
-evidence-is-searched-before-it-is-uploaded:
-  band: A
-  value: 5
-  valueWhy: "It closes the one gap through which a password or a session can leave a run in a file."
-  effort: 5
-  effortWhy: "A search inside pipeline.mjs that also reads archives and packed reports, in four kinds of run."
-  verdict: "Do now, first of release 1. Four other items build on its search."
-  evidence: "2026-12-30: tropis-pipeline.yml uploads end-to-end-evidence/ and integration-evidence/ as the stage left them, and the operator guide suggests a trace."
-  seen:
-    status: shaped
     blockers: []
 files-end-to-end-tests-share-are-listed-apart:
   band: B
@@ -193,7 +181,6 @@ own-workflows-can-run-the-same-secret-checks:
   seen:
     status: shaped
     blockers:
-      - evidence-is-searched-before-it-is-uploaded
       - stage-output-is-cleaned-before-it-reaches-the-log
 own-workflows-upload-only-what-is-approved:
   band: B
@@ -214,8 +201,7 @@ pictures-of-a-test-are-checked-as-they-are-taken:
   verdict: "Do now, in release 1. A stand-in for the helper is enough to build and test it."
   seen:
     status: shaped
-    blockers:
-      - evidence-is-searched-before-it-is-uploaded
+    blockers: []
 pipeline-runs-on-gitlab:
   band: D
   value: 2
@@ -294,8 +280,7 @@ stage-output-is-cleaned-before-it-reaches-the-log:
   evidence: "2026-12-30: pipeline.mjs hands a stage the job log directly (stdio inherit), so nothing can filter it yet."
   seen:
     status: shaped
-    blockers:
-      - evidence-is-searched-before-it-is-uploaded
+    blockers: []
 tests-that-check-their-own-run-always-run-along:
   band: B
   value: 3

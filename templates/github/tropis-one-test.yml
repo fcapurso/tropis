@@ -25,7 +25,7 @@ on:
 # takes it too: it runs the same stage script.
 # No cache is left behind on the host: setup-node caches nothing, and installed
 # packages are restored and never saved. What the stage wrote to end-to-end-evidence/
-# is kept for 7 days, as in the pipeline.
+# is searched for secrets and kept for 7 days, as in the pipeline.
 # On a self-hosted runner nothing is restored either, as in tropis-pipeline.yml.
 # Secrets: as in tropis-pipeline.yml.
 # Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
@@ -80,7 +80,8 @@ jobs:
           # project-owned: begin — the secrets pipeline/secrets.txt lists for one-test, branch-create, branch-deploy
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
           # project-owned: end
-      - run: |
+      - id: stage
+        run: |
           set -euo pipefail
           args=(--branch "$BRANCH" --file "$FILE")
           if [ -n "$TITLES" ]; then
@@ -97,8 +98,10 @@ jobs:
       # Keeps what the stage wrote to end-to-end-evidence/ on every run that was not
       # cancelled, passed or failed: screenshots for a check of how a screen looks are
       # needed exactly when the run passes. An absent or empty folder uploads nothing.
+      # The stage's step searches the folder for secrets first and says evidence=checked
+      # only when it finished and found none; without that nothing is uploaded.
       - id: evidence
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
         uses: actions/upload-artifact@v7
         with:
           name: end-to-end-evidence

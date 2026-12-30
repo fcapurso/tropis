@@ -59,3 +59,6 @@ propose-upstream.mjs
 operator-guide.mjs
 clean-job.mjs
 stage-secrets.mjs
+evidence-check.mjs
+find-secrets.mjs
+read-archive.mjs

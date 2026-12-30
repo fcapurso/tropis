@@ -88,17 +88,19 @@ function markdownUnder(dir) {
 }
 
 describe('the display name', () => {
+  const FIRST_NAMES = { notPasswords: ['*_EMAIL', '*_USER', '*_HOST'] };
   const NAME = 'Acme Portal & Co. <β> $1';
   const firstLine = (dir) => readFileSync(join(dir, '.tropis/README.md'), 'utf8').split('\n')[0];
   const packageName = (dir) => JSON.parse(readFileSync(join(dir, '.tropis/package.json'), 'utf8')).name;
 
-  it('writes the name it is given to .tropis/project.json, exactly', () => {
+  // covers integration: evidence-is-searched-before-it-is-uploaded#7
+  it('writes the name it is given to .tropis/project.json, exactly, and the first names that are no password', () => {
     const { parent, dir } = repository();
     try {
       const r = runSetup(dir, NAME);
       expect(r.stderr).not.toContain('nothing changed');
       expect(r.status).toBe(0);
-      expect(readFileSync(join(dir, '.tropis/project.json'), 'utf8')).toBe(`${JSON.stringify({ name: NAME }, null, 2)}\n`);
+      expect(readFileSync(join(dir, '.tropis/project.json'), 'utf8')).toBe(`${JSON.stringify({ name: NAME, evidence: FIRST_NAMES }, null, 2)}\n`);
       expect(packageName(dir)).toBe('acme-portal-co-1-framework');
       expect(firstLine(dir)).toBe(`# ${NAME} — working with the framework`);
       expect(readFileSync(join(dir, '.tropis/README.md'), 'utf8')).not.toContain('{{PROJECT_NAME}}');
@@ -109,12 +111,13 @@ describe('the display name', () => {
     }
   });
 
-  it("writes no settings file without a name, and uses the folder's name", () => {
+  // covers integration: evidence-is-searched-before-it-is-uploaded#7
+  it("writes no name without one, and uses the folder's name", () => {
     for (const rest of [[], ['']]) {
       const { parent, dir } = repository();
       try {
         expect(runSetup(dir, ...rest).status).toBe(0);
-        expect(existsSync(join(dir, '.tropis/project.json'))).toBe(false);
+        expect(readFileSync(join(dir, '.tropis/project.json'), 'utf8')).toBe(`${JSON.stringify({ evidence: FIRST_NAMES }, null, 2)}\n`);
         expect(packageName(dir)).toBe('example-project-framework');
         expect(firstLine(dir)).toBe('# example-project — working with the framework');
       } finally {

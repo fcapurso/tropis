@@ -21,6 +21,8 @@
  * tests its change reaches, a push runs those the pull requests merged since the main
  * branch last passed did not run (`owed` says which), and `reach` checks the list.
  * `clean` ends each job on a self-hosted runner: it deletes what the job left.
+ * `run` searches what a stage left for an upload, its evidence folder and its coverage
+ * report, for secrets, once the stage's script has ended: see evidence-check.mjs.
  * `release-hold` says whether one that failed or has not finished holds a release.
  * `to-main` reads paths on standard input, one per line, and prints `yes <path>` or
  * `no <path>` for each: whether a commit of it may go straight to a main branch that is
@@ -2646,6 +2648,7 @@ async function runCommand(root, stage, rest = []) {
   }
   const env = stageEnv(root, secretsJob(stage, { branch, file }));
   if (!env) return 1;
+  const secrets = process.env.TROPIS_SECRETS === undefined ? undefined : JSON.parse(process.env.TROPIS_SECRETS);
   if (branch !== undefined) {
     env.TROPIS_ENVIRONMENT = environment;
     env.TROPIS_BRANCH = branch;
@@ -2666,8 +2669,46 @@ async function runCommand(root, stage, rest = []) {
     process.stdout.write(`${stage}: empty — no pipeline/${stage}.sh\n`);
     return 0;
   }
-  if (stage === 'end-to-end') return endToEndScript(root, script, env, summary);
-  return stageScript(root, stage, script, env);
+  const status = stage === 'end-to-end' ? endToEndScript(root, script, env, summary) : stageScript(root, stage, script, env);
+  if (stage === 'deploy') return status;
+  return evidenceChecked(root, stage, { secrets, summary, status });
+}
+
+/** The folders a stage left that the workflows upload: its coverage report, and its evidence where it is one that keeps any. */
+const uploadedFolders = (root, stage) => [
+  ...(stage === 'integration' || stage === 'end-to-end' ? [`${stage}-evidence`] : []),
+  `coverage/${stage}`,
+].filter((folder) => existsSync(join(root, folder)));
+
+/**
+ * After a stage's script, whether it passed or failed: searches what it left in its evidence
+ * folder and its coverage report for secrets, and leaves there only what may be uploaded.
+ * When that finished and found nothing, writes `evidence=checked` to the file
+ * `$GITHUB_OUTPUT` names, which every upload of the shipped workflows waits for. Where `CI`
+ * is not set, as on a person's own computer, it moves and removes nothing.
+ * @returns {Promise<number>} the script's status, or 1 when it passed and the check stops the stage
+ */
+async function evidenceChecked(root, stage, { secrets, summary = process.env.GITHUB_STEP_SUMMARY, status }) {
+  const folders = uploadedFolders(root, stage);
+  if (folders.length > 0) {
+    // Imported here: several guards copy this script alone into a scratch .tropis/scripts/.
+    const { checkStage } = await import('./evidence-check.mjs');
+    const passed = checkStage(root, stage, {
+      folders,
+      secrets,
+      enforce: ![undefined, '', 'false', '0'].includes(process.env.CI),
+      log: (text) => process.stdout.write(text),
+      fail: (text) => process.stderr.write(text),
+      // A stage's own line on the summary may lack its line end.
+      summarise: (text) => { if (summary) appendFileSync(summary, `\n\n${text}`); },
+    });
+    if (!passed) return status || 1;
+  }
+  if (folders.length > 0 && secrets === undefined) {
+    warnOnRun('The step that ran this stage has no TROPIS_SECRETS, so what it left was not searched for the values of secrets. Copy the marked block around it from the same step of a workflow Tropis ships.');
+  }
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, '\nevidence=checked\n');
+  return status;
 }
 
 function parseGateArgs(argv) {
@@ -3425,6 +3466,11 @@ function commandList() {
   ];
   for (const stage of STAGES) {
     if (stage === 'framework' || stage === 'deploy') continue;
+    if (stage === 'sanity') {
+      lines.push(
+        '# Each stage below searches the coverage and evidence folders it left for secrets, where the host sets CI, and leaves there only what may be uploaded. Upload them only when the command wrote evidence=checked to the file $GITHUB_OUTPUT names; set that variable to a file of the job on another host.',
+      );
+    }
     lines.push(`# When the plan says ${stage}=run.`, `node .tropis/scripts/pipeline.mjs run ${stage}`);
     if (stage === 'end-to-end') {
       lines.push(

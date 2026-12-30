@@ -443,6 +443,7 @@ describe('the shipped workflows', () => {
   const read = (name) => YAML.parse(readFileSync(resolve(here, `../templates/github/${name}`), 'utf8'));
 
   // covers unit: coverage-report-comes-from-the-test-tool#1, coverage-report-comes-from-the-test-tool#2
+  // covers unit: evidence-is-searched-before-it-is-uploaded#10, evidence-is-searched-before-it-is-uploaded#11
   it('each stage job writes the summary, then keeps the whole report folder, after running the stage', () => {
     const { jobs } = read('tropis-pipeline.yml');
     const stageOf = {
@@ -451,14 +452,14 @@ describe('the shipped workflows', () => {
     for (const [job, stage] of Object.entries(stageOf)) {
       const { steps } = jobs[job];
       const at = steps.findIndex((s) => typeof s.run === 'string' && s.run.startsWith(`node .tropis/scripts/pipeline.mjs run ${stage}`));
-      expect([job, at >= 0]).toEqual([job, true]);
+      expect([job, at >= 0, steps[at]?.id]).toEqual([job, true, 'stage']);
       expect([job, steps.slice(at + 1, at + 3)]).toEqual([job, [
         {
           if: '${{ !cancelled() }}',
           run: `node .tropis/scripts/coverage-summary.mjs ${stage} >> "$GITHUB_STEP_SUMMARY"`,
         },
         {
-          if: '${{ !cancelled() }}',
+          if: "${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}",
           uses: 'actions/upload-artifact@v7',
           with: { name: `tropis-coverage-${stage}`, path: `coverage/${stage}/`, 'if-no-files-found': 'ignore' },
         },

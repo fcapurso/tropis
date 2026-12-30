@@ -4161,6 +4161,11 @@ on failure. Built by the backlog item `end-to-end-evidence-on-every-run`.
 **Amended 2026-12-24 by `one-test-run-can-replace-a-projects-own`:** the one-test run
 (FW-100) uploads and links the evidence in the same way, and its storage counts the same.
 
+**Amended 2026-12-30 by `evidence-is-searched-before-it-is-uploaded`:** the folder is
+uploaded only once a search has found no secret in it (FW-159), so a run that was not
+cancelled can also end with nothing uploaded, and the operator guide no longer suggests a
+trace.
+
 ## FW-112: A releasing project's tags are protected by a ruleset that blocks moving them, and the host step checks it
 
 **Covers:** release, tag ruleset, GitHub, bootstrap, update
@@ -6221,3 +6226,56 @@ the run's token where git reads it. A pull request can change the list and the w
 together, so review stays what decides who gets a secret; `production-only` catches the
 mistake, not intent. On another host than GitHub the list has no workflow to fill, and nothing
 is limited by it.
+
+## FW-159: What a stage left is uploaded only after a search finished and found no secret in it
+
+**Covers:** secrets, evidence, artifacts, coverage report, traces, recordings, Playwright, pipeline
+
+**Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
+`evidence-is-searched-before-it-is-uploaded`. Amends FW-074 and FW-111.
+
+**Context:** The pipeline uploaded a stage's evidence folder and coverage report as they were.
+GitHub hides the secrets it knows in a job's log, but not in a file a job uploads, and it never
+knows a session cookie or a one-time code. A browser trace holds every value a test typed and
+every cookie sent; the text files beside it quote typed values and, for a failed call, the
+headers sent.
+
+**Decision:** (1) `pipeline.mjs run <stage>` searches `coverage/<stage>/` and the evidence folder
+when the stage's script has ended, passed or failed, through `evidence-check.mjs`. (2) Everything
+that can be read is, archives and the data packed in Playwright's HTML report included, for the
+secrets of the stage's step in four written forms, cookies, sign-in headers, tokens, and what a
+test typed into a password or code field. (3) A hit, or a check that fails, leaves nothing to
+upload and fails the stage. (4) A recording — a trace, a HAR file, saved sign-ins, a report with a
+trace inside — is left out and named, and fails nothing, unless the project sets
+`evidence.recordings`. So is a file that cannot be read whole. (5) Pictures, videos and PDFs are
+kept and named as not searched. (6) The folders are moved aside before they are read and come back
+as copies of the bytes that were searched, and the workflows upload only when the step wrote
+`evidence=checked`: a check that is killed leaves nothing where an upload looks. (7) A crash is
+told by the error's type and place.
+
+**Alternatives considered:**
+
+- *A step of its own in the workflow.* A project with its own copy of the workflow would not have
+  it, and it would need the job's secrets a second time.
+- *Removing what is found and uploading the rest.* A form the search missed in one place would go
+  out beside the one it found, and nobody would learn that the test writes a secret.
+- *Failing the stage for a recording.* Every project whose tests write a trace today would turn
+  red on taking the release, for a file that is not uploaded anyway.
+- *Refusing every file that is not a known kind of text.* It would drop logs and reports with
+  names of their own; the content says what a file is.
+- *Starting the trace after the sign-in*, as advice. The browser still sends the session's cookie
+  with each request, and the trace still holds it.
+- *A scanner from outside.* It would be a package in every project, knows no value of this job's
+  secrets, and does not open Playwright's formats.
+
+**Consequences:** Evidence a project relied on can be missing after it takes the release: traces,
+until it cleans them and says so. A value of six characters or more that is also an ordinary word
+is a hit; the project marks the secret's name as not a password. Playwright's HTML report names what
+each test typed, and its report of a failed page what the fields held, so a project that keeps them
+types its passwords, and cleans those files, as the guide shows. A typed password that says it is
+made up, such as `wrong-password`, is let through, since tests type those to be refused. A search
+cannot know a code that nothing shows was typed into a code field, nor what a picture shows. The search reads Playwright's
+formats as version 1.63 writes them; a later version that packs its data otherwise leaves files the
+check cannot read, which are left out, never uploaded unread. Text in a new form is still searched
+for every secret and header. A project with its own copy of the workflow gets the search with the
+script, and adds the condition on its uploads by hand.
