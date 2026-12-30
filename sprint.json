@@ -420,6 +420,9 @@
       "It reads every new commit, not only the final result.",
       "A project can allow one exact value in one file, with a reason.",
       "Passed its tests but has not yet run on a real pull request."
+    ],
+    "a-stage-gets-only-the-secrets-it-names": [
+      "The list is pipeline/secrets.txt. /update drafts it and asks before writing it."
     ]
   },
   "models": {
