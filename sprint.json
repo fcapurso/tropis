@@ -439,7 +439,8 @@
       "A value the last commit already holds is let through, because refusing it in every new file would get the hook removed.",
       "Short values and plain words from .env files are not compared.",
       "All the commit hooks missed a commit that followed a blank line; fixed here too.",
-      "The branch hook wrongly refuses some plain listings of branches; filed as the idea branch-hook-lets-a-listing-of-branches-through."
+      "The branch hook wrongly refuses some plain listings of branches; filed as the idea branch-hook-lets-a-listing-of-branches-through.",
+      "The guide lists what the hook cannot see, such as a commit made outside a session."
     ]
   },
   "models": {
