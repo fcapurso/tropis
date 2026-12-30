@@ -11850,3 +11850,339 @@
     - The decision record says where the list is kept, with the alternatives rejected.
   modules: []
   refs: []
+
+# Release 1 of two, raised together by adopter-053214's upstream flush (2026-12-30), as
+# is release 2 (four more entries, in a pull request of their own). The nine entries
+# below are meant for one release, and to be built before the other shaped entries that
+# change the same workflow files. Release 2 follows it. One rule holds for every entry
+# of both: it only adds protection.
+# - A project's own cleaning or scan stays and runs first. Tropis's runs after it and
+#   can only remove or stop more. A project drops its own once Tropis's has stopped the
+#   same planted secret there.
+# - Screenshots of passed and failed runs, coverage reports and the names of failed
+#   tests stay available.
+# - No job loses a secret it uses today without the update saying so first.
+# - Text a placeholder such as [removed] already replaced counts as clean.
+# - Planted secrets in the tests are made up. Each of those tests fails when the check
+#   it tests is switched off.
+#
+# Amends FW-074 and FW-111, which upload the evidence folder as the stage wrote it.
+- id: evidence-is-searched-before-it-is-uploaded
+  title: No test evidence is uploaded before a check has searched it for secrets
+  status: shaped
+  value: A project can keep and share test evidence without giving away a password or a
+    session with it. GitHub hides the secrets it knows in a job's log, but not in a file
+    a job uploads, and it never knows a session cookie. The pipeline uploads what a
+    stage left in its evidence folder as it is.
+  acceptanceCriteria:
+    - "The rule, in these words, is in the operator guide and is what the check does:
+      apart from pictures, videos and PDFs, upload only files that a check in the same
+      job has read and found free of passwords, codes, tokens, cookies and sign-in
+      headers. Clean a recording before that check. A compressed file counts as read
+      only when everything in it was read. Leave out a file that should be readable and
+      isn't. Pictures, videos and PDFs can't be read by a check: keep them only if they
+      show no readable password, key, token or QR code of a key, and no code that still
+      works."
+    - The check covers end-to-end, integration, coverage and the one-test run. It is
+      part of pipeline.mjs, so a project with its own copy of the workflow has it too.
+    - Browser traces, network recordings (HAR), HTML reports with a trace inside and
+      saved sign-ins are refused by default. A project that cleans its own recordings
+      can choose to upload them, and they are then searched inside like any other file.
+      The release notes say to make that choice in the change that takes the release.
+    - Every other text file is searched, archives included, for the value of each secret
+      the job has, in plain, URL-encoded, base64 and JSON-escaped form, and for cookie
+      headers, authorization headers and tokens. The data Playwright's HTML report packs
+      inside its index.html is unpacked and searched, and a report with no recording
+      inside is kept once searched.
+    - What a test typed into a password or code field is searched for as well, since a
+      one-time code is no secret the job knows. That covers the recording, the text
+      report Playwright writes beside it and the log.
+    - A header or token counts only with a value behind it, so a page's own script that
+      holds the bare word cookie or authorization is no hit. Coverage reports are
+      searched for secret values and real tokens only.
+    - A project can mark a secret's name as not a password, for an email address, a user
+      name or a host name that is normal in a report. The first list, which the update
+      writes, marks names ending in _EMAIL, _USER and _HOST. Every unmarked name is
+      searched for, and a value too short to search for safely is named in the run.
+    - The run names the pictures, videos and PDFs it kept as not searched. A stage may
+      still hand over its whole evidence folder.
+    - On a hit, or when the check itself fails, nothing from that stage is uploaded and
+      the stage fails. The message names the file and the kind of secret, never the
+      value. A file a project's own cleaner left out is no hit.
+    - The upload runs only when the check says it finished, so a check that is stopped
+      halfway uploads nothing. A check that crashes prints the type and place of the
+      error only, because an error's own message can quote what was searched for.
+    - The names of the folders and artifacts and the 7 days stay as they are.
+    - The operator guide no longer suggests a trace as evidence for a failure. It says
+      what may be kept and how.
+    - Tests plant a password in a trace, a cookie in a trace started after sign-in, a
+      password quoted in an error about a field that cannot be typed into, and a cookie
+      printed by a failed or timed-out call through a signed-in browser. Each is
+      stopped.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+
+# Release 1. The helper that takes the picture is written outside Tropis, in a shared
+# skill for setting up test accounts, because projects without Tropis need it too.
+# Tropis enforces its use. What Tropis needs from it is the first two criteria. The
+# others can be built and tested with a stand-in that writes the same list.
+- id: pictures-of-a-test-are-checked-as-they-are-taken
+  title: A test's picture is uploaded only when secrets were covered as it was taken
+  status: shaped
+  value: Someone can look at a screenshot from a run without finding a password or a key
+    in it. No check can read a picture afterwards, so the only place to keep a secret
+    out is the moment the picture is taken.
+  acceptanceCriteria:
+    - "What Tropis needs the helper to do: before each picture it searches the page, its
+      embedded frames and its input fields for the values of the job's secrets and for
+      tokens, covers what it finds, and always covers password, code and key fields. It
+      looks again after the picture. On an error, or when a value appeared meanwhile,
+      there is no picture. On a page for signing in, making a token or setting up
+      two-step codes, which the page's address decides, it takes none."
+    - "The list is JSON, in files named safe-pictures-<id>.json at the top of the
+      evidence folder, one for each worker, retry and job, and Tropis joins them: {
+      version: 1, helper, pictures: [{ path, sha256 }], refused: [{ path, reason }] }.
+      The operator guide documents it, and any helper that writes it will do. Each file
+      is whole after every picture. One that cannot be read, or has an unknown version,
+      is named in the run and its pictures count as not listed."
+    - A PNG, JPEG or WebP file is recognised by its first bytes and kept only when the
+      SHA-256 of its content is listed, whatever its name, since a report renames its
+      copies. Any other kind of picture file is left out. An SVG is text and is searched
+      as text. The run names what was left out, and the tests pass or fail as they would
+      have.
+    - A compressed file with a picture inside that is not listed is left out whole. The
+      guide says what that asks of a cleaned recording, which is to drop the images the
+      page loaded as well as Playwright's own pictures. An HTML report without a
+      recording keeps its listed pictures.
+    - Tropis gives a stage the names of its secrets that are not marked as not a
+      password, in TROPIS_SECRET_NAMES and without their values, so the helper covers
+      those and a project keeps one list.
+    - The guide says to switch off Playwright's automatic screenshot of a failure, which
+      cannot cover anything, and to let the helper take that picture. It says to switch
+      off the pictures inside a cleaned recording too, whose recorded page stays as
+      text.
+    - Video is left out. A project can allow it for one named test with a reason, for a
+      test that opens no page for signing in and none with a key or token.
+    - PDFs a test makes from its own made-up data are allowed by folder name, with a
+      reason.
+    - A setting in .tropis/project.json turns the rule on. While it is not set, unlisted
+      pictures are kept with a warning in the run, because a missing list does not show
+      that a project has no helper. A newly set up project starts with it on, and the
+      release notes say that it is meant to be on in every project.
+    - The guide states the limit, which is a secret drawn as an image outside those
+      pages, or a password the job does not know shown as ordinary text.
+  type: improvement
+  layer: product
+  after: [evidence-is-searched-before-it-is-uploaded]
+  modules: []
+  refs: []
+
+# Release 1.
+- id: stage-output-is-cleaned-before-it-reaches-the-log
+  title: A stage's output is cleaned of secrets on its way to the job log
+  status: shaped
+  value: Reading a failed run's log, or giving it to someone, gives away no session and
+    nothing a test typed. GitHub hides only the values saved as secrets, so a cookie, a
+    one-time code or a secret written in another form passes unseen.
+  acceptanceCriteria:
+    - What a stage prints passes the same search as its evidence before it reaches the
+      log. Cookies and authorization headers are removed also when GitHub does not know
+      the value. Annotations, which repeat a test's error with other line breaks, are
+      covered.
+    - What was typed is removed too, which is the text Playwright quotes when a field
+      refuses it, the value of a password or code field in its page report, and a token
+      in an address.
+    - "A line with ::add-mask:: passes unchanged, and the filter learns its value.
+      Changing such a line would switch off GitHub's own hiding of a value made during
+      the run."
+    - The log stays live, line by line. A failed test still fails the stage, and the
+      counts of failed and skipped tests, the errors and the names of failed tests stay
+      readable.
+    - The filter ends when the stage's script ends, not when its last background process
+      does. A test runs a script that leaves a background loop behind.
+  type: improvement
+  layer: product
+  after: [evidence-is-searched-before-it-is-uploaded]
+  modules: []
+  refs: []
+
+# Release 1.
+- id: own-workflows-can-run-the-same-secret-checks
+  title: A project's own workflow can run Tropis's evidence and log checks with one command
+  status: shaped
+  value: Tests that run outside the pipeline, such as after a merge or against changes
+    from outside, get the same protection. Without it each project builds its own check,
+    or has none there.
+  acceptanceCriteria:
+    - One command runs a project's test command with its log cleaned, and searches what
+      it left before the workflow uploads it, with the same rules and settings as a
+      stage.
+    - It exits so that a workflow's upload step can depend on it, and the operator guide
+      shows a whole example job.
+    - It needs no installed packages.
+    - The guide says what stays the project's own, which is naming the workflow's
+      secrets and deleting its files.
+  type: improvement
+  layer: product
+  blockedBy:
+    - evidence-is-searched-before-it-is-uploaded
+    - stage-output-is-cleaned-before-it-reaches-the-log
+  modules: []
+  refs: []
+
+# Release 1. Amends FW-095, where pipeline.mjs installs packages in the step that
+# already has the secrets, and FW-109, where the documentation upload gets every secret.
+- id: a-stage-gets-only-the-secrets-it-names
+  title: Each pipeline job gives a project's script only the secrets the project lists for it
+  status: shaped
+  value: A mistake in one stage, or in a package it installs, can reach only what that
+    stage needs. Today every job that runs a project's script receives every secret of
+    the repository.
+  acceptanceCriteria:
+    - A project lists secrets per job. The list covers every job that runs a script of
+      the project, which is the four stages, creating, deploying, listing and removing a
+      branch's environment, the sweep, the main branch's end-to-end run, the deploy,
+      staging, the documentation and the one-test run.
+    - Once the list exists it is strict. A job that is not on it gets no secret, and no
+      job that runs a project's script receives the whole secrets object.
+    - While a project has no list, its jobs work as before and every run warns.
+    - The update writes the first list, in the same change, from what each script uses
+      today, and asks about what is unclear.
+    - GitHub's own run token, which scripts receive today as github_token, is a name a
+      project can list, and the update finds its use.
+    - Packages are installed in a step of their own before any secret is present, and
+      secrets go to the step that runs the script, never to the whole job. An install
+      that needs a secret, such as for a private registry, lists it for the install.
+    - A project that installs inside its stage scripts keeps working with a warning, and
+      the update offers to move that to pipeline/install.sh.
+    - A secret marked as production only fails the check when it would reach a pull
+      request's build. One that both use, such as a deploy token shared by test builds
+      and production, is reported and does not fail.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+
+# Release 1.
+- id: a-job-leaves-no-test-output-on-the-runner
+  title: Evidence, test results and saved sign-ins are gone from the runner after each job
+  status: shaped
+  value: On a runner of its own, a project's next job finds nothing the last one left. A
+    machine GitHub provides is thrown away after a job, and a project's own is not.
+  acceptanceCriteria:
+    - On a self-hosted runner, evidence, test results and saved sign-ins are deleted at
+      the end of each job, also after a failure, and after the upload.
+    - The deletion stays inside the job's working folder and the files a project names,
+      such as a report in a temporary folder. It does not fail when they are already
+      gone.
+    - Evidence is kept on GitHub for 7 days and coverage reports for as long as today,
+      because the testing page reads the main branch's newest one.
+    - Evidence folders, test-results/, saved sign-ins and .env files are in .gitignore.
+      An example file without values, such as .env.example, stays allowed, and a line
+      the project already has is not added again.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+
+# Release 1.
+- id: a-known-key-in-a-pull-request-holds-the-merge
+  title: A pull request that adds a recognisable key or token cannot merge
+  status: shaped
+  value: A key pasted into a file by mistake is caught before it is on the main branch,
+    in every project, without GitHub's paid secret scanning.
+  acceptanceCriteria:
+    - Every pull request's new commits are searched for known kinds of keys and tokens,
+      and a hit holds the merge. Loose patterns that would stop ordinary files are not
+      used.
+    - Only new commits are searched, so an old key in the history does not hold every
+      merge. The guide says that such a key still has to be replaced.
+    - It is part of the check a project already requires, not a second required one. A
+      commit marked to skip CI would never report a second one, and its pull request
+      would wait for it for ever.
+    - It runs inside an existing job, and also on a push to a main branch that is not
+      gated.
+    - A project can allow one exact finding with a reason, as for a made-up secret in a
+      test. It cannot switch off a kind of key or a whole folder.
+    - The message names the file, the line and the kind of key, never the value.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+
+# Release 1. This check runs on pull_request_target, which FW-087 turned down for
+# removing environments because it has the repository's secrets on events a fork can
+# cause and is blocked by default in public repositories. Here the secrets are the
+# point, and it compares nothing for a fork or in a public repository. The decision
+# record says so. It starts a job of its own (FW-078), always on GitHub's machines
+# (FW-106), and records its trigger (FW-101). It is the one place that may take the
+# whole secrets object, in a single step, because it has to compare all of them.
+- id: a-saved-secret-in-a-pull-request-holds-the-merge
+  title: A pull request that contains one of the project's saved secrets cannot merge
+  status: shaped
+  value: An ordinary password in code or in a document is caught too, which no search
+    for known kinds of keys can do. It guards against mistakes, not against someone with
+    write access who means to get around it, who can run a workflow with the secrets
+    already.
+  acceptanceCriteria:
+    - On each pull request, drafts included, every added line of every commit and the
+      commit messages are compared with the values of the project's secrets, in the
+      written forms the evidence check uses. A value added and removed again counts.
+    - It is a small workflow of its own on pull_request_target, so the workflow and its
+      script come from the main branch, and a pull request that changes the check is
+      judged by the old one.
+    - It checks out the main branch only, fetches the pull request's commits as git
+      data, and reads lines and messages as text, with no checkout, external diff
+      program or text converter. Nothing from the pull request runs.
+    - It installs no package, uses no cache and no action but GitHub's own checkout at
+      an exact commit, and its script uses Node.js alone.
+    - Only the comparing step gets the secret values, and it writes none to a file, a
+      summary, a cache or an upload. The token can only read, and set this check's
+      result.
+    - A hit, a crash and the log name the file and the kind of secret only, never the
+      value, the line's text or an error's own message. A hit also says that the secret
+      must be replaced, since once pushed it is in the history.
+    - It always runs on a fresh machine from GitHub, never on a project's own runner.
+      The guide says that this bills about a minute for each push to a pull request.
+    - For a pull request from a fork, or in a public repository, it compares nothing and
+      says so, because its result would tell an outsider which guess was right.
+    - Names marked as not a password, values too short to search for safely and secrets
+      only a GitHub environment holds are left out and named in the run where they are
+      known. Where GitHub gives no secrets, as on some of Dependabot's pull requests, it
+      says not compared.
+    - The update records the trigger in .github/workflow-triggers.yaml. The release
+      notes say to make the check required only after it has reported on one pull
+      request.
+    - A test fails when any protection named above is missing from the workflow.
+    - The guide states the limit, which is a password that is not one of the project's
+      saved secrets.
+  type: improvement
+  layer: product
+  after:
+    - evidence-is-searched-before-it-is-uploaded
+    - a-known-key-in-a-pull-request-holds-the-merge
+  modules: []
+  refs: []
+
+# Release 1.
+- id: a-commit-that-adds-a-password-is-refused
+  title: A coding session refuses a commit that adds a password or a key
+  status: shaped
+  value: A secret is caught while it is still only on one computer, where removing it is
+    enough. Once it is pushed it has to be replaced.
+  acceptanceCriteria:
+    - Before a commit, a hook compares the added lines with the values in the project's
+      own ignored .env files on that computer and looks for known kinds of keys, and
+      refuses the commit on a hit.
+    - It asks about a text given to something named password, secret or token.
+    - It prints the file and the line, never the value.
+    - It reads the exact findings a project allowed for the pull request's check.
+    - The guide says that it works in a session with Tropis's hooks, and that a commit
+      made outside one is stopped only at the pull request.
+  type: improvement
+  layer: product
+  after: [a-known-key-in-a-pull-request-holds-the-merge]
+  modules: []
+  refs: []
