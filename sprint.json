@@ -380,6 +380,9 @@
   "marks": {
     "evidence-is-searched-before-it-is-uploaded": {
       "state": "planning"
+    },
+    "a-stage-gets-only-the-secrets-it-names": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -395,6 +398,7 @@
     "a-commit-that-adds-a-password-is-refused": "opus"
   },
   "moved": {
-    "evidence-is-searched-before-it-is-uploaded": "2026-12-30T17:29:09Z"
+    "evidence-is-searched-before-it-is-uploaded": "2026-12-30T17:29:09Z",
+    "a-stage-gets-only-the-secrets-it-names": "2026-12-30T17:29:12Z"
   }
 }
