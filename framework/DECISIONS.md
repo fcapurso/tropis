@@ -6280,6 +6280,10 @@ check cannot read, which are left out, never uploaded unread. Text in a new form
 for every secret and header. A project with its own copy of the workflow gets the search with the
 script, and adds the condition on its uploads by hand.
 
+**Amended 2026-12-30 by `pictures-of-a-test-are-checked-as-they-are-taken`:** (5) holds only
+while a project has not turned on `evidence.onlyListedPictures` (FW-161). With it, pictures,
+videos and PDFs stay only where the project knows how they were made.
+
 ## FW-160: A commit hook refuses the project's own secrets, asks a person about a text named as one, and never decides that itself
 
 **Covers:** secrets, commit hook, .env files, commit-secrets.mjs, permission ask, allowedKeys, hook replies, git-calls.py
@@ -6327,3 +6331,49 @@ of one plain word or under 8 characters is not compared, and a value the last co
 already holds is not added again, so it is let be: a refusal in each new file would get
 the hook removed. A session that commits for long with nobody near waits at the
 question.
+
+## FW-161: A test's picture is uploaded only when a list says secrets were covered as it was taken
+
+**Covers:** pictures, screenshots, videos, PDFs, evidence, secrets, helper, Playwright
+
+**Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
+`pictures-of-a-test-are-checked-as-they-are-taken`. Amends FW-159.
+
+**Context:** The search of a stage's evidence cannot read a picture. A screenshot of a filled form
+or a settings page can show a password or a key, and the only moment to cover it is when the
+picture is taken, inside the project's tests, where Tropis does not run.
+
+**Decision:** (1) A helper in the project's tests covers secrets, takes the picture and lists it
+with its SHA-256 in `safe-pictures-<id>.json`. Tropis documents what a helper must do and the
+list's format, ships no helper, and reads the list of any. (2) With `evidence.onlyListedPictures`,
+a PNG, JPEG or WebP stays only when its content is listed, a video only for a test named in
+`evidence.videos`, a PDF only from a folder named in `evidence.pdfs`, and a file with anything else
+of these inside goes whole. What goes is named, and fails nothing. (3) `pipeline.mjs run` gives the
+stage's script the names of its secrets that are no password in `TROPIS_SECRET_NAMES`, so one list
+of names serves the search and the helper. (4) An unmarked secret too short to cover means no
+picture of that run is kept. (5) Setup turns the setting on. The update does not: until the project
+does, unlisted pictures stay and each run warns. (6) A coverage report is left as it is.
+
+**Alternatives considered:**
+
+- *Reading the text in a picture.* It would be a large package in every project, and a password it
+  misread would pass as a clean picture.
+- *Comparing names or paths.* Playwright's report copies each picture under a new name, and a file
+  can be replaced under a listed one. The content is what is uploaded.
+- *Shipping the helper with Tropis.* Projects without Tropis need it too, and it depends on the
+  test tool. A list any helper can write keeps the two apart.
+- *Turning the setting on with the update.* Every project without a helper would lose its
+  screenshots on taking the release, and a missing list does not show that it has none.
+- *Failing the stage for an unlisted picture.* The picture is not uploaded, so nothing is at risk,
+  and a test's result would depend on how its picture was taken.
+- *Taking an unlisted picture out of an archive and keeping the rest.* Tropis would then upload a
+  file no tool wrote. The project's own cleaner knows its format.
+
+**Consequences:** The list is a claim of the project's own code: Tropis checks that a picture is
+the one listed, not that its secrets were covered. A project with the setting on and no helper
+keeps no picture, and is told so for each. A GIF or PNG of one pixel counts as none, since pages
+and Playwright's trace viewer hold them. The list cannot help with a secret drawn as an image,
+or a password the job does not know shown as ordinary text. Playwright's HTML report has one
+picture of its own in its page, the same from version 1.40 to 1.66; when a later version changes
+it, the report's page is left out until Tropis knows the new one, or a list names it. A stage
+could still write a picture of a test into its coverage report, where only the guide forbids it.

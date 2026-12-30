@@ -379,7 +379,7 @@ const isMadeUp = (value) => (MADE_UP.test(value) && /wrong|incorrect|invalid|bad
 const isOrdinary = (value) => value.length < SHORTEST || isMadeUp(value) || isShortWord(value);
 
 /** Whether a name is on the project's list, by itself or by an entry that starts with `*`, in any case, as GitHub compares names. */
-const listed = (given, list) => {
+export const isListedName = (given, list) => {
   const name = given.toUpperCase();
   return list.map((entry) => entry.toUpperCase()).some((entry) => (entry.startsWith('*') ? name.endsWith(entry.slice(1)) : name === entry));
 };
@@ -399,7 +399,7 @@ export function createSearch({ secrets = {}, notPasswords = [], typed = [], allo
   const tooShort = [];
   for (const [name, raw] of Object.entries(secrets)) {
     const value = raw == null ? '' : String(raw).trim();
-    if (value === '' || listed(name, notPasswords)) continue;
+    if (value === '' || isListedName(name, notPasswords)) continue;
     if (value.length < SHORTEST) tooShort.push(name);
     else known.push({ kind: `the value of the secret ${name}`, forms: formsOf(value) });
   }

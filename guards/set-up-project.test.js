@@ -88,19 +88,19 @@ function markdownUnder(dir) {
 }
 
 describe('the display name', () => {
-  const FIRST_NAMES = { notPasswords: ['*_EMAIL', '*_USER', '*_HOST'] };
+  const EVIDENCE = { onlyListedPictures: true, notPasswords: ['*_EMAIL', '*_USER', '*_HOST'] };
   const NAME = 'Acme Portal & Co. <β> $1';
   const firstLine = (dir) => readFileSync(join(dir, '.tropis/README.md'), 'utf8').split('\n')[0];
   const packageName = (dir) => JSON.parse(readFileSync(join(dir, '.tropis/package.json'), 'utf8')).name;
 
-  // covers integration: evidence-is-searched-before-it-is-uploaded#7
-  it('writes the name it is given to .tropis/project.json, exactly, and the first names that are no password', () => {
+  // covers integration: evidence-is-searched-before-it-is-uploaded#7, pictures-of-a-test-are-checked-as-they-are-taken#11
+  it('writes the name it is given to .tropis/project.json, exactly, the picture rule and the first names that are no password', () => {
     const { parent, dir } = repository();
     try {
       const r = runSetup(dir, NAME);
       expect(r.stderr).not.toContain('nothing changed');
       expect(r.status).toBe(0);
-      expect(readFileSync(join(dir, '.tropis/project.json'), 'utf8')).toBe(`${JSON.stringify({ name: NAME, evidence: FIRST_NAMES }, null, 2)}\n`);
+      expect(readFileSync(join(dir, '.tropis/project.json'), 'utf8')).toBe(`${JSON.stringify({ name: NAME, evidence: EVIDENCE }, null, 2)}\n`);
       expect(packageName(dir)).toBe('acme-portal-co-1-framework');
       expect(firstLine(dir)).toBe(`# ${NAME} — working with the framework`);
       expect(readFileSync(join(dir, '.tropis/README.md'), 'utf8')).not.toContain('{{PROJECT_NAME}}');
@@ -117,7 +117,7 @@ describe('the display name', () => {
       const { parent, dir } = repository();
       try {
         expect(runSetup(dir, ...rest).status).toBe(0);
-        expect(readFileSync(join(dir, '.tropis/project.json'), 'utf8')).toBe(`${JSON.stringify({ evidence: FIRST_NAMES }, null, 2)}\n`);
+        expect(readFileSync(join(dir, '.tropis/project.json'), 'utf8')).toBe(`${JSON.stringify({ evidence: EVIDENCE }, null, 2)}\n`);
         expect(packageName(dir)).toBe('example-project-framework');
         expect(firstLine(dir)).toBe('# example-project — working with the framework');
       } finally {

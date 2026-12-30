@@ -151,6 +151,149 @@ From `docs/playbooks/test-strategy.md`:
 | 6 | a case with a short value, marked and unmarked |
 | 7, 8, 12 | cases on the guide's text |
 | 9, 10 | cases for an allowed test and folder, another one, a copy, and an entry without a reason |
-| 11 | cases with the setting on and off, setup's, and one on the release note |
+| 11 | cases with the setting on and off, and setup's; the release note is read in review, since the release edits it |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+### Task completion
+
+Tasks 1 to 5 are done. `scripts/picture-lists.mjs` reads the lists and holds the rule,
+`scripts/evidence-check.mjs` applies it and says what the run did, and `scripts/pipeline.mjs` gives a
+stage's script `TROPIS_SECRET_NAMES`. Setup turns the rule on. The operator guide, the user
+documentation, FW-161 and the release note say so.
+
+### Verification results
+
+Linux x86_64, node v22, git 2.43.0, in a Claude Code cloud session.
+
+- `check-blueprint.sh --guard` passed for `pipeline`, `set-up-project`, `stage-secrets-check`, `coverage`, `framework-integrity`,
+  `decision-titles`, `private-material`, `test-coverage-file`, `optional-features`, `operator-guide`,
+  `linked-start`, `host-neutral` and `take-version` (108 cases). After the fixes of three fresh
+  reviews `picture-lists`, `evidence-check` and `find-secrets` were run again: 144 cases passed.
+- The replay: `evidence-check`, `set-up-project` and `take-version` each print `fails`. In
+  `take-version` three old cases fail, all on the settings setup writes.
+- What Playwright 1.63.0 wrote, through `pipeline.mjs run end-to-end` with `CI=true` and the rule on:
+  two tests, one failing with a retry, with videos, screenshots and a PDF, and a list that names one
+  screenshot. That screenshot stays under the name the HTML report gave it, with the report's
+  `index.html`; three other pictures, six videos and three PDFs go and are named, and the stage passes.
+  The output is in `.review/` of the worktree, outside commits; `node .review/run.mjs` repeats it.
+- Playwright's own trace of a test, with the rule on: `node .review/run-traced.mjs .review/traced/*`
+  repeats it, and `.review/run-traced.txt` holds what it printed.
+- The full self-check is left to the pull request's required check and to the run after the rebase.
+
+### Scope
+
+Only files of the File Structure table. Built in `../tropis-pictures`.
+
+### Judgment calls
+
+- A line in the run names what a list's `refused` says, with its reason.
+- A slash that JSON escapes as `\/` no longer hides data packed as base64 from the check. This holds
+  with the rule off too.
+- A BMP, TIFF, icon or JPEG 2000 picture packed in a text file counts as a picture. As a file of its
+  own the check already left it out as unreadable.
+- A GIF or PNG of one pixel, under 200 bytes, counts as no picture. Many pages have one inline, and
+  Playwright's trace viewer holds one; without this a web page or a cleaned recording would be left
+  out for a picture that can show nothing.
+- The search for data packed as base64 is a loop in place of a regular expression, which overflowed its
+  stack on a run of some megabytes. It joins the lines of a wrapped run, and looks at the lines after
+  a picture, an archive or a text on their own too. Nothing says where a picture ends, so one found
+  cut, whole and with something after it stays if any of those forms is listed. This search runs
+  with the rule off too.
+- The command list of `pipeline.mjs commands` did not change: the variable needs nothing of a host.
+
+### What the plan got wrong
+
+- It backed criterion 11 with a case on the release note. The release edits that text, so the case
+  would break then; the review reads it instead.
+- The old `evidence-check` guard copies the scripts it needs by name and does not know the new one, so
+  most of its cases fail in the replay, not only the one on the settings' message.
+
+### Outstanding
+
+Nothing here runs on GitHub: this repository has no stage that takes pictures.
+
+## Review record
+
+Written by the session that built the plan, from the reports of four fresh Claude Code
+subagents on Opus (`opus`): one of the whole change, three of the fixes to it, each of the
+fixes the one before had led to. Node v22, git 2.43.0, Linux x86_64, in a Claude Code cloud
+session.
+
+Subagent tokens: 179,731, 178,796, 155,569 and 169,894.
+
+### Checks re-run
+
+By the last reviewer, on the work before the rebase: `picture-lists` (30 cases),
+`evidence-check` (32), `find-secrets` (82) and `pipeline` (497), all passed. It also ran the
+check of `main` and of this branch on about 72,000 made-up files, with pictures, archives and
+texts one after another. This branch kept no secret, and no picture no list names, that an
+earlier version stopped.
+
+By this session, after the rebase: the full self-check, these four guards, `set-up-project`,
+`take-version` and the replay below. The self-check on the commit that merges is the pull
+request's required check.
+
+### Tests changed
+
+- `guards/evidence-check.test.js`: replay `guards/evidence-check.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/set-up-project.test.js`: replay `guards/set-up-project.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/take-version.test.js`: replay `guards/take-version.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+
+The first copies the scripts it runs by name and lacked the new one; the other two expected
+the settings setup wrote before.
+
+### Found
+
+Public exposure: all four reviewers read the diff for private material: none.
+
+Search guidance: `user-docs.mjs check` passes, with two warnings on settings this repository
+does not set. The changed page keeps its title, description and links: nothing to fix.
+
+1. A picture packed as base64 was missed when its slashes were escaped, when a word or
+   another file followed on the next line, or right after a padded run — fixed, with cases.
+   The regular expression that looked for such data also overflowed its stack on some
+   megabytes; a loop replaced it.
+2. A picture and an archive are known by their first bytes only, so a secret in the lines
+   after one was not looked at — fixed: each line after is looked at too.
+3. A listed picture went when a word or a line of dashes followed it — fixed.
+4. Playwright's trace viewer and many pages hold a picture of one pixel, which left them
+   out — fixed: a GIF or PNG of one pixel, under 200 bytes, counts as none.
+5. The names too short to cover were worked out twice, and one message contradicted another —
+   fixed.
+6. A test allowed to keep its video matched any folder on the path of a file — fixed: only
+   the folder that holds the video, or its `attachments/`. The guide says so.
+7. The guide did not name `attachments/` or the pictures of a failed `toHaveScreenshot`, and
+   the release note claimed too much for the warning — fixed.
+8. Many pictures that begin alike took minutes — fixed: each is hashed once.
+9. An exception that matches nothing is not reported — kept: a file left out is named with
+   its folder, and a test that passes may have no video.
+10. EPS, PPM and a PDF with something before its header count as text — kept: no test tool
+    was found that writes them.
+11. A JPEG whose slashes are written as an HTML entity inside a JSON escape is missed —
+    kept: two escapes of one character, one in the other, is rare.
+12. A coloured log packed as base64 right after an archive without padding, on the next
+    line, is no longer a reason to leave the file out — kept: the same log alone was never
+    looked into, and leaving out what cannot be read there would also leave out files that
+    end in a line of dashes.
+13. Two details of the search have no case of their own, the limit on a line's length and a
+    character cut by a line's end — kept: the reviewer saw no difference without them. The
+    third it named has a case now.
+
+### Outstanding disposition
+
+This repository has no stage that takes pictures, so the rule has run only on what a real
+Playwright wrote here. Its first run on GitHub is in a project that installs the release and
+turns it on.
+
+### Learnings routed
+
+FW-161 holds the decision, and FW-159 says what it changes. The operator guide says what a
+helper must do. No other durable change.
+
+### Merged because
+
+Every finding of the four reviews is answered above, the last review found nothing that had
+to change before the merge, and the case and the comment added since are its own.

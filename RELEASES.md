@@ -43,6 +43,19 @@ so their values may stand in a report.
 - Add the name of any other secret whose value is normal in a report, such as a site's
   address. Otherwise a report that holds the value fails its stage.
 
+**Have your tests' pictures cover secrets, then turn the picture rule on.** Skip this step if
+no stage writes pictures, videos or PDFs to `end-to-end-evidence/` or `integration-evidence/`.
+No search can read a picture, so until you do this a run warns when it keeps one no list names.
+The rule is meant to be on in every project, and a new one starts with it on.
+
+1. Check the names under `notPasswords` in `.tropis/project.json`. Every secret not marked
+   there is covered in every picture, and one shorter than six characters stops all pictures.
+2. Have a helper in your tests take the pictures, covering secrets and listing each picture,
+   and set Playwright's `screenshot` to `'off'`. Tropis ships no helper: *The pipeline* in the
+   operator guide says what it must do and what it writes.
+3. Add `"onlyListedPictures": true` under `evidence` in `.tropis/project.json`. Videos and PDFs
+   then go too, apart from those you name there.
+
 **Make your own copy of the pipeline wait for the search.** Skip this step if your workflows
 call the ones Tropis ships. The search runs with `pipeline.mjs run` in yours too, but your
 uploads do not wait for it.
@@ -115,6 +128,10 @@ below: once the list exists, the checks fail for such a job, naming it.
   anything is uploaded. If one is found, nothing is uploaded and the stage fails, naming the
   file and never the value. Pictures, videos and PDFs cannot be searched; the run names those
   it kept.
+- **Upload a screenshot only when secrets were covered in it.** With the picture rule on, a run
+  keeps a picture only when the helper that took it listed it, whatever a report renamed it to,
+  and names what it left out. Your stage's script gets the names of the secrets to cover in
+  `TROPIS_SECRET_NAMES`. You can still keep the video of one test, or PDFs made from made-up data.
 
 ## [0.21.0] — 2026-12-24
 

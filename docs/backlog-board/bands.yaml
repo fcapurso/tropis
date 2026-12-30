@@ -182,16 +182,6 @@ own-workflows-upload-only-what-is-approved:
   seen:
     status: shaped
     blockers: []
-pictures-of-a-test-are-checked-as-they-are-taken:
-  band: A
-  value: 4
-  valueWhy: "No check can read a picture afterwards, so nothing else keeps a secret out of a screenshot."
-  effort: 3
-  effortWhy: "A list to read and compare, a setting and a guide section; the helper is written elsewhere."
-  verdict: "Do now, in release 1. A stand-in for the helper is enough to build and test it."
-  seen:
-    status: building
-    blockers: []
 pipeline-runs-on-gitlab:
   band: D
   value: 2

@@ -29,8 +29,9 @@ import YAML from 'yaml';
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_FOLDERS = ['rules', 'framework', 'commands', 'scripts', 'guards', 'templates'];
 const SLOW = 120000;
-/** What setup and the update write under `evidence`. */
+/** What the update writes under `evidence`, and what setup does. */
 const FIRST_NAMES = { notPasswords: ['*_EMAIL', '*_USER', '*_HOST'] };
+const SET_UP = { onlyListedPictures: true, ...FIRST_NAMES };
 // A spawned command that has not returned by then is killed, so a hang fails the test that
 // started it by name instead of blocking the worker until the whole run is stopped.
 const CHILD = SLOW - 20000;
@@ -473,7 +474,7 @@ describe('take-version.mjs', () => {
     expect(r.stderr).toBe('');
     expect(r.status).toBe(0);
     const settings = JSON.parse(read(w.project, '.tropis/project.json'));
-    expect(settings).toEqual({ name: 'Example Project', evidence: FIRST_NAMES, public: true, ungated: 'no gate on this host' });
+    expect(settings).toEqual({ name: 'Example Project', evidence: SET_UP, public: true, ungated: 'no gate on this host' });
     expect(Object.keys(settings)[0]).toBe('name');
     expect(existsSync(join(w.project, '.claude/project.json'))).toBe(false);
     expect(existsSync(join(w.project, '.tropis/project.json.new'))).toBe(false);
@@ -489,7 +490,7 @@ describe('take-version.mjs', () => {
 
     const r = w.take('v0.2.1');
     expect(r.status).toBe(0);
-    expect(JSON.parse(read(w.project, '.tropis/project.json'))).toEqual({ evidence: FIRST_NAMES, public: true });
+    expect(JSON.parse(read(w.project, '.tropis/project.json'))).toEqual({ evidence: SET_UP, public: true });
     expect(existsSync(join(w.project, '.claude/project.json'))).toBe(false);
   }), SLOW);
 
@@ -1545,7 +1546,7 @@ describe('take-version.mjs', () => {
   // the record listed would be deleted by the update as no longer shipped.
   it('leaves .tropis/project.json as setup wrote it', () => inWorld({ name: 'Example Project' }, (w) => {
     const text = read(w.project, '.tropis/project.json');
-    expect(text).toBe(`${JSON.stringify({ name: 'Example Project', evidence: FIRST_NAMES }, null, 2)}\n`);
+    expect(text).toBe(`${JSON.stringify({ name: 'Example Project', evidence: SET_UP }, null, 2)}\n`);
     w.release('v0.2.1', addExtraScript);
     const { r, worktree } = takeInWorktree(w, 'v0.2.1');
     expect(r.stderr).toBe('');
@@ -2018,7 +2019,7 @@ describe('taking the release that brings the search of test evidence', () => {
   };
   const settingsNow = (w) => JSON.parse(read(w.project, '.tropis/project.json'));
 
-  // covers integration: evidence-is-searched-before-it-is-uploaded#7
+  // covers integration: evidence-is-searched-before-it-is-uploaded#7, pictures-of-a-test-are-checked-as-they-are-taken#11
   it('writes the first names that are no password, keeping every other setting, and says so once', () => inWorld({}, (w) => {
     predate(w, { name: 'Example Project', evidence: { recordings: true } });
     w.release('v0.2.1', bumpNext);

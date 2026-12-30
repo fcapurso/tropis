@@ -77,9 +77,14 @@ searched before it is uploaded: for the value of each secret the stage received,
 sign-in headers and tokens, and for what a test typed into a password or code field. When
 the search finds one, or cannot finish, nothing from that stage is uploaded and the stage
 fails, naming the file and never the value. Browser traces and other recordings are left
-out unless you choose to keep them. Pictures, videos and PDFs cannot be searched: the run
-names those it kept, so check that your tests show no password in one. The details are in
-your project's operator guide, `.tropis/README.md`, under *The pipeline*.
+out unless you choose to keep them.
+
+A picture cannot be searched, so a new project keeps only those a helper in your tests took
+with your secrets covered, and leaves out videos and PDFs you made no exception for. You
+bring the helper; the guide says what it must do. In a project set up before this was the
+default, you turn it on; until then the run keeps every picture and warns, so check that your
+tests show no password in one. The details are in your project's operator guide,
+`.tropis/README.md`, under *The pipeline*.
 
 A session with Tropis's hooks looks earlier, before each commit it makes. It compares
 what the commit adds with the values in your own `.env` files that git ignores, and

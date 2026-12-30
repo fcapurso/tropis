@@ -597,7 +597,7 @@ where an update merges one or moves it, its report says so.
 
 | File | What reads it | Format |
 |---|---|---|
-| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `allowedKeys` the framework stage's search for keys and the commit hook's search for secrets; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs; `evidence` the search of test evidence | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The pipeline*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
+| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `allowedKeys` the framework stage's search for keys and the commit hook's search for secrets; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs; `evidence` the search of test evidence and which pictures stay | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The pipeline*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
 | `.tropis/README.md`, this guide | the people who work on the project; `operator-guide.mjs` | Markdown: *Keeping this guide up to date* |
 | `.tropis/worktree-setup.txt` | the prompt `/dispatch` prints, for each worktree a plan creates | one command per line, `#` for comments: *Setting up a working copy* |
 | `AGENTS.md` | every agent session, through `CLAUDE.md`; the entry-file check; `generate-rules.mjs` for the files it imports | Markdown, starting with the workflow's `@` import |
@@ -726,8 +726,8 @@ one-test run included. So a script may still hand over its whole folder.
 - **What it cannot read** — a program, a font, an encrypted or damaged archive — is left out
   and named, and the stage does not fail for it. A font or program written into a text file
   as base64 is not looked into.
-- **Pictures, videos and PDFs** are kept, and the run names them as not searched. Look at
-  what your tests show before you write one there.
+- **Pictures, videos and PDFs** it cannot read either. The run names those it kept as not
+  searched, and with the setting below it keeps only those known to show no secret.
 
 Recordings are left out and named too: a trace, a network recording (HAR), saved sign-ins,
 and an HTML report with a trace inside. A trace holds every value a test typed and every
@@ -735,7 +735,7 @@ cookie the browser sent, one started after the sign-in included. The HTML report
 trace, its screenshots, and the errors and logs are kept once searched. For a report on
 every run, set Playwright's `trace` to `'off'` where the pipeline runs it.
 
-Two settings in `.tropis/project.json` change this, as
+Two settings in `.tropis/project.json` change what is searched, as
 `"evidence": { "recordings": true, "notPasswords": ["*_EMAIL", "*_USER", "*_HOST"] }`:
 
 - `recordings`, `false` unless you set it: `true` keeps recordings, searched inside like any
@@ -747,6 +747,89 @@ Two settings in `.tropis/project.json` change this, as
   name or by how the name ends. Setup and the update start the list with the three above.
   Take an ending out if a password of yours has it. Every other secret is searched for; one
   with a value shorter than six characters cannot be, and the run names it.
+
+**A test's picture is uploaded only when secrets were covered as it was taken.** Nothing can
+find a password in a picture afterwards, so a helper in your tests covers it first and lists
+the picture, and the check keeps only what is listed. `"onlyListedPictures": true` under
+`evidence` in `.tropis/project.json` turns this on. It is meant to be on in every project, and
+setup turns it on in a new one. While it is not set, a picture no list names is kept, and the
+run warns. Before you turn it on, check the names under `notPasswords`: every secret not
+marked there is covered in every picture, a user name or a site's address too.
+
+Tropis ships no helper. Write one, or use one you already have; until there is one, a project
+with the setting on keeps no picture. What it must do:
+
+- **Before each picture**, search the page, its embedded frames and its input fields for the
+  values of the secrets named in `TROPIS_SECRET_NAMES` and for tokens, and cover what it
+  finds. Always cover password, code and key fields.
+- **After the picture**, look again. On an error, or when a value appeared meanwhile, keep no
+  picture.
+- **On a page for signing in, making a token or setting up two-step codes**, take none. Decide
+  that by the page's address.
+- **When a named value is shorter than six characters**, take no picture in the whole run: it
+  cannot be covered safely. With the setting on the check keeps none then either, and the run
+  names the variable.
+
+`pipeline.mjs run` gives each stage's script `TROPIS_SECRET_NAMES`: the exact names of the
+environment variables that hold its secrets and are not marked under `notPasswords`,
+separated by commas, without spaces and without their values. Empty means none, and a name
+without a value is ignored.
+
+The helper writes what it took to `safe-pictures-<id>.json` at the top of the evidence
+folder, one file for each worker, retry and job, with an id of its own. Tropis joins them:
+
+```json
+{
+  "version": 1,
+  "helper": "my-picture-helper 1.0",
+  "pictures": [
+    { "path": "end-to-end-evidence/basket.png", "sha256": "0f343b0931126a20f133d67c2b018a3b1f1d3c0b5e2a9c7d4e6f8091a2b3c4d5" }
+  ],
+  "refused": [
+    { "path": "end-to-end-evidence/sign-in.png", "reason": "a page for signing in" }
+  ]
+}
+```
+
+`sha256` is that of the picture file's content, in hexadecimal. The run names each `refused`
+picture with its reason, so put no secret in one. Each file must be whole after every picture:
+write it under another name and rename it. One that cannot be read, or has another version, is
+named in the run, and its pictures count as not listed.
+
+With the setting on:
+
+- **A PNG, JPEG or WebP file** stays when the SHA-256 of its content is listed, whatever its
+  name, since a report renames its copies. Any other kind of picture goes. An SVG is text and
+  is searched as text.
+- **A file with a picture inside that is not listed** goes whole: an archive, or a page or a
+  report that holds the picture as base64. Playwright's HTML report keeps its pictures as files
+  beside it, so it stays, with those that are listed. From a recording you clean, drop the
+  images the page loaded as well as Playwright's own pictures, those written into its page or
+  style sheets, and the pictures, videos and PDFs under `attachments/`. A GIF or PNG of a
+  single pixel, under 200 bytes, counts as none: many pages have one.
+- **A video** goes. To keep that of one test, one that opens no page for signing in and none
+  that shows a key or token, name its folder in the evidence:
+  `"videos": [{ "test": "shop-shows-the-basket-chromium", "reason": "opens no page with a secret" }]`.
+  Its retries count with it. Name only a folder that holds the videos of that one
+  test. A video counts when it is right in that folder or in its `attachments/`.
+- **A PDF** goes, unless it is in a folder you name for files a test makes from its own made-up
+  data: `"pdfs": [{ "folder": "end-to-end-evidence/invoices", "reason": "made from made-up orders" }]`.
+- **The run names what was left out**, and your tests pass or fail as they would have.
+
+A coverage report keeps its pictures, which are its tool's icons: write no picture of a test to
+`coverage/`.
+
+In Playwright, set `screenshot` to `'off'`: its automatic screenshot of a failure covers
+nothing. Let the helper take that picture. The three pictures of a failed `toHaveScreenshot` go
+too, unless your helper covers secrets in the comparison and lists them. In a recording you
+clean, switch its pictures off too, with `screenshots: false` under `trace`; the recorded page
+stays in it as text.
+
+Two things no helper can cover: a secret drawn as an image on any other page, such as a QR code,
+and a password the job does not know that a page shows as ordinary text. Take no picture of a
+page with either. The check finds a picture packed in a text file as base64, whole or in lines
+of 60 characters or more, and not one written as hexadecimal, as a list of numbers or as raw
+bytes in an address.
 
 The check cannot know a password or code when nothing shows that it was typed into such a
 field, or when the field's name does not say that it takes one; a value your script changed
