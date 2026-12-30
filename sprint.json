@@ -417,7 +417,8 @@
     ],
     "a-known-key-in-a-pull-request-holds-the-merge": [
       "The search runs inside the existing framework check, so projects have no new required check to set up.",
-      "It reads every new commit, not only the final result."
+      "It reads every new commit, not only the final result.",
+      "A project can allow one exact value in one file, with a reason."
     ]
   },
   "models": {
