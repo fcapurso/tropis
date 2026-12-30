@@ -406,7 +406,11 @@
       "state": "planning"
     }
   },
-  "notes": {},
+  "notes": {
+    "a-job-leaves-no-test-output-on-the-runner": [
+      "Submodule folders are emptied whole, so a job that uses them fetches them again each time."
+    ]
+  },
   "models": {
     "evidence-is-searched-before-it-is-uploaded": "opus",
     "a-stage-gets-only-the-secrets-it-names": "opus",
