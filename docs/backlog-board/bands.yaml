@@ -29,7 +29,7 @@ a-saved-secret-in-a-pull-request-holds-the-merge:
   verdict: "Do now, in release 1, after the known-key check. It reverses part of FW-087, for a reason its decision record gives."
   evidence: "2026-12-30: GitHub's documentation says pull_request_target takes the workflow from the default branch and is blocked by default in public repositories."
   seen:
-    status: shaped
+    status: building
     blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
