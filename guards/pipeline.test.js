@@ -5236,6 +5236,7 @@ describe('GitHub workflow', () => {
   });
 
   // covers unit: end-to-end-evidence-on-every-run#1, end-to-end-evidence-on-every-run#3
+  // covers unit: evidence-is-searched-before-it-is-uploaded#10, evidence-is-searched-before-it-is-uploaded#11
   it('keeps what the end-to-end stage wrote on every run that was not cancelled, in each of its jobs, and links it from the summary', () => {
     const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
     for (const name of ['end-to-end', 'end-to-end-deployed', 'end-to-end-main']) {
@@ -5247,7 +5248,8 @@ describe('GitHub workflow', () => {
       const [upload] = uploads;
       expect(steps.indexOf(upload)).toBeGreaterThan(stage);
       expect(upload.id).toBe('evidence');
-      expect(upload.if).toBe('${{ !cancelled() }}');
+      expect(steps[stage].id).toBe('stage');
+      expect(upload.if).toBe("${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}");
       expect(upload.uses).toBe('actions/upload-artifact@v7');
       expect(upload.with).toEqual({
         name: 'end-to-end-evidence',
@@ -5273,6 +5275,7 @@ describe('GitHub workflow', () => {
     expect(guide).not.toContain('If the stage fails, whatever it wrote to `end-to-end-evidence/`');
   });
 
+  // covers unit: evidence-is-searched-before-it-is-uploaded#10, evidence-is-searched-before-it-is-uploaded#11
   it('keeps what a failed integration stage wrote, and tells the project where to write it', () => {
     const jobs = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs;
     const steps = jobs.integration.steps;
@@ -5280,7 +5283,8 @@ describe('GitHub workflow', () => {
     expect(run).toBeGreaterThan(-1);
     const upload = steps.at(-2);
     expect(steps.indexOf(upload)).toBeGreaterThan(run);
-    expect(upload.if).toBe('failure()');
+    expect(steps[run].id).toBe('stage');
+    expect(upload.if).toBe("${{ failure() && steps.stage.outputs.evidence == 'checked' }}");
     expect(upload.uses).toBe('actions/upload-artifact@v7');
     expect(upload.with).toEqual({
       name: 'integration-evidence',

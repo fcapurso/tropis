@@ -29,6 +29,8 @@ import YAML from 'yaml';
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_FOLDERS = ['rules', 'framework', 'commands', 'scripts', 'guards', 'templates'];
 const SLOW = 120000;
+/** What setup and the update write under `evidence`. */
+const FIRST_NAMES = { notPasswords: ['*_EMAIL', '*_USER', '*_HOST'] };
 // A spawned command that has not returned by then is killed, so a hang fails the test that
 // started it by name instead of blocking the worker until the whole run is stopped.
 const CHILD = SLOW - 20000;
@@ -471,7 +473,7 @@ describe('take-version.mjs', () => {
     expect(r.stderr).toBe('');
     expect(r.status).toBe(0);
     const settings = JSON.parse(read(w.project, '.tropis/project.json'));
-    expect(settings).toEqual({ name: 'Example Project', public: true, ungated: 'no gate on this host' });
+    expect(settings).toEqual({ name: 'Example Project', evidence: FIRST_NAMES, public: true, ungated: 'no gate on this host' });
     expect(Object.keys(settings)[0]).toBe('name');
     expect(existsSync(join(w.project, '.claude/project.json'))).toBe(false);
     expect(existsSync(join(w.project, '.tropis/project.json.new'))).toBe(false);
@@ -487,7 +489,7 @@ describe('take-version.mjs', () => {
 
     const r = w.take('v0.2.1');
     expect(r.status).toBe(0);
-    expect(JSON.parse(read(w.project, '.tropis/project.json'))).toEqual({ public: true });
+    expect(JSON.parse(read(w.project, '.tropis/project.json'))).toEqual({ evidence: FIRST_NAMES, public: true });
     expect(existsSync(join(w.project, '.claude/project.json'))).toBe(false);
   }), SLOW);
 
@@ -1542,7 +1544,7 @@ describe('take-version.mjs', () => {
   // the record listed would be deleted by the update as no longer shipped.
   it('leaves .tropis/project.json as setup wrote it', () => inWorld({ name: 'Example Project' }, (w) => {
     const text = read(w.project, '.tropis/project.json');
-    expect(text).toBe(`${JSON.stringify({ name: 'Example Project' }, null, 2)}\n`);
+    expect(text).toBe(`${JSON.stringify({ name: 'Example Project', evidence: FIRST_NAMES }, null, 2)}\n`);
     w.release('v0.2.1', addExtraScript);
     const { r, worktree } = takeInWorktree(w, 'v0.2.1');
     expect(r.stderr).toBe('');
@@ -1997,6 +1999,58 @@ describe('the day a project took the test replay', () => {
     expect({ missing: found.missing, unrouted: found.unrouted, tests: found.tests })
       .toEqual({ missing: [], unrouted: [], tests: [] });
   }), SLOW);
+});
+
+/** The report's `Test evidence:` section, or null when it has none. */
+const evidenceSection = (stdout) => /^Test evidence:\n((?: {2}.*\n)*)/m.exec(stdout)?.[1] ?? null;
+
+describe('taking the release that brings the search of test evidence', () => {
+  const predate = (w, settings) => {
+    const script = '.tropis/scripts/evidence-check.mjs';
+    rmSync(join(w.project, script));
+    const record = recordOfProject(w.project);
+    delete record.files[script];
+    write(w.project, '.tropis/installed.json', `${JSON.stringify(record, null, 2)}\n`);
+    if (settings === null) rmSync(join(w.project, '.tropis/project.json'));
+    else write(w.project, '.tropis/project.json', `${JSON.stringify(settings)}\n`);
+    w.commit('before the search');
+  };
+  const settingsNow = (w) => JSON.parse(read(w.project, '.tropis/project.json'));
+
+  // covers integration: evidence-is-searched-before-it-is-uploaded#7
+  it('writes the first names that are no password, keeping every other setting, and says so once', () => inWorld({}, (w) => {
+    predate(w, { name: 'Example Project', evidence: { recordings: true } });
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(settingsNow(w)).toEqual({ name: 'Example Project', evidence: { recordings: true, ...FIRST_NAMES } });
+    expect(evidenceSection(r.stdout)).toContain('*_EMAIL, *_USER, *_HOST');
+    write(w.project, '.tropis/project.json', '{}\n');
+    w.commit('take the update, and remove the list');
+    w.release('v0.2.2', bumpNext);
+    const later = w.take('v0.2.2');
+    expect(later.status).toBe(0);
+    expect(settingsNow(w)).toEqual({});
+    expect(evidenceSection(later.stdout)).toBe(null);
+  }), SLOW);
+
+  // covers integration: evidence-is-searched-before-it-is-uploaded#7
+  it('writes the file where there is none, and leaves a list the project already has', () => {
+    inWorld({}, (w) => {
+      predate(w, null);
+      w.release('v0.2.1', bumpNext);
+      expect(w.take('v0.2.1').status).toBe(0);
+      expect(settingsNow(w)).toEqual({ evidence: FIRST_NAMES });
+    });
+    inWorld({}, (w) => {
+      predate(w, { evidence: { notPasswords: [] } });
+      w.release('v0.2.1', bumpNext);
+      const r = w.take('v0.2.1');
+      expect(settingsNow(w)).toEqual({ evidence: { notPasswords: [] } });
+      expect(evidenceSection(r.stdout)).toBe(null);
+    });
+  }, SLOW);
 });
 
 /** Makes the committed project predate the criteria check: no criteria-covered.mjs, no record of it. */

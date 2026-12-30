@@ -72,6 +72,15 @@ does not find an ordinary password, and it does not search older commits: a key 
 your history still has to be replaced. The search runs in your own CI and sends nothing
 anywhere.
 
+What a stage leaves for a person to look at, its test evidence and its coverage report, is
+searched before it is uploaded: for the value of each secret the stage received, for cookies,
+sign-in headers and tokens, and for what a test typed into a password or code field. When
+the search finds one, or cannot finish, nothing from that stage is uploaded and the stage
+fails, naming the file and never the value. Browser traces and other recordings are left
+out unless you choose to keep them. Pictures, videos and PDFs cannot be searched: the run
+names those it kept, so check that your tests show no password in one. The details are in
+your project's operator guide, `.tropis/README.md`, under *The pipeline*.
+
 The main branch's ruleset refuses force pushes, deletion and any merge whose checks have
 not passed, and lets nobody bypass it. The release tag ruleset stops a pushed tag being
 moved by anyone but a repository administrator, so a version names the code that was

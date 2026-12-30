@@ -50,7 +50,7 @@ Choices you can make later, each in *The pipeline*:
   merge;
 - a deploy to staging before each release, under `pipeline/staging/`;
 - keeping what your end-to-end or integration stage wrote as evidence for a person to
-  look at;
+  look at, once the pipeline has [searched it for secrets](../data-and-security.md#secrets-and-permissions-in-ci);
 - running the jobs on machines of your own, through the repository variable
   `TROPIS_RUNS_ON`, so that a private repository's jobs stop counting against GitHub's
   billed minutes;

@@ -597,7 +597,7 @@ where an update merges one or moves it, its report says so.
 
 | File | What reads it | Format |
 |---|---|---|
-| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `allowedKeys` the framework stage's search for keys; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The pipeline*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
+| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `allowedKeys` the framework stage's search for keys; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs; `evidence` the search of test evidence | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The pipeline*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
 | `.tropis/README.md`, this guide | the people who work on the project; `operator-guide.mjs` | Markdown: *Keeping this guide up to date* |
 | `.tropis/worktree-setup.txt` | the prompt `/dispatch` prints, for each worktree a plan creates | one command per line, `#` for comments: *Setting up a working copy* |
 | `AGENTS.md` | every agent session, through `CLAUDE.md`; the entry-file check; `generate-rules.mjs` for the files it imports | Markdown, starting with the workflow's `@` import |
@@ -661,15 +661,107 @@ to. A run that writes no such folder uploads nothing, and fails nothing for it.
 Whatever `pipeline/end-to-end.sh` wrote to `end-to-end-evidence/` at the project
 root is kept as an artifact named `end-to-end-evidence` for 7 days on every run that
 was not cancelled, passed or failed, and the run's summary page links it. An absent
-or empty folder uploads nothing. Write there what a person will look at: a log or a
-trace for a failure, or a screenshot of each screen a pull request changed beside the
-main branch's, for a check of how it looks. To say on the summary page what each
-file is, have the script append Markdown to the file `$GITHUB_STEP_SUMMARY` names,
-which is set only on GitHub, as in
+or empty folder uploads nothing. Write there what a person will look at: a log, the
+errors and a screenshot for a failure, or a screenshot of each screen a pull request
+changed beside the main branch's, for a check of how it looks. To say on the summary
+page what each file is, have the script append Markdown to the file
+`$GITHUB_STEP_SUMMARY` names, which is set only on GitHub, as in
 `` [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo '- `login.png`: the sign-in page' >> "$GITHUB_STEP_SUMMARY" ``.
 Evidence kept from passing runs counts against the repository's storage for GitHub
 Actions, which a private repository pays for beyond its plan's allowance, so write
 there only what someone will look at.
+
+**A stage's evidence and coverage are searched for secrets before they are uploaded.**
+Anyone who can read the run can download them, and GitHub hides the secrets it knows in a
+job's log but not in a file. The rule: apart from pictures, videos and PDFs, upload only
+files that a check in the same job has read and found free of passwords, codes, tokens,
+cookies and sign-in headers. Clean a recording before that check. A compressed file counts
+as read only when everything in it was read. Leave out a file that should be readable and
+isn't. Pictures, videos and PDFs can't be read by a check: keep them only if they show no
+readable password, key, token or QR code of a key, and no code that still works.
+
+`pipeline.mjs run <stage>` makes that check when the stage's script has ended, passed or
+failed, on `end-to-end-evidence/`, `integration-evidence/` and `coverage/<stage>/`, the
+one-test run included. So a script may still hand over its whole folder.
+
+- **It searches** every text file and what is packed inside archives and inside
+  Playwright's HTML report, for the value of each secret the stage's step is given, as it is and as a
+  URL, base64 or JSON would write it; for cookies, sign-in headers and tokens that have a
+  value; and for what a test typed into a password or code field, where a recording, a page
+  report or a log shows the field. Coverage is searched for secrets' values and tokens
+  only. A made-up key allowed under `allowedKeys` is no hit in either.
+- **When it finds one, or cannot finish,** nothing the stage left is uploaded, coverage
+  included, and the stage fails. The message names the file and the kind of secret, never
+  the value. Keep the secret out of the file, or have your script replace it with a word in
+  brackets such as `[removed]` before it ends.
+- **What Playwright writes shows what a test typed into a password field,** in two places,
+  and either stops the stage. Its HTML report names each step, also of a test that passed:
+  `Fill "<the value>"`. Set an `<input>` in a way that puts no value in the step's name:
+
+  ```js
+  const typeSecret = (field, value) => field.evaluate((input, text) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, value);
+  await typeSecret(page.getByLabel('Password'), process.env.APP_PASSWORD);
+  ```
+
+  And when a test fails while the field is still filled, its report of the page
+  (`error-context.md`, and a copy in the HTML report) holds the value. Have the stage's script
+  replace it, after a failure too, naming your own fields where `Password` and `Code` stand:
+
+  ```bash
+  status=0
+  npx playwright test || status=$?
+  [ ! -d end-to-end-evidence ] || find end-to-end-evidence -name '*.md' -exec perl -0777 -pi -e \
+    's/(textbox "[^"\n]*(?:Password|Code)[^"\n]*"[^:\n]*:(?:\n\s+- \/[^\n]*)*(?:\n\s+- text:)?) .+/$1 [removed]/gi' {} +
+  exit "$status"
+  ```
+
+  A failed check of such a field's value, with `toHaveValue` or `inputValue`, prints it in the
+  errors too, which that command does not clean: check something else on the page.
+
+  Or keep only the screenshots and a list of results. A made-up password that says so, such
+  as `wrong-password-1` or `invalid`, is no hit, nor is a code of one repeated digit.
+- **What it cannot read** — a program, a font, an encrypted or damaged archive — is left out
+  and named, and the stage does not fail for it. A font or program written into a text file
+  as base64 is not looked into.
+- **Pictures, videos and PDFs** are kept, and the run names them as not searched. Look at
+  what your tests show before you write one there.
+
+Recordings are left out and named too: a trace, a network recording (HAR), saved sign-ins,
+and an HTML report with a trace inside. A trace holds every value a test typed and every
+cookie the browser sent, one started after the sign-in included. The HTML report without a
+trace, its screenshots, and the errors and logs are kept once searched. For a report on
+every run, set Playwright's `trace` to `'off'` where the pipeline runs it.
+
+Two settings in `.tropis/project.json` change this, as
+`"evidence": { "recordings": true, "notPasswords": ["*_EMAIL", "*_USER", "*_HOST"] }`:
+
+- `recordings`, `false` unless you set it: `true` keeps recordings, searched inside like any
+  other file. Set it only once your end-to-end script cleans them: takes out of each file
+  inside a trace the typed values, the cookies and the sign-in headers, and drops the fonts
+  and other files that are not text or pictures, since an archive with one the check cannot
+  read is left out.
+- `notPasswords`: secrets whose value is no password and may stand in a report, each by its
+  name or by how the name ends. Setup and the update start the list with the three above.
+  Take an ending out if a password of yours has it. Every other secret is searched for; one
+  with a value shorter than six characters cannot be, and the run names it.
+
+The check cannot know a password or code when nothing shows that it was typed into such a
+field, or when the field's name does not say that it takes one; a value your script changed
+in a way of its own; one part of a secret that holds several, unless the secret is JSON and
+the part's name says it is a password, key, token or the like; or what a process still
+running writes after the stage has ended. Keep those out yourself. It takes the values of
+secrets from `TROPIS_SECRETS`, a JSON object of names and values, as the workflows Tropis
+ships give it: with a `pipeline/secrets.txt`, those of the step that runs the stage, not one
+that only `install` or another step received. A workflow of your own must give that step the
+variable; without it the run warns that values were not searched for. Where `CI` is not set,
+as on your own computer, it moves and removes nothing and only says what a run would do. In a
+workflow you own, or on another host, upload the folders only when the step that ran the
+stage wrote `evidence=checked` to the file `$GITHUB_OUTPUT` names: give the step an `id`,
+such as `stage`, and each upload
+`if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}`.
 
 A failure can be read without the job's log, which some readers may not open: an
 agent session in the cloud, for one, may read a run's checks and annotations but not
@@ -805,8 +897,9 @@ line, and then has it as `GH_TOKEN` too, where `gh` reads it. After a change to 
 `node .tropis/scripts/stage-secrets.mjs write`, which writes the names into the workflows,
 your own `project-` copies included, and commit both. The framework checks fail while they
 differ, and when a job of any workflow runs one of your scripts and takes every secret at
-once. In a workflow that is all your own, name each secret the step needs. Taking a release keeps your
-list. A run warns when a listed secret does not exist.
+once. In a workflow that is all your own, a step that runs a stage carries the marked
+block around `TROPIS_SECRETS`, which `write` fills; in any other step name each secret it
+needs. Taking a release keeps your list. A run warns when a listed secret does not exist.
 
 A line `production-only: NAME, NAME` marks secrets no pull request's build may be given:
 the checks fail when one is listed for `install`, a stage, `one-test`, or creating,

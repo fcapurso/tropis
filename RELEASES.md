@@ -19,6 +19,41 @@ For the full development history, see the git log.
 
 ### What to do by hand
 
+**Decide about browser traces, in the change that takes this release.** Skip this step if
+your integration and end-to-end stages write no trace, network recording (HAR), saved
+sign-ins or HTML report with a trace inside. From this release those are left out of what a
+run uploads, and named in the run, because they hold what your tests typed and the cookies
+the browser sent.
+
+- To go without them, do nothing.
+- To still download the HTML report, set Playwright's `trace` to `'off'` where the pipeline
+  runs it, and keep what your tests type into password and code fields out of it: a report
+  that shows such a value now fails the stage. *The pipeline* in the operator guide has a
+  short function for the tests and a command for your script.
+- To keep them, have your end-to-end script clean them first, and add
+  `"evidence": { "recordings": true }` to `.tropis/project.json`. They are then searched like
+  any other file, and a secret left in one fails the stage. *The pipeline* in the operator
+  guide says what to clean.
+
+**Check which secrets are not passwords.** The update marks secrets whose names end in
+`_EMAIL`, `_USER` and `_HOST` as not a password, under `evidence` in `.tropis/project.json`,
+so their values may stand in a report.
+
+- Take an ending out if a password of yours has it.
+- Add the name of any other secret whose value is normal in a report, such as a site's
+  address. Otherwise a report that holds the value fails its stage.
+
+**Make your own copy of the pipeline wait for the search.** Skip this step if your workflows
+call the ones Tropis ships. The search runs with `pipeline.mjs run` in yours too, but your
+uploads do not wait for it.
+
+- Give the step that runs each stage `id: stage`, and the marked block around
+  `TROPIS_SECRETS` if it has none, its two marker lines included, as in
+  `.github/workflows/tropis-pipeline.yml`. Without it no secret's value is searched for, and
+  the run warns.
+- Give each upload of `coverage/`, `integration-evidence/` and `end-to-end-evidence/` the
+  condition `steps.stage.outputs.evidence == 'checked'`, beside the one it has.
+
 **If you own a copy of the pipeline and run it on a machine of your own**, add the clean-up
 step to it. Skip this step if your `.github/workflows/pipeline.yml` calls
 `tropis-pipeline.yml`.
@@ -34,7 +69,8 @@ below: once the list exists, the checks fail for such a job, naming it.
 - In a copy of a Tropis workflow, copy the marked block around `TROPIS_SECRETS` from the same
   step of the `tropis-` workflow, and the step that runs `pipeline.mjs install`. Then run
   `node .tropis/scripts/stage-secrets.mjs write` to fill the blocks from your list.
-- In a workflow that is all your own, name each secret the step needs, as in
+- In a workflow that is all your own, copy the same block into each step that runs
+  `pipeline.mjs run`. In any other step, such as a deploy, name each secret it needs, as in
   `DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}`, in place of `toJSON(secrets)`, and what
   `pipeline/install.sh` needs in the first step that runs one of your scripts.
 
@@ -66,6 +102,12 @@ below: once the list exists, the checks fail for such a job, naming it.
   `pipeline/install.sh` in a step of its own, and once you have the list that step receives only
   what the list names for `install`. A script that installs packages itself still works,
   and the run warns; the update offers to move that install.
+- **Keep test evidence without giving away a password with it.** What a stage leaves for you
+  to look at, and its coverage report, is searched for your secrets, for cookies, sign-in
+  headers and tokens, and for what a test typed into a password or code field, before
+  anything is uploaded. If one is found, nothing is uploaded and the stage fails, naming the
+  file and never the value. Pictures, videos and PDFs cannot be searched; the run names those
+  it kept.
 
 ## [0.21.0] — 2026-12-24
 

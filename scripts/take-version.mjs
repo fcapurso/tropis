@@ -34,6 +34,11 @@
  * `.tropis/scripts/user-docs-search.mjs` files one item, once, to review a `docs/user/` the
  * project already had for being found by search, honouring the same setting.
  *
+ * The take that brings `.tropis/scripts/evidence-check.mjs` writes the first list of
+ * secrets' names that are not a password, `evidence.notPasswords` in
+ * `.tropis/project.json`, unless the project has one, and lists it under Test evidence.
+ * Later takes leave the list alone, so a name the project removes stays removed.
+ *
  * A project that still has `docs/verification-log.md` has it moved once into
  * `docs/verification/` (framework/DECISIONS.md, FW-122): each entry becomes a file of its
  * own, named by `entryFileName` and never overwriting one already there, the folder's
@@ -96,6 +101,7 @@ import { fileURLToPath } from 'node:url';
 import {
   blocks, carryBlocks, carryFillIns, fingerprint, recordOf,
 } from './installed-files.js';
+import { FIRST_NOT_PASSWORDS } from './evidence-check.mjs';
 import { GuideError, offersIn } from './operator-guide.mjs';
 import { leftoverReferences, stateOf } from './leftover-references.mjs';
 import { checkStamp, joinAdditions } from './rule-areas.js';
@@ -846,6 +852,20 @@ function addShipLine(project, next) {
   return { lines: [`added "${title}" to ${STRATEGY_PAGE}, under Principles`], decision: null };
 }
 
+/**
+ * Marks the first secrets' names as not a password in `.tropis/project.json`, keeping
+ * every other setting, unless the project already lists names there or holds something
+ * under `evidence` that is no object. Returns the lines for the report.
+ */
+function markFirstNames(project) {
+  const path = join(project, '.tropis/project.json');
+  const settings = JSON.parse(readText(path) ?? '{}');
+  const evidence = settings.evidence ?? {};
+  if (typeof evidence !== 'object' || Array.isArray(evidence) || evidence.notPasswords !== undefined) return [];
+  writeFileSync(path, `${JSON.stringify({ ...settings, evidence: { ...evidence, notPasswords: FIRST_NOT_PASSWORDS } }, null, 2)}\n`);
+  return [`marked secrets named ${FIRST_NOT_PASSWORDS.join(', ')} as not a password, in .tropis/project.json: the search of test evidence ignores their values. Remove an ending that names a password in this project, and add the names of others that are none`];
+}
+
 /** `record` with `replayFrom` between `source` (or `version`) and `files`; unchanged for no day. */
 function withReplayFrom(record, day) {
   if (day === null) return record;
@@ -1274,6 +1294,8 @@ function apply(input) {
     ? addShipLine(project, next)
     : { lines: [], decision: null };
 
+  const firstNames = added.includes('.tropis/scripts/evidence-check.mjs') ? markFirstNames(project) : [];
+
   const entry = entryFiles(project);
 
   const result = {
@@ -1328,6 +1350,7 @@ function apply(input) {
   list('Paths that may go straight to main', hookList?.lines ?? []);
   list('User documentation', userDocs);
   list('Test strategy', shipLine.lines);
+  list('Test evidence', firstNames);
   list('Fill-ins', fillInLines(fillIns));
   list('Needs a decision', [
     ...removedByProject.map((p) => `${p} — removed by the project, not restored`),
