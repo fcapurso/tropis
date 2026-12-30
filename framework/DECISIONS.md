@@ -6076,16 +6076,16 @@ elsewhere. Until then evidence, test results and saved sign-ins stay on that dis
 **Decision:** (1) The last step of every job in the shipped workflows is `pipeline.mjs
 clean`, with `always()` and only on a self-hosted runner. A commit from before this release
 has no such script, and its jobs skip the step. (2) It resets the project's folder to its
-commit and deletes every other file in it, ignored or not, in submodules too: one that was
-fetched is cleaned the same way, and the folder of one that was not is emptied. (3) It then
-deletes what the project names in `pipeline/clean.txt`, for files outside that folder. A
-line that would take in the project's folder, the home folder or a temporary folder is
-refused, and so is one whose last name holds no letter or digit. (4) What is already gone is
-no failure; what cannot be deleted fails the job. (5) Anywhere but in a job on a self-hosted
-runner, it deletes nothing. (6) Setup and an update add the evidence folders,
-`test-results/`, `.auth/`, `.env` and `.env.*` to `.gitignore`, and allow `.env.example`.
-The two `.env` lines go first, because in an ignore file the last match wins, and a project
-often keeps some `.env.*` file with a line of its own.
+commit and deletes every other file in it, ignored or not. Git enters no submodule to do
+that, so a submodule's folder is emptied whole and the job that needs it fetches it again.
+(3) It then deletes what the project names in `pipeline/clean.txt`, for files outside that
+folder. A line that would take in the project's folder, the home folder or a temporary
+folder is refused, and so is one whose last name holds no letter or digit. (4) What is
+already gone is no failure; what cannot be deleted fails the job. (5) Anywhere but in a job
+on a self-hosted runner, it deletes nothing. (6) Setup and an update add the evidence
+folders, `test-results/`, `.auth/`, `.env` and `.env.*` to `.gitignore`, and allow
+`.env.example`. The two `.env` lines go first, because in an ignore file the last match
+wins, and a project often keeps some `.env.*` file with a line of its own.
 
 **Alternatives considered:**
 
@@ -6093,12 +6093,15 @@ often keeps some `.env.*` file with a line of its own.
   nothing. Deleting everything costs nothing, since the next checkout does the same.
 - *A hook of the runner itself, run after each job.* It is set on each machine, outside the
   repository, so nothing would show that one lacks it.
+- *Cleaning each submodule in place, as the project's folder is.* One that was not fetched, or
+  only in part, has no repository to clean by, and git then acts on another one.
 - *A warning instead of a failure when a file cannot be deleted.* It is easily missed, and a
   file the runner's user cannot delete stops the next checkout anyway.
 - *Keeping coverage reports for 7 days too.* The testing page reads the main branch's newest
   report, which can be older than a week.
 
 **Consequences:** A job that is killed, or whose machine goes off, does not reach the step, and
-the next checkout then cleans as before. A project that owns its copy of the pipeline adds the
-step by hand. Two runners on one machine share its temporary folder, so `pipeline/clean.txt`
+the next job then cleans the project's folder: its checkout does, and its own last step does
+the submodules. A job on a project's own runner fetches its submodules whole each time. A
+project that owns its copy of the pipeline adds the step by hand. Two runners on one machine share its temporary folder, so `pipeline/clean.txt`
 must not name what the other's job is using.

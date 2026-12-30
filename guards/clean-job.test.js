@@ -7,7 +7,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import {
-  existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync,
+  chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -83,7 +83,7 @@ describe('pipeline.mjs clean', () => {
   });
 
   // covers unit: a-job-leaves-no-test-output-on-the-runner#1
-  it('cleans a submodule a stage fetched, at any depth', () => {
+  it('empties a submodule a stage fetched, with the copy git keeps, and the next job can fetch it again', () => {
     const at = runner();
     const library = (name, inner) => {
       const dir = join(at.dir, name);
@@ -98,18 +98,17 @@ describe('pipeline.mjs clean', () => {
     const outer = library('outer-library', library('inner-library'));
     git(at.root, '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'add', outer, 'lib');
     git(at.root, 'commit', '-qm', 'a library');
-    git(at.root, '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'update', '--init', '--recursive');
-    for (const folder of ['lib', 'lib/inner']) {
-      write(at.root, `${folder}/test-results/trace.zip`);
-      write(at.root, `${folder}/code.js`, 'changed\n');
-    }
+    const fetch = () => git(at.root, '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'update', '--init', '--recursive');
+    fetch();
+    write(at.root, 'lib/test-results/trace.zip');
+    write(at.root, 'lib/inner/test-results/trace.zip');
     const r = at.clean();
-    expect(r.stderr).toBe('');
-    expect(r.status).toBe(0);
-    for (const folder of ['lib', 'lib/inner']) {
-      expect([folder, existsSync(join(at.root, folder, 'test-results'))]).toEqual([folder, false]);
-      expect([folder, readFileSync(join(at.root, folder, 'code.js'), 'utf8')]).toEqual([folder, 'committed\n']);
-    }
+    expect([r.status, r.stderr]).toEqual([0, '']);
+    expect(readdirSync(join(at.root, 'lib'))).toEqual([]);
+    expect(readdirSync(join(at.root, '.git/modules'))).toEqual([]);
+    fetch();
+    expect(readFileSync(join(at.root, 'lib/inner/code.js'), 'utf8')).toBe('committed\n');
+    expect(git(at.root, 'status', '--porcelain')).toBe('');
   });
 
   // covers unit: a-job-leaves-no-test-output-on-the-runner#1
@@ -131,24 +130,37 @@ describe('pipeline.mjs clean', () => {
     expect(existsSync(join(at.root, 'src/app.js'))).toBe(true);
   });
 
-  // covers unit: a-job-leaves-no-test-output-on-the-runner#1
-  it('goes on to the next submodule when one cannot be cleaned, and fails', () => {
+  // covers unit: a-job-leaves-no-test-output-on-the-runner#2
+  it('cleans the project whatever repository the environment names', () => {
     const at = runner();
-    for (const name of ['one', 'two']) {
-      git(at.root, 'init', '-q', '-b', 'main', name);
-      write(at.root, `${name}/code.js`);
-      git(join(at.root, name), 'add', '-A');
-      git(join(at.root, name), 'commit', '-qm', name);
-      git(at.root, '-c', 'advice.addEmbeddedRepo=false', 'add', name);
-    }
-    git(at.root, 'commit', '-qm', 'two libraries');
-    write(at.root, 'one/.git/index.lock', '');
-    write(at.root, 'two/test-results/trace.zip');
+    const other = join(at.dir, 'other');
+    git(at.dir, 'init', '-q', '-b', 'main', other);
+    write(other, 'work.txt');
+    git(other, 'add', '-A');
+    git(other, 'commit', '-qm', 'other');
+    write(other, 'work.txt', 'not committed\n');
+    write(at.root, 'test-results/trace.zip');
+    const r = at.clean({ GIT_DIR: join(other, '.git'), GIT_WORK_TREE: other });
+    expect([r.status, r.stderr]).toEqual([0, '']);
+    expect(readFileSync(join(other, 'work.txt'), 'utf8')).toBe('not committed\n');
+    expect(existsSync(join(at.root, 'test-results'))).toBe(false);
+  });
+
+  // Root can delete from a folder without write permission, so there the case cannot arise.
+  // covers unit: a-job-leaves-no-test-output-on-the-runner#2
+  (process.getuid?.() === 0 ? it.skip : it)('does not follow a link git could not delete out of the working folder', () => {
+    const at = runner();
+    git(at.root, 'update-index', '--add', '--cacheinfo', `160000,${git(at.root, 'rev-parse', 'HEAD').trim()},pkg/dir/lib`);
+    git(at.root, 'commit', '-qm', 'a library');
+    write(at.dir, 'outside/lib/keep.txt');
+    mkdirSync(join(at.root, 'pkg'));
+    symlinkSync(join(at.dir, 'outside'), join(at.root, 'pkg/dir'));
+    chmodSync(join(at.root, 'pkg'), 0o555);
     const r = at.clean();
+    chmodSync(join(at.root, 'pkg'), 0o755);
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain(`files of this job are left in ${join(at.root, 'one')}`);
-    expect(r.stdout).not.toContain('every other file in it is deleted');
-    expect(existsSync(join(at.root, 'two/test-results'))).toBe(false);
+    expect(r.stderr).toContain('leads out of the working folder, not emptied');
+    expect(existsSync(join(at.dir, 'outside/lib/keep.txt'))).toBe(true);
   });
 
   // covers unit: a-job-leaves-no-test-output-on-the-runner#2

@@ -1148,11 +1148,11 @@ caches.
 A machine GitHub provides is thrown away after a job, and a runner of your own is not.
 So there every job ends, also after a failure, by deleting what it left in the project's
 folder: evidence, test results, saved sign-ins, installed packages and any other file
-your commit does not hold, in submodules too. A committed file the job changed goes back
-to the commit. The uploads come first, so what GitHub keeps is not affected, and the
-next job's checkout would have deleted the same files. A file your scripts write
-elsewhere stays, unless you name it in `pipeline/clean.txt`, one path per line, with `#`
-for comments:
+your commit does not hold. A committed file the job changed goes back to the commit, and
+a submodule's folder is emptied, for the job that needs it to fetch again. The uploads
+come first, so what GitHub keeps is not affected, and the next job's checkout would have
+deleted most of the same files. A file your scripts write elsewhere stays, unless you
+name it in `pipeline/clean.txt`, one path per line, with `#` for comments:
 
     # The report our end-to-end tests write.
     $TMPDIR/acme-report-*
@@ -1168,7 +1168,8 @@ machine, name only files that a job of the other cannot be using. The command is
 on a self-hosted runner. A workflow of your own that runs there can end with the same step:
 copy the last step of a job in `.github/workflows/tropis-pipeline.yml`. A job on a commit
 from before the release that brought the step skips it, and one that is killed never
-reaches it: the next job's checkout then cleans the project's folder.
+reaches it. The next job then cleans the project's folder: its checkout does, and its own
+last step does the submodules.
 
 Tropis ships the pipeline and replaces its copy on update. To own the pipeline,
 copy `.github/workflows/tropis-pipeline.yml` to

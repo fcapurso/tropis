@@ -64,52 +64,61 @@ function existing(path) {
   return readdirSync(folder).filter((file) => pattern.test(file)).sort().map((file) => join(folder, file));
 }
 
+/** Variables that would point git at another repository than the project's. */
+const ELSEWHERE = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE', 'GIT_PREFIX'];
+
 /**
- * Returns a checkout to its commit and deletes every other file in it, submodules
- * included. Git's reset and clean enter no submodule, and `git submodule foreach` skips
- * one that was not fetched and stops at the first it cannot read, so each is done here.
- * @param {string} dir the checkout
+ * Returns the project's folder to its commit and deletes every other file in it. Git's
+ * reset and clean enter no submodule, so a submodule's folder is emptied whole, with the
+ * copy of its repository git keeps: the job that needs it fetches it again.
+ * @param {string} root the project root
  * @param {(text: string) => void} fail told of each thing that is left
  * @returns {boolean} whether nothing is left
  */
-function cleanCheckout(dir, fail) {
+function cleanCheckout(root, fail) {
   let whole = true;
   const left = (text) => {
     whole = false;
     fail(text);
   };
-  const run = (...command) => spawnSync('git', command, { cwd: dir, encoding: 'utf8', maxBuffer: Infinity });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !ELSEWHERE.includes(name)));
   const git = (...command) => {
-    const ran = run(...command);
+    const ran = spawnSync('git', command, { cwd: root, env, encoding: 'utf8', maxBuffer: Infinity });
     if (ran.status !== 0) {
-      left(`git ${command.join(' ')} failed, so files of this job are left in ${dir}: ${(ran.stderr || ran.error?.message || '').trim()}`);
+      left(`git ${command.join(' ')} failed, so files of this job are left in ${root}: ${(ran.stderr || ran.error?.message || '').trim()}`);
     }
     return ran.stdout ?? '';
   };
+  // Emptied, not deleted: a commit with a submodule has its folder.
+  const empty = (folder) => {
+    const found = lstatSync(folder, { throwIfNoEntry: false });
+    if (!found) return;
+    // A folder above it may be a link the job made and git could not delete.
+    if (!holds(real(root), real(dirname(folder)))) {
+      left(`${folder} leads out of the working folder, not emptied`);
+      return;
+    }
+    for (const file of found.isDirectory() ? readdirSync(folder).map((name) => join(folder, name)) : [folder]) {
+      try {
+        rmSync(file, { recursive: true, force: true });
+      } catch (error) {
+        left(`could not delete ${file}: ${error.message}`);
+      }
+    }
+  };
+
   // The reset first: a file the project commits may hold what the job wrote into it.
   git('reset', '--quiet', '--hard', 'HEAD');
   git('clean', '--quiet', '-ffdx');
   // Mode 160000 is a submodule, listed in .gitmodules or not.
-  const submodules = git('ls-files', '--stage', '-z').split('\0').filter((entry) => entry.startsWith('160000 '));
-  for (const entry of submodules) {
-    const path = join(dir, entry.slice(entry.indexOf('\t') + 1));
-    try {
-      const found = lstatSync(path, { throwIfNoEntry: false });
-      if (!found) continue;
-      if (!found.isDirectory()) {
-        rmSync(path, { force: true });
-        continue;
-      }
-      // Without a repository of its own, git run in the folder would act on the one above.
-      const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: path, encoding: 'utf8' });
-      if (top.status === 0 && real(top.stdout.replace(/\r?\n$/, '')) === real(path)) {
-        if (!cleanCheckout(path, fail)) whole = false;
-        continue;
-      }
-      for (const file of readdirSync(path)) rmSync(join(path, file), { recursive: true, force: true });
-    } catch (error) {
-      left(`could not delete what this job left in ${path}: ${error.message}`);
-    }
+  const submodules = git('ls-files', '--stage', '-z').split('\0')
+    .filter((entry) => entry.startsWith('160000 ')).map((entry) => entry.slice(entry.indexOf('\t') + 1));
+  for (const path of submodules) {
+    if (path.includes('\ufffd')) left(`the submodule ${path} has a name that is not UTF-8, not emptied`);
+    else empty(join(root, path));
+  }
+  if (submodules.length > 0 && lstatSync(join(root, '.git'), { throwIfNoEntry: false })?.isDirectory()) {
+    empty(join(root, '.git/modules'));
   }
   return whole;
 }
@@ -154,10 +163,15 @@ export function cleanCommand(root, args, env = process.env) {
       fail(`${where}: ${error}`);
       continue;
     }
+    let found = [];
     try {
-      const found = existing(path);
+      found = existing(path);
       if (found.length === 0) say(`${line}: already gone`);
-      for (const file of found) {
+    } catch (error) {
+      fail(`${where}: could not look for it: ${error.message}`);
+    }
+    for (const file of found) {
+      try {
         // A link is deleted itself, so only its own place counts, not where it leads.
         const link = lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink();
         const place = link ? join(real(dirname(file)), basename(file)) : real(file);
@@ -167,9 +181,9 @@ export function cleanCommand(root, args, env = process.env) {
         }
         rmSync(file, { recursive: true, force: true });
         say(`deleted ${file}`);
+      } catch (error) {
+        fail(`${where}: could not delete ${file}: ${error.message}`);
       }
-    } catch (error) {
-      fail(`${where}: could not delete it: ${error.message}`);
     }
   }
   return status;
