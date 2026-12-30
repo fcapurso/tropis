@@ -389,6 +389,9 @@
     },
     "a-job-leaves-no-test-output-on-the-runner": {
       "state": "planning"
+    },
+    "stage-output-is-cleaned-before-it-reaches-the-log": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -407,6 +410,7 @@
     "evidence-is-searched-before-it-is-uploaded": "2026-12-30T17:29:09Z",
     "a-stage-gets-only-the-secrets-it-names": "2026-12-30T17:29:12Z",
     "a-known-key-in-a-pull-request-holds-the-merge": "2026-12-30T17:29:14Z",
-    "a-job-leaves-no-test-output-on-the-runner": "2026-12-30T17:29:16Z"
+    "a-job-leaves-no-test-output-on-the-runner": "2026-12-30T17:29:16Z",
+    "stage-output-is-cleaned-before-it-reaches-the-log": "2026-12-30T17:29:19Z"
   }
 }
