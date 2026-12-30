@@ -11850,3 +11850,74 @@
     - The decision record says where the list is kept, with the alternatives rejected.
   modules: []
   refs: []
+
+# Release 2 of two, raised by adopter-053214's upstream flush (2026-12-30). The four
+# entries below follow release 1, the nine entries that keep secrets out of evidence,
+# logs and commits, in a pull request of their own. They go in the release after it. As
+# there, each only adds protection, and nothing a project does today fails on the first
+# day.
+- id: own-workflows-upload-only-what-is-approved
+  title: An upload in a project's own workflow is approved once before it can run
+  status: shaped
+  value: A new upload step is looked at by a person before it can carry anything out of
+    the project. The pipeline's own uploads are checked, and one added to another
+    workflow is seen by nobody.
+  acceptanceCriteria:
+    - A check lists each step in a project's own workflows that uploads files, and fails
+      on one the project's record does not approve with a reason.
+    - The update writes the uploads a project has today into that record, so nothing
+      fails on the first day.
+    - The message names the workflow, the step and how to approve it.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+
+- id: shipped-deploys-can-use-a-github-environment
+  title: The shipped deploy and staging jobs can run in a GitHub environment
+  status: shaped
+  value: A project can keep its deploy secrets where only the main branch reaches them.
+    Today, moving them to a GitHub environment takes them away from Tropis's own deploy
+    and staging jobs, which cannot name one.
+  acceptanceCriteria:
+    - A project can name a GitHub environment for the deploy job and one for the staging
+      job. Neither is set by default, and an unset one changes nothing.
+    - A pull request's build never runs in either of them.
+    - The operator guide says how to limit an environment to the main branch, in which
+      order to move a secret so that no deploy loses it, and that the repository's own
+      copy goes only after a run on the main branch has worked.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+
+- id: shipped-workflows-name-actions-by-exact-commit
+  title: The workflows Tropis ships use each outside action at an exact commit
+  status: shaped
+  value: What runs in a project's pipeline changes only with a release of Tropis. A
+    version tag such as v7 can be moved to other code by whoever owns the action.
+  acceptanceCriteria:
+    - Every action in the shipped workflows is named by its full commit, with the
+      version in a comment, and a guard fails on one that is not.
+    - This repository's own guide says how and when those commits are brought up to
+      date, so a fix in an action is not missed.
+    - The release notes say it, because a project's own test can name the version used
+      today. A project's own workflows are not changed.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
+
+- id: this-repositorys-checks-cannot-write
+  title: Tropis's own checks run with a token that can only read
+  status: shaped
+  value: Code in a pull request to Tropis cannot change the repository through the
+    checks that run it.
+  acceptanceCriteria:
+    - Each job of this repository's own workflows that runs its checks has a token that
+      can only read. A job that needs to write says which permission and why.
+    - A guard fails on a job that states no permissions.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
