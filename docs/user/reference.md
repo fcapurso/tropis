@@ -76,6 +76,7 @@ Run from the project's root.
 | `pipeline/` | your pipeline's stage scripts | you |
 | `pipeline/prose.txt` | what counts as prose, and what may go straight to a main branch that is not gated | you |
 | `pipeline/clean.txt` | the files outside the project's folder that a job on a runner of your own deletes when it ends | you |
+| `pipeline/secrets.txt` | the secrets each of your pipeline's scripts receives | you; `/update` drafts the first one with you |
 | `.github/workflows/` | the pipeline and its callers | updates, and you for your own |
 
 ## Settings

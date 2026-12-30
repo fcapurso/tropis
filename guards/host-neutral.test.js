@@ -45,6 +45,8 @@ const GITHUB_ONLY = {
   'scripts/closing-issues.mjs': "GitHub's issue-closing keywords",
   'scripts/coverage-reports.mjs': 'reads the coverage reports GitHub Actions keeps as artifacts',
   'scripts/leftover-references.mjs': 'only names gh among the programs a script may run; it calls nothing on GitHub',
+  'scripts/stage-secrets.mjs': "says how to list a repository's secrets on GitHub, and reads which scripts use gh; it runs neither",
+  'scripts/take-version.mjs': "prints how to list a repository's secrets on GitHub, only to a project with Tropis's workflows",
   'scripts/check-prerequisites.sh': 'reports gh as optional',
 };
 

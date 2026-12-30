@@ -26,6 +26,7 @@ on:
 
 # npm cache: keyed on the site generator's lock file, and only when it exists.
 # On a self-hosted runner the cache is not used, as in tropis-pipeline.yml.
+# Secrets: as in tropis-pipeline.yml, from the docs line.
 # Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
 # label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
 # is unset or empty, or the repository is public, where a runner of your own would
@@ -60,7 +61,9 @@ jobs:
           NOTES: ${{ inputs.notes }}
       - run: node .tropis/scripts/user-docs.mjs publish --out "$RUNNER_TEMP/tropis-docs"
         env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for docs
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - name: clean
         if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
         run: node .tropis/scripts/pipeline.mjs clean

@@ -12048,7 +12048,7 @@
 # already has the secrets, and FW-109, where the documentation upload gets every secret.
 - id: a-stage-gets-only-the-secrets-it-names
   title: Each pipeline job gives a project's script only the secrets the project lists for it
-  status: building
+  status: shipped
   value: A mistake in one stage, or in a package it installs, can reach only what that
     stage needs. Today every job that runs a project's script receives every secret of
     the repository.
@@ -12074,7 +12074,17 @@
       and production, is reported and does not fail.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/stage-secrets.mjs
+    - scripts/pipeline.mjs
+    - scripts/user-docs.mjs
+    - scripts/take-version.mjs
+    - templates/github/tropis-pipeline.yml
+    - templates/github/tropis-staging.yml
+    - templates/github/tropis-one-test.yml
+    - templates/github/tropis-docs.yml
+    - guards/stage-secrets.test.js
+    - commands/update.md
   refs:
     - docs/superpowers/plans/2026-12-30-a-stage-gets-only-the-secrets-it-names.md
 

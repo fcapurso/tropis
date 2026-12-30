@@ -66,6 +66,10 @@
  * names a file, folder, command or script option the take removed is listed under Needs a
  * decision (leftover-references.mjs, FW-142). The take changes none of them.
  *
+ * The blocks of secrets in the workflows it installs are filled from the project's
+ * `pipeline/secrets.txt`; a project whose workflows call Tropis's and has no such list is
+ * told under Next how to draft one (stage-secrets.mjs).
+ *
  * The report's Next list names `.tropis/scripts/optional-features.mjs`, which lists the
  * optional features the project has not decided on. The take never runs it: it reads YAML,
  * and a clone has no packages installed.
@@ -101,6 +105,7 @@ import {
   LEGACY_LOG, VERIFICATION_DIR, entryFileName, splitLog,
 } from './verification.js';
 import { mayGoStraightToMain } from './pipeline.mjs';
+import { SECRETS_LIST, SecretsError, fillBlocks, readSecrets } from './stage-secrets.mjs';
 
 const tropis = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -448,6 +453,14 @@ export function takeVersion({ project, from = null, acceptBreaking = false }) {
     : readText(join(project, '.tropis/project.json')));
   if (userDocs.error) refuse(userDocs.error);
 
+  let secrets;
+  try {
+    secrets = readSecrets(project);
+  } catch (e) {
+    if (e instanceof SecretsError) refuse(`${e.message}. Correct it first: the take fills the workflows from it.`);
+    throw e;
+  }
+
   const tmp = mkdtempSync(join(tmpdir(), 'take-version-'));
   try {
     const name = setupName(project, '.tropis');
@@ -464,7 +477,7 @@ export function takeVersion({ project, from = null, acceptBreaking = false }) {
     const replayDay = keptDay ?? (replayDayNew ? projectToday(project) : null);
     const applied = apply({
       project, target, held, fromRecord, baseline, next, nextFiles, projectSettings,
-      projectAreas, move, userDocsOff: userDocs.off, replayDay, replayDayNew,
+      projectAreas, move, userDocsOff: userDocs.off, replayDay, replayDayNew, secrets,
     });
     return {
       status: applied.status,
@@ -985,6 +998,25 @@ export function leftoverLine({ file, line, names, text }) {
   return `${file}:${line} — names ${names.join(', ')}, now gone: ${shown}`;
 }
 
+/** The Next lines that ask for the project's first list of secrets; none where it has one, or calls none of Tropis's workflows. */
+function secretsLines(project) {
+  if (existsSync(join(project, SECRETS_LIST))) return [];
+  const folder = join(project, '.github/workflows');
+  const calls = existsSync(folder) && readdirSync(folder)
+    .some((name) => /\.ya?ml$/.test(name) && !name.startsWith('tropis-')
+      && /(^|\/)(tropis|project)-(pipeline|staging|one-test|docs)\.yml/m.test(readFileSync(join(folder, name), 'utf8')));
+  if (!calls) return [];
+  return [
+    '  node .tropis/scripts/stage-secrets.mjs propose --secrets <NAME,NAME>',
+    '    Until this project has pipeline/secrets.txt, each of its pipeline scripts receives every',
+    '    secret of the repository, and each run warns. This drafts the list from what the scripts',
+    "    use and says what to ask. Give it the names of the repository's secrets (on GitHub,",
+    "    gh api 'repos/{owner}/{repo}/actions/secrets?per_page=100' --jq '.secrets[].name', and",
+    '    .../actions/organization-secrets for those of the organization), or leave --secrets out',
+    '    when they cannot be read. Do what it says before committing.',
+  ];
+}
+
 /** The Next lines that send the reader to the operator guide's offer; none when nothing is on offer. */
 function guideLines(project) {
   const command = `  node .tropis/scripts/operator-guide.mjs --releases ${JSON.stringify(tropis)}`;
@@ -1045,7 +1077,13 @@ function apply(input) {
     const dest = abs(project, rel);
     const source = abs(next, rel);
     const projectText = readText(dest);
-    const nextText = inN ? readFileSync(source, 'utf8') : null;
+    // A workflow's blocks of secrets come from the project's list, never from the old text.
+    const isWorkflow = rel.startsWith('.github/workflows/');
+    const shipped = inN ? readFileSync(source, 'utf8') : null;
+    const nextText = isWorkflow && shipped !== null ? fillBlocks(shipped, input.secrets ?? null) : shipped;
+    const carry = () => (isWorkflow
+      ? { text: nextText, mismatch: false, notes: [] }
+      : carryFillIns(projectText, nextText));
 
     const writeNew = (text) => {
       writeText(`${dest}.new`, text, source);
@@ -1066,7 +1104,7 @@ function apply(input) {
           if (rel === '.tropis/package.json') packageChanged = true;
         }
       } else if (fingerprint(projectText) === baseline[rel]) {
-        const carried = carryFillIns(projectText, nextText);
+        const carried = carry();
         // No blocks means the fingerprint is the whole file, so a count change is the
         // new version adding its first block and there is nothing of the project's to
         // carry. A file that already has blocks may hold a fill-in the fingerprint
@@ -1086,7 +1124,7 @@ function apply(input) {
           }
         }
       } else if (nextFiles[rel] !== baseline[rel]) {
-        const carried = carryFillIns(projectText, nextText);
+        const carried = carry();
         if (!carried.mismatch && carried.text === projectText) {
           alreadyNew.push(rel);
         } else {
@@ -1317,6 +1355,7 @@ function apply(input) {
     '    brought it, and says how to offer them. Do what it says before committing. It takes the',
     '    place of every other offer of a feature in the text of the update command you are',
     '    following.',
+    ...secretsLines(project),
     ...guideLines(project),
   );
   if (newFiles.length > 0) {

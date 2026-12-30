@@ -36,7 +36,7 @@ features:
       One workflow that runs the project's checks in stages on every pull request, skips the
       stages a change cannot affect, and ends in one check the host can require.
     broughtBy: .tropis/templates/pipeline-caller.yml
-    templates: [pipeline-caller.yml, workflow-triggers.yaml, prose.txt]
+    templates: [pipeline-caller.yml, workflow-triggers.yaml, prose.txt, stage-secrets.txt]
     inUse:
       - path: .github/workflows/*
         contains: '^(?!\s*(- )?run:)[^#\n]*\buses["'']?\s*:\s*\S*(tropis|project)-pipeline\.yml'
@@ -52,15 +52,19 @@ features:
       waits for them. The workflows whose names start with tropis- are Tropis's own.
     adopt: >-
       Write `.github/workflows/pipeline.yml` from `.tropis/templates/pipeline-caller.yml`,
-      `.github/workflow-triggers.yaml` from `.tropis/templates/workflow-triggers.yaml` and
-      `pipeline/prose.txt` from `.tropis/templates/prose.txt`. Then give the developer the
-      steps left: fill `pipeline/<stage>.sh` for each stage, list the prose in
+      `.github/workflow-triggers.yaml` from `.tropis/templates/workflow-triggers.yaml`,
+      `pipeline/prose.txt` from `.tropis/templates/prose.txt` and `pipeline/secrets.txt` from
+      `.tropis/templates/stage-secrets.txt`, and run
+      `node .tropis/scripts/stage-secrets.mjs write`. Then give the developer the
+      steps left: fill `pipeline/<stage>.sh` for each stage, name the secrets each script
+      needs in `pipeline/secrets.txt` and run that command again, list the prose in
       `pipeline/prose.txt`, push a branch, open a pull request, and read the run summary. On
       a host other than GitHub write no workflow: show
       `node .tropis/scripts/pipeline.mjs commands`, whose lines go in that host's CI.
     move: >-
       The same files, and the steps left are: move each check the project's CI runs today
-      into `pipeline/<stage>.sh`, list the prose, push a branch, open a pull request, and
+      into `pipeline/<stage>.sh`, with the secrets it uses in `pipeline/secrets.txt`, run
+      `node .tropis/scripts/stage-secrets.mjs write`, list the prose, push a branch, open a pull request, and
       read the run summary. Once it is green, delete the old workflows whose work moved.
 
   - id: main-branch-gate

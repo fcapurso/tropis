@@ -75,7 +75,7 @@ function stage(catalog, bands) {
   mkdirSync(join(fw, 'templates'), { recursive: true });
   for (const file of [
     'build-backlog-board.mjs', 'load-yaml.mjs', 'next-work.js', 'board-bands.js', 'readme-freshness.js', 'coverage.js',
-    'pipeline.mjs', 'verification.js', 'paperwork.mjs', 'auto-merge.mjs', 'main-status.mjs', 'criteria-history.mjs',
+    'pipeline.mjs', 'verification.js', 'paperwork.mjs', 'auto-merge.mjs', 'main-status.mjs', 'criteria-history.mjs', 'stage-secrets.mjs',
     'stale-checks.mjs', 'test-coverage.mjs',
   ]) {
     copyFileSync(join(shipped, file), join(fw, 'scripts', file));

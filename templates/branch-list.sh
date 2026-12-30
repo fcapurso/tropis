@@ -12,8 +12,8 @@
 #   sweep keeps them anyway, but a list of only branch environments is the contract.
 # - Exit non-zero when the environments cannot be listed. The sweep then removes
 #   nothing and fails, rather than reading an empty list as "none exist".
-# - It runs from the project root after pipeline/install.sh, with the stage's
-#   secrets in its environment, as the other scripts in pipeline/branch/ do.
+# - It runs from the project root after pipeline/install.sh, with the secrets
+#   pipeline/secrets.txt lists for branch-list in its environment.
 #
 # Until it is filled it fails, so a copy left unfilled sweeps nothing and says so.
 

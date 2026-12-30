@@ -792,7 +792,7 @@ if (process.argv[2] === 'build') {
     };
     put('docs/user/index.md', '# Overview\n\n[Install](./install.md)\n');
     put('docs/user/install.md', '# Install\n\n[Overview](./index.md)\n');
-    for (const script of ['user-docs.mjs', 'user-docs-languages.mjs', 'user-docs-search.mjs', 'user-docs-words.mjs']) {
+    for (const script of ['user-docs.mjs', 'user-docs-languages.mjs', 'user-docs-search.mjs', 'user-docs-words.mjs', 'stage-secrets.mjs']) {
       put(`.tropis/scripts/${script}`, readFileSync(join(blueprint, 'scripts', script), 'utf8'));
     }
     put('.tropis/docs-site/package.json', '{}\n');

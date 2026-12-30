@@ -24,7 +24,7 @@ import * as paperwork from '../scripts/paperwork.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const shipped = resolve(here, '../scripts');
 const QUEUE = 'refs/heads/tropis/paperwork';
-const SCRIPTS = ['paperwork.mjs', 'auto-merge.mjs', 'main-status.mjs', 'pipeline.mjs', 'load-yaml.mjs'];
+const SCRIPTS = ['paperwork.mjs', 'auto-merge.mjs', 'main-status.mjs', 'pipeline.mjs', 'stage-secrets.mjs', 'load-yaml.mjs'];
 // Limits no machine reaches: a case that ends at one is hung, not slow.
 const T = 120000;
 

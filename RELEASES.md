@@ -26,6 +26,18 @@ step to it. Skip this step if your `.github/workflows/pipeline.yml` calls
 - In your `project-pipeline.yml`, end each job with the step called `clean` that ends each
   job of `.github/workflows/tropis-pipeline.yml`.
 
+**Bring your own workflows up to date.** Skip this step if no workflow of yours, such as a
+`project-` copy of a Tropis workflow or your own promote workflow, passes `toJSON(secrets)` to a
+job that runs a script under `pipeline/`. Do it when you add the list of secrets described
+below: once the list exists, the checks fail for such a job, naming it.
+
+- In a copy of a Tropis workflow, copy the marked block around `TROPIS_SECRETS` from the same
+  step of the `tropis-` workflow, and the step that runs `pipeline.mjs install`. Then run
+  `node .tropis/scripts/stage-secrets.mjs write` to fill the blocks from your list.
+- In a workflow that is all your own, name each secret the step needs, as in
+  `DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}`, in place of `toJSON(secrets)`, and what
+  `pipeline/install.sh` needs in the first step that runs one of your scripts.
+
 ### What you can now do
 
 - **Leave nothing on a runner of your own.** Each job now ends by deleting what it left in
@@ -43,6 +55,17 @@ step to it. Skip this step if your `.github/workflows/pipeline.yml` calls
   the kind of key, never the value. A made-up key in a test is allowed one at a time, with a
   reason. Only new commits are searched, so a key already in your history holds nothing up,
   and still has to be replaced. An ordinary password is not found.
+- **Give each pipeline script only the secrets it needs.** `/update` reads your scripts, drafts
+  a list of which secret each one uses, asks you about any it cannot place, and writes it as
+  `pipeline/secrets.txt` with your yes. From then on a script receives only what its line names,
+  GitHub's own token included. Until you have the list your pipeline works as before, and each
+  run warns.
+- **Keep production's secrets out of a pull request's build.** Mark a secret `production-only`
+  in the list, and the checks fail if the list would give it to a pull request's build.
+- **Install packages without your scripts' secrets.** Your pipeline now runs
+  `pipeline/install.sh` in a step of its own, and once you have the list that step receives only
+  what the list names for `install`. A script that installs packages itself still works,
+  and the run warns; the update offers to move that install.
 
 ## [0.21.0] — 2026-12-24
 

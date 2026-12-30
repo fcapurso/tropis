@@ -27,6 +27,7 @@ on:
 # packages are restored and never saved. What the stage wrote to end-to-end-evidence/
 # is kept for 7 days, as in the pipeline.
 # On a self-hosted runner nothing is restored either, as in tropis-pipeline.yml.
+# Secrets: as in tropis-pipeline.yml.
 # Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
 # label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
 # is unset or empty, or the repository is public, where a runner of your own would
@@ -56,6 +57,11 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install one-test branch-create branch-deploy
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       # Refuses a wrong file, and where the project has pipeline/end-to-end-list.sh a
       # pattern that selects no test, before anything is created or deployed. Labels the
       # pull request before it creates its environment, which needs pull-requests: write.
@@ -71,7 +77,9 @@ jobs:
           FILE: ${{ inputs.file }}
           TITLES: ${{ inputs.titles }}
           GH_TOKEN: ${{ github.token }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for one-test, branch-create, branch-deploy
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       - run: |
           set -euo pipefail
           args=(--branch "$BRANCH" --file "$FILE")
@@ -83,7 +91,9 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           FILE: ${{ inputs.file }}
           TITLES: ${{ inputs.titles }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for one-test
           TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: end
       # Keeps what the stage wrote to end-to-end-evidence/ on every run that was not
       # cancelled, passed or failed: screenshots for a check of how a screen looks are
       # needed exactly when the run passes. An absent or empty folder uploads nothing.

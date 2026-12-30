@@ -2206,3 +2206,57 @@ describe('the operator guide a project has', () => {
     expect(r.stdout).toContain('.tropis/README.md could not be compared with the current operator guide: "operatorGuide" in .tropis/project.json');
   }), SLOW);
 });
+
+describe('the list of secrets', () => {
+  const PIPELINE = '.github/workflows/tropis-pipeline.yml';
+  const EVERY = 'TROPIS_SECRETS: ${{ toJSON(secrets) }}';
+  const CALLER = 'jobs:\n  pipeline:\n    uses: ./.github/workflows/tropis-pipeline.yml\n    secrets: inherit\n';
+
+  // covers integration: a-stage-gets-only-the-secrets-it-names#4
+  it('is asked for under Next, before the commit, by a project that calls the workflows and has none', () => inWorld({}, (w) => {
+    write(w.project, '.github/workflows/pipeline.yml', CALLER);
+    w.commit('a caller');
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect([r.stderr, r.status]).toEqual(['', 0]);
+    const next = r.stdout.slice(r.stdout.indexOf('Next:'));
+    const at = next.indexOf('  node .tropis/scripts/stage-secrets.mjs propose --secrets <NAME,NAME>');
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(next.indexOf('  Commit.'));
+    expect(read(w.project, PIPELINE)).toContain(EVERY);
+  }), SLOW);
+
+  it('is not asked for where nothing calls the workflows', () => inWorld({}, (w) => {
+    w.release('v0.2.1', bumpNext);
+    expect(w.take('v0.2.1').stdout).not.toContain('stage-secrets.mjs');
+  }), SLOW);
+
+  // covers integration: a-stage-gets-only-the-secrets-it-names#2
+  it('fills the new version of a workflow, which is no change of the project\'s to merge', () => inWorld({}, (w) => {
+    write(w.project, '.github/workflows/pipeline.yml', CALLER);
+    write(w.project, 'pipeline/secrets.txt', 'unit: ONE_KEY\n');
+    const filled = spawnSync('node', [join(w.project, '.tropis/scripts/stage-secrets.mjs'), 'write'], { cwd: w.project, encoding: 'utf8' });
+    expect([filled.stderr, filled.status]).toEqual(['', 0]);
+    w.commit('a list');
+    w.release('v0.2.1', (root) => edit(root, 'templates/github/tropis-pipeline.yml', (t) => `${t}\n# release\n`));
+    const r = w.take('v0.2.1');
+    expect([r.stderr, r.status]).toEqual(['', 0]);
+    const text = read(w.project, PIPELINE);
+    expect(text).toMatch(/# release\n$/);
+    expect(text).toContain('TROPIS_SECRETS: \'{"ONE_KEY": ${{ toJSON(secrets.ONE_KEY) }}}\'');
+    expect(text).not.toContain(EVERY);
+    expect(existsSync(join(w.project, `${PIPELINE}.new`))).toBe(false);
+    expect(r.stdout).not.toContain('stage-secrets.mjs');
+  }), SLOW);
+
+  it('with an error refuses the take before anything is written', () => inWorld({}, (w) => {
+    write(w.project, 'pipeline/secrets.txt', 'units: ONE_KEY\n');
+    w.commit('a wrong list');
+    const before = snapshot(w.project);
+    w.release('v0.2.1', bumpNext);
+    const r = w.take('v0.2.1');
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain('pipeline/secrets.txt line 1: no job units');
+    expect(snapshot(w.project)).toEqual(before);
+  }), SLOW);
+});

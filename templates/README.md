@@ -404,8 +404,8 @@ A release publishes the documentation. Your promote pipeline calls
           commit: <the tagged commit>
 
 That job checks the commit out with its tags, builds it, and runs
-`pipeline/docs/publish.sh <folder>`, with your repository's secrets as environment
-variables, as a stage script gets them. Your script uploads the folder to the host you
+`pipeline/docs/publish.sh <folder>`, with the secrets `pipeline/secrets.txt` lists for `docs`
+as environment variables (*The pipeline*). Your script uploads the folder to the host you
 chose, adding to what is there. Without the script, the run says the documentation was
 built but not published. Nothing builds it on a pull request or a push, so it costs one
 job per release.
@@ -608,6 +608,7 @@ where an update merges one or moves it, its report says so.
 | the fill-ins of `.claude/commands/` | the command they sit in; an update carries them by name | the text between a command's project-owned markers |
 | `pipeline/prose.txt` | the pipeline's plan, its branch environments and the paperwork queue; the commit hook, through `pipeline.mjs to-main` | one pattern per line: *The pipeline* |
 | `pipeline/<stage>.sh` | `pipeline.mjs run <stage>` | a bash script run from the project root: *The pipeline* |
+| `pipeline/secrets.txt` | the shipped workflows, which `stage-secrets.mjs write` fills from it, and `pipeline.mjs` | `<job>: NAME, NAME` a line: *The pipeline* |
 | `pipeline/install.sh`, `pipeline/keep.txt` | `pipeline.mjs`, before the first script a job runs, and `pipeline.mjs keep` | a bash script; a path and a version file per line: *The pipeline* |
 | `pipeline/clean.txt` | `pipeline.mjs clean`, the last step of each job on a runner of your own | a path outside the project's folder per line: *The pipeline* |
 | `pipeline/framework.sh` | the framework stage, after the framework's own checks | a bash script |
@@ -762,7 +763,9 @@ first; one that needs submodules fetches them first.
 Put the commands that install the product's dependencies in `pipeline/install.sh`, not
 in each stage's script. It runs once in a job, before the first of your scripts that job
 runs — a stage, `pipeline/branch/` or `pipeline/staging/` — and locally before the stage
-you run. On GitHub a job keeps what it installed: the `node_modules` beside each
+you run. On GitHub it runs in a step of its own, before any of your scripts' secrets is
+there, so a package's own install script sees only what the list of secrets below names
+for `install`. On GitHub a job keeps what it installed: the `node_modules` beside each
 committed `package-lock.json` or `npm-shrinkwrap.json` outside `.tropis/`. A later job
 restores it when those lock files, `pipeline/install.sh`, the runner and the Node
 version are all unchanged, and then `pipeline/install.sh` does not run; a changed lock
@@ -771,7 +774,64 @@ browsers a test runner downloads, add a line to `pipeline/keep.txt`: its path, a
 and the file its version is read from, as in `~/.cache/ms-playwright package-lock.json`.
 A change to that file installs it again. `node .tropis/scripts/pipeline.mjs keep` prints
 what a job keeps and its key. Without `pipeline/install.sh` nothing is kept, and each
-stage installs what it needs itself, as before.
+stage installs what it needs itself, as before, beside that stage's secrets: the run warns
+and names the script, so move the install when you can.
+
+**Each script gets only the secrets you list for it.** `pipeline/secrets.txt` names them, a
+line for each job, and a job with no line gets none:
+
+```
+install:
+unit:
+end-to-end: TEST_ACCOUNT_KEY
+branch-deploy: DEVELOPMENT_KEY
+deploy: PRODUCTION_KEY, github_token
+production-only: PRODUCTION_KEY
+```
+
+| Name | What receives its secrets |
+|---|---|
+| `install` | `pipeline/install.sh`, wherever it runs: list the key of a private registry here |
+| `sanity`, `unit`, `integration`, `deploy` | `pipeline/<name>.sh`, the first three before staging too |
+| `end-to-end` | `pipeline/end-to-end.sh` on a pull request, on a push where the project has no environments, and before staging |
+| `end-to-end-main` | `pipeline/end-to-end.sh` in the main branch's own environment |
+| `one-test` | `pipeline/end-to-end.sh` and `pipeline/end-to-end-list.sh` in the one-test run |
+| `branch-create`, `branch-deploy`, `branch-list`, `branch-remove` | that script of `pipeline/branch/`; `deployed.sh` receives those of `branch-deploy` |
+| `staging` | the scripts of `pipeline/staging/` |
+| `docs` | `pipeline/docs/publish.sh` |
+
+`github_token` is GitHub's own token for the run. A script that calls `gh` needs it on its
+line, and then has it as `GH_TOKEN` too, where `gh` reads it. After a change to the list run
+`node .tropis/scripts/stage-secrets.mjs write`, which writes the names into the workflows,
+your own `project-` copies included, and commit both. The framework checks fail while they
+differ, and when a job of any workflow runs one of your scripts and takes every secret at
+once. In a workflow that is all your own, name each secret the step needs. Taking a release keeps your
+list. A run warns when a listed secret does not exist.
+
+A line `production-only: NAME, NAME` marks secrets no pull request's build may be given:
+the checks fail when one is listed for `install`, a stage, `one-test`, or creating,
+deploying or removing a pull request's environment. A secret you have not marked that both
+a pull request's build and `deploy`, `staging` or `docs` receive is named on the run, and
+nothing fails.
+
+Without `pipeline/secrets.txt` every script receives every secret, as in releases before
+the list, and each run warns. `node .tropis/scripts/stage-secrets.mjs propose --secrets
+<NAME,NAME>` drafts the list from what your scripts use and says what to ask; give it the
+names of your repository's secrets.
+
+The list has limits:
+
+- The checkout keeps the run's token where git finds it, so a script not listed for
+  `github_token` can still use git as the workflow may.
+- It stops a script receiving a secret by mistake, not one written to look for it: a script
+  can read what the step that starts it holds, which in the sweep and the one-test run is more
+  than its own line, and in the steps that create environments includes the run's token.
+- The job that deploys names the secrets of `deploy` in a step a pull request skips, in the
+  same job as the step that deploys the pull request's environment.
+- A secret that a workflow all your own names by itself is not compared with the list, so
+  keep one marked `production-only` out of a workflow a pull request starts.
+- It applies in GitHub's workflows. On another host, give each job its own secrets in that
+  host's settings.
 
 To give each open pull request an environment of its own, fill
 `pipeline/branch/` with `create.sh`, `deploy.sh` and `remove.sh`. Each receives
@@ -796,7 +856,7 @@ removed, copy `.tropis/templates/branch-list.sh` to `pipeline/branch/list.sh` an
 it: the template states its contract, and fails until filled. It prints the name of
 each environment that exists, one per line on stdout and nothing else there, sends
 everything else to stderr, and never prints a permanent name; it runs after
-`pipeline/install.sh` and receives the stage's secrets, as the other scripts do. The
+`pipeline/install.sh` and receives the secrets listed for `branch-list`. The
 pipeline then sweeps on every push to the main branch, and daily and by hand when
 `.github/workflows/pipeline.yml` lists `schedule` and `workflow_dispatch`, as the
 caller template does. Without `list.sh`, a push starts no sweep job, and while the slot
@@ -982,7 +1042,7 @@ neither runs its whole suite.
 To have a mistyped title refused before anything is created or deployed, add
 `pipeline/end-to-end-list.sh`, which asks your test tool what the selection holds. It gets
 what the stage gets, `TROPIS_TEST_FILE`, `TROPIS_TEST_TITLES` when a pattern was given and
-your secrets, but not `TROPIS_ENVIRONMENT` or `TROPIS_BRANCH`, since there may be no
+the secrets listed for `one-test`, but not `TROPIS_ENVIRONMENT` or `TROPIS_BRANCH`, since there may be no
 environment yet: it must need none. It prints the selected tests, one per line, and nothing
 else. For Playwright:
 
