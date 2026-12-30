@@ -440,7 +440,8 @@
       "Short values and plain words from .env files are not compared.",
       "All the commit hooks missed a commit that followed a blank line; fixed here too.",
       "The branch hook wrongly refuses some plain listings of branches; filed as the idea branch-hook-lets-a-listing-of-branches-through.",
-      "The guide lists what the hook cannot see, such as a commit made outside a session."
+      "The guide lists what the hook cannot see, such as a commit made outside a session.",
+      "The question asked when a commit gives a text to something named password, secret or token was tested only where nobody could answer (refused there); the prompt itself is still to be seen in the first session after the install."
     ]
   },
   "models": {
