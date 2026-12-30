@@ -386,6 +386,9 @@
     },
     "a-known-key-in-a-pull-request-holds-the-merge": {
       "state": "planning"
+    },
+    "a-job-leaves-no-test-output-on-the-runner": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -403,6 +406,7 @@
   "moved": {
     "evidence-is-searched-before-it-is-uploaded": "2026-12-30T17:29:09Z",
     "a-stage-gets-only-the-secrets-it-names": "2026-12-30T17:29:12Z",
-    "a-known-key-in-a-pull-request-holds-the-merge": "2026-12-30T17:29:14Z"
+    "a-known-key-in-a-pull-request-holds-the-merge": "2026-12-30T17:29:14Z",
+    "a-job-leaves-no-test-output-on-the-runner": "2026-12-30T17:29:16Z"
   }
 }
