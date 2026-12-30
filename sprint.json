@@ -425,7 +425,8 @@
       "The list is pipeline/secrets.txt. /update drafts it and asks before writing it.",
       "A project without a list works as before, with a warning on each run.",
       "Packages install in their own step, without the scripts' secrets.",
-      "A secret marked production-only fails the checks if the list would give it to a pull request's build; an unmarked secret shared with production is only reported."
+      "A secret marked production-only fails the checks if the list would give it to a pull request's build; an unmarked secret shared with production is only reported.",
+      "Two checks on a project's own workflows were taken out, because they failed projects with nothing wrong. The guide states that limit."
     ]
   },
   "models": {
