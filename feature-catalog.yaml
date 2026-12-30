@@ -11943,7 +11943,7 @@
 # others can be built and tested with a stand-in that writes the same list.
 - id: pictures-of-a-test-are-checked-as-they-are-taken
   title: A test's picture is uploaded only when secrets were covered as it was taken
-  status: shaped
+  status: building
   value: Someone can look at a screenshot from a run without finding a password or a key
     in it. No check can read a picture afterwards, so the only place to keep a secret
     out is the moment the picture is taken.
@@ -11996,7 +11996,7 @@
   layer: product
   blockedBy: [evidence-is-searched-before-it-is-uploaded]
   modules: []
-  refs: []
+  refs: [docs/superpowers/plans/2026-12-30-pictures-of-a-test-are-checked-as-they-are-taken.md]
 
 # Release 1.
 - id: stage-output-is-cleaned-before-it-reaches-the-log
