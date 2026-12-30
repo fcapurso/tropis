@@ -1519,6 +1519,8 @@ describe('rule delivery', () => {
       ['11 after a separator and a newline', 'ls;\ngit commit -m x', ['git commit'], 0],
       ['11 after a subshell', '(cd src && ls); git commit -m x', ['git commit'], 0],
       ['11 after a redirection', 'ls 2>&1; git commit -m x', ['git commit'], 0],
+      ['11 after a pipe of both outputs', 'ls |& git commit -m x', ['git commit'], 0],
+      ['11 in a heredoc piped to a shell with both outputs', 'cat <<E |& bash\ngit commit -m x\nE', ['git commit'], 0],
       ['11 as a file name', 'ls >git commit', ['git commit'], 1],
       ['12', 'npx gh pr merge 3 --squash', ['gh pr merge'], 0],
       ['13', 'gh -R o/r pr merge 3', ['gh pr merge'], 0],

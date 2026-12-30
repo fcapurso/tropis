@@ -227,3 +227,90 @@ and `docs/user/reference.md`.
 The question has been seen where nobody can answer it. That it opens a prompt for a person
 rests on Claude Code's hooks page. The hook works in this repository once a release with it
 is installed.
+
+## Review record
+
+Written by the session that built the plan, from the reports of six fresh Claude Code
+subagents on Opus (`opus`): one of the whole change, five of the fixes to it, each of the
+fixes the one before had led to. Node v22, git 2.43.0, Linux x86_64, in a Claude Code cloud
+session.
+
+Subagent tokens: 158,806, 148,033, 148,441, 133,728, 115,172 and 109,433; and 102,089 for
+the fresh-agent check of the rule.
+
+### Checks re-run
+
+By the reviewers: the guards secrets-at-commit, known-keys, rule-delivery and
+decision-titles; the real hook on some 400 commands in throwaway repositories, most of them
+against the version before; 150,000 made-up commands through the old and the new matcher,
+no match lost.
+
+By this session, after the last fix: secrets-at-commit, 83 passed; rule-delivery, 218
+passed. The full self-check passed on the work after the third review,
+rebased. The one on the
+commit that merges is the pull request's required check.
+
+### Tests changed
+
+One expectation held on the main branch moved, the list of hooks on Bash after an update,
+which gains this one; the other two files gained cases only:
+
+- `guards/take-version.test.js`: replay `guards/take-version.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/rule-delivery.test.js`
+- `guards/known-keys.test.js`
+
+### Found
+
+Public exposure: all six reviewers read the diff for private material: none.
+
+Search guidance: `user-docs.mjs check` names no page this plan changes. The pages keep their
+titles, descriptions and links: nothing to fix.
+
+1. A commit in a folder the command does not say plainly was searched in the wrong
+   repository in silence — fixed: the agent is told.
+2. Files staged through braces, `xargs`, `find -exec`, `git stage`, or an add quoted for a
+   shell were not seen — fixed. The way of noticing them changed twice: the last one reads
+   which command runs the add, so a mere mention of `git add` widens nothing.
+3. Ordinary files were refused for file names, references and values the last commit holds —
+   fixed, with cases.
+4. The message of `-F <file>` and of a heredoc was not read — fixed.
+5. `commit-secrets.mjs entries` could not give the entry for some findings, or from a
+   worktree — fixed.
+6. A long message took 7.5 seconds, 200 findings 15 — fixed: 0.2 and 1.1.
+7. A named pipe among the new files made the hook wait — fixed.
+8. The question left out that part of the commit was not searched — fixed.
+9. `git add -fA` took the `.env` file itself unseen — fixed.
+10. A person's own `git grep` settings made a value the last commit holds count as new —
+    fixed, with a case.
+11. The matcher all commit hooks share missed a commit after a blank line, after `;` and a
+    newline, and after `);` — an older fault, fixed here, since this hook rests on it.
+    Compared on every hook that uses it.
+12. An ignored file added by force in a loop, and a file added by a script, another language
+    or a command held in a variable, are not seen — kept, and in the guide.
+13. An `.env` file git does not ignore is no source of values — kept, as the item says
+    "ignored", and in the guide.
+14. `/usr/bin/git commit` and `timeout 60 git commit` are not seen by any commit hook, and a
+    commit message from a variable or a pipe is not read — kept: rare, and the pull request
+    is searched for known keys.
+15. A file staged and left out by naming other paths in the same commit still counts — kept:
+    it errs on the safe side, and the message says how to go on.
+16. `branch-in-worktree.sh` refuses some listings of branches — older, not this plan's: the
+    backlog item `branch-hook-lets-a-listing-of-branches-through`.
+
+### Outstanding disposition
+
+That the question opens a prompt for a person shows in the first session after this
+repository installs the release; until then it rests on Claude Code's hooks page. The run in
+Claude Code itself was made before the reviews' fixes, which do not touch how the hook
+answers.
+
+### Learnings routed
+
+The rule for hooks says since this plan when a hook may answer "ask". That operators that
+touch are one word to the shell reader is in a comment there, held by cases. No other
+durable change.
+
+### Merged because
+
+Every finding of the six reviews is answered above. The last fix is the last reviewer's own,
+tried in a copy on 30,000 commands, and two cases hold it.

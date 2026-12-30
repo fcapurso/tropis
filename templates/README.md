@@ -864,7 +864,8 @@ file and the line, never the value.
 - **It leaves out what is hardly a secret** in an `.env` file: values under 8 characters, a
   plain word such as `postgres`, paths, addresses with neither a password nor a long mix of
   letters and digits, a token or key without a digit and, under any other name, what is not
-  a long mix of letters and digits. It leaves out a value your last commit already holds, too: this commit does not add it.
+  a long mix of letters and digits. It leaves out a value your last commit already holds,
+  too: this commit does not add it.
 - **It lets through what stands for a value or says it is made up**, here and in an `.env`
   file: a reference such as `${X}` or `process.env.X`, and a text that holds the word
   `test`, `example` or `your`. A name such as `apiKey` is not one of the three it asks about.

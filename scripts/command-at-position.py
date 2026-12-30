@@ -41,9 +41,9 @@ KEYWORDS = {'if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', '{'}
 CONSUMES_NEXT = {'-C', '-c', '-R', '--repo'}
 # shlex with punctuation_chars returns && and || as one token each, and an
 # unquoted newline as its own token. ( opens a command position too.
-SEPARATORS = {'&&', '||', '|', '&', ';', '\n', '('}
+SEPARATORS = {'&&', '||', '|', '|&', '&', ';', '\n', '('}
 _TOUCHING = re.compile(r'[();<>|&\n]{2,}')
-_OPERATORS = re.compile(r'&&|\|\||[|&]*[<>][<>|&]*|[();|&\n]')
+_OPERATORS = re.compile(r'&&|\|\||[|&]?[<>][<>|&]*|\|&|[();|&\n]')
 _ASSIGN = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=')
 _HEREDOC = re.compile(
     r"""(?<!<)<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|([A-Za-z_][A-Za-z0-9_]*))"""
@@ -65,7 +65,8 @@ def tokenize(text):
     # because branch-in-worktree.sh calls it.
     lexer.commenters = ''
     # shlex joins operators that touch, as in `);`, a blank line or `;` and a newline, and
-    # a joined one is no separator: the command after it would not be seen.
+    # a joined one is no separator: the command after it would not be seen. The quotes are
+    # gone by now, so a quoted word of operators alone is read as operators too.
     return [part for token in lexer
             for part in (_OPERATORS.findall(token) if _TOUCHING.fullmatch(token) else [token])]
 
