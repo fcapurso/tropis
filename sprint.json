@@ -377,7 +377,11 @@
     "shipped-workflows-name-actions-by-exact-commit",
     "this-repositorys-checks-cannot-write"
   ],
-  "marks": {},
+  "marks": {
+    "evidence-is-searched-before-it-is-uploaded": {
+      "state": "planning"
+    }
+  },
   "notes": {},
   "models": {
     "evidence-is-searched-before-it-is-uploaded": "opus",
@@ -389,5 +393,8 @@
     "own-workflows-can-run-the-same-secret-checks": "opus",
     "a-saved-secret-in-a-pull-request-holds-the-merge": "opus",
     "a-commit-that-adds-a-password-is-refused": "opus"
+  },
+  "moved": {
+    "evidence-is-searched-before-it-is-uploaded": "2026-12-30T17:29:09Z"
   }
 }
