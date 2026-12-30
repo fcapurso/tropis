@@ -392,6 +392,9 @@
     },
     "stage-output-is-cleaned-before-it-reaches-the-log": {
       "state": "planning"
+    },
+    "pictures-of-a-test-are-checked-as-they-are-taken": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -411,6 +414,7 @@
     "a-stage-gets-only-the-secrets-it-names": "2026-12-30T17:29:12Z",
     "a-known-key-in-a-pull-request-holds-the-merge": "2026-12-30T17:29:14Z",
     "a-job-leaves-no-test-output-on-the-runner": "2026-12-30T17:29:16Z",
-    "stage-output-is-cleaned-before-it-reaches-the-log": "2026-12-30T17:29:19Z"
+    "stage-output-is-cleaned-before-it-reaches-the-log": "2026-12-30T17:29:19Z",
+    "pictures-of-a-test-are-checked-as-they-are-taken": "2026-12-30T17:29:22Z"
   }
 }
