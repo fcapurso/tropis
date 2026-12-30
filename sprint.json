@@ -430,7 +430,8 @@
       "The changed workflows have not run in a real project yet; that starts once a release is installed."
     ],
     "evidence-is-searched-before-it-is-uploaded": [
-      "An obviously made-up password, such as wrong-password, does not stop a stage."
+      "An obviously made-up password, such as wrong-password, does not stop a stage.",
+      "A password typed by a test does stop it. Playwright's HTML report shows such passwords, so projects that keep that report must adapt their tests; the release notes and guide say how."
     ]
   },
   "models": {
