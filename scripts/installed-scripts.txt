@@ -61,6 +61,7 @@ operator-guide.mjs
 clean-job.mjs
 stage-secrets.mjs
 evidence-check.mjs
+log-filter.mjs
 find-secrets.mjs
 picture-lists.mjs
 read-archive.mjs

@@ -39,7 +39,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   JOBS, SECRETS_LIST, SecretsError, installsPackages, readSecrets, scriptEnv, sharedSecrets, warnNoList, warnOnRun,
@@ -2324,6 +2324,33 @@ export function failureAnnotation(command, args, status, said) {
   return errorAnnotation(`${words.join(' ')} failed`, message);
 }
 
+/** Whether this runs in a CI job, and not on a person's own computer. */
+const inCi = () => ![undefined, '', 'false', '0'].includes(process.env.CI);
+
+/**
+ * Runs a command whose output goes to the log. Where `CI` is set it goes through
+ * log-filter.mjs, which takes the secrets out of it, out of what the command writes for the
+ * run's summary, and out of `files`, paths it may write. On a person's own computer the
+ * command keeps the terminal. Tied to no stage. Started, not imported: this script starts its
+ * commands synchronously, and several guards copy it into a scratch project alone.
+ * @param {string} root the folder to run it in
+ * @param {string} command
+ * @param {string[]} args
+ * @param {NodeJS.ProcessEnv} env the command's environment
+ * @param {{ files?: string[], secrets?: Record<string, unknown> }} [options] `secrets`: the
+ *   job's by name, those of `TROPIS_SECRETS` unless given
+ * @returns {number} its exit status
+ */
+export function runWithCleanLog(root, command, args, env, { files = [], secrets } = {}) {
+  const stdio = 'inherit';
+  if (!inCi()) return spawnSync(command, args, { cwd: root, env, stdio }).status ?? 1;
+  const job = secrets ?? (process.env.TROPIS_SECRETS === undefined ? undefined : JSON.parse(process.env.TROPIS_SECRETS));
+  const filter = join(dirname(realpathSync(fileURLToPath(import.meta.url))), 'log-filter.mjs');
+  return spawnSync(process.execPath, [filter], {
+    cwd: root, stdio, env: { ...env, TROPIS_LOG_FILTER: JSON.stringify({ root, command, args, files, secrets: job }) },
+  }).status ?? 1;
+}
+
 /**
  * Runs pipeline/install.sh once per job, before the first project script, unless the
  * packages are ready: TROPIS_PACKAGES_READY=true (the workflow sets it on an exact cache
@@ -2346,8 +2373,7 @@ function installPackages(root, env) {
   const own = listed ? stageEnv(root, 'install') : env;
   if (!own) return 1;
   process.stdout.write('install: pipeline/install.sh\n');
-  const ran = spawnSync('bash', [install], { cwd: root, env: own, stdio: 'inherit' });
-  const status = ran.status ?? 1;
+  const status = runWithCleanLog(root, 'bash', [install], own);
   if (status !== 0) {
     process.stderr.write('install: pipeline/install.sh failed\n');
     return status;
@@ -2387,8 +2413,7 @@ function runScript(root, script, env) {
     const path = script.slice(root.length + 1);
     warnOnRun(`${path} installs packages itself, so their install scripts see the secrets it was given. Move the install to pipeline/install.sh, which runs in a step before them.`);
   }
-  const ran = spawnSync('bash', [script], { cwd: root, env, stdio: 'inherit' });
-  return ran.status ?? 1;
+  return runWithCleanLog(root, 'bash', [script], env, { files: env.TROPIS_FAILED_TESTS ? [env.TROPIS_FAILED_TESTS] : [] });
 }
 
 /** A stage's script, after the packages; a failure of the script itself is named. */
@@ -2499,8 +2524,7 @@ async function newKeys(root) {
 async function frameworkChecks(root, script, env, output) {
   delete env.TROPIS_REVIEW_RECORD;
   if (output !== undefined) env.TROPIS_REVIEW_RECORD = 'gate';
-  const tests = spawnSync('npm', ['--prefix', '.tropis', 'test'], { cwd: root, env, stdio: 'inherit' });
-  const status = tests.status ?? 1;
+  const status = runWithCleanLog(root, 'npm', ['--prefix', '.tropis', 'test'], env);
   if (status !== 0) {
     process.stderr.write(`framework: npm --prefix .tropis test exited ${status}\n`);
     return status;
@@ -2729,7 +2753,7 @@ async function evidenceChecked(root, stage, {
       folders,
       secrets,
       tooShort,
-      enforce: ![undefined, '', 'false', '0'].includes(process.env.CI),
+      enforce: inCi(),
       log: (text) => process.stdout.write(text),
       fail: (text) => process.stderr.write(text),
       // A stage's own line on the summary may lack its line end.
@@ -3690,8 +3714,8 @@ if (ranDirectly) (async () => {
   const [command, ...args] = process.argv.slice(2);
   // In GitHub Actions, what this script writes to stderr itself is kept, and a failing
   // command ends with one annotation carrying it: a session that may not read a job's
-  // log still reads the run's annotations. A stage script's own output goes straight
-  // to the inherited stream and is not kept. Annotations go to stderr because the
+  // log still reads the run's annotations. A stage script's own output goes to the
+  // log through its filter and is not kept. Annotations go to stderr because the
   // workflow captures stdout into variables and $GITHUB_OUTPUT.
   const annotate = process.env.GITHUB_ACTIONS === 'true';
   const said = [];

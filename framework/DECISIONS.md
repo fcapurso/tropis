@@ -6232,7 +6232,8 @@ is limited by it.
 **Covers:** secrets, evidence, artifacts, coverage report, traces, recordings, Playwright, pipeline
 
 **Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
-`evidence-is-searched-before-it-is-uploaded`. Amends FW-074 and FW-111.
+`evidence-is-searched-before-it-is-uploaded`. Amends FW-074 and FW-111. FW-162 cleans the job's log
+with the same search.
 
 **Context:** The pipeline uploaded a stage's evidence folder and coverage report as they were.
 GitHub hides the secrets it knows in a job's log, but not in a file a job uploads, and it never
@@ -6377,3 +6378,49 @@ or a password the job does not know shown as ordinary text. Playwright's HTML re
 picture of its own in its page, the same from version 1.40 to 1.66; when a later version changes
 it, the report's page is left out until Tropis knows the new one, or a list names it. A stage
 could still write a picture of a test into its coverage report, where only the guide forbids it.
+
+## FW-162: What a project's script prints passes a filter that removes secrets before it reaches the log
+
+**Covers:** secrets, job log, annotations, run summary, masks, background processes, Playwright, pipeline
+
+**Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
+`stage-output-is-cleaned-before-it-reaches-the-log`.
+
+**Context:** `pipeline.mjs` handed each script the job's log directly, so nothing could read what
+it printed first. GitHub hides the values it holds as secrets, as they are written. It never knows a
+session cookie or a one-time code, nor a secret in the form a URL or base64 gives it. A failed
+browser test prints all of these: the text a field refused, the headers of a call that timed out,
+the values of a page's fields.
+
+**Decision:** (1) Where `CI` is set, `pipeline.mjs` runs every script whose output goes to the log
+through `log-filter.mjs`, a process of its own that is tied to no stage. (2) It removes what the
+search of FW-159 finds, from one set of patterns in `find-secrets.mjs`. (3) Each finished line is
+searched with the last printed lines before it, and printed at once; a value that comes before
+what it is for waits, a second at most. (4) What was found once is removed from then on. (5) The
+result is searched again, and a line that still holds something is left out whole, with a notice.
+(6) An annotation is cleaned as the lines it stands for. `::add-mask::` passes unchanged where
+GitHub obeys it, and its value is learned. (7) A script's summary goes to a file of its own and
+reaches the run's summary only cleaned. (8) The filter ends when the script does, half a second
+later when a process it started still holds its output, and its status is the script's.
+
+**Alternatives considered:**
+
+- *Failing the stage on a find, as for evidence.* A failed test prints such values as a matter of
+  course, and its failure must stay readable.
+- *Asking GitHub to hide each value found, with `::add-mask::`.* It works only for lines after it,
+  and the command itself is a line that holds the value.
+- *Keeping the whole output until the script ends.* It would need no context rules, but a stage
+  that hangs would show nothing.
+- *Searching each line alone.* The field a value was typed into is named some lines before it.
+- *A pipe through a shell command in each project's scripts.* Every project would have to add it,
+  and a pipe loses the script's status unless the script is written for it.
+- *Waiting for every process that holds the output.* One forgotten background loop keeps the job
+  running to its limit.
+
+**Consequences:** A value printed before anything marks it as secret stays in the log. A value of
+six characters or more that is also an ordinary word is removed wherever it stands, unless the
+project marks its secret as not a password. A background process that prints after its script
+ended is ended by the system when it writes. Standard output and standard error are read apart, as
+GitHub's runner already does, so two lines written to both at one moment may change places. The
+output of the three scripts whose answers `pipeline.mjs` reads itself is not cleaned. It needs
+`mkfifo`, which Linux and macOS have.

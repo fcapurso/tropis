@@ -4,12 +4,12 @@
  * and, by their shape, cookies, sign-in headers, tokens and what a test typed into a field
  * for a password or a code. Node.js alone, and starts nothing.
  *
- * It answers with the kind of secret, in words that go into a message, and never with a
- * value. A header, a cookie or a token counts only with a value behind it, so a page's own
+ * A search answers with the kind of secret, in words that go into a message, and never with a
+ * value, but for `findings`, whose caller takes the values out of what it prints. A header, a cookie or a token counts only with a value behind it, so a page's own
  * script that holds the bare word cookie or authorization is no hit, and neither is text a
  * placeholder such as [removed] already replaced.
  */
-import { findKeys } from './known-keys.mjs';
+import { findKeys, keysIn } from './known-keys.mjs';
 
 /** Shorter than this, a value turns up in ordinary text and cannot be searched for safely. */
 export const SHORTEST = 6;
@@ -26,7 +26,7 @@ const HTML = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39
  * The characters of base64 that stand for the value wherever it starts in what was
  * encoded: at each of the three alignments, less the characters shared with a neighbour.
  */
-function base64Forms(value) {
+export function base64Forms(value) {
   const bytes = Buffer.from(value);
   const forms = [];
   for (const shift of [0, 1, 2]) {
@@ -114,7 +114,8 @@ const unentity = (text) => text.replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|
   return code <= 0x10ffff ? String.fromCodePoint(code) : all;
 });
 const unpercent = (text) => text.replace(/%([2-7][0-9a-fA-F])/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
-const uncolour = (text) => text.replace(/\u001b\[[0-9;:]*[A-Za-z]/g, '');
+/** A text without the codes a terminal reads as colours. */
+export const uncolour = (text) => text.replace(/\u001b\[[0-9;:]*[A-Za-z]/g, '');
 
 /** Base64 as mail and many tools write it, broken into lines of 60 to 76 characters, made one line. */
 export const unwrapped = (text) => (/[A-Za-z0-9+/]{60}\r?\n[ \t]{0,40}[A-Za-z0-9+/]/.test(text)
@@ -168,7 +169,7 @@ const HEADER_PAIR = new RegExp(`${PAIR_NAME}${GAP},${GAP}["']?value["']?${GAP}:$
 const HEADER_PAIR_TURNED = new RegExp(`["']?value["']?${GAP}:${GAP}${quoted(1)}${GAP},${GAP}${PAIR_NAME}`, 'gi');
 const COOKIE_LIST = new RegExp(`["']?cookies["']?${GAP}:${GAP}\\[([^\\]]{1,65536})`, 'gi');
 const LIST_VALUE = new RegExp(`["']?value["']?${GAP}:${GAP}${quoted(1)}`, 'gi');
-const COOKIE_OBJECT = new RegExp(`["']?value["']?${GAP}:${GAP}${quoted(1)}[^{}]{0,600}?\\b(?:httpOnly|sameSite)\\b`, 'gi');
+const COOKIE_OBJECT = new RegExp(`["']?value["']?${GAP}:${GAP}${quoted(1)}(?=[^{}]{0,600}?\\b(?:httpOnly|sameSite)\\b)`, 'gi');
 // One curl command, over several lines where they end in a backslash, to the next command: an
 // address without quotes may hold an &.
 const CURL = /\bcurl\s(?:"[^"\n]*"|'[^'\n]*'|\\\r?\n|&(?![&\s])|[^\n"'|;&]){0,8192}/g;
@@ -176,32 +177,70 @@ const CURL_GIVEN = /\s(?:(-[bu]|-[a-zA-Z]{1,8}[bu](?=\s))\s{0,3}|(--cookie|--use
 const SCHEME = /^(?:bearer|basic|token|digest|jwt|api-?key|negotiate|ntlm|aws4-hmac-sha256|dpop|key)\s+(.*)$/is;
 const OPAQUE = /^[A-Za-z0-9._~+/=:|%-]+$/;
 
+/** The values a cookie header holds. */
 function cookieIn(value, sets, line) {
   const pairs = sets ? [value.split(';', 1)[0]] : value.split(';');
-  return pairs.some((pair) => {
-    const [, name, held] = /^\s*([!#$%&'*+.^_`|~\w-]+)=(.*?)\s*$/s.exec(pair) ?? [];
+  return pairs.flatMap((pair) => {
+    const [, name, given] = /^\s*([!#$%&'*+.^_`|~\w-]+)=(.*?)\s*$/s.exec(pair) ?? [];
+    if (name === undefined) return [];
     // On an unquoted line the value ends at a space or a quote: what follows is not the header's.
-    return name !== undefined && !isReplaced(line ? held.replace(/^["'`]/, '').split(/[\s"'`]/, 1)[0] : held);
+    const held = line ? given.replace(/^["'`]/, '').split(/[\s"'`]/, 1)[0] : given;
+    return isReplaced(held) ? [] : [held];
   });
 }
 
 /**
+ * The part of a sign-in header's value that signs in, or null.
  * `loose`: no quotes say where the value ends, so code such as `authorization: a.b2,` must
  * not count. `named`: the header's name, such as x-api-key, belongs to no ordinary text.
  */
 function signInIn(value, loose, named) {
   const [, given] = SCHEME.exec(value.trim()) ?? [];
   const text = (given ?? value).trim();
-  if (isReplaced(text)) return false;
+  if (isReplaced(text)) return null;
   const word = text.split(/[\s,;]/, 1)[0].replace(/["'`]+$/, '');
-  if (given !== undefined) return word.length >= 3 && !isReplaced(word) && (OPAQUE.test(word) || /=/.test(text));
-  if (loose && (/[,({]/.test(text) || text.length < (named ? 8 : 16))) return false;
-  return OPAQUE.test(text) && text.length >= 8 && (/\d/.test(text) || text.length >= 20);
+  if (given !== undefined) return word.length >= 3 && !isReplaced(word) && (OPAQUE.test(word) || /=/.test(text)) ? word : null;
+  if (loose && (/[,({]/.test(text) || text.length < (named ? 8 : 16))) return null;
+  return OPAQUE.test(text) && text.length >= 8 && (/\d/.test(text) || text.length >= 20) ? text : null;
 }
 
-function headerKind(name, value, loose = false) {
-  if (/cookie/i.test(name)) return cookieIn(value, /^set/i.test(name), loose) ? 'a cookie' : null;
-  return signInIn(value, loose, !/authorization$/i.test(name)) ? 'a sign-in header' : null;
+/**
+ * What a pattern below finds: its `kind`, the `text` that holds the secret, and `values`, the
+ * parts of that text that are secret wherever else they stand.
+ */
+const finding = (kind, text, values = [text]) => ({ kind, text, values });
+
+/**
+ * Where the quote stands that closes the one opened before the header, or -1: the value of
+ * `-H 'Cookie: a=b' -H 'X-Api-Key: c'` ends there, and another header can follow.
+ */
+function closingQuote(value, before, cookie) {
+  const open = /(?<![\w\\])(["'])(?:(?!\1).)*$/.exec(before)?.[1];
+  if (open === undefined) return -1;
+  // A shell's 'a'"b"'c' goes on after its quote, and so does JSON inside a cookie.
+  const at = value.search(open === '"' ? /(?<!\\)"(?=[\s,)\]]|[}\])]*$)/ : /(?<!\\)'(?=[\s,)\]]|[}\])]*$)/);
+  if (at < 0 || !cookie) return at;
+  const [rest] = value.slice(at).split(NEXT_HEADER, 1);
+  return /;\s*(?!charset=)[\w.-]+=/i.test(rest) ? -1 : at;
+}
+const NEXT_HEADER = new RegExp(`(?<![\\w$.-])(?:${COOKIE}|${AUTH}):`, 'i');
+
+/** An unquoted value without the plain words, counts and times at its end, which are not a header's. */
+function withoutWords(value) {
+  const words = value.split(/(?=\s)/);
+  while (words.length > 1 && /^\s(?:[a-z]{1,12}|\d{1,5}|\(\d[\d.]{0,8}m?s\))?$/.test(words.at(-1))) words.pop();
+  return words.join('');
+}
+
+/** `loose`: no quotes hold the value alone. */
+function* headerFinding(name, value, loose = false) {
+  if (/cookie/i.test(name)) {
+    const held = cookieIn(value, /^set/i.test(name), loose);
+    if (held.length > 0) yield finding('a cookie', loose ? withoutWords(value) : value, held);
+  } else {
+    const word = signInIn(value, loose, !/authorization$/i.test(name));
+    if (word !== null) yield finding('a sign-in header', value, [word]);
+  }
 }
 
 function* headersIn(text) {
@@ -211,30 +250,36 @@ function* headersIn(text) {
     if (cookie && separator === '=') continue;
     // A list of names, "authorization", "content-md5", holds no value.
     if (separator === ',' && (quote === '' || (!cookie && !SCHEME.test(value)))) continue;
-    yield headerKind(name, value);
+    yield* headerFinding(name, value);
   }
   for (const [, , name, list] of text.matchAll(HEADER_LIST)) {
-    for (const [, , value] of list.matchAll(IN_LIST)) yield headerKind(name, value);
+    for (const [, , value] of list.matchAll(IN_LIST)) yield* headerFinding(name, value);
   }
   for (const [line] of text.matchAll(CURL)) {
     for (const [, short, long, value] of line.matchAll(CURL_GIVEN)) {
       if (value.startsWith('$')) continue;
-      if (short?.endsWith('b') || long === '--cookie') yield headerKind('cookie', value);
-      else if (/^[^:]{0,200}:[^:$]/.test(value) && !isReplaced(value.slice(value.indexOf(':') + 1))) yield 'a sign-in header';
+      if (short?.endsWith('b') || long === '--cookie') yield* headerFinding('cookie', value);
+      else if (/^[^:]{0,200}:[^:$]/.test(value) && !isReplaced(value.slice(value.indexOf(':') + 1))) yield finding('a sign-in header', value, [value.slice(value.indexOf(':') + 1)]);
     }
   }
-  for (const [, before, name, space, value] of text.matchAll(HEADER_LINE)) {
+  const lines = new RegExp(HEADER_LINE);
+  for (let match = lines.exec(text); match !== null; match = lines.exec(text)) {
+    const [all, before, name, space, value] = match;
+    // A line can be long and hold many: only so much before each is read.
+    const near = text.slice(Math.max(match.index - 300, 0), match.index + before.length);
+    const end = closingQuote(value, near.slice(near.lastIndexOf('\n') + 1), /cookie/i.test(name));
+    if (end >= 0) lines.lastIndex = match.index + all.length - value.length + end;
     // cookie:n=r is minified code, unless it starts its line.
     if (space === '' && !/^[ \t>*<|→←-]*$/.test(before)) continue;
     if (space === '' && before === '' && /[(){}]/.test(value)) continue;
-    yield headerKind(name, value, true);
+    yield* headerFinding(name, end < 0 ? value : value.slice(0, end), true);
   }
-  for (const [, name, , value] of text.matchAll(HEADER_PAIR)) yield headerKind(name, value);
-  for (const [, , value, name] of text.matchAll(HEADER_PAIR_TURNED)) yield headerKind(name, value);
+  for (const [, name, , value] of text.matchAll(HEADER_PAIR)) yield* headerFinding(name, value);
+  for (const [, , value, name] of text.matchAll(HEADER_PAIR_TURNED)) yield* headerFinding(name, value);
   for (const [, list] of text.matchAll(COOKIE_LIST)) {
-    for (const [, , value] of list.matchAll(LIST_VALUE)) if (!isReplaced(value)) yield 'a cookie';
+    for (const [, , value] of list.matchAll(LIST_VALUE)) if (!isReplaced(value)) yield finding('a cookie', value);
   }
-  for (const [, , value] of text.matchAll(COOKIE_OBJECT)) if (!isReplaced(value)) yield 'a cookie';
+  for (const [, , value] of text.matchAll(COOKIE_OBJECT)) if (!isReplaced(value)) yield finding('a cookie', value);
 }
 
 const JWT = /(?<![\w-])eyJ[\w-]{8,}\.(?:eyJ[\w-]{4,}\.[\w-]{8,}|[\w-]*\.[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})/g;
@@ -245,22 +290,22 @@ const OAUTH_CODE = /[?&](?:code=([^&#\s"'<>\\]{8,})[^\s"'<>]{0,2000}&state=|stat
 const NAMED_IN_JSON = new RegExp(`["'](?:${SECRET_WORDS}|token|jwt)["']\\s{0,5}:\\s{0,5}${quoted(1)}`, 'gi');
 const PASSWORD_IN_JSON = new RegExp(`["'](?:password|passwd|passcode|otp|one_?time_?(?:code|password)|totp)["']\\s{0,5}:\\s{0,5}${quoted(1)}`, 'gi');
 const IN_ADDRESS_LOGIN = /\b[a-z][a-z0-9+.-]{1,20}:\/\/[^\s/:@"'`<>]{1,200}:([^\s/@"'`<>]{1,200})@/gi;
-const TOTP_KEY = /otpauth:\/\/[^\s"'<>]{0,500}?secret=[A-Z2-7]{8,}/i;
+const TOTP_KEY = /otpauth:\/\/[^\s"'<>]{0,500}?secret=([A-Z2-7]{8,})/gi;
 const BARE_BEARER = /\bBearer\s+([A-Za-z0-9._~+/-]{16,}=*)/g;
 
 const opaque = (value) => OPAQUE.test(value) && /\d/.test(value) && !isReplaced(value);
 
 function* tokensIn(text) {
-  for (const [, value] of text.matchAll(IN_ADDRESS)) if (opaque(value)) yield 'a token in an address';
-  for (const [, one, other] of text.matchAll(OAUTH_CODE)) if (opaque(one ?? other)) yield 'a sign-in code in an address';
-  for (const [, value] of text.matchAll(BARE_BEARER)) if (/\d/.test(value)) yield 'a token';
-  for (const [, , value] of text.matchAll(NAMED_IN_JSON)) if (value.length >= 12 && opaque(value)) yield 'a token';
-  for (const [, value] of text.matchAll(PASSWORD_IN_FORM)) if (/\d|%/.test(value) && !isReplaced(value)) yield 'a password or a code';
+  for (const [, value] of text.matchAll(IN_ADDRESS)) if (opaque(value)) yield finding('a token in an address', value);
+  for (const [, one, other] of text.matchAll(OAUTH_CODE)) if (opaque(one ?? other)) yield finding('a sign-in code in an address', one ?? other);
+  for (const [, value] of text.matchAll(BARE_BEARER)) if (/\d/.test(value)) yield finding('a token', value);
+  for (const [, , value] of text.matchAll(NAMED_IN_JSON)) if (value.length >= 12 && opaque(value)) yield finding('a token', value);
+  for (const [, value] of text.matchAll(PASSWORD_IN_FORM)) if (/\d|%/.test(value) && !isReplaced(value)) yield finding('a password or a code', value);
   for (const [, , value] of text.matchAll(PASSWORD_IN_JSON)) {
-    if (value.length >= 4 && !/\s/.test(value) && /\d|[^\w.:/-]/.test(value) && !isReplaced(value)) yield 'a password or a code';
+    if (value.length >= 4 && !/\s/.test(value) && /\d|[^\w.:/-]/.test(value) && !isReplaced(value)) yield finding('a password or a code', value);
   }
-  for (const [, value] of text.matchAll(IN_ADDRESS_LOGIN)) if (!isReplaced(value)) yield 'a password in an address';
-  if (TOTP_KEY.test(text)) yield 'the key of a two-step code';
+  for (const [, value] of text.matchAll(IN_ADDRESS_LOGIN)) if (!isReplaced(value)) yield finding('a password in an address', value);
+  for (const [, value] of text.matchAll(TOTP_KEY)) yield finding('the key of a two-step code', value);
 }
 
 /** Tokens nothing else looks like: the known kinds and JSON web tokens. */
@@ -371,12 +416,21 @@ export function typedValues(text) {
   return [...found];
 }
 
+/** The known keys and JSON web tokens of `realTokensIn`, each with its value, but for private keys. */
+function* realTokenFindings(text, allowed) {
+  for (const { kind, value, sha256 } of keysIn(text)) {
+    if (!allowed.some((entry) => entry.kind === kind && entry.sha256 === sha256)) yield finding(`a known kind of key or token (${kind})`, value);
+  }
+  JWT.lastIndex = 0;
+  for (const [value] of text.matchAll(JWT)) yield finding('a JSON web token', value);
+}
+
 const MADE_UP_WORDS = 'wrong|incorrect|invalid|bad|fake|mismatch|mismatched|not|my|the|a|an|this|is|your|password|passwort|pass|code|pin|token|secret|key|value|test';
 const MADE_UP = new RegExp(`^(?:(?:${MADE_UP_WORDS})[-_. ]?){1,6}\\d{0,4}[!.?]?$`, 'i');
 /** Whether a typed value says itself that it is made up to be refused, such as `wrong-password-1`, or is a code of one repeated digit. */
 const isMadeUp = (value) => (MADE_UP.test(value) && /wrong|incorrect|invalid|bad|fake|mismatch|not/i.test(value)) || /^(\d)\1{3,}$/.test(value);
 /** Whether ordinary text holds a typed value too, such as `Password` or `123`, so that it cannot be looked for elsewhere. */
-const isOrdinary = (value) => value.length < SHORTEST || isMadeUp(value) || isShortWord(value);
+export const isOrdinary = (value) => value.length < SHORTEST || isMadeUp(value) || isShortWord(value);
 
 /** Whether a name is on the project's list, by itself or by an entry that starts with `*`, in any case, as GitHub compares names. */
 export const isListedName = (given, list) => {
@@ -389,10 +443,12 @@ export const isListedName = (given, list) => {
  *   `secrets`: the job's secrets by name. `notPasswords`: names that are no password, exactly
  *   or with a leading `*`. `typed`: what tests typed, from `typedValues`, in any file.
  *   `allowedKeys`: the keys the project declared made up or replaced, from known-keys.mjs.
- * @returns {{ tooShort: string[], inText: (text: string) => string[], inCoverage: (text: string) => string[], inBytes: (data: Buffer) => string[] }}
+ * @returns {{ tooShort: string[], inText: (text: string) => string[], inCoverage: (text: string) => string[], inBytes: (data: Buffer) => string[], findings: (text: string) => { kind: string, text: string, values: string[] }[], known: { kind: string, forms: string[] }[] }}
  *   `tooShort` names the secrets not searched for. `inText` looks for everything, `inCoverage`
  *   for values and real tokens only, `inBytes` for the values as written. Each answers with
- *   the kinds found, each once.
+ *   the kinds found, each once. `findings` gives what `inText` finds by its shape or its field,
+ *   with the text itself, and `known` the values searched for in every form: both for a caller
+ *   that takes them out, and never for a message. A private key is only in `inText`.
  */
 export function createSearch({ secrets = {}, notPasswords = [], typed = [], allowedKeys = [] } = {}) {
   const known = [];
@@ -414,12 +470,17 @@ export function createSearch({ secrets = {}, notPasswords = [], typed = [], allo
   const values = (all) => known.filter(({ forms }) => forms.some((form) => all.some((text) => text.includes(form)))).map(({ kind }) => kind);
   return {
     tooShort,
+    known,
+    findings: (text) => [
+      ...views(text).flatMap((view) => [...headersIn(view), ...tokensIn(view), ...realTokenFindings(view, allowedKeys)]),
+      ...typedValues(text).filter((value) => !isMadeUp(value)).map((value) => finding(TYPED, value)),
+    ],
     inText(text) {
       const all = views(text);
       const kinds = new Set(values(all));
       for (const view of all) {
-        for (const kind of headersIn(view)) if (kind) kinds.add(kind);
-        for (const kind of tokensIn(view)) kinds.add(kind);
+        for (const { kind } of headersIn(view)) kinds.add(kind);
+        for (const { kind } of tokensIn(view)) kinds.add(kind);
         for (const kind of realTokensIn(view, allowedKeys)) kinds.add(kind);
         if (typedForms.some((form) => holds(view, form))) kinds.add(TYPED);
       }
