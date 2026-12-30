@@ -436,7 +436,8 @@
       "Not yet run in a real project's pipeline; that happens once the release is installed."
     ],
     "a-commit-that-adds-a-password-is-refused": [
-      "A value the last commit already holds is let through, because refusing it in every new file would get the hook removed."
+      "A value the last commit already holds is let through, because refusing it in every new file would get the hook removed.",
+      "Short values and plain words from .env files are not compared."
     ]
   },
   "models": {
