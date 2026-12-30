@@ -131,7 +131,7 @@ function run(stage, files, {
     writeFileSync(join(root, path), content);
   };
   spawnSync('git', ['init', '-q', root]);
-  for (const name of ['pipeline.mjs', 'stage-secrets.mjs', 'evidence-check.mjs', 'find-secrets.mjs', 'read-archive.mjs', 'known-keys.mjs']) {
+  for (const name of ['pipeline.mjs', 'stage-secrets.mjs', 'evidence-check.mjs', 'find-secrets.mjs', 'read-archive.mjs', 'known-keys.mjs', 'picture-lists.mjs']) {
     mkdirSync(join(root, '.tropis/scripts'), { recursive: true });
     copyFileSync(join(scripts, name), join(root, '.tropis/scripts', name));
   }
@@ -323,6 +323,40 @@ describe('what is read', () => {
   });
 
   // covers unit: evidence-is-searched-before-it-is-uploaded#4
+  it('includes base64 with a word on the next line, and does not judge a line of it alone', () => {
+    const request = (value, pad = '') => Buffer.from(`${pad}GET /account HTTP/1.1, from the test of the account page, Cookie: sid=${value}; and more after it`).toString('base64');
+    for (const pad of ['', '.', '..']) {
+      const line = request(COOKIE, pad).replace(/=+$/, '');
+      const texts = { 'a.txt': `${line}\nDone with it`, 'b.json': JSON.stringify({ log: `${line}\nDone with it` }), 'c.log': `\u001b[32m${line}\u001b[0m\nDone with it` };
+      for (const [name, content] of Object.entries(texts)) stopped(run('end-to-end', E2E({ [name]: content })), name, 'a cookie');
+    }
+    const cleaned = Array.from({ length: 60 }, (_, i) => [`${i}.eml`, request('[removed]', '.'.repeat(i)).replace(/.{76}/g, '$&\r\n')]);
+    expect(run('end-to-end', E2E(Object.fromEntries(cleaned))).left()).toHaveLength(60);
+  });
+
+  // covers unit: evidence-is-searched-before-it-is-uploaded#4
+  it('includes base64 right after a padded run, or on the lines after a picture, an archive or a text', () => {
+    const packed = (data) => Buffer.from(data).toString('base64');
+    const wrapped = (data) => packed(data).replace(/.{76}(?=.)/g, '$&\n');
+    const request = `GET /account HTTP/1.1 from the test, Cookie: sid=${COOKIE}; and more`;
+    const secret = packed(request);
+    const picture = (size) => Buffer.concat([PNG.subarray(0, 8), Buffer.alloc(size, 0xfb)]);
+    const files = {
+      'name.txt': `session_token_for_the_account_page_of_shop=${secret}`,
+      'padded.txt': packed('a text of one line whose base64 ends with padding..') + packed('one more text whose base64 ends with its padding') + secret,
+      'padded-once.txt': `${packed('a text of one line, whose base64 ends with one =')}${packed('a'.repeat(47))}${secret}`,
+      'picture.txt': `${packed(picture(58))}\n${secret}`,
+      'wrapped.txt': `${wrapped(picture(277))}\n${secret}`,
+      'wrapped-both.eml': `${wrapped(picture(277))}\n  ${wrapped(`${'.'.repeat(30)}${request}`).replace(/\n/g, '\n  ')}`,
+      'archive.txt': `${packed(gzipSync('some text, long enough to fill a line of base64 and more')).replace(/=+$/, '')}\n${secret}`,
+      'text.txt': `${packed('a text of one line whose base64 ends with its own padding')}\n${secret}`,
+      'picture-then-tar.txt': `${packed(picture(58))}\n${packed(tar({ 'a.txt': request }))}`,
+      'texts.txt': [packed('a'.repeat(60)), packed('b'.repeat(46)).replace(/=+$/, ''), secret].join('\n'),
+    };
+    for (const [name, content] of Object.entries(files)) stopped(run('end-to-end', E2E({ [name]: content })), name, 'a cookie');
+  });
+
+  // covers unit: evidence-is-searched-before-it-is-uploaded#4
   it('keeps an HTML report without a recording, byte for byte', () => {
     const files = { 'index.html': report(), 'data/one.png': PNG, 'data/two.md': '# Error\n' };
     const result = run('end-to-end', E2E(files));
@@ -403,8 +437,8 @@ describe('the settings', () => {
   it('that cannot be used fail the check, saying which', () => {
     for (const [settings, why] of [
       ['{', '.tropis/project.json is not valid JSON'],
-      [{ evidence: [] }, '"evidence" in .tropis/project.json takes "recordings" and "notPasswords", and nothing else'],
-      [{ evidence: { recording: true } }, '"evidence" in .tropis/project.json takes "recordings" and "notPasswords", and nothing else'],
+      [{ evidence: [] }, '"evidence" in .tropis/project.json takes "recordings", "notPasswords", "onlyListedPictures", "videos" and "pdfs", and nothing else'],
+      [{ evidence: { recording: true } }, '"evidence" in .tropis/project.json takes "recordings", "notPasswords", "onlyListedPictures", "videos" and "pdfs", and nothing else'],
       [{ evidence: { recordings: 'yes' } }, '"recordings" under "evidence" in .tropis/project.json must be true or false'],
       [{ evidence: { notPasswords: ['*'] } }, '"notPasswords" under "evidence" in .tropis/project.json must be a list of secrets\' names'],
     ]) {

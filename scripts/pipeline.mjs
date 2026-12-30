@@ -22,7 +22,8 @@
  * branch last passed did not run (`owed` says which), and `reach` checks the list.
  * `clean` ends each job on a self-hosted runner: it deletes what the job left.
  * `run` searches what a stage left for an upload, its evidence folder and its coverage
- * report, for secrets, once the stage's script has ended: see evidence-check.mjs.
+ * report, for secrets, once the stage's script has ended: see evidence-check.mjs. The
+ * script finds the names of its secrets in TROPIS_SECRET_NAMES, to cover them in a picture.
  * `release-hold` says whether one that failed or has not finished holds a release.
  * `to-main` reads paths on standard input, one per line, and prints `yes <path>` or
  * `no <path>` for each: whether a commit of it may go straight to a main branch that is
@@ -2653,6 +2654,7 @@ async function runCommand(root, stage, rest = []) {
     env.TROPIS_ENVIRONMENT = environment;
     env.TROPIS_BRANCH = branch;
   }
+  const tooShort = stage === 'framework' || stage === 'deploy' ? [] : await nameSecrets(root, stage, { job: secretsJob(stage, { branch, file }), env, secrets });
   delete env.TROPIS_TEST_FILE;
   delete env.TROPIS_TEST_TITLES;
   delete env.TROPIS_TEST_FILES;
@@ -2671,7 +2673,35 @@ async function runCommand(root, stage, rest = []) {
   }
   const status = stage === 'end-to-end' ? endToEndScript(root, script, env, summary) : stageScript(root, stage, script, env);
   if (stage === 'deploy') return status;
-  return evidenceChecked(root, stage, { secrets, summary, status });
+  return evidenceChecked(root, stage, {
+    secrets, tooShort, summary, status,
+  });
+}
+
+/**
+ * Sets TROPIS_SECRET_NAMES for a stage's script: the names, without their values, of the
+ * secrets it receives that are not marked as no password, for the helper that covers them
+ * in a picture. Separated by commas, empty for none. A step given no TROPIS_SECRETS takes
+ * them from the project's list; without one either, what the caller set stays.
+ * @returns {Promise<string[]>} those too short to be covered in a picture, where the project
+ *   keeps only listed ones: it then keeps none
+ */
+async function nameSecrets(root, stage, { job, env, secrets }) {
+  const list = readSecrets(root);
+  const own = secrets === undefined && list === null;
+  const given = own ? (env.TROPIS_SECRET_NAMES ?? '').split(',') : list?.jobs[job] ?? Object.keys(secrets);
+  const received = given.filter((name) => env[name]);
+  if (!own) env.TROPIS_SECRET_NAMES = '';
+  if (received.length === 0) return [];
+  // Imported here: several guards copy this script without it into a scratch .tropis/scripts/.
+  const { secretsToCover } = await import('./evidence-check.mjs');
+  const { names, tooShort } = secretsToCover(root, Object.fromEntries(received.map((name) => [name, env[name]])));
+  if (!own) env.TROPIS_SECRET_NAMES = names.join(',');
+  if (tooShort.length === 0 || !['integration', 'end-to-end'].includes(stage)) return tooShort;
+  const text = `No picture of this run is kept, because the value of ${tooShort.join(', ')} is too short to be covered in one. Give it six characters or more, or mark its name under "notPasswords" if it is no password.`;
+  process.stdout.write(`evidence: ${text}\n`);
+  warnOnRun(text);
+  return tooShort;
 }
 
 /** The folders a stage left that the workflows upload: its coverage report, and its evidence where it is one that keeps any. */
@@ -2688,7 +2718,9 @@ const uploadedFolders = (root, stage) => [
  * is not set, as on a person's own computer, it moves and removes nothing.
  * @returns {Promise<number>} the script's status, or 1 when it passed and the check stops the stage
  */
-async function evidenceChecked(root, stage, { secrets, summary = process.env.GITHUB_STEP_SUMMARY, status }) {
+async function evidenceChecked(root, stage, {
+  secrets, tooShort, summary = process.env.GITHUB_STEP_SUMMARY, status,
+}) {
   const folders = uploadedFolders(root, stage);
   if (folders.length > 0) {
     // Imported here: several guards copy this script alone into a scratch .tropis/scripts/.
@@ -2696,11 +2728,13 @@ async function evidenceChecked(root, stage, { secrets, summary = process.env.GIT
     const passed = checkStage(root, stage, {
       folders,
       secrets,
+      tooShort,
       enforce: ![undefined, '', 'false', '0'].includes(process.env.CI),
       log: (text) => process.stdout.write(text),
       fail: (text) => process.stderr.write(text),
       // A stage's own line on the summary may lack its line end.
       summarise: (text) => { if (summary) appendFileSync(summary, `\n\n${text}`); },
+      warn: warnOnRun,
     });
     if (!passed) return status || 1;
   }

@@ -62,4 +62,5 @@ clean-job.mjs
 stage-secrets.mjs
 evidence-check.mjs
 find-secrets.mjs
+picture-lists.mjs
 read-archive.mjs
