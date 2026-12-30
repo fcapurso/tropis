@@ -11869,7 +11869,7 @@
 # Amends FW-074 and FW-111, which upload the evidence folder as the stage wrote it.
 - id: evidence-is-searched-before-it-is-uploaded
   title: No test evidence is uploaded before a check has searched it for secrets
-  status: shaped
+  status: building
   value: A project can keep and share test evidence without giving away a password or a
     session with it. GitHub hides the secrets it knows in a job's log, but not in a file
     a job uploads, and it never knows a session cookie. The pipeline uploads what a
@@ -11925,7 +11925,7 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs: [docs/superpowers/plans/2026-12-30-evidence-is-searched-before-it-is-uploaded.md]
 
 # Release 1. The helper that takes the picture is written outside Tropis, in a shared
 # skill for setting up test accounts, because projects without Tropis need it too.
