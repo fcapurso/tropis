@@ -81,6 +81,14 @@ out unless you choose to keep them. Pictures, videos and PDFs cannot be searched
 names those it kept, so check that your tests show no password in one. The details are in
 your project's operator guide, `.tropis/README.md`, under *The pipeline*.
 
+A session with Tropis's hooks looks earlier, before each commit it makes. It compares
+what the commit adds with the values in your own `.env` files that git ignores, and
+refuses it when it finds one of them or a recognisable key. It asks you first when the
+commit gives a text to something whose name ends in password, secret or token. Short
+values and plain words are not compared. It reads those files on your computer only, and
+neither prints a value nor sends it anywhere. A commit you make outside such a session
+is not read.
+
 The main branch's ruleset refuses force pushes, deletion and any merge whose checks have
 not passed, and lets nobody bypass it. The release tag ruleset stops a pushed tag being
 moved by anyone but a repository administrator, so a version names the code that was

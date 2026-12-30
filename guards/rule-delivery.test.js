@@ -1514,6 +1514,7 @@ describe('rule delivery', () => {
       ['9', 'GIT_AUTHOR_NAME=x git commit -m y', ['git commit'], 0],
       ['10', 'env -u HOME FOO=1 git commit', ['git commit'], 0],
       ['11', 'git -C ../other commit -m x', ['git commit'], 0],
+      ['11 with an address', 'git -c user.name=A -c user.email=a@example.com commit -m x', ['git commit'], 0],
       ['12', 'npx gh pr merge 3 --squash', ['gh pr merge'], 0],
       ['13', 'gh -R o/r pr merge 3', ['gh pr merge'], 0],
       ['14', 'gh pr view 3 && gh pr merge 3', ['gh pr merge'], 0],

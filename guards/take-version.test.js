@@ -894,6 +894,7 @@ describe('take-version.mjs', () => {
       'bash .tropis/hooks/framework-commit-check.sh',
       'bash .tropis/hooks/branch-in-worktree.sh',
       'bash .tropis/hooks/public-exposure-check.sh',
+      'bash .tropis/hooks/secrets-at-commit.sh',
     ]);
     expect(afterBash[0].hooks[2].if).toBe('Bash(git commit *)');
     expect(groups.map((g) => g.matcher).sort()).toEqual([

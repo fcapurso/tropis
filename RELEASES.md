@@ -91,6 +91,12 @@ below: once the list exists, the checks fail for such a job, naming it.
   the kind of key, never the value. A made-up key in a test is allowed one at a time, with a
   reason. Only new commits are searched, so a key already in your history holds nothing up,
   and still has to be replaced. An ordinary password is not found.
+- **Catch a password before it leaves your computer.** In a session with Tropis's hooks,
+  a commit that adds a value from one of your ignored `.env` files, or a recognisable
+  key, is refused, and nothing has to be replaced yet. One that gives a text to
+  something whose name ends in password, secret or token asks you first. The message
+  names the file and the line, never the value. A commit you make outside such a session
+  is not read. It starts with the first session after the update.
 - **Give each pipeline script only the secrets it needs.** `/update` reads your scripts, drafts
   a list of which secret each one uses, asks you about any it cannot place, and writes it as
   `pipeline/secrets.txt` with your yes. From then on a script receives only what its line names,

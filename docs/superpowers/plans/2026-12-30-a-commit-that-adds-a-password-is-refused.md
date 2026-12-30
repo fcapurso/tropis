@@ -123,17 +123,20 @@ From `docs/playbooks/test-strategy.md`:
 | `scripts/git-calls.py` | new: the git calls a command makes, each with its folder and words |
 | `scripts/commit-secrets.mjs` | new: what the commit adds, the values, the named texts, the entries |
 | `scripts/hook-reply.sh` | `reply_ask` |
+| `scripts/command-at-position.py` | a word no longer ends at `@`, `:` or `+`, so `git -c user.email=a@example.com commit` is seen |
 | `scripts/known-keys.mjs` | two kinds an allowed entry may name; what the script needs is exported |
 | `scripts/installed-hooks.txt` | the hook and the reader |
 | `scripts/installed-scripts.txt` | the script |
 | `templates/settings.json` | the hook wired, last under Bash |
 | `rules/harness-scripts.md` | `"ask"` beside the refusal |
 | `guards/secrets-at-commit.test.js` | new |
+| `guards/rule-delivery.test.js` | **adapts** — a case for a word holding `@` |
 | `guards/known-keys.test.js` | **adapts** — a case for the two kinds |
 | `guards/take-version.test.js` | **changes** — stops holding: the Bash hooks after an update end with `public-exposure-check.sh`; allowed by: criterion 1 |
 | `docs/playbooks/test-coverage.yaml` | the new files |
 | `templates/README.md` | the guide: what the hook does, allows and does not see |
 | `docs/user/data-and-security.md` | what is searched on the computer |
+| `docs/user/reference.md` | the command that prints the entries |
 | `docs/user/troubleshooting.md` | the refusal and the question |
 | `framework/DECISIONS.md` | the decision |
 | `RELEASES.md` | one entry under what you can now do |
@@ -169,3 +172,58 @@ From `docs/playbooks/test-strategy.md`:
 | 5 | the guide's paragraph, read by the reviewer; the item says why no test covers it |
 
 The plan ends with a handover report appended to this file and committed.
+
+## Handover report
+
+Written by the session that wrote the plan and built it. Measured with node v22, git 2.43.0
+and Python 3 on Linux x86_64, in a Claude Code cloud session.
+
+### Task completion
+
+Tasks 1 to 5 are done. The cases were written beside the scripts, not before them; with the
+search taken out of the hook, 45 of the guard's 60 failed. The reviews added cases since.
+
+### Verification results
+
+- `secrets-at-commit`: 74 passed, after the reviews. `known-keys`: 50 passed. `--guard rule-delivery`: 211
+  passed.
+- The hook installed in a scratch project and run by Claude Code 2.1.358 itself, with a local
+  stand-in for the model that asks for one `git add -A && git … commit`: with a value of the
+  `.env` file the call was refused and the message reached the agent; with a text named as a
+  token the call did not run in `claude -p` and the question reached the agent; an ordinary
+  change was committed.
+- The named texts over every added line of this repository's history, 305,614 lines: none
+  asked about. Over 4,711 files of Python's and npm's own packages and documentation,
+  1,481,414 lines: 12, each a made-up token in an example.
+- `known-keys.mjs check` and `commit-secrets.mjs entries` find nothing in this branch.
+- The full self-check runs on the commit before this report; the review record gives its
+  result.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-commit-secrets`.
+
+### Judgment calls
+
+- Decision 3 changed in review. A name ending in `_URL`, `_ID`, `_HASH`, `_TTL` or the like
+  says something about a secret and is taken for any other name; a token's or a key's value
+  needs a digit; paths, references and lines around a key do not count; and a value the last
+  commit already holds is let be under every name, not only an ordinary one.
+- For a name that does not say it is a secret, "letters and digits" means a stretch of at
+  least 12 of both, so `eu-central-1` does not refuse a commit.
+- The question is not put for a value the last commit already holds, so a line edited beside
+  an old one does not ask again.
+- `==` is a comparison, not a text given to a name, and is not asked about.
+
+### What the plan got wrong
+
+`command-at-position.py` ended a word at `@`, `:` and `+`, so it did not see a commit in
+`git -c user.email=a@example.com commit`. The run in Claude Code showed it. The fix is one
+line there, serves the other commit hooks too, and the plan's table gained the file, its case
+and `docs/user/reference.md`.
+
+### Outstanding
+
+The question has been seen where nobody can answer it. That it opens a prompt for a person
+rests on Claude Code's hooks page. The hook works in this repository once a release with it
+is installed.

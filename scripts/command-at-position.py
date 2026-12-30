@@ -55,6 +55,9 @@ def is_assignment(token):
 def tokenize(text):
     lexer = shlex.shlex(text, posix=True, punctuation_chars='();<>|&\n')
     lexer.whitespace = ' \t\r\f\v'
+    # Without this a word ends at @, :, + and the like, and in
+    # `git -c user.email=a@example.com commit` what follows the @ ends the options.
+    lexer.whitespace_split = True
     # '#' would swallow the rest of a line. Comments are removed by
     # remove_comments, which knows about quotes; this function stays as it is
     # because branch-in-worktree.sh calls it.
@@ -355,8 +358,8 @@ def _backtick(text, start):
     raise ValueError('unbalanced backtick')
 
 
-def extract_substitutions(text):
-    """Lift $(...) and backticks out, including from inside double quotes."""
+def extract_substitutions(text, mark=' '):
+    """Lift $(...) and backticks out, including from inside double quotes, each leaving `mark`."""
     pieces = []
     inners = []
     index = 0
@@ -380,12 +383,12 @@ def extract_substitutions(text):
                 if text.startswith('$(', index):
                     inner, index = _command_substitution(text, index)
                     inners.append(inner)
-                    pieces.append(' ')
+                    pieces.append(mark)
                     continue
                 if text[index] == '`':
                     inner, index = _backtick(text, index)
                     inners.append(inner)
-                    pieces.append(' ')
+                    pieces.append(mark)
                     continue
                 pieces.append(text[index])
                 index += 1
@@ -397,12 +400,12 @@ def extract_substitutions(text):
         if text.startswith('$(', index):
             inner, index = _command_substitution(text, index)
             inners.append(inner)
-            pieces.append(' ')
+            pieces.append(mark)
             continue
         if char == '`':
             inner, index = _backtick(text, index)
             inners.append(inner)
-            pieces.append(' ')
+            pieces.append(mark)
             continue
         pieces.append(char)
         index += 1

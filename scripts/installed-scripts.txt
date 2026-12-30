@@ -50,6 +50,7 @@ stale-checks.mjs
 criteria-covered.mjs
 backlog-item-named.mjs
 known-keys.mjs
+commit-secrets.mjs
 criteria-history.mjs
 coverage-reports.mjs
 build-testing-page.mjs

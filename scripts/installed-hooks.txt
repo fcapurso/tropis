@@ -6,3 +6,5 @@ branch-in-worktree.sh
 own-session-guard.sh
 command-at-position.py
 public-exposure-check.sh
+secrets-at-commit.sh
+git-calls.py
