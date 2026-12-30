@@ -43,6 +43,7 @@ export function cleanList(text, { home, tmp }) {
     const line = raw.trim();
     if (line === '' || line.startsWith('#')) return [];
     const entry = { number: index + 1, line };
+    if (line.includes('\ufffd')) return [{ ...entry, error: 'not saved as UTF-8, so it names no file' }];
     let path = line;
     if (line.startsWith('~/')) path = join(home, line.slice(2));
     else if (line.startsWith('$TMPDIR/')) path = join(tmp, line.slice('$TMPDIR/'.length));
@@ -73,6 +74,15 @@ function entries(folder) {
   }
 }
 
+/** Whether a folder is there and holds nothing. */
+function isEmpty(folder) {
+  try {
+    return readdirSync(folder).length === 0;
+  } catch {
+    return false;
+  }
+}
+
 /** Variables that would point git at another repository than the one it is run in. */
 export const ELSEWHERE = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE', 'GIT_PREFIX'];
 
@@ -91,8 +101,11 @@ function cleanCheckout(root, fail) {
     fail(text);
   };
   const git = (...command) => {
-    const ran = spawnSync('git', command, { cwd: root, encoding: 'utf8', maxBuffer: Infinity });
-    if (ran.status !== 0) {
+    const ran = spawnSync('git', ['-c', 'submodule.recurse=false', ...command], {
+      cwd: root, encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' }, maxBuffer: Infinity,
+    });
+    // Git's clean passes over a folder it cannot open with a warning, and still exits 0.
+    if (ran.status !== 0 || /could not open directory/.test(ran.stderr)) {
       left(`git ${command.join(' ')} failed, so files of this job are left in ${root}: ${(ran.stderr || ran.error?.message || '').trim()}`);
     }
     return ran.stdout ?? '';
@@ -104,7 +117,8 @@ function cleanCheckout(root, fail) {
       const found = lstatSync(folder, { throwIfNoEntry: false });
       if (!found) return;
       // A folder above it may be a link the job made and git could not delete.
-      if (real(dirname(folder)) !== join(real(root), dirname(path))) {
+      // Letter case aside: a disk that ignores it may hold the folder in another.
+      if (real(dirname(folder)).toLowerCase() !== join(real(root), dirname(path)).toLowerCase()) {
         left(`${folder} is reached through a link, not emptied`);
         return;
       }
@@ -117,12 +131,13 @@ function cleanCheckout(root, fail) {
       rmSync(folder, { recursive: true, force: true });
       mkdirSync(folder);
     } catch (error) {
+      if (isEmpty(folder)) return;
       left(`could not delete what this job left in ${folder}: ${error.message}`);
     }
   };
 
   // The reset first: a file the project commits may hold what the job wrote into it.
-  git('-c', 'submodule.recurse=false', 'reset', '--quiet', '--hard', 'HEAD');
+  git('reset', '--quiet', '--hard', 'HEAD');
   git('clean', '--quiet', '-ffdx');
   // Mode 160000 is a submodule, listed in .gitmodules or not.
   const submodules = git('ls-files', '--stage', '-z').split('\0')

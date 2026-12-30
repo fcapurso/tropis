@@ -189,6 +189,31 @@ describe('pipeline.mjs clean', () => {
     expect(existsSync(join(at.tmp, 'report.html'))).toBe(false);
   });
 
+  // covers unit: a-job-leaves-no-test-output-on-the-runner#2
+  asUser('does not fail for a submodule folder it emptied and cannot remove', () => {
+    const at = runner();
+    git(at.root, 'update-index', '--add', '--cacheinfo', `160000,${git(at.root, 'rev-parse', 'HEAD').trim()},pkg/lib`);
+    git(at.root, 'commit', '-qm', 'a library');
+    write(at.root, 'pkg/lib/test-results/trace.zip');
+    chmodSync(join(at.root, 'pkg'), 0o555);
+    const r = at.clean();
+    chmodSync(join(at.root, 'pkg'), 0o755);
+    expect([r.status, r.stderr]).toEqual([0, '']);
+    expect(readdirSync(join(at.root, 'pkg/lib'))).toEqual([]);
+  });
+
+  // covers unit: a-job-leaves-no-test-output-on-the-runner#1
+  asUser('fails when git passes over a folder it cannot open', () => {
+    const at = runner();
+    write(at.root, 'src/extra.zip');
+    chmodSync(join(at.root, 'src'), 0o311);
+    const r = at.clean();
+    chmodSync(join(at.root, 'src'), 0o755);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('git clean --quiet -ffdx failed, so files of this job are left');
+    expect(r.stdout).not.toContain('every other file in it is deleted');
+  });
+
   // Root can delete from a folder without write permission, so there the case cannot arise.
   // covers unit: a-job-leaves-no-test-output-on-the-runner#2
   asUser('does not follow a link git could not delete out of the working folder', () => {
@@ -282,7 +307,7 @@ describe('pipeline.mjs clean', () => {
     write(at.tmp, 'left.txt');
     symlinkSync(at.dir, join(at.tmp, 'up'));
     const refused = [
-      '~/', '$TMPDIR/', '~/*', '$TMPDIR/**', '~/.*', '$TMPDIR/*.*', at.dir, `${at.dir}/ho*`, at.root, dirname(at.root), `${at.tmp}/up/home`, '/',
+      '~/', '$TMPDIR/', '~/*', '$TMPDIR/**', '~/.*', '$TMPDIR/*.*', '~/r\ufffdport.html', at.dir, `${at.dir}/ho*`, at.root, dirname(at.root), `${at.tmp}/up/home`, '/',
       'coverage/', '~/../home', '$HOME/x', '~/a*/b',
     ];
     write(at.root, 'pipeline/clean.txt', `${refused.join('\n')}\n$TMPDIR/left.txt\n`);
