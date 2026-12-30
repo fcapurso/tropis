@@ -442,7 +442,10 @@ describe('the check', () => {
     expect(await listed(both)).toEqual([]);
     expect(sharedSecrets(parseSecrets(both))).toEqual([expect.stringMatching(/^SHIP_KEY reaches a pull request's build \(branch-deploy\) and deploy\./)]);
     const p = project({ 'pipeline/secrets.txt': both, '.tropis/package.json': '{"scripts":{"test":"exit 0"}}' });
-    const r = step(p, ['run', 'framework']);
+    // The stage also searches the commits the event brings (known-keys.mjs), so the run needs one.
+    const event = join(p.root, '.git', 'event.json');
+    writeFileSync(event, JSON.stringify({ pull_request: { base: { sha: p.git('rev-parse', 'HEAD') }, head: { sha: p.git('rev-parse', 'HEAD') } } }));
+    const r = step(p, ['run', 'framework'], { env: { GITHUB_EVENT_NAME: 'pull_request', GITHUB_EVENT_PATH: event } });
     expect([r.status, r.stdout.match(/::notice::SHIP_KEY/g)?.length]).toEqual([0, 1]);
   });
 
