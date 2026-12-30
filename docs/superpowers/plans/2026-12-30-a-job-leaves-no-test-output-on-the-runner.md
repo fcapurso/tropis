@@ -193,3 +193,97 @@ Only files in the File Structure table. Worktree: `../tropis-clean-runner`.
 
 The step has not run on a real self-hosted runner. This repository is public, so it can have
 none: the first run is an adopter's.
+
+## Review record
+
+Written by the session that built the plan, from the reports of five fresh Claude Code
+subagents on `claude-opus-5-6`, Linux x86_64, git 2.43.0, node v22.24.0. The first read the
+whole branch at `9ab9523`, and each later one the fixes for the one before, in the context of
+the whole script. Subagent tokens: 637,181.
+
+### Checks re-run
+
+- By the reviewers: `clean-job`, `pipeline`, `set-up-project`, `take-version`,
+  `decision-titles` and `private-material` passed, the plan check passed, and the replay
+  matched the plan. The fourth and fifth found `clean-job` red on the commit they read, each
+  time from the fix before it.
+- By the reviewers, by hand, as root and as an unprivileged user: the real command in
+  throwaway folders, for every case named below.
+- On GitHub, as an unprivileged user, on the last code commit `42ee0ce`: the whole
+  self-check, which runs `clean-job`.
+
+### Found
+
+Public exposure: each reviewer read its diff and the commit messages for names, home paths,
+hostnames, addresses and secrets: nothing.
+
+Search guidance: `docs/user/data-and-security.md` gains one section, whose heading says what it
+holds, with no link or picture. Finding 1 was in it. Otherwise nothing.
+
+First review:
+
+1. The documents promised that every ignore line of a project's own still wins — fixed: only its
+   `.env` lines do, and the release note says how to keep a folder of its own.
+2. Files a job wrote in a submodule stayed — fixed, in the end by emptying its folder.
+3. `~/.*` was accepted and names every hidden file in the home folder — fixed: a last name with
+   no letter or digit is refused.
+4. A job on a commit from before the release failed for want of the script — fixed: its step is
+   skipped, and the decision and the guide say so.
+5. `.env.sample` and the like become ignored — kept: a line of the project's own allows one, and
+   the documents show it.
+6. An ignore file that starts with a byte order mark loses its first rule — kept: rare.
+7. A project that ignores `.env.example` gets it allowed — kept: criterion 4 asks for it.
+8. On a disk that ignores letter case, a protected folder could be named in another case — fixed,
+   and not tried on such a disk.
+
+Second, third, fourth and fifth reviews:
+
+9. Cleaning each submodule by its own repository failed on one missing from `.gitmodules` or
+   fetched in part, passed over one not fetched, did not end where `GIT_DIR` was set, and could
+   follow a link out of the working folder — fixed: no submodule is cleaned by git any more.
+   Its folder and git's copy of it are emptied, never through a link.
+10. A file another job deletes at the same moment, or a path below a file, failed the job —
+    fixed: it is already gone.
+11. One file or folder that could not be deleted or read kept the ones after it, or ended the
+    step — fixed: each is tried, and what is left is named.
+12. A file whose name is not UTF-8 stayed while the step said it was deleted — fixed: deleted in a
+    submodule, reported where `pipeline/clean.txt` names it. A list not saved as UTF-8 is refused.
+13. A job that sets `GIT_DIR` could have another repository in its workspace reset — fixed.
+14. A submodule folder that was emptied and could not be removed failed the job, and a folder git
+    could not open was passed over — fixed.
+15. A line such as `~/*a*` is wide and accepted, and so is a path inside the project's folder —
+    kept: the project commits the list, and the guide says what is refused.
+16. A file the job commits itself, one marked `skip-worktree`, a `.git` that is a link, and a
+    `core.worktree` the job sets are not undone — kept: a job has to do each of these to itself.
+17. Several guards started at once with `--guard` can break each other's tool install — kept, not a
+    part of this change: with the tools already installed they do not.
+
+The fixes for the fifth review were not reviewed again: an expected text, a check that a folder is
+empty, one git warning counted as a failure, and one more refused line. Each is mechanical and has
+a case in the guard. No manual check: nothing has a screen. No fresh-agent check: the decision
+tells no agent what to do.
+
+### Outstanding disposition
+
+The step has not run on a real self-hosted runner, nor on macOS or Windows. No backlog item: this
+repository can have no such runner, and a file that cannot be deleted fails the job by name.
+
+### Learnings routed
+
+None new for a rule. That git acts on the repository above when a submodule's folder has none is
+in FW-156.
+
+### Merged because
+
+On a runner of the project's own, no job leaves its evidence, results or sign-ins for the next,
+and what cannot be deleted is named.
+
+### Tests changed
+
+- `guards/pipeline.test.js` (changes): the last step of a job, or the whole list of its steps, was
+  another one. Criterion 1 allows it.
+  `` replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``
+- `guards/set-up-project.test.js` (changes): a project's own first ignore line was the first in
+  its file. Criterion 4 allows it.
+  `` replay `guards/set-up-project.test.js`: fails — its main-branch version fails on this branch's code (exit 1) ``
+- `guards/take-version.test.js` (adapts): one new case; no expectation moves.

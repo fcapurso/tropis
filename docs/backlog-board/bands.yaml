@@ -21,17 +21,6 @@ a-commit-that-adds-a-password-is-refused:
     status: shaped
     blockers:
       - a-known-key-in-a-pull-request-holds-the-merge
-a-job-leaves-no-test-output-on-the-runner:
-  band: A
-  value: 3
-  valueWhy: "A project with a runner of its own leaves evidence and sign-ins for its next job."
-  effort: 2
-  effortWhy: "A last step in each job and a few ignore lines."
-  verdict: "Do now, in release 1."
-  evidence: "2026-12-30: no shipped workflow deletes what a job left."
-  seen:
-    status: shaped
-    blockers: []
 a-known-key-in-a-pull-request-holds-the-merge:
   band: A
   value: 4
