@@ -409,7 +409,8 @@
   "notes": {
     "a-job-leaves-no-test-output-on-the-runner": [
       "Submodule folders are emptied whole, so a job that uses them fetches them again each time.",
-      "Very broad lines in pipeline/clean.txt, such as ~/.*, are refused."
+      "Very broad lines in pipeline/clean.txt, such as ~/.*, are refused.",
+      "Jobs on commits from before this release skip the clean-up step."
     ]
   },
   "models": {
