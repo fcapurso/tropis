@@ -12332,7 +12332,7 @@
 
 - id: shipped-workflows-name-actions-by-exact-commit
   title: The workflows Tropis ships use each outside action at an exact commit
-  status: shaped
+  status: building
   value: What runs in a project's pipeline changes only with a release of Tropis. A
     version tag such as v7 can be moved to other code by whoever owns the action.
   acceptanceCriteria:
@@ -12345,7 +12345,7 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs: [docs/superpowers/plans/2026-12-31-shipped-workflows-name-actions-by-exact-commit.md]
 
 - id: this-repositorys-checks-cannot-write
   title: Tropis's own checks run with a token that can only read
