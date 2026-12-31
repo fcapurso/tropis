@@ -128,53 +128,67 @@ describe('checkReleased', () => {
 });
 
 // Backs main-is-gated-by-the-host (and supersedes the third criterion of
-// release-job-checks-the-commit-it-tags) and release-tags-the-notes-commit: the job's own
-// steps, read from ci.yml and run in a scratch repository whose self-check is a stub and
-// whose origin is a bare repository beside it, so nothing real is checked or pushed. The
-// notes reach main already promoted; the job is given the commit that carries them,
-// checks it is on main and that its notes name the version, tags that commit, and pushes
-// only the tag.
-describe('the release job', () => {
+// release-job-checks-the-commit-it-tags) and release-tags-the-notes-commit: the own steps of
+// the check job and then of the release job, read from ci.yml and run in a scratch repository
+// whose self-check is a stub and whose origin is a bare repository beside it, so nothing real
+// is checked or pushed. The notes reach main already promoted; the check job is given the
+// commit that carries them, checks it is on main and that its notes name the version. The
+// release job, in a checkout of its own, tags that commit and pushes only the tag.
+describe('the release and its checks', () => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const workflow = YAML.parse(readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8'));
-  const job = workflow.jobs.release;
-  const after = job.steps.slice(job.steps.findIndex((st) => String(st.uses ?? '').startsWith('actions/setup-node')) + 1);
+  const { check, release: tagging } = workflow.jobs;
+  const firstOwn = check.steps.findIndex((st) => String(st.uses ?? '').startsWith('actions/setup-node')) + 1;
+  // Both jobs' steps in the order they run: a failure in the first job skips the second.
+  const after = [...check.steps.slice(firstOwn), ...tagging.steps];
+  const tagJobStart = check.steps.length - firstOwn;
   const commitStep = after.findIndex((st) => st.id === 'commit');
   const notesStep = after.findIndex((st) => st.id === 'notes');
   const budgetStep = after.findIndex((st) => st.id === 'budget');
   const checkStep = after.findIndex((st) => (st.run ?? '').trim() === 'bash scripts/check-blueprint.sh');
   const tagStep = after.findIndex((st) => (st.run ?? '').includes('git tag'));
 
-  it('commits nothing, pushes only the tag, and checks before it tags', () => {
-    expect(Object.keys(workflow.jobs)).toEqual(['release', 'docs']);
+  // covers unit: this-repositorys-checks-cannot-write#1
+  it('commits nothing, pushes only the tag, and checks before it tags, in a job that can only read', () => {
+    expect(Object.keys(workflow.jobs)).toEqual(['check', 'release', 'docs']);
+    expect(check.permissions).toEqual({ contents: 'read' });
+    expect(tagging.permissions).toEqual({ contents: 'write' });
+    expect(tagging.needs).toBe('check');
+    expect(tagging.steps).toHaveLength(2);
+    expect(tagging.steps[0].uses).toMatch(/^actions\/checkout@/);
+    expect(tagging.steps[0].with).toEqual({ ref: '${{ inputs.commit }}' });
     const inputs = workflow.on.workflow_dispatch.inputs;
     expect(Object.keys(inputs)).toEqual(['version', 'commit']);
     expect(inputs.version.required).toBe(true);
     expect(inputs.commit.required).toBe(true);
-    const runs = job.steps.map((st) => st.run ?? '').join('\n');
+    const runs = [...check.steps, ...tagging.steps].map((st) => st.run ?? '').join('\n');
     expect(runs).not.toContain('git commit');
     const pushes = runs.split('\n').map((l) => l.trim()).filter((l) => l.includes('git push'));
     expect(pushes).toEqual(['git push origin "v$VERSION"']);
     expect(commitStep).toBeGreaterThanOrEqual(0);
     expect(notesStep).toBeGreaterThan(commitStep);
     expect(checkStep).toBeGreaterThan(notesStep);
-    expect(tagStep).toBeGreaterThan(checkStep);
+    expect(checkStep).toBeLessThan(tagJobStart);
+    expect(tagStep).toBeGreaterThan(tagJobStart);
     expect(budgetStep).toBeGreaterThan(notesStep);
     expect(budgetStep).toBeLessThan(tagStep);
     for (const st of after.slice(commitStep)) {
       expect(st).not.toHaveProperty('if');
       expect(st).not.toHaveProperty('continue-on-error');
     }
-    expect(job).not.toHaveProperty('continue-on-error');
+    for (const job of [check, tagging]) {
+      expect(job).not.toHaveProperty('if');
+      expect(job).not.toHaveProperty('continue-on-error');
+    }
   });
 
-  // Runs the job's steps after setup-node in a fresh scratch world: a first commit with
-  // notes not yet promoted, then the notes commit that promotes them to 0.2.0, both
-  // pushed to main. The stub self-check records the commit it saw. `commit` picks what
-  // the job is given: 'notes', 'parent' (the first commit), 'side' (a commit on a branch
-  // never merged), 'short' (a seven-character hash); `later` adds a commit to main after
-  // the notes commit, pushed, which the job's checkout then starts on. `ruleWords` is how
-  // many words rules/a.md holds, against a budget of 10.
+  // Runs both jobs' steps after setup-node, each job in its own checkout, in a fresh scratch
+  // world: a first commit with notes not yet promoted, then the notes commit that promotes
+  // them to 0.2.0, both pushed to main. The stub self-check records the commit it saw.
+  // `commit` picks what the run is given: 'notes', 'parent' (the first commit), 'side' (a
+  // commit on a branch never merged), 'short' (a seven-character hash); `later` adds a
+  // commit to main after the notes commit, pushed, which the check job's checkout then
+  // starts on. `ruleWords` is how many words rules/a.md holds, against a budget of 10.
   const release = ({
     checkExit = 0, version = '0.2.0', tagFirst = false, commit = 'notes', later = false, ruleWords = 3,
   } = {}) => {
@@ -235,10 +249,18 @@ describe('the release job', () => {
       }
       let stoppedAt = -1;
       let output = '';
+      const tagged = join(dir, 'tagged');
       for (const [i, st] of after.entries()) {
+        if (i === tagJobStart) {
+          // What the release job's checkout step gives it: the commit alone, no tag or branch.
+          git(dir, 'init', '-q', tagged);
+          git(tagged, 'remote', 'add', 'origin', origin);
+          git(tagged, 'fetch', '-q', '--no-tags', '--depth=1', `file://${origin}`, given);
+          git(tagged, 'checkout', '-q', '--detach', 'FETCH_HEAD');
+        }
         if (!st.run) continue;
         const r = spawnSync('bash', ['-e', '-c', st.run], {
-          cwd: work,
+          cwd: i < tagJobStart ? work : tagged,
           encoding: 'utf8',
           // The job's own output and summary files, never those of a run this guard is in.
           env: {
@@ -362,18 +384,15 @@ describe('the docs job', () => {
   // covers unit: tropis-releases-publish-its-user-docs#1
   it('calls tropis-docs.yml with the tagged commit after the release job, when it can publish', () => {
     const docs = workflow.jobs.docs;
-    expect(docs.needs).toBe('release');
-    expect(docs.if).toBe("needs.release.outputs.docs == 'true'");
+    expect(docs.needs).toEqual(['check', 'release']);
+    expect(docs.if).toBe("needs.check.outputs.docs == 'true'");
     expect(docs.uses).toBe('./.github/workflows/tropis-docs.yml');
     expect(docs.with).toEqual({ commit: '${{ inputs.commit }}' });
     expect(docs.secrets).toBe('inherit');
     expect(docs.permissions).toEqual({ contents: 'write' });
-    const { steps, outputs } = workflow.jobs.release;
+    const { steps, outputs } = workflow.jobs.check;
     expect(outputs).toEqual({ docs: '${{ steps.docs.outputs.publish }}' });
-    const last = steps[steps.length - 1];
-    expect(last.id).toBe('docs');
-    expect(last.run.trim()).toBe('node .github/scripts/release.mjs docs-ready');
-    expect(steps.findIndex((st) => (st.run ?? '').includes('git push origin'))).toBe(steps.length - 2);
+    expect(steps.find((st) => st.id === 'docs').run.trim()).toBe('node .github/scripts/release.mjs docs-ready');
   });
 
   // covers unit: tropis-releases-publish-its-user-docs#3
@@ -1260,12 +1279,22 @@ console.log('check-version: ' + process.argv[2] + ' holds v0.1.0; taking v0.2.0-
       gitIn(repo, 'tag', '-d', 'v0.2.0-rc.1');
       const globalConfig = join(tmp, 'gitconfig');
       writeFileSync(globalConfig, '[user]\n\tname = t\n\temail = t@t\n');
-      const tryIt = () => spawnSync('node', ['.github/scripts/try-candidate.mjs', '0.2.0'], {
-        cwd: repo,
+      const run = (cwd, ...args) => spawnSync('node', ['.github/scripts/try-candidate.mjs', ...args], {
+        cwd,
         encoding: 'utf8',
         env: { ...process.env, GIT_CONFIG_GLOBAL: globalConfig, TMPDIR: tmp },
         timeout: SLOW - 10000,
       });
+      // As in the workflow: the tag is made and pushed in one checkout and tried in another.
+      const tryIt = () => {
+        const tagging = mkdtempSync(join(tmp, 'tagging-'));
+        gitIn(tmp, 'clone', '-q', '-b', 'main', origin, tagging);
+        const tagged = run(tagging, 'tag', '0.2.0');
+        expect(tagged.stderr).toBe('');
+        expect(tagged.status).toBe(0);
+        expect(tagged.stdout).toMatch(/^v0\.2\.0-rc\.\d+\n$/);
+        return run(repo, 'try', tagged.stdout.trim());
+      };
       const remoteTag = (tag) => gitIn(repo, 'ls-remote', '--tags', 'origin')
         .split('\n').find((line) => line.endsWith(`refs/tags/${tag}^{}`));
       const firstEntry = () => {
@@ -1352,12 +1381,21 @@ console.log('check-version: ' + process.argv[2] + ' holds v0.1.0; taking v0.2.0-
       const entryFile = join(tmp, 'candidate-entry.md');
       const url = 'https://example.invalid/runs/1';
 
-      const off = run('0.2.0', '--commit', offMain);
+      const off = run('tag', '0.2.0', '--commit', offMain);
       expect(off.status).toBe(1);
       expect(off.stderr).toContain(`${offMain} is not on origin/main.`);
       expect(remoteTags()).toBe('');
 
-      const r = run('0.2.0', '--commit', earlier, '--entry', entryFile, '--run', url);
+      const missing = run('try', 'v0.2.0-rc.1');
+      expect(missing.status).toBe(1);
+      expect(missing.stderr).toBe('try-candidate: origin has no tag v0.2.0-rc.1.\n');
+
+      const tagged = run('tag', '0.2.0', '--commit', earlier);
+      expect(tagged.stderr).toBe('');
+      expect(tagged.status).toBe(0);
+      expect(tagged.stdout).toBe('v0.2.0-rc.1\n');
+      expect(existsSync(entryFile)).toBe(false);
+      const r = run('try', 'v0.2.0-rc.1', '--entry', entryFile, '--run', url);
       expect(r.stderr).toBe('');
       expect(r.status).toBe(0);
       expect(remoteTags()).toContain(`${earlier}\trefs/tags/v0.2.0-rc.1^{}`);
@@ -1381,8 +1419,11 @@ console.log('check-version: ' + process.argv[2] + ' holds v0.1.0; taking v0.2.0-
       expect(refused.status).toBe(2);
       expect(refused.stderr).toContain('not a release candidate entry');
       expect(run('record', join(tmp, 'missing.md')).status).toBe(2);
-      expect(run('0.2.0', '--commit', 'abc').status).toBe(2);
-      expect(run('0.2.0', '--entry').status).toBe(2);
+      for (const wrong of [
+        [], ['record'], ['0.2.0'], ['tag'], ['tag', 'v0.2.0'], ['tag', '0.2.0', '--commit', 'abc'],
+        ['tag', '0.2.0', '--entry', 'x'], ['try', '0.2.0'], ['try', 'v0.2.0-rc.1', '--entry'],
+        ['try', 'v0.2.0-rc.1', '--commit', earlier],
+      ]) expect([wrong, run(...wrong).status]).toEqual([wrong, 2]);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
@@ -1425,7 +1466,8 @@ console.log('check-version: ' + process.argv[2] + ' holds v0.1.0; taking v0.2.0-
       });
       const entryFile = join(tmp, 'candidate-entry.md');
 
-      const r = run('0.2.0', '--entry', entryFile);
+      expect(run('tag', '0.2.0').status).toBe(0);
+      const r = run('try', 'v0.2.0-rc.1', '--entry', entryFile);
       expect(r.stderr).toBe('');
       expect(r.status).toBe(0);
       const files = readdirSync(folder).filter((f) => f !== 'README.md');
@@ -1452,18 +1494,25 @@ console.log('check-version: ' + process.argv[2] + ' holds v0.1.0; taking v0.2.0-
     }
   }, SLOW);
 
-  // covers unit: candidate-try-runs-in-a-cloud-session#1
-  it('has a workflow started by hand only, that tries the commit with its own token and publishes the entry', () => {
+  // covers unit: candidate-try-runs-in-a-cloud-session#1, this-repositorys-checks-cannot-write#1
+  it('has a workflow started by hand only, that tags the commit with its own token, then tries it with one that can only read and publishes the entry', () => {
     const workflow = YAML.parse(readFileSync(join(repoRoot, '.github/workflows/try-candidate.yml'), 'utf8'));
     expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch']);
     expect(Object.keys(workflow.on.workflow_dispatch.inputs).sort()).toEqual(['commit', 'version']);
     expect(workflow['run-name']).toBe('Try v${{ inputs.version }} on ${{ inputs.commit }}');
-    const job = Object.values(workflow.jobs)[0];
-    expect(job.permissions).toEqual({ contents: 'write' });
-    const run = job.steps.map((step) => step.run ?? '').find((text) => text.includes('.github/scripts/try-candidate.mjs'));
-    expect(run).toBeDefined();
-    for (const option of ['--commit', '--entry', '--run']) expect(run).toContain(option);
-    const upload = job.steps.find((step) => String(step.uses ?? '').startsWith('actions/upload-artifact@'));
+    expect(Object.keys(workflow.jobs)).toEqual(['tag', 'try']);
+    const { tag, try: trying } = workflow.jobs;
+    const runOf = (job) => job.steps.find((step) => (step.run ?? '').includes('.github/scripts/try-candidate.mjs'));
+    expect(tag.permissions).toEqual({ contents: 'write' });
+    expect(runOf(tag).run).toContain('tag=$(node .github/scripts/try-candidate.mjs tag "$VERSION" --commit "$COMMIT")');
+    expect(tag.outputs).toEqual({ tag: '${{ steps.tag.outputs.tag }}' });
+    expect(runOf(tag).id).toBe('tag');
+    expect(trying.needs).toBe('tag');
+    expect(trying.permissions).toEqual({ contents: 'read' });
+    expect(runOf(trying).env).toEqual({ TAG: '${{ needs.tag.outputs.tag }}' });
+    expect(runOf(trying).run).toContain('try-candidate.mjs try "$TAG"');
+    for (const option of ['--entry', '--run']) expect(runOf(trying).run).toContain(option);
+    const upload = trying.steps.find((step) => String(step.uses ?? '').startsWith('actions/upload-artifact@'));
     expect(upload.with.name).toBe('candidate-entry');
     expect(upload.if).toBe('always()');
   });
