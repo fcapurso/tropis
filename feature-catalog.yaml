@@ -2308,6 +2308,23 @@
   modules: []
   refs:
     - docs/superpowers/plans/2026-10-16-framework-moves-to-tropis.md
+- id: version-check-guard-fails-with-nothing-changed
+  title: Find out why a test of the version check failed once and then passed
+  status: idea
+  value: Someone merging a pull request can trust a red check to mean something is wrong.
+    On 2026-12-31 the check-version guard's case about a line naming what the release
+    removed failed in pull request 776, which touches nothing it reads (run 53036296974,
+    attempt 1), and passed when the same commit's check was run once more (attempt 2). It
+    said the release was not safe to take, but the log keeps only the report's first line,
+    so the check blamed is unknown. The case also passed alone and with sixteen busy
+    processes beside it on four cores. The first step is to have the guard print the whole
+    report when a case fails. One suspect, untested, is a time limit of an inner test
+    running out only after the update, which would count against the release.
+  acceptanceCriteria: []
+  type: bug
+  layer: product
+  modules: []
+  refs: []
 # 2026-10-16, found by a trial update of this repository from v0.1.0 to v0.2.0: /next,
 # /idea and /feature ask a project to replace a placeholder on adoption, outside any
 # project-owned block, so the installed-files check reads the filled-in value as an edit
