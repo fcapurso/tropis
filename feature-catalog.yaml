@@ -12297,7 +12297,7 @@
 # day.
 - id: own-workflows-upload-only-what-is-approved
   title: An upload in a project's own workflow is approved once before it can run
-  status: shaped
+  status: building
   value: A new upload step is looked at by a person before it can carry anything out of
     the project. The pipeline's own uploads are checked, and one added to another
     workflow is seen by nobody.
@@ -12310,7 +12310,8 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-31-own-workflows-upload-only-what-is-approved.md
 
 - id: shipped-deploys-can-use-a-github-environment
   title: The shipped deploy and staging jobs can run in a GitHub environment
