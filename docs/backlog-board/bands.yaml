@@ -239,17 +239,6 @@ tests-that-check-their-own-run-always-run-along:
   seen:
     status: shaped
     blockers: []
-this-repositorys-checks-cannot-write:
-  band: B
-  value: 3
-  valueWhy: "The release jobs run the checks and their packages with a token that can push."
-  effort: 2
-  effortWhy: "The checks and the tag split into two jobs, and a guard."
-  verdict: "Do next, in release 2. The gap is in the release jobs: the pull request pipeline can already only read."
-  evidence: "2026-12-30: ci.yml runs the self-check in a job with contents: write."
-  seen:
-    status: shaped
-    blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
   value: 2

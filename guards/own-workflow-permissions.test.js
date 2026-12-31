@@ -6,7 +6,9 @@
  *
  * It reads every workflow in .github/workflows/ that something besides another workflow
  * starts. One that starts only through workflow_call gets at most what its caller's job
- * grants, and that job is read here. The tropis-*.yml files are the installed release's: they
+ * grants, and that job is read here. What starts the checks is the list CHECKS: a new command
+ * that starts them is added to it. An action or workflow of this repository is not read, so a
+ * job that writes may use none but the one that publishes the documentation. The tropis-*.yml files are the installed release's: they
  * state their permissions too, and their reasons are held where the release is made.
  *
  * Skips when the tree under test is not the framework repository: a project's own workflows
@@ -38,10 +40,12 @@ const CHECKS = [
   /try-candidate\.mjs(?!["']?\s+tag\b)/,
   /pipeline\.mjs\s+run/,
   /\bjest\b/,
-  /\bnpm\b.*\b(test|t)\b/,
+  /\bnode\b.*\s--test\b/,
+  /\bnpm\b.*\b(test|t|ci|i|install)\b/,
   /\bpipeline\/[\w-]+\.sh/,
 ];
-const CHECK_WORKFLOWS = /\/tropis-(pipeline|framework-checks|one-test|staging)\.yml$/;
+/** The one workflow of this repository a job that writes may call: it checks nothing. */
+const CALLED_TO_WRITE = './.github/workflows/tropis-docs.yml';
 
 const eventsOf = (on) => {
   if (typeof on === 'string') return [on];
@@ -65,7 +69,8 @@ function permissionProblems(file, text) {
         : `${where}: states no permissions; a job that only reads says "contents: read"`);
       if (said !== 'write-all') continue;
     }
-    const writes = YAML.isMap(node) ? node.items.filter((pair) => pair.value?.value === 'write') : [];
+    // The level is read from the job, where an alias is already its value.
+    const writes = YAML.isMap(node) ? node.items.filter((pair) => job.permissions[pair.key.value] === 'write') : [];
     if (!file.startsWith('tropis-')) {
       for (const pair of writes) {
         if (!(pair.value.comment ?? '').trim()) {
@@ -75,8 +80,13 @@ function permissionProblems(file, text) {
     }
     if (writes.length === 0 && job.permissions !== 'write-all') continue;
     const runs = (job.steps ?? []).map((step) => step.run ?? '').join('\n').replace(/\\\n\s*/g, ' ');
-    if (CHECKS.some((check) => check.test(runs)) || CHECK_WORKFLOWS.test(job.uses ?? '')) {
+    if (CHECKS.some((check) => check.test(runs))) {
       found.push(`${where}: runs the checks with a token that can write; run them in a job that only reads`);
+    }
+    for (const used of [job.uses, ...(job.steps ?? []).map((step) => step.uses)]) {
+      if (String(used ?? '').startsWith('./') && used !== CALLED_TO_WRITE) {
+        found.push(`${where}: uses ${used} with a token that can write, and what that runs is not read here; use it in a job that only reads`);
+      }
     }
   }
   return found;
@@ -143,6 +153,8 @@ describe('the permissions of this repository\'s own workflows', () => {
     'node .tropis/scripts/pipeline.mjs run unit',
     'npm --prefix .tropis test',
     'npx jest',
+    'node --test',
+    'npm --prefix .tropis ci',
     'bash pipeline/unit.sh',
   ])('fails on a job that can write and runs %s, and lets one that reads run it', (command) => {
     expect(permissionProblems('own.yml', flow(`${WRITES}${steps(command)}`))).toEqual([CHECKS_AND_WRITES]);
@@ -150,10 +162,21 @@ describe('the permissions of this repository\'s own workflows', () => {
   });
 
   // covers unit: this-repositorys-checks-cannot-write#1
-  it('fails on a job that can write and calls the pipeline', () => {
-    const call = (permissions) => `on: push\njobs:\n  one:\n${permissions}    uses: ./.github/workflows/tropis-pipeline.yml\n`;
-    expect(permissionProblems('own.yml', call(WRITES))).toEqual([CHECKS_AND_WRITES]);
-    expect(permissionProblems('own.yml', call(READS))).toEqual([]);
+  it('fails on a job that can write and uses a workflow or action of this repository, but for the documentation', () => {
+    const call = (permissions, name) => `on: push\njobs:\n  one:\n${permissions}    uses: ./.github/workflows/${name}.yml\n`;
+    const problem = (used) => `own.yml, job one: uses ${used} with a token that can write, and what that runs is not read here; use it in a job that only reads`;
+    expect(permissionProblems('own.yml', call(WRITES, 'tropis-pipeline'))).toEqual([problem('./.github/workflows/tropis-pipeline.yml')]);
+    expect(permissionProblems('own.yml', call(READS, 'tropis-pipeline'))).toEqual([]);
+    expect(permissionProblems('own.yml', call(WRITES, 'tropis-docs'))).toEqual([]);
+    const action = '    steps:\n      - uses: ./.github/actions/check\n';
+    expect(permissionProblems('own.yml', flow(`${WRITES}${action}`))).toEqual([problem('./.github/actions/check')]);
+    expect(permissionProblems('own.yml', flow(`${READS}${action}`))).toEqual([]);
+  });
+
+  // covers unit: this-repositorys-checks-cannot-write#1
+  it('fails on a write given through an alias', () => {
+    const text = `on: push\nenv:\n  LEVEL: &w write\njobs:\n  one:\n    permissions:\n      contents: *w\n${steps('npm test')}`;
+    expect(permissionProblems('own.yml', text)).toHaveLength(2);
   });
 
   it('passes a job that writes with a reason and checks nothing, one with no permission, and a workflow only called', () => {
