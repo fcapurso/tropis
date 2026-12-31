@@ -24,7 +24,8 @@ that creates the worktree instead. Your own commands in a terminal are not affec
 
 `.tropis/project.json` holds the project's own settings: `name`, `public`, `ungated`,
 `optionalFeatures` (*Your choice of optional features*), `operatorGuide` (*Keeping this
-guide up to date*), `timeZone`, `tagFolders` (*What to type*) and `testPatterns`, an
+guide up to date*), `timeZone`, `tagFolders` (*What to type*), `allowedKeys` (*The
+pipeline*, and *A commit that adds a secret* there) and `testPatterns`, an
 array of globs for test files beyond the usual conventions, which a plan must mark when it
 edits one that exists.
 No update replaces it; an update moves an older `.claude/project.json` into it.
@@ -191,7 +192,8 @@ fail, naming the workflow and the event, on a trigger it does not record, an ent
 for a trigger that is gone, any `workflow_run`, and a `push` or pull request trigger
 with no branch, path or tag filter outside `pipeline.yml`; an entry's `exception`
 lets one of the last two through, saying why. `.tropis/templates/workflow-triggers.yaml`
-holds the entries for the pipeline's own triggers.
+holds the entries for the pipeline's own triggers. Setup and an update write the entry for
+`tropis-saved-secrets.yml` (*The pipeline*), the one shipped workflow that starts by itself.
 
 When two plans are built at once, `node .tropis/scripts/plan-overlap.mjs --claim <plan>`
 runs as a backlog item moves to `building`: where the plan shares a file with a plan
@@ -403,8 +405,8 @@ A release publishes the documentation. Your promote pipeline calls
           commit: <the tagged commit>
 
 That job checks the commit out with its tags, builds it, and runs
-`pipeline/docs/publish.sh <folder>`, with your repository's secrets as environment
-variables, as a stage script gets them. Your script uploads the folder to the host you
+`pipeline/docs/publish.sh <folder>`, with the secrets `pipeline/secrets.txt` lists for `docs`
+as environment variables (*The pipeline*). Your script uploads the folder to the host you
 chose, adding to what is there. Without the script, the run says the documentation was
 built but not published. Nothing builds it on a pull request or a push, so it costs one
 job per release.
@@ -596,7 +598,7 @@ where an update merges one or moves it, its report says so.
 
 | File | What reads it | Format |
 |---|---|---|
-| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
+| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `allowedKeys` the framework stage's search for keys and the commit hook's search for secrets; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs; `evidence` the search of test evidence, which pictures stay and, for `notPasswords`, the check for saved secrets | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The pipeline*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
 | `.tropis/README.md`, this guide | the people who work on the project; `operator-guide.mjs` | Markdown: *Keeping this guide up to date* |
 | `.tropis/worktree-setup.txt` | the prompt `/dispatch` prints, for each worktree a plan creates | one command per line, `#` for comments: *Setting up a working copy* |
 | `AGENTS.md` | every agent session, through `CLAUDE.md`; the entry-file check; `generate-rules.mjs` for the files it imports | Markdown, starting with the workflow's `@` import |
@@ -607,7 +609,9 @@ where an update merges one or moves it, its report says so.
 | the fill-ins of `.claude/commands/` | the command they sit in; an update carries them by name | the text between a command's project-owned markers |
 | `pipeline/prose.txt` | the pipeline's plan, its branch environments and the paperwork queue; the commit hook, through `pipeline.mjs to-main` | one pattern per line: *The pipeline* |
 | `pipeline/<stage>.sh` | `pipeline.mjs run <stage>` | a bash script run from the project root: *The pipeline* |
+| `pipeline/secrets.txt` | the shipped workflows, which `stage-secrets.mjs write` fills from it, and `pipeline.mjs` | `<job>: NAME, NAME` a line: *The pipeline* |
 | `pipeline/install.sh`, `pipeline/keep.txt` | `pipeline.mjs`, before the first script a job runs, and `pipeline.mjs keep` | a bash script; a path and a version file per line: *The pipeline* |
+| `pipeline/clean.txt` | `pipeline.mjs clean`, the last step of each job on a runner of your own | a path outside the project's folder per line: *The pipeline* |
 | `pipeline/framework.sh` | the framework stage, after the framework's own checks | a bash script |
 | `pipeline/branch/` | `pipeline.mjs branch`, `plan` and `branch sweep` | `create.sh`, `deploy.sh`, `remove.sh`, and `list.sh` and `permanent.txt` where used: *The pipeline* |
 | `pipeline/staging/` | `.github/workflows/tropis-staging.yml`, through `pipeline.mjs staging` | `reset.sh` and `deploy.sh`: `/release` |
@@ -658,15 +662,301 @@ to. A run that writes no such folder uploads nothing, and fails nothing for it.
 Whatever `pipeline/end-to-end.sh` wrote to `end-to-end-evidence/` at the project
 root is kept as an artifact named `end-to-end-evidence` for 7 days on every run that
 was not cancelled, passed or failed, and the run's summary page links it. An absent
-or empty folder uploads nothing. Write there what a person will look at: a log or a
-trace for a failure, or a screenshot of each screen a pull request changed beside the
-main branch's, for a check of how it looks. To say on the summary page what each
-file is, have the script append Markdown to the file `$GITHUB_STEP_SUMMARY` names,
-which is set only on GitHub, as in
+or empty folder uploads nothing. Write there what a person will look at: a log, the
+errors and a screenshot for a failure, or a screenshot of each screen a pull request
+changed beside the main branch's, for a check of how it looks. To say on the summary
+page what each file is, have the script append Markdown to the file
+`$GITHUB_STEP_SUMMARY` names, which is set only on GitHub, as in
 `` [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo '- `login.png`: the sign-in page' >> "$GITHUB_STEP_SUMMARY" ``.
 Evidence kept from passing runs counts against the repository's storage for GitHub
 Actions, which a private repository pays for beyond its plan's allowance, so write
 there only what someone will look at.
+
+**A stage's evidence and coverage are searched for secrets before they are uploaded.**
+Anyone who can read the run can download them, and GitHub hides the secrets it knows in a
+job's log but not in a file. The rule: apart from pictures, videos and PDFs, upload only
+files that a check in the same job has read and found free of passwords, codes, tokens,
+cookies and sign-in headers. Clean a recording before that check. A compressed file counts
+as read only when everything in it was read. Leave out a file that should be readable and
+isn't. Pictures, videos and PDFs can't be read by a check: keep them only if they show no
+readable password, key, token or QR code of a key, and no code that still works.
+
+`pipeline.mjs run <stage>` makes that check when the stage's script has ended, passed or
+failed, on `end-to-end-evidence/`, `integration-evidence/` and `coverage/<stage>/`, the
+one-test run included. So a script may still hand over its whole folder.
+
+- **It searches** every text file and what is packed inside archives and inside
+  Playwright's HTML report, for the value of each secret the stage's step is given, as it is and as a
+  URL, base64 or JSON would write it; for cookies, sign-in headers and tokens that have a
+  value; and for what a test typed into a password or code field, where a recording, a page
+  report or a log shows the field. Coverage is searched for secrets' values and tokens
+  only. A made-up key allowed under `allowedKeys` is no hit in either.
+- **When it finds one, or cannot finish,** nothing the stage left is uploaded, coverage
+  included, and the stage fails. The message names the file and the kind of secret, never
+  the value. Keep the secret out of the file, or have your script replace it with a word in
+  brackets such as `[removed]` before it ends.
+- **What Playwright writes shows what a test typed into a password field,** in two places,
+  and either stops the stage. Its HTML report names each step, also of a test that passed:
+  `Fill "<the value>"`. Set an `<input>` in a way that puts no value in the step's name:
+
+  ```js
+  const typeSecret = (field, value) => field.evaluate((input, text) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, value);
+  await typeSecret(page.getByLabel('Password'), process.env.APP_PASSWORD);
+  ```
+
+  And when a test fails while the field is still filled, its report of the page
+  (`error-context.md`, and a copy in the HTML report) holds the value. Have the stage's script
+  replace it, after a failure too, naming your own fields where `Password` and `Code` stand:
+
+  ```bash
+  status=0
+  npx playwright test || status=$?
+  [ ! -d end-to-end-evidence ] || find end-to-end-evidence -name '*.md' -exec perl -0777 -pi -e \
+    's/(textbox "[^"\n]*(?:Password|Code)[^"\n]*"[^:\n]*:(?:\n\s+- \/[^\n]*)*(?:\n\s+- text:)?) .+/$1 [removed]/gi' {} +
+  exit "$status"
+  ```
+
+  A failed check of such a field's value, with `toHaveValue` or `inputValue`, prints it in the
+  errors too, which that command does not clean: check something else on the page.
+
+  Or keep only the screenshots and a list of results. A made-up password that says so, such
+  as `wrong-password-1` or `invalid`, is no hit, nor is a code of one repeated digit.
+- **What it cannot read** — a program, a font, an encrypted or damaged archive — is left out
+  and named, and the stage does not fail for it. A font or program written into a text file
+  as base64 is not looked into.
+- **Pictures, videos and PDFs** it cannot read either. The run names those it kept as not
+  searched, and with the setting below it keeps only those known to show no secret.
+
+Recordings are left out and named too: a trace, a network recording (HAR), saved sign-ins,
+and an HTML report with a trace inside. A trace holds every value a test typed and every
+cookie the browser sent, one started after the sign-in included. The HTML report without a
+trace, its screenshots, and the errors and logs are kept once searched. For a report on
+every run, set Playwright's `trace` to `'off'` where the pipeline runs it.
+
+Two settings in `.tropis/project.json` change what is searched, as
+`"evidence": { "recordings": true, "notPasswords": ["*_EMAIL", "*_USER", "*_HOST"] }`:
+
+- `recordings`, `false` unless you set it: `true` keeps recordings, searched inside like any
+  other file. Set it only once your end-to-end script cleans them: takes out of each file
+  inside a trace the typed values, the cookies and the sign-in headers, and drops the fonts
+  and other files that are not text or pictures, since an archive with one the check cannot
+  read is left out.
+- `notPasswords`: secrets whose value is no password and may stand in a report, each by its
+  name or by how the name ends. Setup and the update start the list with the three above.
+  Take an ending out if a password of yours has it. Every other secret is searched for; one
+  with a value shorter than six characters cannot be, and the run names it.
+
+**A test's picture is uploaded only when secrets were covered as it was taken.** Nothing can
+find a password in a picture afterwards, so a helper in your tests covers it first and lists
+the picture, and the check keeps only what is listed. `"onlyListedPictures": true` under
+`evidence` in `.tropis/project.json` turns this on. It is meant to be on in every project, and
+setup turns it on in a new one. While it is not set, a picture no list names is kept, and the
+run warns. Before you turn it on, check the names under `notPasswords`: every secret not
+marked there is covered in every picture, a user name or a site's address too.
+
+Tropis ships no helper. Write one, or use one you already have; until there is one, a project
+with the setting on keeps no picture. What it must do:
+
+- **Before each picture**, search the page, its embedded frames and its input fields for the
+  values of the secrets named in `TROPIS_SECRET_NAMES` and for tokens, and cover what it
+  finds. Always cover password, code and key fields.
+- **After the picture**, look again. On an error, or when a value appeared meanwhile, keep no
+  picture.
+- **On a page for signing in, making a token or setting up two-step codes**, take none. Decide
+  that by the page's address.
+- **When a named value is shorter than six characters**, take no picture in the whole run: it
+  cannot be covered safely. With the setting on the check keeps none then either, and the run
+  names the variable.
+
+`pipeline.mjs run` gives each stage's script `TROPIS_SECRET_NAMES`: the exact names of the
+environment variables that hold its secrets and are not marked under `notPasswords`,
+separated by commas, without spaces and without their values. Empty means none, and a name
+without a value is ignored.
+
+The helper writes what it took to `safe-pictures-<id>.json` at the top of the evidence
+folder, one file for each worker, retry and job, with an id of its own. Tropis joins them:
+
+```json
+{
+  "version": 1,
+  "helper": "my-picture-helper 1.0",
+  "pictures": [
+    { "path": "end-to-end-evidence/basket.png", "sha256": "0f343b0931126a20f133d67c2b018a3b1f1d3c0b5e2a9c7d4e6f8091a2b3c4d5" }
+  ],
+  "refused": [
+    { "path": "end-to-end-evidence/sign-in.png", "reason": "a page for signing in" }
+  ]
+}
+```
+
+`sha256` is that of the picture file's content, in hexadecimal. The run names each `refused`
+picture with its reason, so put no secret in one. Each file must be whole after every picture:
+write it under another name and rename it. One that cannot be read, or has another version, is
+named in the run, and its pictures count as not listed.
+
+With the setting on:
+
+- **A PNG, JPEG or WebP file** stays when the SHA-256 of its content is listed, whatever its
+  name, since a report renames its copies. Any other kind of picture goes. An SVG is text and
+  is searched as text.
+- **A file with a picture inside that is not listed** goes whole: an archive, or a page or a
+  report that holds the picture as base64. Playwright's HTML report keeps its pictures as files
+  beside it, so it stays, with those that are listed. From a recording you clean, drop the
+  images the page loaded as well as Playwright's own pictures, those written into its page or
+  style sheets, and the pictures, videos and PDFs under `attachments/`. A GIF or PNG of a
+  single pixel, under 200 bytes, counts as none: many pages have one.
+- **A video** goes. To keep that of one test, one that opens no page for signing in and none
+  that shows a key or token, name its folder in the evidence:
+  `"videos": [{ "test": "shop-shows-the-basket-chromium", "reason": "opens no page with a secret" }]`.
+  Its retries count with it. Name only a folder that holds the videos of that one
+  test. A video counts when it is right in that folder or in its `attachments/`.
+- **A PDF** goes, unless it is in a folder you name for files a test makes from its own made-up
+  data: `"pdfs": [{ "folder": "end-to-end-evidence/invoices", "reason": "made from made-up orders" }]`.
+- **The run names what was left out**, and your tests pass or fail as they would have.
+
+A coverage report keeps its pictures, which are its tool's icons: write no picture of a test to
+`coverage/`.
+
+In Playwright, set `screenshot` to `'off'`: its automatic screenshot of a failure covers
+nothing. Let the helper take that picture. The three pictures of a failed `toHaveScreenshot` go
+too, unless your helper covers secrets in the comparison and lists them. In a recording you
+clean, switch its pictures off too, with `screenshots: false` under `trace`; the recorded page
+stays in it as text.
+
+Two things no helper can cover: a secret drawn as an image on any other page, such as a QR code,
+and a password the job does not know that a page shows as ordinary text. Take no picture of a
+page with either. The check finds a picture packed in a text file as base64, whole or in lines
+of 60 characters or more, and not one written as hexadecimal, as a list of numbers or as raw
+bytes in an address.
+
+The check cannot know a password or code when nothing shows that it was typed into such a
+field, or when the field's name does not say that it takes one; a value your script changed
+in a way of its own; one part of a secret that holds several, unless the secret is JSON and
+the part's name says it is a password, key, token or the like; or what a process still
+running writes after the stage has ended. Keep those out yourself. It takes the values of
+secrets from `TROPIS_SECRETS`, a JSON object of names and values, as the workflows Tropis
+ships give it: with a `pipeline/secrets.txt`, those of the step that runs the stage, not one
+that only `install` or another step received. A workflow of your own must give that step the
+variable; without it the run warns that values were not searched for. Where `CI` is not set,
+as on your own computer, it moves and removes nothing and only says what a run would do. In a
+workflow you own, or on another host, upload the folders only when the step that ran the
+stage wrote `evidence=checked` to the file `$GITHUB_OUTPUT` names: give the step an `id`,
+such as `stage`, and each upload
+`if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}`.
+
+**What your scripts print is cleaned of secrets on its way to the log.** GitHub hides only the
+values you saved as secrets, as they are written. Where `CI` is set, `pipeline.mjs` runs each
+of your scripts through a filter that removes what the search above looks for: the secrets'
+values in every written form, cookies, sign-in headers, tokens, and what a test typed into a
+password or code field, where the lines around it name the field. The word `[removed]` stands
+in its place, and a last line says what was removed and from how many lines. You turn nothing
+on, and it changes no result: a failed test still fails the stage.
+
+- **Each line is still printed as it comes.** Only a line such as `value: '…'`, or an
+  `<input` printed an attribute a line, waits, for a second at most, for the lines that say
+  what it is. Test counts, errors and names stay as they are; what follows a cookie on its
+  own line may go with it.
+- **Annotations and the run's summary are cleaned too.** What a script writes to
+  `$GITHUB_STEP_SUMMARY` reaches the summary once the script has ended.
+- **`::add-mask::<value>` works as before**, and the filter removes that value from then on, also
+  as a URL or base64 writes it.
+- **A line that still holds something is left out whole**, and so is one longer than a megabyte;
+  a notice says so. If a value that is no password is removed, mark its secret under
+  `notPasswords`, as above.
+- **The log ends with your script.** A process it leaves running can print nothing more, and one
+  that tries is ended by the system: give it a file of its own for its output.
+
+It cannot know what the search above cannot know: the secrets' values come from
+`TROPIS_SECRETS`, less those under six characters and those marked under `notPasswords`. A value
+printed before anything shows that it is secret stays where it was printed, and so does a private
+key whose every line starts with a name, as some container logs print it. An older command that
+hands a value to another step, such as `::set-output`, is cleaned like any line: write to the file
+`$GITHUB_OUTPUT` names instead. It does not clean what your script keeps in files, what
+another step of a workflow prints, or what `pipeline.mjs` reads from a script instead of passing
+on: the answers of `pipeline/branch/list.sh`, `pipeline/branch/deployed.sh` and
+`pipeline/end-to-end-list.sh`.
+
+**Tests in a workflow of your own get the same protection with one command.** Tests that run
+outside the pipeline, such as after a merge or on a pull request from outside, are not a stage,
+so nothing above happens by itself. `pipeline.mjs run-own` runs their command with its log
+cleaned, and searches the folders the workflow uploads, by the same rules and with the same
+settings in `.tropis/project.json`. A whole job, whose workflow needs its entry in
+`.github/workflow-triggers.yaml` like any that starts by itself:
+
+```yaml
+name: after-merge
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # In steps of their own: what installs packages needs none of the secrets.
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - id: tests
+        env:
+          APP_EMAIL: ${{ secrets.APP_EMAIL }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+        run: >-
+          node .tropis/scripts/pipeline.mjs run-own
+          --secrets APP_EMAIL,APP_PASSWORD
+          --upload end-to-end-evidence
+          -- npx playwright test
+      - if: ${{ !cancelled() && steps.tests.outputs.evidence == 'checked' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: after-merge-evidence
+          path: end-to-end-evidence/
+          retention-days: 7
+          if-no-files-found: ignore
+      # Only a runner of your own keeps its disk after the job.
+      - if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
+```
+
+- **`--secrets`** names the variables of the step that hold a secret, as they are called under
+  `env`, separated by commas, and never a value. Write `--secrets none` for a step that has
+  none. A name the step does not have stops it before the tests start. One without a value,
+  as on a pull request from a fork, is ignored. The command sets `TROPIS_SECRET_NAMES` from
+  these names for your picture helper, without those marked under `notPasswords`.
+- **`--upload`** names a folder the workflow uploads, from the project's folder, the same as the
+  upload step's `path`. Give it once for each. One that was not there fails nothing, since a run
+  may leave none, and the log names it: beside a folder that was there, a wrong name is not
+  caught. The search may empty or delete a folder, so name only what your tests write. PDFs can be
+  allowed only in `end-to-end-evidence/` and `integration-evidence/`; `coverage/` and what is in
+  it is searched as a coverage report.
+- **After `--` comes your command**, which runs in the project's folder. If it needs a shell, as
+  with `&&` or a variable, put it in a script or in `bash -c '…'`.
+- **The step fails when the command fails**, with the command's own status, and when the
+  search finds a secret or cannot finish. It writes `evidence=checked` to `$GITHUB_OUTPUT` only when
+  the search finished and found none, after a failed test too, so let each upload wait for that,
+  as above. It does not write it when none of the folders was there. Give each such command
+  a step of its own.
+
+It needs Node.js and git, and no installed package. What stays yours:
+
+- **Name every secret of the workflow.** The command cannot see one you left out, so it is
+  neither searched for nor removed from the log. It covers its own step only, not what another
+  step prints or uploads.
+- **Delete what the job leaves** on a runner of your own. The last step above empties the
+  project's folder; name a file your tests write elsewhere in `pipeline/clean.txt`.
+
+A workflow that does not use the command names its secrets to the picture helper itself: it sets
+`TROPIS_SECRET_NAMES` for the step that runs the tests, to the names separated by commas,
+without spaces. Nothing then cleans its log or searches what it uploads. On another host than
+GitHub, set `CI`, and `GITHUB_OUTPUT` to a file of the job, and upload only when that file says
+`evidence=checked`.
 
 A failure can be read without the job's log, which some readers may not open: an
 agent session in the cloud, for one, may read a run's checks and annotations but not
@@ -713,6 +1003,130 @@ without one: add the line, or an item, when you take it, then re-run the failed 
 above. `node .tropis/scripts/backlog-item-named.mjs check --body-file <file>` gives the
 same answer for your branch's commits and a description you have written to a file.
 
+**A key or token in a new commit holds the merge.** On GitHub the framework stage searches
+the commits a pull request adds, and those a push brings to the main branch, for keys whose
+issuer gives them a recognisable form: access keys and tokens of AWS, GitHub, GitLab,
+Atlassian, Slack, Google, Stripe, npm and others, and private keys. It reads every commit's added
+lines and its message, so a key that a later commit took out again still counts. It names
+the file, the line, the commit and the kind of key, never the value. It is part of the
+framework checks, so the check your main branch already requires holds the merge, and there
+is nothing to turn on.
+
+When it stops a real key, replace the key first, where it was issued. It was pushed, so
+treat it as known to others: taking it out of the file does not take it out of the history.
+Then either take the commit out of the branch, or allow the finding with "replaced" as the
+reason. When it stops a made-up key, as in a test, allow that finding. The message ends with
+the entry to add to `.tropis/project.json`, in the pull request itself, and you write the reason:
+`{ "allowedKeys": [{ "file": "tests/sign-in.test.js", "kind": "GitHub token", "sha256":
+"<64 characters>", "reason": "made up for the test" }] }`. An entry allows one value in one
+file, wherever it moves in it. Nothing switches off a kind of key or a folder. A test that
+builds its made-up key from parts when it runs needs no entry, and a host that scans what is
+pushed lets it through too. A Google API key made for a web page, as Firebase gives out, is
+public by design and has the same form as a secret one: limit what it may be used for, then
+allow it.
+
+What it does not do:
+
+- **It does not search old commits.** A key already in your history does not hold a merge,
+  and still has to be replaced: whoever can read the repository can read it.
+- **It does not find an ordinary password**, or a key with no recognisable form, such as a
+  random text in a variable named `secret`. The check for saved secrets, below, finds
+  those your project saved on GitHub.
+- **It runs on GitHub Actions only.** Before a push, or on another host's CI, run
+  `node .tropis/scripts/known-keys.mjs check --base origin/<the main branch>`, which exits 1
+  on a finding.
+- **It needs the whole history.** Tropis's own workflows fetch it. A workflow of yours that
+  runs `pipeline.mjs run framework` checks out with `fetch-depth: 0`; if it does not, the
+  stage fetches the rest itself, and fails when it cannot.
+
+**A commit that adds a secret is refused while it is still on your computer.** In a session
+with Tropis's hooks, one reads what a `git commit` would add before the commit is made. It
+refuses the commit when that, or its message, holds a value from one of the project's
+`.env` files that git ignores, or a key of a kind listed above. Taking it out of the file
+is enough then, because nothing has left the computer. When the commit gives a text to
+something whose name ends in password, secret or token, as in `dbPassword = "…"` or
+`AWS_SECRET_ACCESS_KEY=…`, Claude Code asks you whether to go on. Each message names the
+file and the line, never the value.
+
+- **It works only in a session with Tropis's hooks.** A commit you make yourself in a
+  terminal, or one that a script, a git alias or `bash -c` makes, is not read. A recognisable key in
+  it is stopped only at the pull request, as above, and an ordinary password is not stopped
+  there by this search.
+- **It reads the `.env` files on this computer**: those of the folder the commit is made in
+  and of the main checkout, whose file a worktree does not have. Without them it still finds
+  recognisable keys. An `.env` file that git does not ignore is a file like any other: its
+  values are not looked for, and `git add -A` puts it in the commit. Keep `.env*` in
+  `.gitignore`.
+- **It leaves out what is hardly a secret** in an `.env` file: values under 8 characters, a
+  plain word such as `postgres`, paths, addresses with neither a password nor a long mix of
+  letters and digits, a token or key without a digit and, under any other name, what is not
+  a long mix of letters and digits. It leaves out a value your last commit already holds,
+  too: this commit does not add it.
+- **It lets through what stands for a value or says it is made up**, here and in an `.env`
+  file: a reference such as `${X}` or `process.env.X`, and a text that holds the word
+  `test`, `example` or `your`. A name such as `apiKey` is not one of the three it asks about.
+- **It reads the files as they are before the command runs.** A file that the same command
+  writes and then commits is not seen, and one the same command takes off the stage still
+  counts. An ignored file that a loop, `xargs` or `sh -c` adds by force is not seen either,
+  and neither is a new file added by a script, by another language or by a command held in
+  a variable.
+  Where the command does not make plain which folder it commits in, or the folder is
+  no repository yet, the agent is told to read the diff itself.
+- **When nobody can answer the question**, as in a run without a person, the commit is not
+  made, and the agent is told why.
+
+To allow one finding that is no secret, run `node .tropis/scripts/commit-secrets.mjs entries`.
+It prints an entry for each finding in the checkout's changes. Put the one you mean in
+`allowedKeys` with your reason: the hook and the pull request's search for
+keys read the same list. The check for saved secrets, below, does not.
+Do it only for a value that may be public, because the entry holds its SHA-256, from which a
+short password can be guessed.
+
+**A saved secret in a pull request is found by a check of its own.** On GitHub, in a private
+repository, `.github/workflows/tropis-saved-secrets.yml` compares every line and message that
+a pull request's commits add with the values of the repository's and organisation's secrets,
+as they are and as a URL, base64 or JSON would write them. It starts when a pull request
+opens, a draft included, and at each push to it. A value that a later commit took out again
+still counts. Its result is the status `saved secrets` on the pull request, and its run names
+the file and the secret, never the value or the line.
+
+When it finds one, replace that secret first, where it was issued, and save the new value on
+GitHub: it was pushed, so treat it as known to others. Then run the check again. It compares
+with the new value, so the old one no longer holds the merge. A secret that is no password,
+such as an address, goes under `notPasswords` in `.tropis/project.json` (above), on the main
+branch.
+
+**Let it hold the merge.** Until you require it, the status only shows. Make `saved secrets`
+required only after it has reported on one pull request opened since the workflow reached your
+main branch: required earlier, it holds every open pull request that has had no push since. On
+GitHub, open the ruleset of the main branch, and under *Require status checks to pass* add
+`saved secrets` beside `pipeline / gate`. Don't require it where the main branch has a merge
+queue: the status is set on the pull request's commit and never on the queue's.
+
+What to know about it:
+
+- **It costs about one billed minute for each push to a pull request.** Every other job can
+  run on a machine of your own; this one always runs on a new machine of GitHub's, because it
+  is given every secret. If you don't want it, take `saved secrets` out of the ruleset if you
+  required it, then delete the workflow and its entry in `.github/workflow-triggers.yaml`. An
+  update doesn't bring the workflow back.
+- **A password that is not one of the project's saved secrets is not found**, such as one
+  somebody uses to sign in or one that only stands in a file on their computer.
+- **It names what it leaves out**: a secret listed under `notPasswords`, one with a value
+  shorter than six characters, and one that `pipeline/secrets.txt` names but GitHub doesn't
+  give it, because only a GitHub environment holds it or nobody has set it.
+- **It compares nothing for a pull request from a fork, or in a public repository**, and says
+  so: the answer would tell an outsider which guess at a secret was right. The status passes.
+  It also says so when GitHub gives it no secrets, as for some of Dependabot's pull requests.
+- **A pull request cannot change it.** It runs from the main branch, checks out nothing else,
+  installs nothing, and reads the pull request's commits as text. So a change to the workflow,
+  to its script or to `notPasswords` counts only once it is on the main branch. Add no step to
+  it: a step there could reach every secret.
+- **It sees a pull request's own commits.** Those of another branch it is stacked on are
+  compared in that branch's pull request, if it has one. After you point a pull request at
+  another branch, push to it: the change alone starts no check, and a re-run still compares with
+  the old branch.
+
 A plan that has a handover report and no review record does not stop the code stages.
 The framework checks leave that finding to the gate: the stages run, and the gate holds
 the run, naming the plan, until the review record is committed.
@@ -725,7 +1139,9 @@ first; one that needs submodules fetches them first.
 Put the commands that install the product's dependencies in `pipeline/install.sh`, not
 in each stage's script. It runs once in a job, before the first of your scripts that job
 runs — a stage, `pipeline/branch/` or `pipeline/staging/` — and locally before the stage
-you run. On GitHub a job keeps what it installed: the `node_modules` beside each
+you run. On GitHub it runs in a step of its own, before any of your scripts' secrets is
+there, so a package's own install script sees only what the list of secrets below names
+for `install`. On GitHub a job keeps what it installed: the `node_modules` beside each
 committed `package-lock.json` or `npm-shrinkwrap.json` outside `.tropis/`. A later job
 restores it when those lock files, `pipeline/install.sh`, the runner and the Node
 version are all unchanged, and then `pipeline/install.sh` does not run; a changed lock
@@ -734,7 +1150,66 @@ browsers a test runner downloads, add a line to `pipeline/keep.txt`: its path, a
 and the file its version is read from, as in `~/.cache/ms-playwright package-lock.json`.
 A change to that file installs it again. `node .tropis/scripts/pipeline.mjs keep` prints
 what a job keeps and its key. Without `pipeline/install.sh` nothing is kept, and each
-stage installs what it needs itself, as before.
+stage installs what it needs itself, as before, beside that stage's secrets: the run warns
+and names the script, so move the install when you can.
+
+**Each script gets only the secrets you list for it.** `pipeline/secrets.txt` names them, a
+line for each job, and a job with no line gets none:
+
+```
+install:
+unit:
+end-to-end: TEST_ACCOUNT_KEY
+branch-deploy: DEVELOPMENT_KEY
+deploy: PRODUCTION_KEY, github_token
+production-only: PRODUCTION_KEY
+```
+
+| Name | What receives its secrets |
+|---|---|
+| `install` | `pipeline/install.sh`, wherever it runs: list the key of a private registry here |
+| `sanity`, `unit`, `integration`, `deploy` | `pipeline/<name>.sh`, the first three before staging too |
+| `end-to-end` | `pipeline/end-to-end.sh` on a pull request, on a push where the project has no environments, and before staging |
+| `end-to-end-main` | `pipeline/end-to-end.sh` in the main branch's own environment |
+| `one-test` | `pipeline/end-to-end.sh` and `pipeline/end-to-end-list.sh` in the one-test run |
+| `branch-create`, `branch-deploy`, `branch-list`, `branch-remove` | that script of `pipeline/branch/`; `deployed.sh` receives those of `branch-deploy` |
+| `staging` | the scripts of `pipeline/staging/` |
+| `docs` | `pipeline/docs/publish.sh` |
+
+`github_token` is GitHub's own token for the run. A script that calls `gh` needs it on its
+line, and then has it as `GH_TOKEN` too, where `gh` reads it. After a change to the list run
+`node .tropis/scripts/stage-secrets.mjs write`, which writes the names into the workflows,
+your own `project-` copies included, and commit both. The framework checks fail while they
+differ, and when a job of any workflow runs one of your scripts and takes every secret at
+once. In a workflow that is all your own, a step that runs a stage carries the marked
+block around `TROPIS_SECRETS`, which `write` fills; in any other step, one that runs
+`pipeline.mjs run-own` included, name each secret it needs. Taking a release keeps your
+list. A run warns when a listed secret does not exist.
+
+A line `production-only: NAME, NAME` marks secrets no pull request's build may be given:
+the checks fail when one is listed for `install`, a stage, `one-test`, or creating,
+deploying or removing a pull request's environment. A secret you have not marked that both
+a pull request's build and `deploy`, `staging` or `docs` receive is named on the run, and
+nothing fails.
+
+Without `pipeline/secrets.txt` every script receives every secret, as in releases before
+the list, and each run warns. `node .tropis/scripts/stage-secrets.mjs propose --secrets
+<NAME,NAME>` drafts the list from what your scripts use and says what to ask; give it the
+names of your repository's secrets.
+
+The list has limits:
+
+- The checkout keeps the run's token where git finds it, so a script not listed for
+  `github_token` can still use git as the workflow may.
+- It stops a script receiving a secret by mistake, not one written to look for it: a script
+  can read what the step that starts it holds, which in the sweep and the one-test run is more
+  than its own line, and in the steps that create environments includes the run's token.
+- The job that deploys names the secrets of `deploy` in a step a pull request skips, in the
+  same job as the step that deploys the pull request's environment.
+- A secret that a workflow all your own names by itself is not compared with the list, so
+  keep one marked `production-only` out of a workflow a pull request starts.
+- It applies in GitHub's workflows. On another host, give each job its own secrets in that
+  host's settings.
 
 To give each open pull request an environment of its own, fill
 `pipeline/branch/` with `create.sh`, `deploy.sh` and `remove.sh`. Each receives
@@ -759,7 +1234,7 @@ removed, copy `.tropis/templates/branch-list.sh` to `pipeline/branch/list.sh` an
 it: the template states its contract, and fails until filled. It prints the name of
 each environment that exists, one per line on stdout and nothing else there, sends
 everything else to stderr, and never prints a permanent name; it runs after
-`pipeline/install.sh` and receives the stage's secrets, as the other scripts do. The
+`pipeline/install.sh` and receives the secrets listed for `branch-list`. The
 pipeline then sweeps on every push to the main branch, and daily and by hand when
 `.github/workflows/pipeline.yml` lists `schedule` and `workflow_dispatch`, as the
 caller template does. Without `list.sh`, a push starts no sweep job, and while the slot
@@ -945,7 +1420,7 @@ neither runs its whole suite.
 To have a mistyped title refused before anything is created or deployed, add
 `pipeline/end-to-end-list.sh`, which asks your test tool what the selection holds. It gets
 what the stage gets, `TROPIS_TEST_FILE`, `TROPIS_TEST_TITLES` when a pattern was given and
-your secrets, but not `TROPIS_ENVIRONMENT` or `TROPIS_BRANCH`, since there may be no
+the secrets listed for `one-test`, but not `TROPIS_ENVIRONMENT` or `TROPIS_BRANCH`, since there may be no
 environment yet: it must need none. It prints the selected tests, one per line, and nothing
 else. For Playwright:
 
@@ -1140,8 +1615,35 @@ what your lock files say, as `npm ci` does. A job's log shows this: its keep ste
 prints `keep: a self-hosted runner (RUNNER_ENVIRONMENT=self-hosted), so GitHub's
 caches are skipped` and the reason, and its setup-node step lists
 `package-manager-cache: false` among its inputs. `pipeline/keep.txt` is not used
-there: what it names stays on the runner's own disk between jobs, unless the runner
-starts clean each time. Jobs on GitHub's machines keep their caches.
+there: what it names outside the project's folder stays on the runner's own disk between
+jobs, unless the runner starts clean each time. Jobs on GitHub's machines keep their
+caches.
+
+A machine GitHub provides is thrown away after a job, and a runner of your own is not.
+So there every job ends, also after a failure, by deleting what it left in the project's
+folder: evidence, test results, saved sign-ins, installed packages and any other file
+your commit does not hold. A committed file the job changed goes back to the commit, and
+a submodule's folder is emptied, for the job that needs it to fetch again. The uploads
+come first, so what GitHub keeps is not affected, and the next job's checkout would have
+deleted most of the same files. A file your scripts write elsewhere stays, unless you
+name it in `pipeline/clean.txt`, one path per line, with `#` for comments:
+
+    # The report our end-to-end tests write.
+    $TMPDIR/acme-report-*
+    ~/.acme/sign-in.json
+
+A path is absolute, or starts with `~/` for the home folder or `$TMPDIR/` for the
+system's temporary folder, and `*` may stand for any part of its last name. A path that
+is already gone is fine. One that cannot be deleted fails the job, and so does a line
+that would take in the project's folder, the home folder or a temporary folder whole, or
+whose last name holds no letter or digit, such as `~/.*`. If two runners share a
+machine, name only files that a job of the other cannot be using. The command is
+`node .tropis/scripts/pipeline.mjs clean`, and it deletes nothing anywhere but in a job
+on a self-hosted runner. A workflow of your own that runs there can end with the same step:
+copy the last step of a job in `.github/workflows/tropis-pipeline.yml`. A job on a commit
+from before the release that brought the step skips it, and one that is killed never
+reaches it. The next job then cleans the project's folder: its checkout does, and its own
+last step does the submodules.
 
 Tropis ships the pipeline and replaces its copy on update. To own the pipeline,
 copy `.github/workflows/tropis-pipeline.yml` to

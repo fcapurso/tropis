@@ -14,7 +14,7 @@
  * request set to merge by rebase that fell behind (never updated here: the session
  * rebases and pushes the branch and runs this again), or a blocked pull request whose
  * pipeline runs have all finished while a check the base branch's rules require has no
- * check run (nothing will start it). A ready pull request whose head no pipeline run has
+ * check run and no commit status (nothing will start it). A ready pull request whose head no pipeline run has
  * tested for --no-run-after seconds (180 by default) stops with exit 4 too, saying to
  * convert it to a draft and mark it ready again. A red line also names the end-to-end
  * tests that failed, when the run's end-to-end job named them. Where it cannot ask — origin not on
@@ -38,6 +38,11 @@ const FIELDS = 'status,conclusion,headSha,url,createdAt,displayTitle';
 // A finished run counts as red on these; success is green; any other conclusion
 // (cancelled, skipped, neutral, stale, action_required) says nothing about the code.
 const RED = new Set(['failure', 'timed_out', 'startup_failure']);
+// The job of tropis-saved-secrets.yml. It runs on every push, a draft's too, so it says
+// nothing of whether the pipeline is testing the head.
+const SAVED_SECRETS_JOB = 'saved-secrets';
+/** That workflow's file and the commit status it sets, as saved-secrets.mjs names them. */
+export const SAVED_SECRETS = Object.freeze({ workflow: 'tropis-saved-secrets.yml', status: 'saved secrets' });
 const GITHUB_REMOTE = /^(?:https:\/\/(?:[^@/\s]+@)?github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)[^/\s]+\/[^/\s]+$/;
 const LINE = 'Main branch:';
 
@@ -111,15 +116,22 @@ export function failedTestsAt(root, url, { env = process.env, ghTimeoutMs = 2000
     .find((line) => line.startsWith(FAILED_TESTS))?.slice(FAILED_TESTS.length);
 }
 
-/** The contexts the base branch's rules require, in order; [] when GitHub cannot say. */
-function requiredChecks(root, base, options) {
+/** The contexts the base branch's rules require, in order; null when GitHub cannot say. */
+export function requiredChecks(root, base, options) {
   const asked = askGh(root, ['api', `repos/{owner}/{repo}/rules/branches/${encodeURIComponent(base)}?per_page=100`], options);
-  if (asked.error || !Array.isArray(asked.value)) return [];
+  if (asked.error || !Array.isArray(asked.value)) return null;
   return asked.value
     .filter((rule) => rule?.type === 'required_status_checks')
     .flatMap((rule) => rule.parameters?.required_status_checks ?? [])
     .map((check) => check?.context)
     .filter((context) => typeof context === 'string' && context !== '');
+}
+
+/** The commit statuses on a commit, the newest of each context; none when GitHub cannot say. */
+export function statusesOn(root, head, options) {
+  const asked = askGh(root, ['api', `repos/{owner}/{repo}/commits/${head}/status?per_page=100`], options);
+  const listed = Array.isArray(asked.value?.statuses) ? asked.value.statuses : [];
+  return new Map(listed.map((status) => [status?.context, status]));
 }
 
 /**
@@ -186,7 +198,8 @@ export async function waitForRun(root, sha, {
  * second read finds the pull request merged, which is then waited on as any merge. A
  * blocked pull request whose
  * pipeline runs on the head have all finished, while a check the base branch's rules
- * require has no check run, stops with exit 4: nothing will start that check. The rules
+ * require has neither a check run nor a commit status, stops with exit 4: nothing will
+ * start that check. The rules
  * are asked once, and an answer that cannot be read means no required check. Reads only,
  * apart from update-branch; makes no local git change.
  * @param {string} root the repository root
@@ -242,9 +255,16 @@ export async function seeThrough(root, number, {
       process.stderr.write(`main-status: pull request #${number} was behind ${base}; brought it up to date\n`);
     }
     if (pull.mergeable_state === 'blocked') {
-      required ??= requiredChecks(root, base, options);
+      required ??= requiredChecks(root, base, options) ?? [];
       const present = new Set((checks.value?.check_runs ?? []).map((check) => check.name));
-      const missing = required.find((context) => !present.has(context));
+      const without = required.filter((context) => !present.has(context));
+      // A required check may be a commit status, such as `saved secrets`, which is no check run.
+      const statuses = without.length > 0 ? statusesOn(root, head, options) : new Map();
+      const refused = without.find((context) => ['failure', 'error'].includes(statuses.get(context)?.state));
+      if (refused !== undefined) {
+        return stopped(`the check ${refused} failed on ${short(head)}. Run: ${statuses.get(refused).target_url}`);
+      }
+      const missing = without.find((context) => !statuses.has(context));
       if (missing !== undefined) {
         const onHead = listRuns(root, ['--commit', head], options);
         if (!onHead.error && onHead.value.length > 0 && onHead.value.every((r) => r.status === 'completed')) {
@@ -256,7 +276,7 @@ export async function seeThrough(root, number, {
     // A push and a mark ready seconds apart can leave the head with no run: the ready
     // run tested the commit before, and the push's run saw a draft and skipped every job.
     // Asked only when nothing on the head is going or has run, and never on a draft.
-    const checkRuns = checks.value?.check_runs ?? [];
+    const checkRuns = (checks.value?.check_runs ?? []).filter((check) => check.name !== SAVED_SECRETS_JOB);
     const untested = checkRuns.every((check) => check.status === 'completed' && check.conclusion === 'skipped');
     if (pull.draft !== true && pull.mergeable_state !== 'behind' && untested) {
       const onHead = listRuns(root, ['--commit', head], options);

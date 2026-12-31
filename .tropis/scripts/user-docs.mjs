@@ -67,6 +67,7 @@ import {
   behindTranslations, behindWarnings, copiedStyles, isLanguage, languageWarnings, languageProblems, languagesOf, localesOf, markdownLabels, notesIn,
   notesTitled, pagesUnder, publishedLanguages, readLanguages, sharedFiles,
 } from './user-docs-languages.mjs';
+import { SecretsError, scriptEnv, warnNoList } from './stage-secrets.mjs';
 import { frontMatterOf, searchWarnings, sitemapOf } from './user-docs-search.mjs';
 
 /** What a project may turn off in `.tropis/project.json`, under `userDocs.off`. */
@@ -696,31 +697,14 @@ function option(args, name) {
   return args[i + 1];
 }
 
-/**
- * The environment for `pipeline/docs/publish.sh`: the JSON object in `TROPIS_SECRETS`
- * supplies the variables not already set, and the payload itself is not passed on.
- * The twin of `stageEnv` in pipeline.mjs, which cannot be imported: it runs its CLI on
- * import. Change the two together.
- */
-function publishEnv() {
-  const env = { ...process.env };
-  const raw = env.TROPIS_SECRETS;
-  delete env.TROPIS_SECRETS;
-  if (raw === undefined) return env;
-  let parsed;
+/** The environment for `pipeline/docs/publish.sh`: the secrets the project lists for `docs`. */
+function publishEnv(root) {
   try {
-    parsed = JSON.parse(raw);
-  } catch {
-    parsed = null;
+    return scriptEnv(root, 'docs');
+  } catch (e) {
+    if (e instanceof SecretsError) refuse(`${e.message}.`);
+    throw e;
   }
-  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    refuse('TROPIS_SECRETS is not a JSON object.');
-  }
-  for (const [key, value] of Object.entries(parsed)) {
-    if (key === 'TROPIS_SECRETS' || env[key] !== undefined || value == null) continue;
-    env[key] = String(value);
-  }
-  return env;
 }
 
 /** Prints a line saying what happened, and appends it to the job summary where there is one. */
@@ -747,7 +731,8 @@ function publish(root, args, off) {
     report(`user-docs: the documentation was built but not published: this project has no ${PUBLISH_SCRIPT}. Add one that uploads the folder it is given to your host, keeping every earlier version's folder there.`);
     return 0;
   }
-  const env = publishEnv();
+  warnNoList(root);
+  const env = publishEnv(root);
   const r = spawnSync('bash', [PUBLISH_SCRIPT, dest], { cwd: root, env, stdio: 'inherit' });
   if (r.status !== 0) {
     const line = `user-docs: ${PUBLISH_SCRIPT} exited ${r.status ?? r.signal}, so the documentation was not published.`;

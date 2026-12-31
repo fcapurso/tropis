@@ -38,6 +38,10 @@
           {
             "type": "command",
             "command": "bash .tropis/hooks/public-exposure-check.sh"
+          },
+          {
+            "type": "command",
+            "command": "bash .tropis/hooks/secrets-at-commit.sh"
           }
         ]
       },

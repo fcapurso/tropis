@@ -25,12 +25,17 @@ on:
 # takes it too: it runs the same stage script.
 # No cache is left behind on the host: setup-node caches nothing, and installed
 # packages are restored and never saved. What the stage wrote to end-to-end-evidence/
-# is kept for 7 days, as in the pipeline.
+# is searched for secrets and kept for 7 days, as in the pipeline.
 # On a self-hosted runner nothing is restored either, as in tropis-pipeline.yml.
+# Secrets: as in tropis-pipeline.yml.
 # Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
 # label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
 # is unset or empty, or the repository is public, where a runner of your own would
 # run any fork's code. The operator guide's pipeline section says how to choose.
+# Clean: a runner of your own keeps its disk between jobs, so there every job ends, also
+# after a failure, by deleting what it left (pipeline.mjs clean, FW-156). It stays the
+# last step, after the uploads. A commit from before the release that brought it has no
+# such script, and the step is then skipped.
 jobs:
   one-test:
     runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
@@ -52,6 +57,11 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install one-test branch-create branch-deploy
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       # Refuses a wrong file, and where the project has pipeline/end-to-end-list.sh a
       # pattern that selects no test, before anything is created or deployed. Labels the
       # pull request before it creates its environment, which needs pull-requests: write.
@@ -67,8 +77,11 @@ jobs:
           FILE: ${{ inputs.file }}
           TITLES: ${{ inputs.titles }}
           GH_TOKEN: ${{ github.token }}
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      - run: |
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for one-test, branch-create, branch-deploy
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
+      - id: stage
+        run: |
           set -euo pipefail
           args=(--branch "$BRANCH" --file "$FILE")
           if [ -n "$TITLES" ]; then
@@ -79,12 +92,16 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           FILE: ${{ inputs.file }}
           TITLES: ${{ inputs.titles }}
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for one-test
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       # Keeps what the stage wrote to end-to-end-evidence/ on every run that was not
       # cancelled, passed or failed: screenshots for a check of how a screen looks are
       # needed exactly when the run passes. An absent or empty folder uploads nothing.
+      # The stage's step searches the folder for secrets first and says evidence=checked
+      # only when it finished and found none; without that nothing is uploaded.
       - id: evidence
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
         uses: actions/upload-artifact@v7
         with:
           name: end-to-end-evidence
@@ -96,3 +113,6 @@ jobs:
         run: echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 days." >> "$GITHUB_STEP_SUMMARY"
         env:
           EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean

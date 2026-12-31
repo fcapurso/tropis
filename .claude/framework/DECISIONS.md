@@ -317,7 +317,7 @@ total, and identical in appearance to a hook with nothing to say.
 **Covers:** hooks, hook-reply.sh, rule delivery, Cursor, Claude Code, additionalContext
 
 **Date:** 2026-10-12 · **Status:** Accepted. Its statement that Claude Code loads every
-rule at session start is replaced by FW-009.
+rule at session start is replaced by FW-009, and FW-160 lets a hook answer `"ask"`.
 
 **Decision:** No hook delivers rules, and `inject-rules.sh` is not shipped. A hook speaks
 only at a moment nothing else serves — writing a rule, decision record or framework
@@ -3482,7 +3482,8 @@ covers. Hosts other than GitHub get no cancel.
 **Covers:** pipeline, actions/cache, keep.txt, node_modules, GitHub Actions
 
 **Date:** 2026-12-05 · **Status:** Accepted; built by the backlog item
-`stage-jobs-restore-installed-packages`.
+`stage-jobs-restore-installed-packages`. Amended by FW-158: on GitHub the install is a
+step of its own, before any script's secrets.
 
 **Decision:** A project puts its install in `pipeline/install.sh`. `pipeline.mjs` runs it
 once per job, before the first project script, unless `TROPIS_PACKAGES_READY` is
@@ -4066,6 +4067,8 @@ Built by the backlog item `product-docs-are-published-per-release`.
 
 **Covers:** user documentation, tropis-docs.yml, publish.sh, promote pipeline, tags
 
+**Status:** Amended by FW-158: the upload script receives only the secrets listed for it.
+
 **Context:** FW-108 builds a project's user documentation into one folder per
 major.minor version, and leaves the upload to the project. The backlog item
 `product-docs-are-published-per-release` also asks that a release publish it once,
@@ -4157,6 +4160,11 @@ on failure. Built by the backlog item `end-to-end-evidence-on-every-run`.
 
 **Amended 2026-12-24 by `one-test-run-can-replace-a-projects-own`:** the one-test run
 (FW-100) uploads and links the evidence in the same way, and its storage counts the same.
+
+**Amended 2026-12-30 by `evidence-is-searched-before-it-is-uploaded`:** the folder is
+uploaded only once a search has found no secret in it (FW-159), so a run that was not
+cancelled can also end with nothing uploaded, and the operator guide no longer suggests a
+trace.
 
 ## FW-112: A releasing project's tags are protected by a ruleset that blocks moving them, and the host step checks it
 
@@ -6060,3 +6068,455 @@ holds releases until a run passes. The staging run asks at its tag step, after i
 one started by hand on a held commit fails late. A project with the list whose host is not
 GitHub cannot release, as its main branch's runs cannot be read. A project that drops the list
 is no longer held by what its main branch owed: the pull request that drops it ran every test.
+
+## FW-156: On a runner of the project's own, each job ends by deleting everything it left
+
+**Covers:** self-hosted runners, pipeline.mjs clean, clean.txt, evidence, saved sign-ins, .gitignore, .env files
+
+**Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
+`a-job-leaves-no-test-output-on-the-runner`
+
+**Context:** Since FW-106 a project can run its jobs on a machine of its own. A machine GitHub
+provides is thrown away after a job; a project's own keeps its disk. The next job's checkout
+cleans the project's folder, but that can be days later, and it never reaches a file written
+elsewhere. Until then evidence, test results and saved sign-ins stay on that disk.
+
+**Decision:** (1) The last step of every job in the shipped workflows is `pipeline.mjs
+clean`, with `always()` and only on a self-hosted runner. A commit from before this release
+has no such script, and its jobs skip the step. (2) It resets the project's folder to its
+commit and deletes every other file in it, ignored or not. Git enters no submodule to do
+that, so a submodule's folder is emptied whole and the job that needs it fetches it again.
+(3) It then deletes what the project names in `pipeline/clean.txt`, for files outside that
+folder. A line that would take in the project's folder, the home folder or a temporary
+folder is refused, and so is one whose last name holds no letter or digit. (4) What is
+already gone is no failure; what cannot be deleted fails the job. (5) Anywhere but in a job
+on a self-hosted runner, it deletes nothing. (6) Setup and an update add the evidence
+folders, `test-results/`, `.auth/`, `.env` and `.env.*` to `.gitignore`, and allow
+`.env.example`. The two `.env` lines go first, because in an ignore file the last match
+wins, and a project often keeps some `.env.*` file with a line of its own.
+
+**Alternatives considered:**
+
+- *A list of folders to delete.* It would miss the folder a project's test tool chose, and say
+  nothing. Deleting everything costs nothing, since the next checkout does the same.
+- *A hook of the runner itself, run after each job.* It is set on each machine, outside the
+  repository, so nothing would show that one lacks it.
+- *Cleaning each submodule in place, as the project's folder is.* One that was not fetched, or
+  only in part, has no repository to clean by, and git then acts on another one.
+- *A warning instead of a failure when a file cannot be deleted.* It is easily missed, and a
+  file the runner's user cannot delete stops the next checkout anyway.
+- *Keeping coverage reports for 7 days too.* The testing page reads the main branch's newest
+  report, which can be older than a week.
+
+**Consequences:** A job that is killed, or whose machine goes off, does not reach the step,
+and the next job then cleans the project's folder: its checkout does, and its own last step
+does the submodules. A job on a project's own runner fetches its submodules whole each time.
+A project that owns its copy of the pipeline adds the step by hand. Two runners on one
+machine share its temporary folder, so `pipeline/clean.txt` must not name what the other's
+job is using.
+
+## FW-157: The framework stage searches new commits for keys with a recognisable form, and a project allows one finding at a time
+
+**Covers:** secrets, known-keys.mjs, allowedKeys, framework stage, pull request check, private keys, required check, git history
+
+**Date:** 2026-12-30 · **Status:** Accepted
+
+**Context:** Nothing Tropis ships looked at whether a commit adds a key. GitHub's own
+scanning is paid for in a private repository, and once a key is pushed it has to be
+replaced, so the main branch is the last place to notice one. A check that is wrong about
+ordinary files is soon switched off, and so is one that is a second thing to require.
+
+**Decision:** `pipeline.mjs run framework` searches the commits the GitHub event brings,
+reading them from the event file. Every caller of that command gets it: the shipped
+pipeline, the framework checks workflow and a project's own copy of the pipeline. Its
+failure is the framework stage's. A pull request's commits are those neither its base nor the default
+branch holds. Each commit's added lines and message are read, not the final diff, since a
+key taken out again was still pushed. The kinds, in known-keys.mjs, are those whose issuer
+fixed a prefix or a shape. A project allows one finding by file, kind and the SHA-256 of the
+value, with a reason, in `allowedKeys` of its settings, read from the searched commit.
+
+**Rejected:**
+- *A step or a job of its own in the workflow.* A project with its own copy of the pipeline
+  would not have it. A second required check never reports on a commit marked to skip CI,
+  and its pull request would wait for ever.
+- *Running a scanner such as gitleaks.* It is a program to download, pin and keep current on
+  every runner, and its general rules judge by variable names and randomness, which stops
+  ordinary files. Its public list was read for the formats.
+- *Allowing by path, by kind or by a comment on the line.* Each lets the next, real key
+  through. A line number moves with every edit, and the value itself may not be written down.
+- *Passing when the commits cannot be read.* It would look like a search that found nothing.
+- *Searching what a branch was stacked on.* A pull request into another branch is searched
+  without that branch's commits, which its own pull request brings.
+
+**Consequences:** A pull request stacked on another and then pointed at the main branch
+while that other is unmerged gets no run until its next push, so until then the other's
+commits are searched only in its own pull request. A push of a squash is read as one commit,
+so where the push is searched, a file renamed and largely rewritten over several commits can
+show an old or allowed key as added in the new file: that one run fails, and the next does
+not. A key pushed and then replaced holds its pull request until the commit goes or the
+finding is allowed. A new kind of key is a release of Tropis, and renaming a kind breaks the
+entries that name it. A SHA-256 says nothing of a long random value, which every kind here
+is. An ordinary password is not found. Neither is anything on another host than GitHub
+Actions, where the command is run by hand or in the project's own CI.
+
+## FW-158: Each pipeline script receives only the secrets a list in the project names for it
+
+**Covers:** secrets, pipeline/secrets.txt, GITHUB_TOKEN, install step, production-only, shipped workflows, project-owned blocks
+
+**Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
+`a-stage-gets-only-the-secrets-it-names`. Amends FW-095 and FW-109.
+
+**Context:** Every shipped job handed `toJSON(secrets)` to its script, and packages were
+installed in that same step. So a unit test, and any package's install script, could read the
+key that deploys to production. What a script receives should be what it needs, so that one bad
+dependency or one careless script reaches as little as possible.
+
+**Decision:** (1) `pipeline/secrets.txt` lists, for each script the pipeline runs, the names of
+the secrets it receives. A script with no line receives none. `github_token` is a name like any
+other. (2) `stage-secrets.mjs write` puts the names into the workflows, each inside a
+`project-owned` block that says which lines of the list it serves, and the take fills them
+again from the list when it brings a new workflow. (3) A step that runs scripts of more than
+one line receives them all, and `pipeline.mjs` gives each script its own. (4) Packages install
+in a step of their own, before any script's secrets, with what is listed for `install`. (5) A
+check fails when a workflow and the list differ, when a job that runs a project's script takes
+every secret, and when a secret marked `production-only` is listed for something a pull request
+can start. Names compare without regard to case, as GitHub's do. A secret not marked that both
+a pull request and production receive is only reported. (6) A project with no list goes on as
+before and each run warns; the update drafts the first list from what the scripts use, and the
+developer confirms it.
+
+**What this adds to FW-095 and FW-109, and why:** FW-095 ran `pipeline/install.sh` in the step
+of the first script, which was enough to install once and skip it later. A step has one set of
+variables, so an install that must not see a script's secrets needs its own. What a job keeps,
+and when it installs, stay. FW-109 gave the upload script the repository's secrets as a stage
+script gets them, and still does: that now means the ones listed for it.
+
+**Alternatives considered:**
+
+- *Giving a job every secret and having `pipeline.mjs` pass on only the listed ones.* No workflow
+  would change, but every secret would still be on the runner, in the step's own environment,
+  where the script can read it.
+- *Reading the list in the workflow.* GitHub decides which secrets a job gets from names written
+  in the workflow: `secrets[name]` with a computed name takes them all. So the names must be in
+  the file, and the file must be written from the list.
+- *A GitHub environment for each stage.* It works for a deploy, but a project would have to make
+  and fill a dozen of them by hand, on a plan that has them.
+- *One list for the end-to-end script.* It runs against a pull request, the main branch's own
+  environment and one chosen test, and a key for one would reach the others.
+- *Failing a project that has no list.* The first list needs a person's answers, so an update
+  would turn every run red until someone had time.
+- *Failing when a pull request's build and production share a secret.* Some keys are the same by
+  design, and only the project knows. Marking one makes the check strict for it.
+- *Failing when a project's own workflow names a marked secret, or lacks the install step.* Built,
+  and taken out in review. Whether a pull request reaches a job depends on its conditions, on the
+  jobs it needs and on who calls the workflow, and a value can come under another name. Read from
+  the text, that failed projects with nothing wrong. The guide states the limit instead.
+
+**Consequences:** A script that needs a new secret needs a line and a run of `write`, in the
+same change. A listed secret that does not exist gives a warning, because the pipeline cannot
+tell a wrong name from one not created yet. A stage that installs packages itself does so
+beside its own secrets, and warns. The check finds a job that runs a project's script by the
+command it runs, so a script reached through a project's own action is not seen. A script that
+looks for them can read the secrets of the step that started it, so the step, not the script,
+is the real border. The `deploy` job serves pull requests and the main branch, each through its
+own step: a pull request's run skips the step that names production's secrets, and the file
+still names them in that job. Whether GitHub sends a job the secrets of a step it skips is not
+documented; a job of its own for production would settle it. `actions/checkout` still leaves
+the run's token where git reads it. A pull request can change the list and the workflow
+together, so review stays what decides who gets a secret; `production-only` catches the
+mistake, not intent. On another host than GitHub the list has no workflow to fill, and nothing
+is limited by it.
+
+## FW-159: What a stage left is uploaded only after a search finished and found no secret in it
+
+**Covers:** secrets, evidence, artifacts, coverage report, traces, recordings, Playwright, pipeline
+
+**Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
+`evidence-is-searched-before-it-is-uploaded`. Amends FW-074 and FW-111. FW-162 cleans the job's log
+with the same search, and FW-164 gives both to a project's own workflow.
+
+**Context:** The pipeline uploaded a stage's evidence folder and coverage report as they were.
+GitHub hides the secrets it knows in a job's log, but not in a file a job uploads, and it never
+knows a session cookie or a one-time code. A browser trace holds every value a test typed and
+every cookie sent; the text files beside it quote typed values and, for a failed call, the
+headers sent.
+
+**Decision:** (1) `pipeline.mjs run <stage>` searches `coverage/<stage>/` and the evidence folder
+when the stage's script has ended, passed or failed, through `evidence-check.mjs`. (2) Everything
+that can be read is, archives and the data packed in Playwright's HTML report included, for the
+secrets of the stage's step in four written forms, cookies, sign-in headers, tokens, and what a
+test typed into a password or code field. (3) A hit, or a check that fails, leaves nothing to
+upload and fails the stage. (4) A recording — a trace, a HAR file, saved sign-ins, a report with a
+trace inside — is left out and named, and fails nothing, unless the project sets
+`evidence.recordings`. So is a file that cannot be read whole. (5) Pictures, videos and PDFs are
+kept and named as not searched. (6) The folders are moved aside before they are read and come back
+as copies of the bytes that were searched, and the workflows upload only when the step wrote
+`evidence=checked`: a check that is killed leaves nothing where an upload looks. (7) A crash is
+told by the error's type and place.
+
+**Alternatives considered:**
+
+- *A step of its own in the workflow.* A project with its own copy of the workflow would not have
+  it, and it would need the job's secrets a second time.
+- *Removing what is found and uploading the rest.* A form the search missed in one place would go
+  out beside the one it found, and nobody would learn that the test writes a secret.
+- *Failing the stage for a recording.* Every project whose tests write a trace today would turn
+  red on taking the release, for a file that is not uploaded anyway.
+- *Refusing every file that is not a known kind of text.* It would drop logs and reports with
+  names of their own; the content says what a file is.
+- *Starting the trace after the sign-in*, as advice. The browser still sends the session's cookie
+  with each request, and the trace still holds it.
+- *A scanner from outside.* It would be a package in every project, knows no value of this job's
+  secrets, and does not open Playwright's formats.
+
+**Consequences:** Evidence a project relied on can be missing after it takes the release: traces,
+until it cleans them and says so. A value of six characters or more that is also an ordinary word
+is a hit; the project marks the secret's name as not a password. Playwright's HTML report names what
+each test typed, and its report of a failed page what the fields held, so a project that keeps them
+types its passwords, and cleans those files, as the guide shows. A typed password that says it is
+made up, such as `wrong-password`, is let through, since tests type those to be refused. A search
+cannot know a code that nothing shows was typed into a code field, nor what a picture shows. The search reads Playwright's
+formats as version 1.63 writes them; a later version that packs its data otherwise leaves files the
+check cannot read, which are left out, never uploaded unread. Text in a new form is still searched
+for every secret and header. A project with its own copy of the workflow gets the search with the
+script, and adds the condition on its uploads by hand.
+
+**Amended 2026-12-30 by `pictures-of-a-test-are-checked-as-they-are-taken`:** (5) holds only
+while a project has not turned on `evidence.onlyListedPictures` (FW-161). With it, pictures,
+videos and PDFs stay only where the project knows how they were made.
+
+## FW-160: A commit hook refuses the project's own secrets, asks a person about a text named as one, and never decides that itself
+
+**Covers:** secrets, commit hook, .env files, commit-secrets.mjs, permission ask, allowedKeys, hook replies, git-calls.py
+
+**Date:** 2026-12-30 · **Status:** Accepted
+
+**Context:** The pull request's search (FW-157) knows keys with a recognisable form and runs
+after the push, when a key has to be replaced. It cannot know an ordinary password. The
+computer that makes the commit holds the project's `.env` files, which say what the
+project's own secrets are, and there taking the text out is enough.
+
+**Decision:** `secrets-at-commit.sh`, wired on Bash, reads what a `git commit` would add
+before it runs: what is staged, and the files that `git add` in the same command, `-a`
+or a path would take. Where the command does not say which files, it reads every change;
+where it does not say which folder, the agent is told as well. A value of an `.env` file
+git ignores, or a known kind of key, refuses the commit, exit 2. A text given to a name
+that ends in password, secret or token is a guess, so the hook answers `"ask"` and
+Claude Code puts the commit in front of the person. That reply is written once, as
+`reply_ask` in `hook-reply.sh`. The `.env` files are those of the checkout, of its main
+checkout, since a worktree has none, and of the session's project when it commits
+elsewhere. Findings are allowed in the list FW-157 made, under two kinds of its own.
+
+**Rejected:**
+- *Refusing a text named as a secret too.* Many are made up, and the only way on would be an
+  entry in the settings for each.
+- *Telling the agent about it and letting the commit run.* The advice arrives after the
+  commit is made.
+- *A git hook.* It would see every commit, but it is not in the repository, git skips it
+  with one option, and it can ask nobody. The pull request's search is the one that sees all.
+- *Every `.env` value, whatever it is.* `production`, `postgres` and a port stand in ordinary
+  files.
+- *The SHA-256 in the message, as FW-157 gives it.* That of a short password can be guessed
+  from. A command prints it for a value that is no secret, and that value is then committed
+  beside it.
+- *Refusing when the search cannot run.* A machine without Node.js could not commit, and the
+  hook would be taken out.
+
+**What this changes in FW-008:** a hook replied with no permission key at all. It still never answers `"allow"`. It may
+answer `"ask"`, which approves nothing.
+
+**Consequences:** In a run with nobody to answer, the question is a refusal, and the
+agent reads why. A commit made outside such a session, by a script or by an alias, is
+not read, and neither is a file the same command writes before committing it. A password
+of one plain word or under 8 characters is not compared, and a value the last commit
+already holds is not added again, so it is let be: a refusal in each new file would get
+the hook removed. A session that commits for long with nobody near waits at the
+question.
+
+## FW-161: A test's picture is uploaded only when a list says secrets were covered as it was taken
+
+**Covers:** pictures, screenshots, videos, PDFs, evidence, secrets, helper, Playwright
+
+**Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
+`pictures-of-a-test-are-checked-as-they-are-taken`. Amends FW-159.
+
+**Context:** The search of a stage's evidence cannot read a picture. A screenshot of a filled form
+or a settings page can show a password or a key, and the only moment to cover it is when the
+picture is taken, inside the project's tests, where Tropis does not run.
+
+**Decision:** (1) A helper in the project's tests covers secrets, takes the picture and lists it
+with its SHA-256 in `safe-pictures-<id>.json`. Tropis documents what a helper must do and the
+list's format, ships no helper, and reads the list of any. (2) With `evidence.onlyListedPictures`,
+a PNG, JPEG or WebP stays only when its content is listed, a video only for a test named in
+`evidence.videos`, a PDF only from a folder named in `evidence.pdfs`, and a file with anything else
+of these inside goes whole. What goes is named, and fails nothing. (3) `pipeline.mjs run` gives the
+stage's script the names of its secrets that are no password in `TROPIS_SECRET_NAMES`, so one list
+of names serves the search and the helper. (4) An unmarked secret too short to cover means no
+picture of that run is kept. (5) Setup turns the setting on. The update does not: until the project
+does, unlisted pictures stay and each run warns. (6) A coverage report is left as it is.
+
+**Alternatives considered:**
+
+- *Reading the text in a picture.* It would be a large package in every project, and a password it
+  misread would pass as a clean picture.
+- *Comparing names or paths.* Playwright's report copies each picture under a new name, and a file
+  can be replaced under a listed one. The content is what is uploaded.
+- *Shipping the helper with Tropis.* Projects without Tropis need it too, and it depends on the
+  test tool. A list any helper can write keeps the two apart.
+- *Turning the setting on with the update.* Every project without a helper would lose its
+  screenshots on taking the release, and a missing list does not show that it has none.
+- *Failing the stage for an unlisted picture.* The picture is not uploaded, so nothing is at risk,
+  and a test's result would depend on how its picture was taken.
+- *Taking an unlisted picture out of an archive and keeping the rest.* Tropis would then upload a
+  file no tool wrote. The project's own cleaner knows its format.
+
+**Consequences:** The list is a claim of the project's own code: Tropis checks that a picture is
+the one listed, not that its secrets were covered. A project with the setting on and no helper
+keeps no picture, and is told so for each. A GIF or PNG of one pixel counts as none, since pages
+and Playwright's trace viewer hold them. The list cannot help with a secret drawn as an image,
+or a password the job does not know shown as ordinary text. Playwright's HTML report has one
+picture of its own in its page, the same from version 1.40 to 1.66; when a later version changes
+it, the report's page is left out until Tropis knows the new one, or a list names it. A stage
+could still write a picture of a test into its coverage report, where only the guide forbids it.
+
+## FW-162: What a project's script prints passes a filter that removes secrets before it reaches the log
+
+**Covers:** secrets, job log, annotations, run summary, masks, background processes, Playwright, pipeline
+
+**Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
+`stage-output-is-cleaned-before-it-reaches-the-log`. FW-164 gives the filter to a project's own
+workflow.
+
+**Context:** `pipeline.mjs` handed each script the job's log directly, so nothing could read what
+it printed first. GitHub hides the values it holds as secrets, as they are written. It never knows a
+session cookie or a one-time code, nor a secret in the form a URL or base64 gives it. A failed
+browser test prints all of these: the text a field refused, the headers of a call that timed out,
+the values of a page's fields.
+
+**Decision:** (1) Where `CI` is set, `pipeline.mjs` runs every script whose output goes to the log
+through `log-filter.mjs`, a process of its own that is tied to no stage. (2) It removes what the
+search of FW-159 finds, from one set of patterns in `find-secrets.mjs`. (3) Each finished line is
+searched with the last printed lines before it, and printed at once; a value that comes before
+what it is for waits, a second at most. (4) What was found once is removed from then on. (5) The
+result is searched again, and a line that still holds something is left out whole, with a notice.
+(6) An annotation is cleaned as the lines it stands for. `::add-mask::` passes unchanged where
+GitHub obeys it, and its value is learned. (7) A script's summary goes to a file of its own and
+reaches the run's summary only cleaned. (8) The filter ends when the script does, half a second
+later when a process it started still holds its output, and its status is the script's.
+
+**Alternatives considered:**
+
+- *Failing the stage on a find, as for evidence.* A failed test prints such values as a matter of
+  course, and its failure must stay readable.
+- *Asking GitHub to hide each value found, with `::add-mask::`.* It works only for lines after it,
+  and the command itself is a line that holds the value.
+- *Keeping the whole output until the script ends.* It would need no context rules, but a stage
+  that hangs would show nothing.
+- *Searching each line alone.* The field a value was typed into is named some lines before it.
+- *A pipe through a shell command in each project's scripts.* Every project would have to add it,
+  and a pipe loses the script's status unless the script is written for it.
+- *Waiting for every process that holds the output.* One forgotten background loop keeps the job
+  running to its limit.
+
+**Consequences:** A value printed before anything marks it as secret stays in the log. A value of
+six characters or more that is also an ordinary word is removed wherever it stands, unless the
+project marks its secret as not a password. A background process that prints after its script
+ended is ended by the system when it writes. Standard output and standard error are read apart, as
+GitHub's runner already does, so two lines written to both at one moment may change places. The
+output of the three scripts whose answers `pipeline.mjs` reads itself is not cleaned. It needs
+`mkfifo`, which Linux and macOS have.
+
+## FW-163: A workflow of the main branch's own, given every secret, compares each pull request with their values
+
+**Covers:** saved secrets, passwords, pull_request_target, saved-secrets.mjs, commit status, required check, forks, auto-merge
+
+**Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
+`a-saved-secret-in-a-pull-request-holds-the-merge`. Extends FW-157.
+
+**Context:** FW-157 finds keys by their form, and an ordinary password has none: only its
+value tells. GitHub gives a workflow the values, but on `pull_request` that workflow is the
+pull request's own copy, so whoever is judged could change the judge, or print the values.
+
+**Decision:** `tropis-saved-secrets.yml` runs on `pull_request_target`, which takes the
+workflow from the default branch. FW-087 turned that trigger down for the branch sweep, whose
+job was to run the project's own scripts with its secrets; this job runs one shipped script and
+nothing of a pull request. Its protections stand in the workflow's text, and a guard fails when
+any is missing: the default branch checked out and no token kept; commits read as git data, with no
+diff program the repository names; no package, no cache, and no action but GitHub's checkout
+at an exact commit; the values given to one step; a token that reads the code and sets a
+commit status; always a machine of GitHub's, whatever `TROPIS_RUNS_ON` says. Output names a
+file and a secret. An error is printed by its type alone, because the message of `JSON.parse`
+quotes its input. A fork's pull request and a public repository are compared with nothing,
+since pass or fail would answer an outsider's guess.
+
+**The result is a commit status, `saved secrets`, on the pull request's head.** A required
+check has to be on the head. The run belongs to the default branch's commit, and GitHub's
+documentation does not say where its own check is shown. The job has no `if`, since GitHub
+counts a skipped check as passed: a step decides, and says why.
+
+**A required status changes what the merge scripts read.** `main-status.mjs` reads commit
+statuses beside check runs. `auto-merge.mjs` took a pull request that reads blocked for one
+whose pipeline has started; this check runs on drafts too, so where it is required the script
+waits until it has passed, reads the pull request again, and sets nothing where it failed.
+Otherwise a pull request whose pipeline run was lost would merge untested once this check
+passed, because the draft's skipped gate counts as passed.
+
+**Rejected:**
+- *Comparing in the framework stage.* A pull request can change what runs there.
+- *An optional feature.* It would start switched off, and the project that most needs it
+  would not know. A project that wants none deletes the file, and updates respect that.
+- *Comparing with a hash of each value.* The hashes of short passwords can be guessed, and
+  would have to be kept somewhere.
+- *Making the status required during the update.* No pull request open at that moment has
+  it, so each would be held until its next push.
+
+**Consequences:** About one billed minute for each push to a pull request. Only secrets the
+repository or its organisation holds are compared: those of a GitHub environment are not given
+to this job, and the run names the ones the project's list knows of. A password saved nowhere is
+not found. A replaced secret stops holding its pull request at the next run, since the
+comparison is with today's values. A pull request stacked on another is compared without the
+other's commits, as in FW-157, and one pointed at another branch is compared again only at its
+next push. The name of a file is compared only when lines are added to it. Anyone who can push
+to the repository could set a commit status of the same name by hand: this check catches a
+mistake, not someone set on getting a password in. In a merge queue the status is never set, so
+it cannot be required there. The whole path has run only against a server the tests start; its
+first run on GitHub is in a project that takes the release.
+
+## FW-164: A project's own workflow gets the evidence search and the log filter from one command that is told the secrets and the folders
+
+**Covers:** secrets, own workflows, run-own, evidence, job log, TROPIS_SECRET_NAMES, artifacts, GITHUB_OUTPUT
+
+**Date:** 2026-12-31 · **Status:** Accepted; built by the backlog item
+`own-workflows-can-run-the-same-secret-checks`. Extends FW-159, FW-161 and FW-162.
+
+**Context:** The search and the filter came only with `pipeline.mjs run <stage>`, which takes its
+secrets from the project's list by the stage's name and runs that stage's script. Tests that run
+elsewhere, such as after a merge, are no stage. Each project would build a check of its own, or
+have none there.
+
+**Decision:** (1) `pipeline.mjs run-own --secrets <names> --upload <folder> -- <command>` runs any
+command with its log cleaned, then searches the named folders, with the code and the settings a
+stage uses. (2) The secrets are named as the step's variables, and their values are read from
+there. (3) The names cannot be left out: a step without secrets says `none`, and in CI a name the
+step does not have stops it. (4) The folders are named too, and `evidence=checked` is written only
+when one of them was there to search, so a slip in the only name uploads nothing. (5) The status is
+the command's, or 1 when only the search failed.
+
+**Alternatives considered:**
+
+- *Taking `TROPIS_SECRETS`, as a stage does.* The workflow would write each secret into a JSON text,
+  and again under `env` for the tests to read. The block that `stage-secrets.mjs` fills is written
+  from a line of the project's list, and a workflow Tropis does not know has none.
+- *A line of its own in the project's list for each such workflow.* Tropis would have to follow
+  workflows it neither ships nor starts.
+- *Two commands, one before the tests and one after.* A step that is forgotten or skipped would
+  leave a workflow that looks protected, and the exit status would be split.
+- *Searching fixed folders only.* The project's tests write where they like, and a folder the
+  command did not look in would be uploaded beside one it did.
+- *Going on without the names, with a warning.* The upload would say it was checked.
+
+**Consequences:** A secret the workflow does not name is neither searched for nor removed: only the
+workflow knows which of its variables is one. Where several folders are named, one that was not
+there is only named in the log, because tests may leave none; so a wrong name beside a right one is
+not caught. The command covers its own step. Deleting what a job leaves on a project's own runner stays
+a step of the workflow, since the upload comes between.
