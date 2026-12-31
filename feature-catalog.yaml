@@ -12400,3 +12400,19 @@
     - guards/own-workflow-permissions.test.js
   refs:
     - docs/superpowers/plans/2026-12-31-this-repositorys-checks-cannot-write.md
+
+# 2026-12-31: every run of tropis-saved-secrets.yml in this repository ends in GitHub's
+# startup_failure (run 53033689805, for one), with no job. GitHub's page on
+# pull_request_target says a default policy blocks that event in public repositories. The
+# guide and the user documentation say the check compares nothing there and says so.
+- id: a-public-repository-has-no-failed-saved-secrets-run
+  title: A public repository gets no failed run of the check for saved secrets
+  status: idea
+  value: A public project sees no failed run on each push to a pull request, and is not
+    told that a check reports there when GitHub blocks it. One that made its result
+    required would have every merge held by a status that never comes.
+  acceptanceCriteria: []
+  type: bug
+  layer: product
+  modules: []
+  refs: []
