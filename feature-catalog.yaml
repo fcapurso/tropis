@@ -12349,7 +12349,7 @@
 
 - id: this-repositorys-checks-cannot-write
   title: Tropis's own checks run with a token that can only read
-  status: shaped
+  status: building
   value: Code in a pull request to Tropis cannot change the repository through the
     checks that run it.
   acceptanceCriteria:
@@ -12359,4 +12359,5 @@
   type: improvement
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2026-12-31-this-repositorys-checks-cannot-write.md
