@@ -24,6 +24,8 @@
  * `run` searches what a stage left for an upload, its evidence folder and its coverage
  * report, for secrets, once the stage's script has ended: see evidence-check.mjs. The
  * script finds the names of its secrets in TROPIS_SECRET_NAMES, to cover them in a picture.
+ * `run-own` gives a command of a project's own workflow the same cleaned log and the same
+ * search: see own-tests.mjs.
  * `release-hold` says whether one that failed or has not finished holds a release.
  * `to-main` reads paths on standard input, one per line, and prints `yes <path>` or
  * `no <path>` for each: whether a commit of it may go straight to a main branch that is
@@ -2325,7 +2327,7 @@ export function failureAnnotation(command, args, status, said) {
 }
 
 /** Whether this runs in a CI job, and not on a person's own computer. */
-const inCi = () => ![undefined, '', 'false', '0'].includes(process.env.CI);
+export const inCi = () => ![undefined, '', 'false', '0'].includes(process.env.CI);
 
 /**
  * Runs a command whose output goes to the log. Where `CI` is set it goes through
@@ -2698,7 +2700,7 @@ async function runCommand(root, stage, rest = []) {
   const status = stage === 'end-to-end' ? endToEndScript(root, script, env, summary) : stageScript(root, stage, script, env);
   if (stage === 'deploy') return status;
   return evidenceChecked(root, stage, {
-    secrets, tooShort, summary, status,
+    folders: uploadedFolders(root, stage), secrets, tooShort, summary, status,
   });
 }
 
@@ -2721,11 +2723,16 @@ async function nameSecrets(root, stage, { job, env, secrets }) {
   const { secretsToCover } = await import('./evidence-check.mjs');
   const { names, tooShort } = secretsToCover(root, Object.fromEntries(received.map((name) => [name, env[name]])));
   if (!own) env.TROPIS_SECRET_NAMES = names.join(',');
-  if (tooShort.length === 0 || !['integration', 'end-to-end'].includes(stage)) return tooShort;
+  if (['integration', 'end-to-end'].includes(stage)) sayTooShort(tooShort);
+  return tooShort;
+}
+
+/** Says on the run that it keeps no picture, where a secret is too short to be covered in one. */
+export function sayTooShort(tooShort) {
+  if (tooShort.length === 0) return;
   const text = `No picture of this run is kept, because the value of ${tooShort.join(', ')} is too short to be covered in one. Give it six characters or more, or mark its name under "notPasswords" if it is no password.`;
   process.stdout.write(`evidence: ${text}\n`);
   warnOnRun(text);
-  return tooShort;
 }
 
 /** The folders a stage left that the workflows upload: its coverage report, and its evidence where it is one that keeps any. */
@@ -2735,22 +2742,26 @@ const uploadedFolders = (root, stage) => [
 ].filter((folder) => existsSync(join(root, folder)));
 
 /**
- * After a stage's script, whether it passed or failed: searches what it left in its evidence
- * folder and its coverage report for secrets, and leaves there only what may be uploaded.
+ * After a stage's script, or a command of a project's own workflow, whether it passed or
+ * failed: searches the folders it left for secrets, and leaves there only what may be uploaded.
  * When that finished and found nothing, writes `evidence=checked` to the file
  * `$GITHUB_OUTPUT` names, which every upload of the shipped workflows waits for. Where `CI`
  * is not set, as on a person's own computer, it moves and removes nothing.
- * @returns {Promise<number>} the script's status, or 1 when it passed and the check stops the stage
+ * @param {string} root
+ * @param {string} who the stage, or what a message calls the command
+ * @param {{ folders: string[], unit?: string, secrets?: Record<string, unknown>, tooShort: string[], summary?: string, status: number }} left
+ *   `folders`: those that exist, from the root. `unit`: see `checkStage`.
+ * @returns {Promise<number>} the script's status, or 1 when it passed and the check stops the upload
  */
-async function evidenceChecked(root, stage, {
-  secrets, tooShort, summary = process.env.GITHUB_STEP_SUMMARY, status,
+export async function evidenceChecked(root, who, {
+  folders, unit, secrets, tooShort, summary = process.env.GITHUB_STEP_SUMMARY, status,
 }) {
-  const folders = uploadedFolders(root, stage);
   if (folders.length > 0) {
     // Imported here: several guards copy this script alone into a scratch .tropis/scripts/.
     const { checkStage } = await import('./evidence-check.mjs');
-    const passed = checkStage(root, stage, {
+    const passed = checkStage(root, who, {
       folders,
+      unit,
       secrets,
       tooShort,
       enforce: inCi(),
@@ -3538,6 +3549,8 @@ function commandList() {
     }
   }
   lines.push(
+    '# In a workflow of the project\'s own, not in this order: runs its tests with the log cleaned, and searches the folder it uploads as for a stage. Name each secret the step has under env.',
+    'node .tropis/scripts/pipeline.mjs run-own --secrets APP_PASSWORD,API_TOKEN --upload end-to-end-evidence -- npm run test:after-merge',
     '# After the five stages. Reads the plan on stdin, one result per stage, and whether the slot is filled.',
     'node .tropis/scripts/pipeline.mjs gate --plan - --event "$EVENT" --branch "$SLOT" '
       + 'framework="$FRAMEWORK" sanity="$SANITY" unit="$UNIT" '
@@ -3794,6 +3807,15 @@ if (ranDirectly) (async () => {
       process.exitCode = 1;
     } else {
       process.exitCode = await runCommand(found, args[0], args.slice(1));
+    }
+  } else if (command === 'run-own') {
+    const root = projectRoot();
+    if (!root) {
+      process.stderr.write('pipeline: not a git repository\n');
+      process.exitCode = 1;
+    } else {
+      const { runOwn } = await import('./own-tests.mjs');
+      process.exitCode = await runOwn(root, args);
     }
   } else if (command === 'install') {
     const root = projectRoot();

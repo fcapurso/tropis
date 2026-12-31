@@ -2,8 +2,8 @@
 /**
  * Searches what a pipeline stage left behind, its evidence folder and its coverage
  * report, before the workflow uploads it, and leaves in place only what may be uploaded.
- * `pipeline.mjs run <stage>` calls `checkStage` once the stage's script has ended. Node.js
- * alone, and starts nothing.
+ * `pipeline.mjs run <stage>` calls `checkStage` once the stage's script has ended, and
+ * `run-own` once a command of a project's own workflow has. Node.js alone, and starts nothing.
  *
  * The rule: apart from pictures, videos and PDFs, only files this check has read and found
  * free of passwords, codes, tokens, cookies and sign-in headers stay. Pictures, videos and
@@ -534,6 +534,9 @@ function judge(files, { search, pictures, only, recordings, keep }) {
 // eslint-disable-next-line no-control-regex
 const shown = (name) => name.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029`]/g, '?');
 
+/** Whether a folder, by its path from the root, holds a coverage report and no evidence. */
+export const isCoverage = (folder) => /^coverage(?:\/|$)/.test(folder);
+
 /** The type of an error and its place in these scripts, and nothing it says. */
 export function placeOf(error) {
   const type = /^[A-Z]\w{0,40}$/.exec(error?.constructor?.name ?? '')?.[0] ?? 'Error';
@@ -584,23 +587,24 @@ function writeReport(lines, results, { log, summarise }) {
  * Checks what a stage left.
  * @param {string} root
  * @param {string} stage
- * @param {{ folders: string[], secrets: Record<string, unknown> | undefined, tooShort: string[], enforce: boolean, log: (text: string) => void, fail: (text: string) => void, summarise: (text: string) => void, warn: (text: string) => void }} options
+ * @param {{ folders: string[], secrets: Record<string, unknown> | undefined, tooShort: string[], unit?: string, enforce: boolean, log: (text: string) => void, fail: (text: string) => void, summarise: (text: string) => void, warn: (text: string) => void }} options
  *   `folders`: those of the stage that exist, by their path from the root.
  *   `secrets`: the job's by name; undefined when the step was given none to search for.
  *   `tooShort`: from `secretsToCover`, for the secrets the stage's script received.
  *   `enforce`: move, copy back and remove, as in CI; without it only say what would happen.
  *   `log` gets what a finished check says, `fail` why the stage fails, `summarise` Markdown,
- *   `warn` one sentence when it kept a picture no list names.
+ *   `warn` one sentence when it kept a picture no list names. `unit`: what fails with it, a
+ *   stage or, in a workflow of the project's own, a step.
  * @returns {boolean} whether the check finished and found nothing that stops the upload
  */
 export function checkStage(root, stage, {
-  folders, secrets, tooShort, enforce, log, fail, summarise, warn,
+  folders, secrets, tooShort, unit = 'stage', enforce, log, fail, summarise, warn,
 }) {
   const beside = (path, what) => join(dirname(path), `.tropis-${what}-${basename(path)}`);
   const places = folders.map((folder) => {
     const path = join(root, folder);
     return {
-      folder, path, coverage: folder.startsWith('coverage/'), aside: enforce ? beside(path, 'unsearched') : path, kept: beside(path, 'searched'),
+      folder, path, coverage: isCoverage(folder), aside: enforce ? beside(path, 'unsearched') : path, kept: beside(path, 'searched'),
     };
   });
   const remove = (path) => rmSync(path, { recursive: true, force: true });
@@ -640,7 +644,7 @@ export function checkStage(root, stage, {
       const lines = hits.map(({ folder, name, kinds }) => (name === null
         ? `the name of a file in ${folder}/ holds ${kinds.join(', ')}`
         : `${folder}/${shown(name)} holds ${kinds.join(', ')}`));
-      fail(`${lines.map((line) => `evidence: ${line}\n`).join('')}evidence: nothing ${stage} left is uploaded, and the stage fails. Keep the secret out of these files; the pipeline section of the operator guide says how, and how to mark a secret's name as not a password\n`);
+      fail(`${lines.map((line) => `evidence: ${line}\n`).join('')}evidence: nothing ${stage} left is uploaded, and the ${unit} fails. Keep the secret out of these files; the pipeline section of the operator guide says how, and how to mark a secret's name as not a password\n`);
       summarise(`**Test evidence was not uploaded**, because it holds a secret:\n\n${lines.map((line) => `- \`${line}\`\n`).join('')}\n`);
       return false;
     }
@@ -655,7 +659,7 @@ export function checkStage(root, stage, {
     writeReport(report(results, { rule, tooShort: search.tooShort, enforce }), results, { log, summarise });
     const unlisted = results.flatMap(({ folder, said }) => said.unlisted.map((name) => `${folder}/${shown(name)}`));
     if (unlisted.length > 0) {
-      const text = `Nothing says that secrets were covered in ${unlisted.length === 1 ? 'a picture' : `${unlisted.length} pictures`} this stage kept: ${unlisted.slice(0, 5).join(', ')}${unlisted.length > 5 ? ' and more' : ''}. Have a helper take the pictures, and set "onlyListedPictures" under "evidence" in ${SETTINGS}: the pipeline section of the operator guide says how.`;
+      const text = `Nothing says that secrets were covered in ${unlisted.length === 1 ? 'a picture' : `${unlisted.length} pictures`} this ${unit} kept: ${unlisted.slice(0, 5).join(', ')}${unlisted.length > 5 ? ' and more' : ''}. Have a helper take the pictures, and set "onlyListedPictures" under "evidence" in ${SETTINGS}: the pipeline section of the operator guide says how.`;
       log(`evidence: ${text}\n`);
       warn(text);
     }
@@ -668,7 +672,7 @@ export function checkStage(root, stage, {
       left = ', and its files could not be removed';
     }
     const why = error instanceof SettingsError ? error.message : `the check itself failed: ${placeOf(error)}`;
-    fail(`evidence: ${why}\nevidence: nothing ${stage} left is uploaded, and the stage fails${left}\n`);
+    fail(`evidence: ${why}\nevidence: nothing ${stage} left is uploaded, and the ${unit} fails${left}\n`);
     return false;
   }
 }

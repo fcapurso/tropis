@@ -155,6 +155,11 @@ for you to add.
   from what your pipeline's scripts print, from annotations and from the run's summary, and
   `[removed]` stands in their place. You turn nothing on, and each line still appears as it is
   printed. A process a script leaves running can no longer print to the log: give it a file.
+- **Protect the tests in your own workflows the same way.** If you run tests outside the
+  pipeline, such as after a merge, start them with `pipeline.mjs run-own`, naming the
+  workflow's secrets and the folders it uploads. Their log is then cleaned and the folders are
+  searched before the upload. *The pipeline* in the operator guide shows a whole job to copy.
+  You still name each secret yourself, and delete what the job leaves on a runner of your own.
 
 ## [0.21.0] — 2026-12-24
 

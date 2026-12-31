@@ -879,6 +879,85 @@ another step of a workflow prints, or what `pipeline.mjs` reads from a script in
 on: the answers of `pipeline/branch/list.sh`, `pipeline/branch/deployed.sh` and
 `pipeline/end-to-end-list.sh`.
 
+**Tests in a workflow of your own get the same protection with one command.** Tests that run
+outside the pipeline, such as after a merge or on a pull request from outside, are not a stage,
+so nothing above happens by itself. `pipeline.mjs run-own` runs their command with its log
+cleaned, and searches the folders the workflow uploads, by the same rules and with the same
+settings in `.tropis/project.json`. A whole job, whose workflow needs its entry in
+`.github/workflow-triggers.yaml` like any that starts by itself:
+
+```yaml
+name: after-merge
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # In steps of their own: what installs packages needs none of the secrets.
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - id: tests
+        env:
+          APP_EMAIL: ${{ secrets.APP_EMAIL }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+        run: >-
+          node .tropis/scripts/pipeline.mjs run-own
+          --secrets APP_EMAIL,APP_PASSWORD
+          --upload end-to-end-evidence
+          -- npx playwright test
+      - if: ${{ !cancelled() && steps.tests.outputs.evidence == 'checked' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: after-merge-evidence
+          path: end-to-end-evidence/
+          retention-days: 7
+          if-no-files-found: ignore
+      # Only a runner of your own keeps its disk after the job.
+      - if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: node .tropis/scripts/pipeline.mjs clean
+```
+
+- **`--secrets`** names the variables of the step that hold a secret, as they are called under
+  `env`, separated by commas, and never a value. Write `--secrets none` for a step that has
+  none. A name the step does not have stops it before the tests start. One without a value,
+  as on a pull request from a fork, is ignored. The command sets `TROPIS_SECRET_NAMES` from
+  these names for your picture helper, without those marked under `notPasswords`.
+- **`--upload`** names a folder the workflow uploads, from the project's folder, the same as the
+  upload step's `path`. Give it once for each. One that was not there fails nothing, since a run
+  may leave none, and the log names it: beside a folder that was there, a wrong name is not
+  caught. The search may empty or delete a folder, so name only what your tests write. PDFs can be
+  allowed only in `end-to-end-evidence/` and `integration-evidence/`; `coverage/` and what is in
+  it is searched as a coverage report.
+- **After `--` comes your command**, which runs in the project's folder. If it needs a shell, as
+  with `&&` or a variable, put it in a script or in `bash -c '…'`.
+- **The step fails when the command fails**, with the command's own status, and when the
+  search finds a secret or cannot finish. It writes `evidence=checked` to `$GITHUB_OUTPUT` only when
+  the search finished and found none, after a failed test too, so let each upload wait for that,
+  as above. It does not write it when none of the folders was there. Give each such command
+  a step of its own.
+
+It needs Node.js and git, and no installed package. What stays yours:
+
+- **Name every secret of the workflow.** The command cannot see one you left out, so it is
+  neither searched for nor removed from the log. It covers its own step only, not what another
+  step prints or uploads.
+- **Delete what the job leaves** on a runner of your own. The last step above empties the
+  project's folder; name a file your tests write elsewhere in `pipeline/clean.txt`.
+
+A workflow that does not use the command names its secrets to the picture helper itself: it sets
+`TROPIS_SECRET_NAMES` for the step that runs the tests, to the names separated by commas,
+without spaces. Nothing then cleans its log or searches what it uploads. On another host than
+GitHub, set `CI`, and `GITHUB_OUTPUT` to a file of the job, and upload only when that file says
+`evidence=checked`.
+
 A failure can be read without the job's log, which some readers may not open: an
 agent session in the cloud, for one, may read a run's checks and annotations but not
 its logs. On GitHub, whatever `pipeline.mjs` says when it fails — which stage script
@@ -1103,8 +1182,9 @@ line, and then has it as `GH_TOKEN` too, where `gh` reads it. After a change to 
 your own `project-` copies included, and commit both. The framework checks fail while they
 differ, and when a job of any workflow runs one of your scripts and takes every secret at
 once. In a workflow that is all your own, a step that runs a stage carries the marked
-block around `TROPIS_SECRETS`, which `write` fills; in any other step name each secret it
-needs. Taking a release keeps your list. A run warns when a listed secret does not exist.
+block around `TROPIS_SECRETS`, which `write` fills; in any other step, one that runs
+`pipeline.mjs run-own` included, name each secret it needs. Taking a release keeps your
+list. A run warns when a listed secret does not exist.
 
 A line `production-only: NAME, NAME` marks secrets no pull request's build may be given:
 the checks fail when one is listed for `install`, a stage, `one-test`, or creating,
