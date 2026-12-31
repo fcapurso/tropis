@@ -368,6 +368,9 @@
     },
     "shipped-deploys-can-use-a-github-environment": {
       "state": "planning"
+    },
+    "own-workflows-upload-only-what-is-approved": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -380,6 +383,7 @@
   "moved": {
     "this-repositorys-checks-cannot-write": "2026-12-31T20:02:40Z",
     "shipped-workflows-name-actions-by-exact-commit": "2026-12-31T20:02:43Z",
-    "shipped-deploys-can-use-a-github-environment": "2026-12-31T20:02:46Z"
+    "shipped-deploys-can-use-a-github-environment": "2026-12-31T20:02:46Z",
+    "own-workflows-upload-only-what-is-approved": "2026-12-31T20:02:49Z"
   }
 }
