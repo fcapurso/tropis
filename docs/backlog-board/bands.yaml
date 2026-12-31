@@ -217,17 +217,6 @@ shipped-deploys-can-use-a-github-environment:
   seen:
     status: shaped
     blockers: []
-shipped-workflows-name-actions-by-exact-commit:
-  band: B
-  value: 3
-  valueWhy: "What runs in a project changes only when it takes a release."
-  effort: 2
-  effortWhy: "A few actions to pin, a guard and a routine to refresh them."
-  verdict: "Do next, in release 2."
-  evidence: "2026-12-30: the shipped workflows name actions by tag, such as actions/checkout@v7."
-  seen:
-    status: shaped
-    blockers: []
 tests-that-check-their-own-run-always-run-along:
   band: B
   value: 3

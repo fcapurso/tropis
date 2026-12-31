@@ -12334,7 +12334,7 @@
 
 - id: shipped-workflows-name-actions-by-exact-commit
   title: The workflows Tropis ships use each outside action at an exact commit
-  status: building
+  status: shipped
   value: What runs in a project's pipeline changes only with a release of Tropis. A
     version tag such as v7 can be moved to other code by whoever owns the action.
   acceptanceCriteria:
@@ -12346,7 +12346,18 @@
       today. A project's own workflows are not changed.
   type: improvement
   layer: product
-  modules: []
+  untested:
+    3: The notes are rewritten at each release, so no test holds their words. The fresh review
+      read them.
+  modules:
+    - .github/scripts/shipped-actions.mjs
+    - guards/shipped-actions.test.js
+    - templates/github/tropis-pipeline.yml
+    - templates/github/tropis-docs.yml
+    - templates/github/tropis-framework-checks.yml
+    - templates/github/tropis-one-test.yml
+    - templates/github/tropis-saved-secrets.yml
+    - templates/github/tropis-staging.yml
   refs: [docs/superpowers/plans/2026-12-31-shipped-workflows-name-actions-by-exact-commit.md]
 
 - id: this-repositorys-checks-cannot-write

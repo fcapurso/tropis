@@ -151,3 +151,48 @@ script applies by itself*:
 | 3 | read by the fresh reviewer: the notes are rewritten at each release, so no test holds their words |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+**Task completion.** Tasks 1 to 6 are done. Built from this repository's own interfaces; the form
+`owner/name@<commit> # vX.Y.Z` is the one GitHub's guide to secure use of Actions describes.
+
+**Verification results** (Linux x86_64, node v22.24.0, git 2.43.0, in a Claude Code cloud session):
+
+- `shipped-actions`, 31 cases, passes. On the workflows as they were it failed, and named each line
+  with a tag, such as `templates/github/tropis-docs.yml:47: actions/checkout@v7 is not named by a full
+  commit`.
+- `node .github/scripts/shipped-actions.mjs report`, against GitHub: exit 0, and for each of
+  `actions/checkout v7.0.1`, `actions/setup-node v7.2.0`, `actions/cache v6.1.0` and
+  `actions/upload-artifact v7.0.2` the line `the newest release of its major version`.
+- The replay of the three tests marked **changes**:
+  replay `guards/framework-checks-workflow.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  replay `guards/coverage.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `bash scripts/check-blueprint.sh`: started on `c5bd4dc`, the commit with the work; its result is in the
+  review record. The pull request's required check runs it on the commit that merges.
+- `npm --prefix .tropis test`: 22 suites, 370 tests passed before this report.
+
+**Fresh-agent check of the step in `/release`.** Claude Code 2.1.358 on Linux x86_64, a subagent on
+claude-opus-5-6, with a copy of this repository without a remote, whose workflows held
+`actions/setup-node` at v7.1.0. It was asked to do what `/release` says comes before Stage 1, apart from
+the rule budgets and the trigger probe, and was told that its work was a probe. Its calls, read from
+the session's event list: `node .github/scripts/shipped-actions.mjs report` answered
+`actions/setup-node v7.1.0: v7.2.0 is out` and `exit 1`; it read the section of `CONTRIBUTING.md`, then
+what changed between the two versions; it made a backlog item and a plan; then
+`node .github/scripts/shipped-actions.mjs update` answered with the five files it had updated. It
+stopped before Stage 1 and said what was left. That is what the step is for.
+
+**Scope.** Every file of the diff is in the File Structure table. Built in `../tropis-pin-actions`.
+
+**Judgment calls.**
+
+- `report` ends with 0 when only a new major version is out: it is named, and the release goes on.
+- On a moved version, `update` writes nothing at all, for the other actions neither.
+- The check reads all YAML files under `templates/`, so a new workflow cannot be left out.
+
+**What the plan got wrong.** Nothing in the plan. The probe found that the decision named the script in
+backticks, which `framework-integrity` refuses because no project has that file; it is plain text now.
+
+**Outstanding.** This plan merges after `this-repositorys-checks-cannot-write`. The decision's number
+may change then.
