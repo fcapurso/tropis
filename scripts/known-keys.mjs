@@ -83,7 +83,8 @@ function isPlaceholder(kind, value) {
   return new Set(rest).size < 8 || /^[a-z_.-]+$/.test(rest) || /(?:^|[_-])your[_-]/i.test(rest);
 }
 
-const KEY_HEADER = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/g;
+/** The line a private key starts with. A key follows only where key material does. */
+export const KEY_HEADER = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/g;
 // What stands around a line of a key in a source file: quotes, a plus, a comma, a comment mark.
 const LEAD = /^(?:\/\/\s|[\s"'`,#*>|+])+/;
 const TRAIL = /["'`,;)|\\\s+]+$/;
@@ -148,6 +149,20 @@ function findPrivateKeys(lines) {
 }
 
 /**
+ * The known keys of one text with a prefix of their own, each with its value: for a caller that
+ * takes the value out, never for one that prints it. Private keys are not among them.
+ * @param {string} text
+ * @returns {Generator<{ kind: string, value: string, sha256: string }>}
+ */
+export function* keysIn(text) {
+  for (const kind of KINDS) {
+    for (const [value] of text.matchAll(kind.pattern)) {
+      if (!isPlaceholder(kind, value)) yield { kind: kind.name, value, sha256: sha256(value) };
+    }
+  }
+}
+
+/**
  * The known keys in consecutive lines of one file. A line with `added: false` is read as
  * the surroundings of a private key and is itself no finding.
  * @param {{ line: number, text: string, added?: boolean }[]} lines
@@ -159,11 +174,7 @@ export function findKeys(lines) {
   const found = [];
   for (const { line, text, added } of plain) {
     if (added === false) continue;
-    for (const kind of KINDS) {
-      for (const [value] of text.matchAll(kind.pattern)) {
-        if (!isPlaceholder(kind, value)) found.push({ line, kind: kind.name, sha256: sha256(value) });
-      }
-    }
+    for (const { kind, sha256: hash } of keysIn(text)) found.push({ line, kind, sha256: hash });
   }
   return [...found, ...findPrivateKeys(plain)];
 }

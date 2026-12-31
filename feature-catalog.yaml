@@ -12007,7 +12007,7 @@
 # Release 1.
 - id: stage-output-is-cleaned-before-it-reaches-the-log
   title: A stage's output is cleaned of secrets on its way to the job log
-  status: building
+  status: shipped
   value: Reading a failed run's log, or giving it to someone, gives away no session and
     nothing a test typed. GitHub hides only the values saved as secrets, so a cookie, a
     one-time code or a secret written in another form passes unseen.
@@ -12029,7 +12029,26 @@
       does. A test runs a script that leaves a background loop behind.
   type: improvement
   layer: product
-  blockedBy: [evidence-is-searched-before-it-is-uploaded]
+  modules:
+    - scripts/log-filter.mjs
+    - scripts/find-secrets.mjs
+    - scripts/known-keys.mjs
+    - scripts/evidence-check.mjs
+    - scripts/pipeline.mjs
+  refs: [docs/superpowers/plans/2026-12-30-stage-output-is-cleaned-before-it-reaches-the-log.md]
+
+- id: log-filter-reads-the-rarer-forms-of-a-header
+  title: The log's filter and the evidence search read the rarer forms of a header
+  status: idea
+  value: A token nobody saved as a secret is still printed in a few forms seldom met. They are
+    a header in backticks, or in quotes inside a longer quoted text; one with a semicolon
+    after its closing quote; a digest header or a cookie that holds quotes of its own; a list
+    of raw headers with the name and the value on lines of their own; a private key with a
+    name before each line, as container logs print it; an input element with a greater-than
+    sign inside an attribute.
+  acceptanceCriteria: []
+  type: improvement
+  layer: product
   modules: []
   refs: [docs/superpowers/plans/2026-12-30-stage-output-is-cleaned-before-it-reaches-the-log.md]
 

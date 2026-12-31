@@ -50,7 +50,7 @@ const SIGN_INS = 'saved sign-ins';
 const REPORT = 'an HTML report with a recording inside';
 
 /** What a settings file holds that this check cannot use. The message quotes no value. */
-class SettingsError extends Error {}
+export class SettingsError extends Error {}
 
 const NO_SETTINGS = Object.freeze({
   recordings: false, notPasswords: [], onlyListedPictures: false, videos: [], pdfs: [], allowed: [],
@@ -535,10 +535,10 @@ function judge(files, { search, pictures, only, recordings, keep }) {
 const shown = (name) => name.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029`]/g, '?');
 
 /** The type of an error and its place in these scripts, and nothing it says. */
-function placeOf(error) {
+export function placeOf(error) {
   const type = /^[A-Z]\w{0,40}$/.exec(error?.constructor?.name ?? '')?.[0] ?? 'Error';
   const code = /^[A-Z][A-Z0-9_]{1,40}$/.exec(typeof error?.code === 'string' ? error.code : '')?.[0];
-  const place = /\n\s+at [^\n]*?\b((?:evidence-check|find-secrets|read-archive|known-keys|picture-lists)\.mjs:\d+)/.exec(String(error?.stack ?? ''))?.[1];
+  const place = /\n\s+at [^\n]*?\b((?:evidence-check|find-secrets|read-archive|known-keys|picture-lists|log-filter)\.mjs:\d+)/.exec(String(error?.stack ?? ''))?.[1];
   return `${type}${code ? ` ${code}` : ''}${place ? ` at ${place}` : ''}`;
 }
 

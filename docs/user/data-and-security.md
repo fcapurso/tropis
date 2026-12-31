@@ -94,6 +94,13 @@ values and plain words are not compared. It reads those files on your computer o
 neither prints a value nor sends it anywhere. A commit you make outside such a session
 is not read.
 
+What your pipeline's scripts print is cleaned on its way to the job log, the run's
+annotations and its summary page. The value of each secret the script's step received (six
+characters or more, and not marked as no password), cookies, sign-in headers, tokens, and
+what a test typed into a password or code field are replaced with `[removed]`, line by
+line. It cannot remove a password that nothing marks as one, and it does not clean what
+other steps of your workflows print.
+
 The main branch's ruleset refuses force pushes, deletion and any merge whose checks have
 not passed, and lets nobody bypass it. The release tag ruleset stops a pushed tag being
 moved by anyone but a repository administrator, so a version names the code that was

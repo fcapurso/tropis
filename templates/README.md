@@ -846,6 +846,38 @@ stage wrote `evidence=checked` to the file `$GITHUB_OUTPUT` names: give the step
 such as `stage`, and each upload
 `if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}`.
 
+**What your scripts print is cleaned of secrets on its way to the log.** GitHub hides only the
+values you saved as secrets, as they are written. Where `CI` is set, `pipeline.mjs` runs each
+of your scripts through a filter that removes what the search above looks for: the secrets'
+values in every written form, cookies, sign-in headers, tokens, and what a test typed into a
+password or code field, where the lines around it name the field. The word `[removed]` stands
+in its place, and a last line says what was removed and from how many lines. You turn nothing
+on, and it changes no result: a failed test still fails the stage.
+
+- **Each line is still printed as it comes.** Only a line such as `value: '…'`, or an
+  `<input` printed an attribute a line, waits, for a second at most, for the lines that say
+  what it is. Test counts, errors and names stay as they are; what follows a cookie on its
+  own line may go with it.
+- **Annotations and the run's summary are cleaned too.** What a script writes to
+  `$GITHUB_STEP_SUMMARY` reaches the summary once the script has ended.
+- **`::add-mask::<value>` works as before**, and the filter removes that value from then on, also
+  as a URL or base64 writes it.
+- **A line that still holds something is left out whole**, and so is one longer than a megabyte;
+  a notice says so. If a value that is no password is removed, mark its secret under
+  `notPasswords`, as above.
+- **The log ends with your script.** A process it leaves running can print nothing more, and one
+  that tries is ended by the system: give it a file of its own for its output.
+
+It cannot know what the search above cannot know: the secrets' values come from
+`TROPIS_SECRETS`, less those under six characters and those marked under `notPasswords`. A value
+printed before anything shows that it is secret stays where it was printed, and so does a private
+key whose every line starts with a name, as some container logs print it. An older command that
+hands a value to another step, such as `::set-output`, is cleaned like any line: write to the file
+`$GITHUB_OUTPUT` names instead. It does not clean what your script keeps in files, what
+another step of a workflow prints, or what `pipeline.mjs` reads from a script instead of passing
+on: the answers of `pipeline/branch/list.sh`, `pipeline/branch/deployed.sh` and
+`pipeline/end-to-end-list.sh`.
+
 A failure can be read without the job's log, which some readers may not open: an
 agent session in the cloud, for one, may read a run's checks and annotations but not
 its logs. On GitHub, whatever `pipeline.mjs` says when it fails — which stage script

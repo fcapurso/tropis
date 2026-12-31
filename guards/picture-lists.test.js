@@ -48,7 +48,7 @@ function run(stage, files, {
   };
   spawnSync('git', ['init', '-q', root]);
   mkdirSync(join(root, '.tropis/scripts'), { recursive: true });
-  for (const name of ['pipeline', 'stage-secrets', 'evidence-check', 'find-secrets', 'read-archive', 'known-keys', 'picture-lists']) {
+  for (const name of ['pipeline', 'stage-secrets', 'evidence-check', 'find-secrets', 'read-archive', 'known-keys', 'log-filter', 'picture-lists']) {
     copyFileSync(resolve(here, `../scripts/${name}.mjs`), join(root, `.tropis/scripts/${name}.mjs`));
   }
   if (edit) {

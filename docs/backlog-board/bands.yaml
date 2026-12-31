@@ -170,8 +170,7 @@ own-workflows-can-run-the-same-secret-checks:
   verdict: "Do now, in release 1, once the evidence and log checks exist."
   seen:
     status: shaped
-    blockers:
-      - stage-output-is-cleaned-before-it-reaches-the-log
+    blockers: []
 own-workflows-upload-only-what-is-approved:
   band: B
   value: 3
@@ -247,17 +246,6 @@ shipped-workflows-name-actions-by-exact-commit:
   effortWhy: "A few actions to pin, a guard and a routine to refresh them."
   verdict: "Do next, in release 2."
   evidence: "2026-12-30: the shipped workflows name actions by tag, such as actions/checkout@v7."
-  seen:
-    status: shaped
-    blockers: []
-stage-output-is-cleaned-before-it-reaches-the-log:
-  band: A
-  value: 4
-  valueWhy: "A session cookie or a typed code in a log is hidden by nothing today."
-  effort: 4
-  effortWhy: "A live filter between the stage and the log, with annotations and the summary page."
-  verdict: "Do now, in release 1."
-  evidence: "2026-12-30: pipeline.mjs hands a stage the job log directly (stdio inherit), so nothing can filter it yet."
   seen:
     status: shaped
     blockers: []

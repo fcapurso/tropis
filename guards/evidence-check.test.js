@@ -131,7 +131,7 @@ function run(stage, files, {
     writeFileSync(join(root, path), content);
   };
   spawnSync('git', ['init', '-q', root]);
-  for (const name of ['pipeline.mjs', 'stage-secrets.mjs', 'evidence-check.mjs', 'find-secrets.mjs', 'read-archive.mjs', 'known-keys.mjs', 'picture-lists.mjs']) {
+  for (const name of ['pipeline.mjs', 'stage-secrets.mjs', 'evidence-check.mjs', 'find-secrets.mjs', 'read-archive.mjs', 'known-keys.mjs', 'picture-lists.mjs', 'log-filter.mjs']) {
     mkdirSync(join(root, '.tropis/scripts'), { recursive: true });
     copyFileSync(join(scripts, name), join(root, '.tropis/scripts', name));
   }

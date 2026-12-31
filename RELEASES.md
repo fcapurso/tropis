@@ -132,6 +132,11 @@ below: once the list exists, the checks fail for such a job, naming it.
   keeps a picture only when the helper that took it listed it, whatever a report renamed it to,
   and names what it left out. Your stage's script gets the names of the secrets to cover in
   `TROPIS_SECRET_NAMES`. You can still keep the video of one test, or PDFs made from made-up data.
+- **Share a failed run's log without giving away a session with it.** Your secrets, cookies,
+  sign-in headers, tokens and what a test typed into a password or code field are now removed
+  from what your pipeline's scripts print, from annotations and from the run's summary, and
+  `[removed]` stands in their place. You turn nothing on, and each line still appears as it is
+  printed. A process a script leaves running can no longer print to the log: give it a file.
 
 ## [0.21.0] — 2026-12-24
 
