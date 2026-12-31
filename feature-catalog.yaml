@@ -12351,7 +12351,7 @@
 
 - id: this-repositorys-checks-cannot-write
   title: Tropis's own checks run with a token that can only read
-  status: building
+  status: shipped
   value: Code in a pull request to Tropis cannot change the repository through the
     checks that run it.
   acceptanceCriteria:
@@ -12360,6 +12360,10 @@
     - A guard fails on a job that states no permissions.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - .github/workflows/ci.yml
+    - .github/workflows/try-candidate.yml
+    - .github/scripts/try-candidate.mjs
+    - guards/own-workflow-permissions.test.js
   refs:
     - docs/superpowers/plans/2026-12-31-this-repositorys-checks-cannot-write.md

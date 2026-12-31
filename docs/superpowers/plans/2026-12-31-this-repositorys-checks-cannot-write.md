@@ -120,3 +120,102 @@ From `docs/playbooks/test-strategy.md`:
 | 2 | a case with a job that states none, and the defect planted in the self-check |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+### Task completion
+
+Tasks 1 to 3 are done.
+
+### Verification results
+
+Claude Code 2.1.358, node v22.24.0, git 2.43.0, Linux x86_64, in a Claude Code cloud session, at `7030779`.
+
+- `--guard own-workflow-permissions`: `Guard own-workflow-permissions passed against the export of
+  HEAD.` `release`, `linked-start`, `private-material` and `framework-integrity` passed too.
+- The new guard against the workflows as they were at `db7d84c` named `ci.yml, job release: runs the
+  checks with a token that can write` and the same for `try-candidate.yml, job try`, and each of
+  the three writes without a reason.
+- replay `guards/release.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  15 of its cases fail. They look for the checks in the job `release` or give the script the old
+  form, as the plan's row says.
+- The full self-check runs again as the pull request's required check.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-checks-cannot-write`.
+
+### Judgment calls
+
+- The question whether the documentation can be published comes before the self-check, not after it:
+  it takes a second, and its failure should not cost a whole self-check.
+- `try` refuses a tag that `origin` does not have, with a message of its own.
+- The release job's checkout takes the one commit it tags, without history. The cases run its steps
+  in such a checkout, against a bare repository.
+- The guard names the commands that start the checks in a list. A new command that starts them has
+  to be added to it.
+
+### What the plan got wrong
+
+Nothing found.
+
+### Outstanding
+
+Neither workflow has run on GitHub in its new form: both start only on the main branch and push
+tags. The next release runs them, the candidate try first, which marks a commit but releases nothing.
+
+## Review record
+
+Written by the session that built the plan, from the report of one fresh Claude Code 2.1.358
+subagent on Opus (`opus`, claude-opus-5-6), which reviewed `2009661`. Node v22.24.0, git 2.43.0,
+Linux x86_64, in a Claude Code cloud session. Subagent tokens: 126,242.
+
+### Checks re-run
+
+- By the reviewer: the guards own-workflow-permissions, release, linked-start, private-material,
+  framework-integrity and own-workflow-runners passed. The new guard failed on the workflows as they
+  were, naming both jobs, and on the self-check's planted defect, for the reason it is planted. The
+  plan check passed, and every changed file is in the plan's table.
+- By this session, after the fixes: own-workflow-permissions and release. The self-check on the
+  commit that merges is the pull request's required check.
+
+### Tests changed
+
+- `guards/release.test.js`: **changes**. The release workflow no longer has only the jobs `release`
+  and `docs`, and the script no longer tags and tries in one command; criterion 1 allows it.
+
+  replay `guards/release.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+
+  The 15 cases that failed are those of the release job, the docs job and the candidate try, on what
+  the row names.
+
+### Found
+
+Public exposure: the reviewer read the whole diff for private material: none.
+
+1. A comment in `ci.yml` said that no job whose token can push runs the commit's code, while the docs
+   job builds the documentation, packages included — fixed: it names the release job, and says what
+   the docs job does. Building and pushing the documentation in two jobs is not part of this item:
+   that is no check, and `tropis-docs.yml` is a shipped workflow.
+2. The guard missed checks started in a job that writes through an action or a workflow of this
+   repository, `node --test`, or an install of packages — fixed, with cases: such a job may use none
+   of this repository's actions or workflows but the one for the documentation.
+3. The guard missed a write given through a YAML alias — fixed, with a case.
+4. The backlog item was not yet moved to shipped, and this record was missing — done here.
+
+The fixes are mechanical: the reviewer named each gap, and each has a case that fails without it.
+
+### Outstanding disposition
+
+Both workflows first run in their new form at the next release. No backlog item, since nothing is
+left to build. No manual check: nothing here has a screen.
+
+### Learnings routed
+
+The guard's messages say what to do, and the workflows' comments say why the jobs are apart. No
+other durable change: no project that installs Tropis sees this.
+
+### Merged because
+
+Both criteria are held by the guard and by the cases that run the release's own steps, and every
+finding is answered above.

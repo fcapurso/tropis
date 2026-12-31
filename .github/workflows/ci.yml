@@ -1,12 +1,16 @@
-# The release job. Pull requests and pushes to main run through pipeline.yml,
+# The release. Pull requests and pushes to main run through pipeline.yml,
 # whose unit stage is the self-check. The notes reach main already promoted
-# under the version, through /release's notes commit, so this job commits
-# nothing: it tags the commit it is given, checked to be on main, checks that the
-# notes at that commit name the version and that it is not tagged yet,
-# self-checks that very commit, and pushes only the tag. Anything merged after
-# that commit waits for the next release. After the tag, the docs job publishes the
-# release's documentation to gh-pages through tropis-docs.yml, when the installed
-# release can. It is started by hand, on main, by the developer — never by an agent:
+# under the version, through /release's notes commit, so nothing here commits. The
+# check job takes the commit it is given, checked to be on main, checks that the
+# notes at that commit name the version and that it is not tagged yet, and
+# self-checks that very commit. The release job then tags it and pushes only the tag.
+# Anything merged after that commit waits for the next release. After the tag, the docs
+# job publishes the release's documentation to gh-pages through tropis-docs.yml, when
+# the installed release can. The checks run what the commit and its packages carry, so
+# their token can only read, and the release job, whose token can push, runs none of it:
+# guards/own-workflow-permissions.test.js holds that. The docs job builds the
+# documentation, packages included, in the job that pushes it: tropis-docs.yml is one job.
+# It is started by hand, on main, by the developer — never by an agent:
 #   gh workflow run ci.yml --ref main -f version=<X.Y.Z> -f commit=<full hash>
 name: Self-check and release
 
@@ -23,11 +27,11 @@ on:
         required: true
 
 jobs:
-  release:
-    # Stays on GitHub's runners: it tags a release and publishes its documentation, which cannot be undone.
+  check:
+    # Stays on GitHub's runners: what it passes is tagged as a release, which cannot be undone.
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     outputs:
       docs: ${{ steps.docs.outputs.publish }}
     steps:
@@ -76,10 +80,26 @@ jobs:
       - name: Every rule file is within its word budget
         id: budget
         run: node .github/scripts/rule-budget.mjs check
-      # The commit that is tagged, checked before anything is pushed: a failure here
-      # ends the job, and the tag never leaves the runner.
+      # Whether the installed release at the commit builds the site under
+      # userDocs.root: v0.14.0 cannot, so the release tagged with it publishes nothing.
+      - name: Whether this release's documentation can be published
+        id: docs
+        run: node .github/scripts/release.mjs docs-ready
+      # The commit to tag, checked before anything is pushed: a failure here ends the
+      # run, and nothing is tagged.
       - name: Self-check the commit to tag
         run: bash scripts/check-blueprint.sh
+
+  release:
+    needs: check
+    # Stays on GitHub's runners: it tags a release, which cannot be undone.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # it pushes the release's tag
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
       - name: Tag and push the tag
         env:
           VERSION: ${{ inputs.version }}
@@ -89,17 +109,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "v$VERSION" "$COMMIT" -m "Release v$VERSION"
           git push origin "v$VERSION"
-      # Whether the installed release at the tagged commit builds the site under
-      # userDocs.root: v0.14.0 cannot, so the release tagged with it publishes nothing.
-      - name: Whether this release's documentation can be published
-        id: docs
-        run: node .github/scripts/release.mjs docs-ready
 
   docs:
-    needs: release
-    if: needs.release.outputs.docs == 'true'
+    needs: [check, release]
+    if: needs.check.outputs.docs == 'true'
     permissions:
-      contents: write
+      contents: write # it pushes the built documentation to the gh-pages branch
     uses: ./.github/workflows/tropis-docs.yml
     with:
       commit: ${{ inputs.commit }}

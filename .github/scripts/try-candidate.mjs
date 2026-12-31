@@ -1,7 +1,9 @@
 // This repository's own try of a release candidate, which /release starts before its notes
-// commit: tag a commit of origin/main vX.Y.Z-rc.N, run that tag's check-version against this
-// repository, and record the result. It is run by .github/workflows/try-candidate.yml,
-// because it pushes a tag and a Claude Code cloud session's git connection refuses one;
+// commit: `tag` tags a commit of origin/main vX.Y.Z-rc.N, and `try` runs that tag's
+// check-version against this repository and writes the result. Both are run by
+// .github/workflows/try-candidate.yml, because a Claude Code cloud session's git connection
+// refuses a tag push. They are two commands so that the try, which runs the candidate's
+// code, runs in a job whose token cannot push; `tag` runs nothing of the commit it tags.
 // `record` then puts the run's entry, downloaded from the run, into the releasing checkout.
 // Where docs/verification/ exists the entry is a file of its own there,
 // `<date>-release-candidate-<tag>.md`; otherwise it goes first under the old log's
@@ -19,7 +21,8 @@ const LOG = 'docs/verification-log.md';
 const FOLDER = 'docs/verification';
 const ENTRIES = '## Entries';
 const USAGE = [
-  'usage: node .github/scripts/try-candidate.mjs <X.Y.Z> [--commit <hash>] [--entry <file>] [--run <url>]',
+  'usage: node .github/scripts/try-candidate.mjs tag <X.Y.Z> [--commit <hash>]',
+  '       node .github/scripts/try-candidate.mjs try <vX.Y.Z-rc.N> [--entry <file>] [--run <url>]',
   '       node .github/scripts/try-candidate.mjs record <entry file>',
 ].join('\n');
 
@@ -135,102 +138,75 @@ function record(file) {
   }
 }
 
-/** Reads `<X.Y.Z> [--commit h] [--entry f] [--run u]`; null when it is not that. */
-function parse(argv) {
-  const [version, ...rest] = argv;
-  if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) return null;
-  const options = { version };
-  const names = { '--commit': 'commit', '--entry': 'entry', '--run': 'run' };
-  for (let i = 0; i < rest.length; i += 2) {
-    const name = names[rest[i]];
-    if (!name || rest[i + 1] === undefined || name in options) return null;
-    options[name] = rest[i + 1];
+/** Reads `--<name> <value>` pairs, each name of `names` at most once; null when it is not that. */
+function parse(argv, names) {
+  const options = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    const name = names.find((n) => argv[i] === `--${n}`);
+    if (!name || argv[i + 1] === undefined || name in options) return null;
+    options[name] = argv[i + 1];
   }
-  if (options.commit !== undefined && !/^[0-9a-f]{40}$/.test(options.commit)) return null;
   return options;
 }
 
-/** @returns {number} the exit status */
-export function main(argv) {
-  if (argv[0] === 'record') {
-    if (argv.length !== 2) {
-      console.error(USAGE);
-      return 2;
-    }
-    return record(argv[1]);
-  }
-  const options = parse(argv);
-  if (!options) {
-    console.error(USAGE);
-    return 2;
-  }
-  const { version } = options;
+/** The clean checkout this runs in, with origin's main and tags fetched. */
+function openCheckout() {
   const top = sh('git', ['rev-parse', '--show-toplevel']);
-  if (top.status !== 0) {
-    console.error(`try-candidate: not in a git checkout: ${firstLine(top)}`);
-    return 1;
-  }
+  if (top.status !== 0) throw new Error(`not in a git checkout: ${firstLine(top)}`);
   const root = top.stdout.trim();
   const git = (...args) => sh('git', ['-C', root, ...args]);
   if (git('status', '--porcelain').stdout.trim() !== '') {
-    console.error('try-candidate: the checkout has uncommitted changes; commit or remove them first.');
-    return 1;
+    throw new Error('the checkout has uncommitted changes; commit or remove them first.');
   }
   const fetched = git('fetch', '-q', 'origin', '--tags');
-  if (fetched.status !== 0) {
-    console.error(`try-candidate: could not fetch origin: ${firstLine(fetched)}`);
-    return 1;
-  }
-  const head = git('rev-parse', 'origin/main');
-  if (head.status !== 0) {
-    console.error(`try-candidate: could not read origin/main: ${firstLine(head)}`);
-    return 1;
-  }
-  let commit = head.stdout.trim();
-  if (options.commit) {
-    if (git('merge-base', '--is-ancestor', options.commit, 'origin/main').status !== 0) {
-      console.error(`try-candidate: ${options.commit} is not on origin/main.`);
-      return 1;
-    }
-    commit = options.commit;
-  }
-  const tag = nextCandidate(git('tag', '--list').stdout.split('\n').filter(Boolean), version);
+  if (fetched.status !== 0) throw new Error(`could not fetch origin: ${firstLine(fetched)}`);
+  return { root, git };
+}
 
-  // The tag goes up before the try, so it names what was tried even if the try dies.
-  const tagged = git('tag', '-a', tag, commit, '-m', `Release candidate ${tag}, tried on this repository`);
-  if (tagged.status !== 0) {
-    console.error(`try-candidate: could not tag ${tag}: ${firstLine(tagged)}`);
-    return 1;
+/** Tags `commit`, or origin/main, as the next candidate for `version`, and pushes the tag. */
+function tagCandidate(version, { commit: given }) {
+  const { git } = openCheckout();
+  const head = git('rev-parse', 'origin/main');
+  if (head.status !== 0) throw new Error(`could not read origin/main: ${firstLine(head)}`);
+  if (given && git('merge-base', '--is-ancestor', given, 'origin/main').status !== 0) {
+    throw new Error(`${given} is not on origin/main.`);
   }
+  const commit = given ?? head.stdout.trim();
+  const tag = nextCandidate(git('tag', '--list').stdout.split('\n').filter(Boolean), version);
+  const tagged = git('tag', '-a', tag, commit, '-m', `Release candidate ${tag}, tried on this repository`);
+  if (tagged.status !== 0) throw new Error(`could not tag ${tag}: ${firstLine(tagged)}`);
   const pushed = git('push', '-q', 'origin', `refs/tags/${tag}`);
   if (pushed.status !== 0) {
     git('tag', '-d', tag);
-    console.error(`try-candidate: could not push ${tag}: ${firstLine(pushed)}`);
-    return 1;
+    throw new Error(`could not push ${tag}: ${firstLine(pushed)}`);
   }
+  // The tag alone: the workflow hands what this prints to the job that tries it.
+  console.log(tag);
+  return 0;
+}
 
+/** Runs the check-version of `tag` on a clone of this repository at the same commit. */
+function tryCandidate(tag, options) {
+  const { root, git } = openCheckout();
+  const at = git('rev-parse', '-q', '--verify', `refs/tags/${tag}^{commit}`);
+  if (at.status !== 0) throw new Error(`origin has no tag ${tag}.`);
+  const commit = at.stdout.trim();
   const tmp = mkdtempSync(join(tmpdir(), 'try-candidate-'));
   try {
     const tropis = join(tmp, 'tropis');
     const project = join(tmp, 'project');
     for (const dir of [tropis, project]) {
       const cloned = sh('git', ['clone', '-q', '--no-hardlinks', root, dir]);
-      if (cloned.status !== 0) {
-        console.error(`try-candidate: could not clone ${root}: ${firstLine(cloned)}`);
-        return 1;
-      }
+      if (cloned.status !== 0) throw new Error(`could not clone ${root}: ${firstLine(cloned)}`);
     }
-    // The clones carry the tag made above, so check-version finds it on the tropis
-    // clone's HEAD and takes it as the target.
+    // The clones carry the tag, so check-version finds it on the tropis clone's HEAD and
+    // takes it as the target.
     for (const args of [
       [tropis, 'checkout', '-q', '--detach', tag],
       [project, 'checkout', '-q', '-B', 'main', commit],
     ]) {
       const done = sh('git', ['-C', ...args]);
-      if (done.status !== 0) {
-        console.error(`try-candidate: could not prepare the scratch copies: ${firstLine(done)}`);
-        return 1;
-      }
+      if (done.status !== 0) throw new Error(`could not prepare the scratch copies: ${firstLine(done)}`);
     }
 
     const checked = sh('node', [join(tropis, 'scripts/check-version.mjs'), project], { cwd: tmp });
@@ -249,6 +225,30 @@ export function main(argv) {
     return ok ? 0 : 1;
   } finally {
     rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+/** @returns {number} the exit status */
+export function main(argv) {
+  const [command, subject = '', ...rest] = argv;
+  if (command === 'record' && argv.length === 2) return record(subject);
+  let run = null;
+  if (command === 'tag' && /^\d+\.\d+\.\d+$/.test(subject)) {
+    const options = parse(rest, ['commit']);
+    if (options && /^[0-9a-f]{40}$/.test(options.commit ?? '0'.repeat(40))) run = () => tagCandidate(subject, options);
+  } else if (command === 'try' && /^v\d+\.\d+\.\d+-rc\.\d+$/.test(subject)) {
+    const options = parse(rest, ['entry', 'run']);
+    if (options) run = () => tryCandidate(subject, options);
+  }
+  if (!run) {
+    console.error(USAGE);
+    return 2;
+  }
+  try {
+    return run();
+  } catch (error) {
+    console.error(`try-candidate: ${error.message}`);
+    return 1;
   }
 }
 
