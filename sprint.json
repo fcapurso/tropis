@@ -362,6 +362,9 @@
   "marks": {
     "this-repositorys-checks-cannot-write": {
       "state": "planning"
+    },
+    "shipped-workflows-name-actions-by-exact-commit": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -372,6 +375,7 @@
     "own-workflows-upload-only-what-is-approved": "opus"
   },
   "moved": {
-    "this-repositorys-checks-cannot-write": "2026-12-31T20:02:40Z"
+    "this-repositorys-checks-cannot-write": "2026-12-31T20:02:40Z",
+    "shipped-workflows-name-actions-by-exact-commit": "2026-12-31T20:02:43Z"
   }
 }
