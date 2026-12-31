@@ -460,7 +460,7 @@ describe('the shipped workflows', () => {
         },
         {
           if: "${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}",
-          uses: 'actions/upload-artifact@v7',
+          uses: expect.stringMatching(/^actions\/upload-artifact@/),
           with: { name: `tropis-coverage-${stage}`, path: `coverage/${stage}/`, 'if-no-files-found': 'ignore' },
         },
       ]]);

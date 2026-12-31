@@ -6520,3 +6520,36 @@ workflow knows which of its variables is one. Where several folders are named, o
 there is only named in the log, because tests may leave none; so a wrong name beside a right one is
 not caught. The command covers its own step. Deleting what a job leaves on a project's own runner stays
 a step of the workflow, since the upload comes between.
+
+## FW-165: Shipped workflows name each outside action by commit, and this repository looks for newer ones before each release
+
+**Covers:** GitHub Actions, uses, version tags, pinned commits, Dependabot, shipped workflows, /release
+
+**Date:** 2026-12-31 · **Status:** Accepted; built by the backlog item
+`shipped-workflows-name-actions-by-exact-commit`.
+
+**Context:** The shipped workflows used actions by a version tag, such as `actions/checkout@v7`.
+Whoever owns the action moves that tag at each of its releases, and can move it to anything. So a
+project's pipeline could change on a day the project changed nothing. Naming a commit stops that, and
+stops fixes arriving by themselves too.
+
+**Decision:** (1) Each outside action in a shipped workflow is named by its full commit, with its
+whole version in a comment, and stands at one commit everywhere. The guard `shipped-actions` holds
+it. (2) .github/scripts/shipped-actions.mjs, this repository's own, compares each commit with the
+action's tags and writes newer ones. `/release` here runs it before the pre-flight, because a commit
+reaches a project only with a release. (3) It takes newer releases of the same major version. A new
+major version is named, and gets a backlog item. (4) A version whose tag names another commit than
+ours is reported and never followed. (5) A project's own workflows are left alone, a copy of the
+pipeline it keeps included, and the operator guide says so.
+
+**Rejected:**
+- *Dependabot here.* It opens a pull request whenever an action has a release. The pipeline refuses
+  one without a backlog item, and between two of our releases it helps nobody.
+- *Checking in the release job.* A release of an action in the middle of ours would stop it.
+- *A check in each project.* It would hold a project to a choice about its own workflows.
+- *Only the major version in the comment.* It could not be compared with a tag that stays, and a
+  reader could not tell which release runs.
+
+**Consequences:** Between two releases of Tropis a project does not get a fix made to an action; one
+that cannot wait is a reason to release. The commits hold the actions' own code, not what an action
+fetches while it runs. Tropis's own workflows that are not shipped still use version tags.

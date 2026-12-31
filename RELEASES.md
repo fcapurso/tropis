@@ -17,7 +17,24 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+### What to do by hand
+
+**Correct a test of your own that names an action's version.** Skip this step if no test or
+script of yours reads the workflow files Tropis ships. Those files now say, for example,
+`actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1` where they said
+`actions/checkout@v7`. A test that looks for `@v7` there fails after the update: have it look
+for the action's name only, since the commit changes with releases of Tropis.
+
+### What you can now do
+
+- **Know that the pipeline's actions change only when you take a release.** The workflows Tropis
+  ships name each outside action by an exact commit, with its version beside it. A version tag
+  such as `v7` can be moved to other code by whoever owns the action. The commits are the ones
+  those tags name today, so nothing else about your runs changes, and we look for newer
+  versions of the actions before each release of Tropis.
+- **Your own workflows are not changed.** If you keep a copy of the pipeline in
+  `.github/workflows/project-pipeline.yml`, it still names versions. To get the same, take
+  the commit and version of each action from `.github/workflows/tropis-pipeline.yml`.
 
 ## [0.22.0] — 2026-12-31
 

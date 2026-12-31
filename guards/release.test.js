@@ -1556,6 +1556,16 @@ describeIf('this repository\'s /release', () => {
     expect(existsSync(join(releaseRoot, 'docs/trigger-probes.md'))).toBe(true);
   });
 
+  // covers unit: shipped-workflows-name-actions-by-exact-commit#2
+  it('looks for newer releases of the shipped actions in its before-preflight block', () => {
+    const block = fillIns(readFileSync(releaseCommand, 'utf8')).find((f) => f.name === 'before-preflight');
+    expect(block).toBeDefined();
+    const text = block.body.join('\n');
+    expect(text).toContain('shipped-actions.mjs report');
+    expect(text).toContain('CONTRIBUTING.md');
+    expect(existsSync(join(releaseRoot, '.github/scripts/shipped-actions.mjs'))).toBe(true);
+  });
+
   const commandsDir = join(releaseRoot, '.claude/commands');
   const prune = () => readFileSync(join(commandsDir, 'rule-prune.md'), 'utf8').replace(/\s+/g, ' ');
 

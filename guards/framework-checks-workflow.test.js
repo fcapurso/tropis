@@ -108,7 +108,7 @@ const KEEP_STEPS = [
   {
     id: 'kept',
     if: "${{ steps.keep.outputs.key != '' }}",
-    uses: 'actions/cache@v6',
+    uses: expect.stringMatching(/^actions\/cache@/),
     with: { path: '${{ steps.keep.outputs.paths }}', key: '${{ steps.keep.outputs.key }}' },
   },
   {

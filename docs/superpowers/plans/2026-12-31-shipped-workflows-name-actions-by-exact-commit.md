@@ -151,3 +151,125 @@ script applies by itself*:
 | 3 | read by the fresh reviewer: the notes are rewritten at each release, so no test holds their words |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+**Task completion.** Tasks 1 to 6 are done. Built from this repository's own interfaces; the form
+`owner/name@<commit> # vX.Y.Z` is the one GitHub's guide to secure use of Actions describes.
+
+**Verification results** (Linux x86_64, node v22.24.0, git 2.43.0, in a Claude Code cloud session):
+
+- `shipped-actions`, 31 cases, passes. On the workflows as they were it failed, and named each line
+  with a tag, such as `templates/github/tropis-docs.yml:47: actions/checkout@v7 is not named by a full
+  commit`.
+- `node .github/scripts/shipped-actions.mjs report`, against GitHub: exit 0, and for each of
+  `actions/checkout v7.0.1`, `actions/setup-node v7.2.0`, `actions/cache v6.1.0` and
+  `actions/upload-artifact v7.0.2` the line `the newest release of its major version`.
+- The replay of the three tests marked **changes**:
+  replay `guards/framework-checks-workflow.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  replay `guards/coverage.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `bash scripts/check-blueprint.sh`: started on `c5bd4dc`, the commit with the work; its result is in the
+  review record. The pull request's required check runs it on the commit that merges.
+- `npm --prefix .tropis test`: 22 suites, 370 tests passed before this report.
+
+**Fresh-agent check of the step in `/release`.** Claude Code 2.1.358 on Linux x86_64, a subagent on
+claude-opus-5-6, with a copy of this repository without a remote, whose workflows held
+`actions/setup-node` at v7.1.0. It was asked to do what `/release` says comes before Stage 1, apart from
+the rule budgets and the trigger probe, and was told that its work was a probe. Its calls, read from
+the session's event list: `node .github/scripts/shipped-actions.mjs report` answered
+`actions/setup-node v7.1.0: v7.2.0 is out` and `exit 1`; it read the section of `CONTRIBUTING.md`, then
+what changed between the two versions; it made a backlog item and a plan; then
+`node .github/scripts/shipped-actions.mjs update` answered with the five files it had updated. It
+stopped before Stage 1 and said what was left. That is what the step is for.
+
+**Scope.** Every file of the diff is in the File Structure table. Built in `../tropis-pin-actions`.
+
+**Judgment calls.**
+
+- `report` ends with 0 when only a new major version is out: it is named, and the release goes on.
+- On a moved version, `update` writes nothing at all, for the other actions neither.
+- The check reads all YAML files under `templates/`, so a new workflow cannot be left out.
+
+**What the plan got wrong.** Nothing in the plan. The probe found that the decision named the script in
+backticks, which `framework-integrity` refuses because no project has that file; it is plain text now.
+
+**Outstanding.** This plan merges after `this-repositorys-checks-cannot-write`. The decision's number
+may change then.
+
+## Review record
+
+Written by the session that built the plan, from the report of one fresh Claude Code 2.1.358 subagent
+on Opus (`opus`, claude-opus-5-6). Node v22.24.0, git 2.43.0, Linux x86_64, in a Claude Code cloud
+session. Subagent tokens: 130,864.
+
+### Checks re-run
+
+By the reviewer: `--guard` for shipped-actions (31 passed), framework-checks-workflow (11), coverage (24),
+pipeline (497), saved-secrets (55), clean-job (17), linked-start (38), contributing-page (3),
+decision-titles (17), private-material (30), framework-integrity (1) and release (123); the release guard
+on a full copy, 130 of 130; `shipped-actions.mjs report` against GitHub, exit 0; each pinned commit
+compared with `git ls-remote --tags`, equal to its major tag and its whole version; the replay;
+`dispatch.mjs --check`; `npm --prefix .tropis test`, 370 passed. In throwaway copies a tag, a second
+commit of one action, an update that follows a moved tag, and versions compared as text each turned
+the guard red. It did not open the calls of the fresh-agent check.
+
+By this session: `bash scripts/check-blueprint.sh` on `c5bd4dc` ended in `Self-check passed`. On the
+commit that merges it is the pull request's required check.
+
+### Tests changed
+
+- `guards/framework-checks-workflow.test.js`, changes: the restore step no longer uses
+  `actions/cache@v6` (criterion 1). It failed on that expectation.
+  replay `guards/framework-checks-workflow.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/coverage.test.js`, changes: the upload step no longer uses `actions/upload-artifact@v7`
+  (criterion 1). It failed on that expectation.
+  replay `guards/coverage.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/pipeline.test.js`, changes: the two evidence uploads no longer use
+  `actions/upload-artifact@v7` (criterion 1). Its two cases failed on that expectation, and no other did.
+  replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/release.test.js`, adapts: its diff, read on its own, adds one case and moves no expectation.
+
+### Found
+
+Public exposure: the reviewer read the whole diff and the commit messages for private material: nothing.
+
+Search guidance: `user-docs.mjs check` passes, with two warnings on settings this repository does not
+set. The changed page keeps its title, description and links, and the new paragraph fits its heading:
+nothing.
+
+1. The number of the decision is used on two other branches — settled at the rebase: whoever merges
+   later takes the next free one.
+2. The plan it merges after was still being built — it has shipped since.
+3. The fresh-agent check belongs in the commit body — fixed: the squash message carries it.
+4. An action left behind on purpose would be reported at every release, with nothing saying that the
+   release may go on — fixed in `/release` and `CONTRIBUTING.md`, which also says to put back every line.
+5. The notes and the user page promised that each release brings the actions up to date — fixed: they say
+   that newer versions are looked for before each one.
+6. The user page said that only GitHub's own actions are used, which no check holds — fixed: it no longer
+   says so.
+7. `/release` ran the report before anything said that the checkout is current — fixed, with a `git pull`.
+8. The script alone does not see a `uses` written in braces — kept: the guard refuses that form, and the
+   script's header now says so.
+9. The operator guide's example names versions and did not say why — fixed.
+10. The cases with real git repositories are tagged `unit` — kept: the script only reads tags there, and
+    what is proved is its own answer. The `release` guard was missing from the plan's table of checks; it
+    ran.
+
+The fixes are to wording, as the reviewer proposed them, and change no code, so they got no review of
+their own.
+
+### Outstanding disposition
+
+No manual check: nothing here has a screen. The workflows first run with these commits when this
+repository installs the next release, and in the candidate try before it. This repository's own
+workflows, `ci.yml` and `try-candidate.yml`, still use version tags: that is an idea in the backlog,
+`tropis-own-workflows-name-actions-by-exact-commit`.
+
+### Learnings routed
+
+The decision record holds the reasons, and `CONTRIBUTING.md` the routine. No other durable change.
+
+### Merged because
+
+Every finding is answered above, and none was about what the code does.
