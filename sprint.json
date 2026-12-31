@@ -450,6 +450,9 @@
       "GIFs and PNGs of one pixel, and the picture Playwright puts in its own report, do not count as pictures; otherwise reports would be left out.",
       "Coverage reports are left as they are; the guide says not to put test pictures there.",
       "Tried on real Playwright output but not run on GitHub; the first project that turns it on is the first real run."
+    ],
+    "stage-output-is-cleaned-before-it-reaches-the-log": [
+      "If the project's settings cannot be read, the filter removes every secret and the script still runs."
     ]
   },
   "models": {
