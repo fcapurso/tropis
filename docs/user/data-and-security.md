@@ -65,6 +65,11 @@ workflow that calls the pipeline asks for no more than it needs: to read runs an
 and to label pull requests where the project gives each one an environment.
 `node .tropis/scripts/pipeline.mjs permissions` says what your workflow withholds.
 
+The workflows Tropis ships use only GitHub's own actions, such as the one that checks out
+your code, each named by an exact commit. A version tag can be moved to other code; a commit
+cannot. So these actions change only when you take a release of Tropis, which also
+brings the fixes made to those actions. Your own workflows are left as you wrote them.
+
 On GitHub, the pipeline searches the commits of each pull request, and of each push to your
 main branch, for keys and tokens with a recognisable form, such as a GitHub token or a
 private key, and holds the merge on one. It says where the key is and never prints it. It

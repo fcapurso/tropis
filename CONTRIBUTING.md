@@ -54,6 +54,30 @@ The source folders (`rules/`, `framework/`, `commands/`, `scripts/`, `guards/`,
 `templates/`) are the next release. The installed copies in .claude/ and .tropis/ are the
 last one, and change only by installing a release.
 
+## The shipped workflows' actions
+
+The workflows in `templates/github/` name each outside action by its full commit, with its
+version in a comment, so what runs in a project changes only when it takes a release. A fix
+in an action therefore reaches nobody by itself: somebody here has to look for it.
+
+- **When.** Before each release, from `/release`. A new commit reaches a project only with a
+  release, so a fix that cannot wait for the next one is a reason to make one.
+- **Look.** `node .github/scripts/shipped-actions.mjs report` asks each action's repository
+  for its versions. It names an action that has a newer release, or whose version now names
+  another commit.
+- **A newer release of the same major version** is work with a backlog item, like any change
+  here. Read its release notes and the comparison the report links, for what it does to our
+  workflows. Then `node .github/scripts/shipped-actions.mjs update` writes the new commits and
+  versions, and the self-check checks them. To leave one out, put its old line back, and say
+  why in the backlog item.
+- **A new major version** is only named. It can need changes in the workflows, so it gets a
+  backlog item of its own, and the release does not wait for it.
+- **A version that names another commit than ours** was moved or deleted by whoever owns the
+  action. Ours keeps running the code we took. Take no version of that action until you know
+  why it moved, and tell the maintainer before the release goes on.
+
+`guards/shipped-actions.test.js` fails on an action named in any other way.
+
 ## Not yet
 
 A pull request from a fork runs the pipeline once the maintainer approves the run.

@@ -5250,7 +5250,7 @@ describe('GitHub workflow', () => {
       expect(upload.id).toBe('evidence');
       expect(steps[stage].id).toBe('stage');
       expect(upload.if).toBe("${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}");
-      expect(upload.uses).toBe('actions/upload-artifact@v7');
+      expect(upload.uses).toMatch(/^actions\/upload-artifact@/);
       expect(upload.with).toEqual({
         name: 'end-to-end-evidence',
         path: 'end-to-end-evidence/',
@@ -5285,7 +5285,7 @@ describe('GitHub workflow', () => {
     expect(steps.indexOf(upload)).toBeGreaterThan(run);
     expect(steps[run].id).toBe('stage');
     expect(upload.if).toBe("${{ failure() && steps.stage.outputs.evidence == 'checked' }}");
-    expect(upload.uses).toBe('actions/upload-artifact@v7');
+    expect(upload.uses).toMatch(/^actions\/upload-artifact@/);
     expect(upload.with).toEqual({
       name: 'integration-evidence',
       path: 'integration-evidence/',

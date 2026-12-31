@@ -76,7 +76,7 @@ jobs:
       create: ${{ steps.plan.outputs.create }}
       sweep: ${{ steps.sweep.outputs.sweep }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       # Whether a push may sweep: branch-sweep starts on a push only when the project
@@ -95,7 +95,7 @@ jobs:
               echo '::warning::No environment was swept. pipeline/branch/ has no list.sh, so an environment whose removal failed, or whose pull request closed in merge conflict, stays. Copy .tropis/templates/branch-list.sh to pipeline/branch/list.sh and fill it.'
             fi
           fi
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -180,7 +180,7 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept
         if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.keep.outputs.paths }}
           key: ${{ steps.keep.outputs.key }}
@@ -289,8 +289,8 @@ jobs:
     if: ${{ !cancelled() && (needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped') && needs.plan.outputs.sanity == 'run' }}
     runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -304,7 +304,7 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept
         if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.keep.outputs.paths }}
           key: ${{ steps.keep.outputs.key }}
@@ -328,7 +328,7 @@ jobs:
       # Keeps the stage's coverage report, the test tool's whole folder, as a
       # download on the run, once the stage's step has searched it for secrets.
       - if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tropis-coverage-sanity
           path: coverage/sanity/
@@ -342,8 +342,8 @@ jobs:
     if: ${{ !cancelled() && (needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped') && needs.plan.outputs.unit == 'run' }}
     runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -357,7 +357,7 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept
         if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.keep.outputs.paths }}
           key: ${{ steps.keep.outputs.key }}
@@ -381,7 +381,7 @@ jobs:
       # Keeps the stage's coverage report, the test tool's whole folder, as a
       # download on the run, once the stage's step has searched it for secrets.
       - if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tropis-coverage-unit
           path: coverage/unit/
@@ -395,8 +395,8 @@ jobs:
     if: ${{ !cancelled() && (needs.plan.outputs.framework-result == 'success' || needs.plan.outputs.framework == 'skipped') && needs.plan.outputs.integration == 'run' }}
     runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -410,7 +410,7 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept
         if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.keep.outputs.paths }}
           key: ${{ steps.keep.outputs.key }}
@@ -434,14 +434,14 @@ jobs:
       # Keeps the stage's coverage report, the test tool's whole folder, as a
       # download on the run, once the stage's step has searched it for secrets.
       - if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tropis-coverage-integration
           path: coverage/integration/
           if-no-files-found: ignore
       # Only on a failure, and only once the stage's step has searched it for secrets.
       - if: ${{ failure() && steps.stage.outputs.evidence == 'checked' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: integration-evidence
           path: integration-evidence/
@@ -464,10 +464,10 @@ jobs:
       queue: max
     steps:
       # Telling what the main branch owes reads its history.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: ${{ needs.plan.outputs.end-to-end-owed == 'yes' && '0' || '1' }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -481,7 +481,7 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept
         if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.keep.outputs.paths }}
           key: ${{ steps.keep.outputs.key }}
@@ -519,7 +519,7 @@ jobs:
       # Keeps the stage's coverage report, the test tool's whole folder, as a
       # download on the run, once the stage's step has searched it for secrets.
       - if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tropis-coverage-end-to-end
           path: coverage/end-to-end/
@@ -531,7 +531,7 @@ jobs:
       # only when it finished and found none; without that nothing is uploaded.
       - id: evidence
         if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: end-to-end-evidence
           path: end-to-end-evidence/
@@ -563,8 +563,8 @@ jobs:
       group: tropis-env-${{ github.repository }}-${{ github.event.pull_request.head.ref || 'shared' }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -578,7 +578,7 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept
         if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.keep.outputs.paths }}
           key: ${{ steps.keep.outputs.key }}
@@ -614,8 +614,8 @@ jobs:
       group: tropis-env-${{ github.repository }}-${{ github.event.pull_request.head.ref || 'shared' }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -629,7 +629,7 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept
         if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.keep.outputs.paths }}
           key: ${{ steps.keep.outputs.key }}
@@ -661,7 +661,7 @@ jobs:
       # Keeps the stage's coverage report, the test tool's whole folder, as a
       # download on the run, once the stage's step has searched it for secrets.
       - if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tropis-coverage-end-to-end
           path: coverage/end-to-end/
@@ -673,7 +673,7 @@ jobs:
       # only when it finished and found none; without that nothing is uploaded.
       - id: evidence
         if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: end-to-end-evidence
           path: end-to-end-evidence/
@@ -704,10 +704,10 @@ jobs:
       cancel-in-progress: false
       queue: max
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -721,7 +721,7 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept
         if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.keep.outputs.paths }}
           key: ${{ steps.keep.outputs.key }}
@@ -768,7 +768,7 @@ jobs:
       # Keeps the stage's coverage report, the test tool's whole folder, as a
       # download on the run, once the stage's step has searched it for secrets.
       - if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tropis-coverage-end-to-end
           path: coverage/end-to-end/
@@ -780,7 +780,7 @@ jobs:
       # only when it finished and found none; without that nothing is uploaded.
       - id: evidence
         if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: end-to-end-evidence
           path: end-to-end-evidence/
@@ -809,8 +809,8 @@ jobs:
     outputs:
       deploy: ${{ steps.gate.outputs.deploy }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -848,8 +848,8 @@ jobs:
       group: tropis-env-${{ github.repository }}-${{ github.event.pull_request.head.ref || 'shared' }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -863,7 +863,7 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept
         if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.keep.outputs.paths }}
           key: ${{ steps.keep.outputs.key }}
@@ -905,10 +905,10 @@ jobs:
       group: tropis-env-${{ github.repository }}-${{ github.event.pull_request.head.ref || 'shared' }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -922,7 +922,7 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept
         if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.keep.outputs.paths }}
           key: ${{ steps.keep.outputs.key }}
@@ -969,10 +969,10 @@ jobs:
       group: tropis-branch-sweep-${{ github.repository }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -986,7 +986,7 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept
         if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.keep.outputs.paths }}
           key: ${{ steps.keep.outputs.key }}

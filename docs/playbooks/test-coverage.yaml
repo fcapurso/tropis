@@ -337,6 +337,8 @@ paths:
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/runner-choice.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/shipped-actions.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/set-up-project.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/sprint.test.js
@@ -403,6 +405,8 @@ paths:
     automated: guards/v8-coverage-lcov.test.js
   - path: .github/scripts/rule-budget.mjs
     automated: guards/rule-budget.test.js
+  - path: .github/scripts/shipped-actions.mjs
+    automated: guards/shipped-actions.test.js
   - path: .github/scripts/trigger-probe.mjs
     automated: guards/trigger-probe.test.js
   - path: .github/scripts/release.mjs

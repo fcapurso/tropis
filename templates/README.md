@@ -1649,7 +1649,10 @@ Tropis ships the pipeline and replaces its copy on update. To own the pipeline,
 copy `.github/workflows/tropis-pipeline.yml` to
 `.github/workflows/project-pipeline.yml` and point
 `.github/workflows/pipeline.yml` at that copy. Tropis keeps installing its own
-file, and an update tells you when that file changed.
+file, and an update tells you when that file changed. The workflows Tropis ships name
+each outside action, such as `actions/checkout`, by an exact commit, and an update brings
+those up to date. Your copy keeps the commits it was made with until you change them, so
+take over the new ones when an update says the file changed.
 
 Commands you will type here: `/idea`, `/feature`, `/next`, `/refresh-board`,
 `/refresh-readme`, `/dispatch`, `/sprint`, `/capture-learning`.

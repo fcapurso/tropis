@@ -177,6 +177,12 @@ merge.
   pass ran, its pull request has merged and the main branch is green. Where it
   shortened a rule file or removed an instruction, Stage 3's notes name them under the
   closing small-corrections heading.
+- Shipped actions: before Stage 1, run `node .github/scripts/shipped-actions.mjs report`
+  in the main checkout. On exit 0 go on, after capturing with `/idea` a new major version
+  it names that the backlog does not hold yet. On exit 1 do what `CONTRIBUTING.md`, *The
+  shipped workflows' actions*, says; a newer release taken reaches the main branch, green,
+  before Stage 1. On exit 2 it could not tell: show its line and ask the developer whether to
+  release without it.
 - Trigger probe: before Stage 1, from a paperwork worktree of `origin/main`, run
   `node .github/scripts/trigger-probe.mjs run`, signed in to the developer's own plan,
   never a key billed per use, and only where the developer's own user-level
