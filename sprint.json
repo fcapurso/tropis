@@ -393,7 +393,8 @@
     ],
     "own-workflows-upload-only-what-is-approved": [
       "An approval, with a reason, in .tropis/project.json covers what the step uploads today. Another path, command or setting asks again; a new version of the action does not.",
-      "The check knows a list of common upload actions and commands; the guide says what it cannot see, such as a path set outside the step or an upload inside a script."
+      "The check knows a list of common upload actions and commands; the guide says what it cannot see, such as a path set outside the step or an upload inside a script.",
+      "An approval whose step is gone fails nothing."
     ]
   },
   "models": {
