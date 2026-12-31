@@ -17,6 +17,10 @@ on:
         description: Node.js version for the run
         type: string
         default: '22'
+      staging-environment:
+        description: The GitHub environment the deploy to staging runs in. Empty means none.
+        type: string
+        default: ''
 
 # npm cache: as in tropis-pipeline.yml, keyed on the project's lock files, and only
 # when one exists.
@@ -109,8 +113,11 @@ jobs:
         if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
         run: node .tropis/scripts/pipeline.mjs clean
 
+  # environment: the one the project names in staging.yml, whose secrets then reach this job
+  # and not the stages before it; an empty name is none. Never on a pull request.
   deploy:
     needs: stages
+    environment: ${{ !startsWith(github.event_name, 'pull_request') && inputs.staging-environment || '' }}
     runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
     concurrency:
       group: tropis-staging-${{ github.repository }}

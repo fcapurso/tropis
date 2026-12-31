@@ -221,7 +221,7 @@ export function scriptEnv(root, job) {
   }
   if (list !== null && env.GH_TOKEN === undefined && env[RUN_TOKEN] !== undefined) env.GH_TOKEN = env[RUN_TOKEN];
   if (absent.length > 0) {
-    warnOnRun(`${SECRETS_LIST} lists ${absent.join(', ')} for ${job}, and this step was given no such secret. Check the name, or add the secret to the repository.${job === 'install' ? ' A workflow of your own needs a step that runs pipeline.mjs install, copied with its block from .github/workflows/tropis-*.yml.' : ''} A pull request from a fork is given none.`);
+    warnOnRun(`${SECRETS_LIST} lists ${absent.join(', ')} for ${job}, and this step was given no such secret. Check the name, or add the secret to the repository, or to the GitHub environment where this job runs in one.${job === 'install' ? ' A workflow of your own needs a step that runs pipeline.mjs install, copied with its block from .github/workflows/tropis-*.yml.' : ''} A pull request from a fork is given none.`);
   }
   return env;
 }

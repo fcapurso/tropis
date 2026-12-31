@@ -10,6 +10,10 @@ on:
         description: Node.js version for the pipeline
         type: string
         default: '22'
+      deploy-environment:
+        description: The GitHub environment the main branch's deploy runs in. Empty means none.
+        type: string
+        default: ''
 
 # npm cache: a job that installs packages, or runs the project's commands that may,
 # restores ~/.npm keyed on the project's lock files, and only when one exists, so a
@@ -840,9 +844,12 @@ jobs:
 
   # !cancelled() rather than always(), so a cancelled run does not deploy.
   # A skipped create is not a failure: a later push still deploys.
+  # environment: the one the project names in pipeline.yml, whose secrets then reach this
+  # job alone; an empty name is none. Never on a pull request.
   deploy:
     needs: [plan, gate, branch-create]
     if: ${{ !cancelled() && needs.gate.outputs.deploy == 'run' && needs.branch-create.result != 'failure' }}
+    environment: ${{ !startsWith(github.event_name, 'pull_request') && inputs.deploy-environment || '' }}
     runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
     concurrency:
       group: tropis-env-${{ github.repository }}-${{ github.event.pull_request.head.ref || 'shared' }}

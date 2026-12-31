@@ -326,7 +326,7 @@ describe('what a script receives once the project has a list', () => {
   it('names a listed secret the run was not given, never a value, and passes', () => {
     const r = step(p, ['run', 'unit'], { env: READY, secrets: { ONE_KEY: null, MAIN_KEY: 'v-main' } });
     expect(r.status).toBe(0);
-    expect(r.stderr).toMatch(/^::warning::pipeline\/secrets\.txt lists ONE_KEY for unit, and this step was given no such secret\./);
+    expect(r.stderr).toMatch(/^::warning::pipeline\/secrets\.txt lists ONE_KEY for unit, and this step was given no such secret\..* or to the GitHub environment where this job runs in one\./);
     expect(r.stderr).not.toContain('v-main');
     expect(r.had).toEqual(['unit:']);
   });

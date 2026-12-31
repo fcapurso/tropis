@@ -240,6 +240,7 @@ describe('what each offer says', () => {
       'branch-environments': [{ 'pipeline/branch/create.sh': 'x\n' }],
       'one-test-workflow': [uses('tropis-one-test.yml')],
       staging: [{ 'pipeline/staging/deploy.sh': 'x\n' }],
+      'deploy-environments': ['deploy', 'staging'].map((job) => ({ '.github/workflows/ci.yml': `jobs:\n  p:\n    with:\n      ${job}-environment: main-deploy\n` })),
       'user-docs': [{ 'docs/user/index.md': '# Demo\n' }],
       'user-docs-publishing': [{ 'pipeline/docs/publish.sh': 'x\n' }],
       'user-docs-link-preview': [{ settings: { userDocs: { description: 'x', image: 'x.png' } } }],

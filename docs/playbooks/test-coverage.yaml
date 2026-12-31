@@ -245,6 +245,8 @@ paths:
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/dependency-overrides.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/deploy-environment.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/dispatch.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/doc-currency.test.js

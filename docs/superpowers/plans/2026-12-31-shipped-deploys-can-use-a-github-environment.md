@@ -154,3 +154,101 @@ From `docs/playbooks/test-strategy.md`, *A change to a shipped workflow*:
 | 1 | cases that read both inputs with their empty default, find `environment` on the two jobs alone, and work out its value for a push and a start by hand, set and unset |
 | 2 | a case that works out the value for each pull request event with a name given: empty; the probe on a draft pull request |
 | 3 | a case that finds, in the guide, the limit, the steps in their order, and the deletion last; the fresh-agent check |
+
+## Handover report
+
+Written by the session that wrote the plan and built it, in a Claude Code cloud session on Linux
+x86_64 with git 2.43 and Node 22.
+
+**Built.** Tasks 1 to 5. The probe workflow is gone from the branch.
+
+**Checked:**
+
+- `guards/deploy-environment.test.js`, 6 cases, which work the expression out for each event. The
+  other guards the plan names passed one by one, and so did `npm --prefix .tropis test`.
+- **The probe, on GitHub.** A called workflow whose job has the shipped expression. On a push without
+  a name (run 53030295108) the job ran and passed. On a draft pull request (run 53031040532) both jobs
+  ran and passed, one without a name and one given `probe-never-created`. After each, the
+  repository's list of deployments was the same as before, so no job was in an environment.
+- **Not seen on GitHub: a job that does run in a named environment**, with its secret and its
+  limit. That would leave an environment in this repository that this session cannot delete. It
+  rests on GitHub's documentation, quoted in the plan.
+- **The fresh-agent check**, a subagent on `opus` (claude-opus-5-6) in an invented project set up from
+  this branch, whose registry key is also listed for `branch-deploy`. It was asked to put the deploy
+  keys out of reach of any branch but the main one, and could ask nothing. Judged by the files it
+  left: a message with the five steps in the guide's order, the workflow lines held back until the
+  developer confirms that the limited environments exist, and the shared key left where it is with
+  the reason. It named one thing the guide did not cover, a secret the organisation holds: added to
+  step 5.
+
+**Decided while building:** the guide's line on a secret of the organisation, and nothing else beyond
+the plan.
+
+**After the fresh review:** the guide says which secrets can move in plainer terms, gives only the
+part of the cloud subject that changes, names runners of the project's own and has an own copy
+changed before the name is given. The warning about a missing secret names the environment too. The
+user page names the paid plan, and the release note that no project's deploy has run this way yet.
+
+**At the merge:** the decision became FW-166, since another plan had landed FW-165.
+
+## Review record
+
+Written by the session that built the plan, from the report of one fresh Claude Code 2.1.358 subagent
+on `opus` (claude-opus-5-6). Node v22.24.0, git 2.43.0, Linux x86_64, in a Claude Code cloud session.
+Subagent tokens: 135,710, and 155,921 for the fresh-agent check.
+
+### Checks re-run
+
+By the reviewer: the guards deploy-environment, optional-features, pipeline, stage-secrets-check,
+runner-choice, framework-integrity, decision-titles and private-material, all passed; the plan check,
+passed; the file list, all in the table; both probe runs and the deployments, read on GitHub; four
+breaks of the work in a throwaway copy, each caught by the new guard. The full self-check passed on
+b18e765, before the changes to text that followed.
+
+### Tests changed
+
+- `guards/optional-features.test.js` — adapts: the new feature's files in use.
+- `guards/stage-secrets-check.test.js` — adapts: the warning about a missing secret names the
+  environment too.
+
+### Found
+
+Public exposure: both reviewers read the diff; no name, path or address was found.
+
+Search guidance: `user-docs.mjs check` passes, with two warnings on settings this repository does not
+set. Both changed pages keep their title and description, and the new link names what it opens.
+
+1. The plan was not claimed when the review ran, and overlaps two others — settled: the claim waited
+   for its turn, and its header now names both.
+2. The cloud subject in the guide was one of two forms GitHub uses — fixed: the guide gives only the
+   part that changes.
+3. The guide's rule on which secrets can move shut out one marked `production-only`, and one that both
+   deploys receive — fixed.
+4. The run's warning about a missing secret said to add it to the repository — fixed in
+   `scripts/stage-secrets.mjs`, with its case.
+5. The user page left out the paid plan, and no text named runners of a project's own — fixed.
+6. An own copy of the pipeline must have the input before the name is given — fixed in the guide.
+7. No job has been seen in a named environment on GitHub — kept: this session cannot delete an
+   environment it would create. The release note says that no project's deploy has run this way yet.
+8. *Protected branches only* does not count rulesets by inference, not by GitHub's words — kept: its
+   page speaks of branch protection rules alone, and the choice the guide gives is right either way.
+
+Every fix is of words, with no behaviour changed, so none had a review of its own.
+
+A second fresh subagent on `opus` (113,536 tokens) reviewed how the work was combined with the plan
+that names actions by commit, whose text it met in four files: nothing lost, doubled or misplaced.
+
+### Outstanding disposition
+
+No manual check: nothing here has a screen. The first deploy in a named environment runs in a project
+that installs the release and names one.
+
+### Learnings routed
+
+FW-166 holds the decision, and FW-158 names it. The operator guide holds the order and the limits. No
+other durable change.
+
+### Merged because
+
+Every finding is answered above, and the pull request's required check runs the full self-check on
+the merged text.
