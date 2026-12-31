@@ -20,7 +20,7 @@
  * (including nothing to take), or exit 1 with one `check-version:` line on stderr.
  */
 import {
-  cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync,
+  cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync,
   symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -503,13 +503,18 @@ function checkVersion({ project, from = null }) {
     const stagesBefore = runStages(clone);
     // Back to a fresh checkout for the take, which refuses a dirty tree: the dependencies
     // are untracked, and a stage may have written into the tree. Ignored output may stay.
-    rmSync(join(clone, DEPENDENCIES), { recursive: true, force: true });
+    // The take still reads the project's workflows with their yaml package.
+    const packages = join(tmp, 'packages');
+    mkdirSync(packages);
+    if (existsSync(join(clone, DEPENDENCIES))) renameSync(join(clone, DEPENDENCIES), join(packages, 'node_modules'));
     git(clone, 'checkout', '--', '.');
     git(clone, 'clean', '-fdq');
 
     let applied;
     try {
-      applied = takeVersion({ project: clone, from, acceptBreaking: true });
+      applied = takeVersion({
+        project: clone, from, acceptBreaking: true, packages,
+      });
     } catch (e) {
       if (!(e instanceof Refusal)) throw e;
       const text = reprefix(e.message, clone, project);

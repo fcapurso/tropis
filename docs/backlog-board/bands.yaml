@@ -150,16 +150,6 @@ only-files-that-hold-tests-count-as-end-to-end-tests:
   seen:
     status: shaped
     blockers: []
-own-workflows-upload-only-what-is-approved:
-  band: B
-  value: 3
-  valueWhy: "A new upload in a project's own workflow is seen by nobody today."
-  effort: 2
-  effortWhy: "A check like the one for workflow triggers, and a record the update fills."
-  verdict: "Do next, in release 2."
-  seen:
-    status: shaped
-    blockers: []
 pipeline-runs-on-gitlab:
   band: D
   value: 2

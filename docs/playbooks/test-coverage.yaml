@@ -185,6 +185,8 @@ paths:
     automated: guards/verification.test.js
   - path: scripts/workflow-runners.mjs
     automated: guards/own-workflow-runners.test.js
+  - path: scripts/workflow-uploads.mjs
+    automated: guards/workflow-uploads-check.test.js
   - path: scripts/workflow-triggers.js
     automated: guards/workflow-triggers.test.js
   - path: guards/absorb-flush.test.js
@@ -295,6 +297,8 @@ paths:
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/own-workflow-runners.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/own-workflow-uploads.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/paperwork.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/picture-lists.test.js
@@ -400,6 +404,8 @@ paths:
   - path: guards/workflow-runners-check.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/workflow-triggers-check.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/workflow-uploads-check.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/workflow-triggers.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy

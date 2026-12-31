@@ -72,6 +72,12 @@
  * (saved-secrets.mjs, FW-163). A record of another shape is left alone, and the entry is
  * printed under Needs a decision.
  *
+ * The take that brings `.tropis/scripts/workflow-uploads.mjs` writes the uploads of the
+ * project's own workflows into `allowedUploads` in `.tropis/project.json`, unless the
+ * project has that list, so that the check of them starts green (FW-167). It reads the
+ * workflows with the `yaml` package of the project's `.tropis/node_modules`; where there is
+ * none, the Next list names the command that writes the list.
+ *
  * Every line of the project's entry files, README, operator guide and docs/ that still
  * names a file, folder, command or script option the take removed is listed under Needs a
  * decision (leftover-references.mjs, FW-142). The take changes none of them.
@@ -96,6 +102,7 @@
  * at the bottom runs only when this file is the program.
  */
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import {
   appendFileSync, chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync,
   renameSync, rmSync, statSync, unlinkSync, writeFileSync,
@@ -117,6 +124,7 @@ import {
   LEGACY_LOG, VERIFICATION_DIR, entryFileName, splitLog,
 } from './verification.js';
 import { mayGoStraightToMain } from './pipeline.mjs';
+import { KEY as UPLOADS, SETTINGS as PROJECT_SETTINGS, recordFirst, shownStep, unreadText } from './workflow-uploads.mjs';
 import { SECRETS_LIST, SecretsError, fillBlocks, readSecrets } from './stage-secrets.mjs';
 
 const tropis = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -390,7 +398,7 @@ function setupName(project, folder) {
   return slug || basename(project);
 }
 
-export function takeVersion({ project, from = null, acceptBreaking = false }) {
+export function takeVersion({ project, from = null, acceptBreaking = false, packages = join(resolve(project), '.tropis') }) {
   project = resolve(project);
 
   const exact = git(tropis, 'describe', '--tags', '--exact-match', 'HEAD');
@@ -489,7 +497,7 @@ export function takeVersion({ project, from = null, acceptBreaking = false }) {
     const replayDay = keptDay ?? (replayDayNew ? projectToday(project) : null);
     const applied = apply({
       project, target, held, fromRecord, baseline, next, nextFiles, projectSettings,
-      projectAreas, move, userDocsOff: userDocs.off, replayDay, replayDayNew, secrets,
+      projectAreas, move, userDocsOff: userDocs.off, replayDay, replayDayNew, secrets, packages,
     });
     return {
       status: applied.status,
@@ -891,6 +899,42 @@ function recordSavedSecrets(project, next) {
     decision: done === 'cannot'
       ? `.github/workflow-triggers.yaml has a shape this cannot add to, and the framework checks fail until its list holds this entry:\n${entryIn(template).trimEnd()}`
       : null,
+  };
+}
+
+const UPLOADS_SCRIPT = '.tropis/scripts/workflow-uploads.mjs';
+
+/**
+ * Records the uploads of the project's own workflows as they stand, for the check this take
+ * brings. `packages` is the folder that holds the project's `node_modules`. Returns the
+ * report's lines, and the Next lines where no `yaml` package could be loaded.
+ */
+function recordUploads(project, packages, version) {
+  let YAML;
+  try {
+    YAML = createRequire(join(packages, 'package.json'))('yaml');
+  } catch {
+    return {
+      lines: [],
+      next: [
+        `  node ${UPLOADS_SCRIPT} record`,
+        "    Once the packages are installed. The framework's packages were not there for the take,",
+        "    so it could not read which steps of this project's own workflows upload files. This",
+        `    records them in ${PROJECT_SETTINGS}; without it the checks fail on each.`,
+      ],
+    };
+  }
+  const recorded = recordFirst(project, YAML, `there before ${version} brought this check; nobody has looked at it yet`);
+  if (recorded === null) return { lines: [], next: [] };
+  const { steps, unread } = recorded;
+  if (steps.length === 0) return { lines: unread.map(unreadText), next: [] };
+  return {
+    lines: [
+      ...unread.map(unreadText),
+      ...steps.map(shownStep),
+      `Each is recorded under "${UPLOADS}" in ${PROJECT_SETTINGS}, so the checks pass. Look at what its files can hold: write your own reason for one that is right, and take out the step and its entry for one that is not`,
+    ],
+    next: [],
   };
 }
 
@@ -1326,6 +1370,10 @@ function apply(input) {
 
   const firstNames = added.includes('.tropis/scripts/evidence-check.mjs') ? markFirstNames(project) : [];
 
+  const uploads = added.includes(UPLOADS_SCRIPT)
+    ? recordUploads(project, input.packages, target)
+    : { lines: [], next: [] };
+
   const entry = entryFiles(project);
 
   const result = {
@@ -1382,6 +1430,7 @@ function apply(input) {
   list('Test strategy', shipLine.lines);
   list('Test evidence', firstNames);
   list('Workflow triggers', trigger.lines);
+  list('Uploads in your own workflows', uploads.lines);
   list('Fill-ins', fillInLines(fillIns));
   list('Needs a decision', [
     ...removedByProject.map((p) => `${p} — removed by the project, not restored`),
@@ -1403,6 +1452,7 @@ function apply(input) {
   lines.push('Next:');
   if (packageIsRelease && (packageChanged || lockfileChanged)) lines.push('  npm --prefix .tropis ci');
   else if (packageChanged) lines.push('  npm --prefix .tropis install');
+  lines.push(...uploads.next);
   lines.push(
     '  npm --prefix .tropis test',
     '  node .tropis/scripts/optional-features.mjs',

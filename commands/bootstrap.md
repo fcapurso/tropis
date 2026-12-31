@@ -226,7 +226,14 @@ off the palette (`.claude/rules/architecture.md`).
 
 ## Stage 3f — The optional features
 
-Run `npm --prefix .tropis ci`, then `node .tropis/scripts/optional-features.mjs`. It prints
+Run `npm --prefix .tropis ci`. Then run `node .tropis/scripts/workflow-uploads.mjs record`: it
+writes the steps of the project's own workflows that upload files today into
+`allowedUploads` in `.tropis/project.json`, since the framework checks fail on one that is not
+there. When it lists any, show them, and ask the developer whether what each uploads may leave the
+project. On yes, write their reason in its entry; on no, take the step and its entry out.
+Never write a reason for them: an entry they have not answered keeps the one it has.
+
+Then run `node .tropis/scripts/optional-features.mjs`. It prints
 each optional feature of Tropis with no recorded choice, with what the project already has
 that may do the same job, and says how to offer them. Record first the choices the stages
 above settled: adopted for what was drafted, declined with the developer's reason for what

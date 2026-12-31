@@ -169,6 +169,7 @@ describe('set-up-project.sh', () => {
         '.tropis/guards/flush-drained.test.js',
         '.tropis/guards/workflow-triggers.test.js',
         '.tropis/guards/own-workflow-runners.test.js',
+        '.tropis/guards/own-workflow-uploads.test.js',
         '.tropis/guards/dependency-licences.test.js',
         '.tropis/guards/architecture-page.test.js',
         '.tropis/guards/test-coverage-file.test.js',

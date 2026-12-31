@@ -1,0 +1,12 @@
+name: nightly
+on: workflow_dispatch
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm test
+      - name: Keep the report
+        uses: actions/upload-artifact@v7
+        with:
+          name: report
+          path: report/

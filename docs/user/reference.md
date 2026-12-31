@@ -48,6 +48,7 @@ Run from the project's root.
 | `node .tropis/scripts/backlog-item-named.mjs check --body-file <file>` | whether a pull request from your branch, with the description in that file, names its backlog item or says why it has none, as the pipeline will ask when it opens |
 | `node .tropis/scripts/commit-secrets.mjs entries` | the entries for `allowedKeys` that let a commit through, one for each value in your changes that the commit hook takes for a secret; only for a value that may be public |
 | `node .tropis/scripts/known-keys.mjs check` | whether your branch's commits add a recognisable key or token, as the pipeline will ask when the pull request opens; names the file, the line and the kind, never the value |
+| `node .tropis/scripts/workflow-uploads.mjs list` | each step of your own workflows that uploads files, and whether you approved it |
 | `node .tropis/scripts/merge-token.mjs` | who holds the merge token, and for how long |
 | `node .tropis/scripts/sprint.mjs status` | where the agreed sprint stands |
 | `node .tropis/scripts/paperwork.mjs` | how many paperwork steps wait to land, and whether they are due |
@@ -86,6 +87,6 @@ Run from the project's root.
 
 The project's settings, in `.tropis/project.json`, are each described in the operator
 guide under *Setting up a working copy*: its display name, whether it is public, why it
-is ungated, its time zone, extra test file patterns, and which parts of the user
-documentation are turned off. Every other file you own to tailor Tropis, with what reads it and its
+is ungated, its time zone, extra test file patterns, which uploads of your own
+workflows you approved, and which parts of the user documentation are turned off. Every other file you own to tailor Tropis, with what reads it and its
 format, is listed in the operator guide's *The files you own*.

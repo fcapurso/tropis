@@ -246,6 +246,24 @@ describe('check-version.mjs', () => {
     expect(r.stdout).toContain('set-up project layout fails on purpose for the version check');
   }), SLOW);
 
+  // covers integration: own-workflows-upload-only-what-is-approved#2
+  it("is not held up by the uploads a project already has when the check of them arrives", () => inWorld({}, (w) => {
+    const arrives = ['.tropis/scripts/workflow-uploads.mjs', '.tropis/guards/own-workflow-uploads.test.js'];
+    const record = JSON.parse(read(w.project, '.tropis/installed.json'));
+    for (const rel of arrives) {
+      unlinkSync(join(w.project, rel));
+      delete record.files[rel];
+    }
+    write(w.project, '.tropis/installed.json', `${JSON.stringify(record, null, 2)}\n`);
+    write(w.project, '.github/workflows/nightly.yml', 'on: workflow_dispatch\njobs:\n  report:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/upload-artifact@v7\n        with:\n          path: report/\n');
+    w.commit('from before the check of uploads, with one');
+    w.release('v0.2.1', bumpNext);
+    const r = kept(w, () => w.check('v0.2.1'));
+    expect([r.status, r.stderr]).toEqual([0, '']);
+    expect(r.stdout.split('\n')[0]).toMatch(/is safe( with these steps)?\.$/);
+    expect(passedLine(r.stdout).failed).toBe(0);
+  }), SLOW);
+
   const addFailingCheck = (w) => {
     write(w.project, '.tropis/guards/our-own.test.js', `describe('our own check', () => {
   it('fails before and after', () => {
