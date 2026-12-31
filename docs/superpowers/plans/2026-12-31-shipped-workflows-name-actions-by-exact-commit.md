@@ -264,7 +264,7 @@ their own.
 No manual check: nothing here has a screen. The workflows first run with these commits when this
 repository installs the next release, and in the candidate try before it. This repository's own
 workflows, `ci.yml` and `try-candidate.yml`, still use version tags: that is an idea in the backlog,
-`own-workflows-name-actions-by-exact-commit`.
+`tropis-own-workflows-name-actions-by-exact-commit`.
 
 ### Learnings routed
 
