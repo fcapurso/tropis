@@ -6221,7 +6221,8 @@ looks for them can read the secrets of the step that started it, so the step, no
 is the real border. The `deploy` job serves pull requests and the main branch, each through its
 own step: a pull request's run skips the step that names production's secrets, and the file
 still names them in that job. Whether GitHub sends a job the secrets of a step it skips is not
-documented; a job of its own for production would settle it. `actions/checkout` still leaves
+documented; a job of its own for production would settle it, and so does a GitHub environment
+(FW-166), which GitHub opens to a job only when that job runs in it. `actions/checkout` still leaves
 the run's token where git reads it. A pull request can change the list and the workflow
 together, so review stays what decides who gets a secret; `production-only` catches the
 mistake, not intent. On another host than GitHub the list has no workflow to fill, and nothing
@@ -6553,3 +6554,40 @@ pipeline it keeps included, and the operator guide says so.
 **Consequences:** Between two releases of Tropis a project does not get a fix made to an action; one
 that cannot wait is a reason to release. The commits hold the actions' own code, not what an action
 fetches while it runs. Tropis's own workflows that are not shipped still use version tags.
+
+## FW-166: The project's own workflow names the GitHub environment a shipped deploy runs in, and a pull request's run never gets it
+
+**Covers:** GitHub environment, deploy secrets, staging, deploy job, workflow inputs, OpenID Connect, branch limit
+
+**Date:** 2026-12-31 · **Status:** Accepted; built by the backlog item
+`shipped-deploys-can-use-a-github-environment`. Extends FW-158.
+
+**Context:** A workflow on any branch can read a secret of the repository. GitHub's answer is an
+environment limited to the main branch, whose secrets reach only a job that names it. A job that
+calls a shared workflow cannot name one, so the shipped `deploy` jobs have to, and only the project
+knows the name.
+
+**Decision:** (1) `tropis-pipeline.yml` takes `deploy-environment` and `tropis-staging.yml` takes
+`staging-environment`, both empty by default, and only the `deploy` job of each reads its own.
+(2) Its value is empty in any run a pull request started, whatever the project wrote. (3) The
+operator guide gives the order: limit the environment, add the secret, name the environment, see a
+deploy work in it, delete the repository's copy. (4) Updates offer it as an optional feature.
+
+**Alternatives considered:**
+
+- *A repository variable, as for the runner.* It changes without a pull request, which suits a
+  runner that is off. Where a deploy's keys live should show in the repository and be reviewed.
+- *A fixed name, such as `production`.* A run that names an environment GitHub does not know creates
+  it, so every project would get one nobody limited.
+- *A second deploy job for the main branch.* The condition already keeps a pull request's run out,
+  and GitHub gives an environment's secrets only to a job in it. The split would change the
+  structure of every copy a project owns.
+- *Checking from the pipeline that the environment exists and is limited.* It would ask GitHub on
+  every run about something set up once, by the person who follows the guide's first step.
+
+**Consequences:** An empty name puts the job in no environment and records no deployment; GitHub
+does not document that, and it was seen in a run there. A misspelt name passes while the
+repository's copy still exists, so the guide says what to look at before deleting it. A deploy that
+signs in to a cloud without a saved key sends another subject once it runs in an environment. A
+secret that another script needs too cannot move. The check for saved secrets does not see one that
+moved (FW-163).

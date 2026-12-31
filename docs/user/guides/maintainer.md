@@ -49,6 +49,8 @@ Choices you can make later, each in *The pipeline*:
   keep in `pipeline/end-to-end-reach.txt`, and the others on the main branch after the
   merge;
 - a deploy to staging before each release, under `pipeline/staging/`;
+- a GitHub environment for the deploy of the main branch and the one to staging, so that
+  [no other branch reaches their secrets](../data-and-security.md#secrets-and-permissions-in-ci);
 - keeping what your end-to-end or integration stage wrote as evidence for a person to
   look at, once the pipeline has [searched it for secrets](../data-and-security.md#secrets-and-permissions-in-ci);
 - running the jobs on machines of your own, through the repository variable

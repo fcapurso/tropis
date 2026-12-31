@@ -206,17 +206,6 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
-shipped-deploys-can-use-a-github-environment:
-  band: B
-  value: 3
-  valueWhy: "A project can keep deploy secrets where only the main branch reaches them."
-  effort: 2
-  effortWhy: "Two settings the shipped jobs read, and a guide section."
-  verdict: "Do next, in release 2."
-  evidence: "2026-12-30: no job of the shipped workflows names a GitHub environment."
-  seen:
-    status: shaped
-    blockers: []
 tests-that-check-their-own-run-always-run-along:
   band: B
   value: 3

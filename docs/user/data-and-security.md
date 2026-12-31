@@ -70,6 +70,13 @@ your code, by an exact commit. A version tag can be moved to other code; a commi
 these actions change only when you take a release of Tropis, and we look for newer versions
 of them before each one. Your own workflows are left as you wrote them.
 
+A secret saved in your repository on GitHub can be read by a workflow on any of its branches.
+To keep the secrets of your deploys from all but the main branch, save them in a GitHub
+environment limited to that branch, and name it for the job that deploys the main branch, the
+one that deploys to staging, or both. A pull request's build never runs in either. Without a
+name nothing changes. A private repository needs a paid GitHub plan for this. The operator
+guide, under *The pipeline*, has the steps in the order in which no deploy loses its secret.
+
 On GitHub, the pipeline searches the commits of each pull request, and of each push to your
 main branch, for keys and tokens with a recognisable form, such as a GitHub token or a
 private key, and holds the merge on one. It says where the key is and never prints it. It

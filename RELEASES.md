@@ -35,6 +35,12 @@ for the action's name only, since the commit changes with releases of Tropis.
 - **Your own workflows are not changed.** If you keep a copy of the pipeline in
   `.github/workflows/project-pipeline.yml`, it still names versions. To get the same, take
   the commit and version of each action from `.github/workflows/tropis-pipeline.yml`.
+- **Keep your deploy's secrets where only the main branch reaches them.** On GitHub, name a
+  GitHub environment for the job that deploys the main branch, for the one that deploys to
+  staging, or for both. A pull request's build never runs in either, and without a name nothing
+  changes. *The pipeline* in `.tropis/templates/operator-guide.md` has the steps in the order in
+  which no deploy loses its secret. A private repository needs a paid GitHub plan for this. No
+  project's deploy has run this way yet, so read the first one.
 
 ## [0.22.0] — 2026-12-31
 

@@ -1212,6 +1212,71 @@ The list has limits:
 - It applies in GitHub's workflows. On another host, give each job its own secrets in that
   host's settings.
 
+**Keep the deploy's secrets where only the main branch reaches them.** A workflow on any
+branch can read a secret of the repository. On GitHub, one kept in a GitHub environment that is
+limited to the main branch is out of its reach. The job that deploys the main branch and the one
+that deploys to staging can each run in an environment you name; without a name nothing changes.
+A pull request's build never runs in either, whatever you name. These environments are a
+setting of the repository on GitHub, not the ones `pipeline/branch/` creates. On a runner of
+your own, jobs of every branch share the machine, so take the same care there as with any other
+secret.
+
+Private repositories have them on GitHub Pro, Team and Enterprise, and not on the free plan. Move
+a secret that only `deploy` or `staging` receives in `pipeline/secrets.txt`; being marked
+`production-only` too makes no difference. One that both receive goes into the environment of
+each. One that another script or another workflow needs would be missing there: leave it, or give
+the deploy a key of its own under another name. Take the steps in this order, so that no deploy
+goes without its secret:
+
+1. **Create the environment and limit it.** Under Settings → Environments, choose *New
+   environment* and give it a name, such as `main-deploy`. Under *Deployment branches and tags*
+   choose *Selected branches and tags* and add your main branch, such as `main`, as a branch.
+   Don't choose *Protected branches only*: it does not count rulesets, and where the repository
+   has only those it lets every branch in. Do this before you name the environment anywhere,
+   because a run that names one GitHub doesn't know creates it, open to every branch.
+2. **Add the secret to the environment**, under the same name as in the repository. GitHub never
+   shows a saved value, so take it from where you keep it, or have a new one issued. Leave the
+   repository's copy in place.
+3. **Name the environment** in the workflow you own, and merge that. In
+   `.github/workflows/pipeline.yml`, in the job that uses `tropis-pipeline.yml`:
+
+   ```yaml
+       with:
+         deploy-environment: main-deploy
+   ```
+
+   In `.github/workflows/staging.yml`, beside `commit` and `version`, where staging has one:
+
+   ```yaml
+         staging-environment: staging-deploy
+   ```
+
+4. **Wait for a run on the main branch that deploys and works.** For staging, that is the next
+   deploy to staging. A run that passes is not enough by itself, because the deploy still finds
+   the repository's copy when the environment has none. So check two things: the repository's
+   *Deployments* page shows that run under the environment you limited, and
+   `gh secret list --env main-deploy` names the secret.
+5. **Only then delete the repository's copy**, with `gh secret delete <NAME>`, and keep the value
+   until the next deploy has worked too. If that deploy misses the secret, add it to the
+   repository again and look at steps 2 and 3. A copy held by your organisation is out of reach
+   only once the organisation no longer gives it to this repository.
+
+What changes once a job runs in an environment:
+
+- **A run from another branch is refused.** Start the deploy to staging on the main branch, as
+  the command `/release` prints does.
+- **A run from before step 3 no longer finds the secret** when you start it again: start the
+  newest one instead.
+- **A cloud that trusts the run itself must trust the environment.** If your deploy signs in with
+  `id-token: write` and no saved key, the subject GitHub sends ends in
+  `environment:<environment>` instead of `ref:refs/heads/<branch>`, and starts as before. Allow
+  that one before step 3.
+- **A required reviewer or a wait timer holds the deploy**, and the run waits with it.
+- **The check for saved secrets no longer compares it**, because that check is given the
+  secrets of the repository and its organisation only.
+- **A copy of the pipeline that you own** needs the input and the `environment` line of the
+  `deploy` job, copied from the shipped workflow, before step 3.
+
 To give each open pull request an environment of its own, fill
 `pipeline/branch/` with `create.sh`, `deploy.sh` and `remove.sh`. Each receives
 `TROPIS_ENVIRONMENT`, the environment's name, and `TROPIS_BRANCH`, the branch.

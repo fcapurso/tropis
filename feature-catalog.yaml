@@ -12315,7 +12315,7 @@
 
 - id: shipped-deploys-can-use-a-github-environment
   title: The shipped deploy and staging jobs can run in a GitHub environment
-  status: building
+  status: shipped
   value: A project can keep its deploy secrets where only the main branch reaches them.
     Today, moving them to a GitHub environment takes them away from Tropis's own deploy
     and staging jobs, which cannot name one.
@@ -12328,7 +12328,12 @@
       copy goes only after a run on the main branch has worked.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - templates/github/tropis-pipeline.yml
+    - templates/github/tropis-staging.yml
+    - templates/README.md
+    - templates/optional-features.yaml
+    - scripts/stage-secrets.mjs
   refs:
     - docs/superpowers/plans/2026-12-31-shipped-deploys-can-use-a-github-environment.md
 
