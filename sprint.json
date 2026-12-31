@@ -458,7 +458,8 @@
       "It first runs for real once the release is installed."
     ],
     "a-saved-secret-in-a-pull-request-holds-the-merge": [
-      "Updating adds the check to every project. Deleting its workflow removes it for good."
+      "Updating adds the check to every project. Deleting its workflow removes it for good.",
+      "It blocks merges only once a project makes the 'saved secrets' status required; the release notes say when."
     ]
   },
   "models": {
