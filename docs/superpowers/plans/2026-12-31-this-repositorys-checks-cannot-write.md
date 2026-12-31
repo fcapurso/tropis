@@ -120,3 +120,46 @@ From `docs/playbooks/test-strategy.md`:
 | 2 | a case with a job that states none, and the defect planted in the self-check |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+### Task completion
+
+Tasks 1 to 3 are done.
+
+### Verification results
+
+Claude Code 2.1.358, node v22.24.0, git 2.43.0, Linux x86_64, in a Claude Code cloud session, at `7030779`.
+
+- `--guard own-workflow-permissions`: `Guard own-workflow-permissions passed against the export of
+  HEAD.` `release`, `linked-start`, `private-material` and `framework-integrity` passed too.
+- The new guard against the workflows as they were at `db7d84c` named `ci.yml, job release: runs the
+  checks with a token that can write` and the same for `try-candidate.yml, job try`, and each of
+  the three writes without a reason.
+- replay `guards/release.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+  15 of its cases fail. They look for the checks in the job `release` or give the script the old
+  form, as the plan's row says.
+- The full self-check runs again as the pull request's required check.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-checks-cannot-write`.
+
+### Judgment calls
+
+- The question whether the documentation can be published comes before the self-check, not after it:
+  it takes a second, and its failure should not cost a whole self-check.
+- `try` refuses a tag that `origin` does not have, with a message of its own.
+- The release job's checkout takes the one commit it tags, without history. The cases run its steps
+  in such a checkout, against a bare repository.
+- The guard names the commands that start the checks in a list. A new command that starts them has
+  to be added to it.
+
+### What the plan got wrong
+
+Nothing found.
+
+### Outstanding
+
+Neither workflow has run on GitHub in its new form: both start only on the main branch and push
+tags. The next release runs them, the candidate try first, which marks a commit but releases nothing.
