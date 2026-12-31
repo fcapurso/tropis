@@ -23,7 +23,7 @@ const script = join(blueprint, 'scripts/main-status.mjs');
 
 // Logs every call as one line. An `api` call is routed by its path: update-branch
 // answers {} (or fails when the file update-fails exists), check-runs answers
-// checks.json, rules/branches/<branch> answers rules.json (or fails when the file
+// checks.json, commits/<sha>/status answers statuses.json, rules/branches/<branch> answers rules.json (or fails when the file
 // rules-fails exists), and pulls/<n> answers pull-<k>.json on its k-th call when that file
 // exists, and pull.json otherwise. Else `api repos/{owner}/{repo}` answers the default
 // branch, and `run list` answers runs-<n>.json on its n-th call when that file exists,
@@ -43,6 +43,7 @@ if [ "$1" = api ]; then
     *actions/runs/*/jobs*) cat "$STUB_DIR/jobs.json"; exit 0 ;;
     *check-runs/*/annotations*) cat "$STUB_DIR/notes.json"; exit 0 ;;
     *check-runs*) cat "$STUB_DIR/checks.json"; exit 0 ;;
+    *commits/*/status*) cat "$STUB_DIR/statuses.json"; exit 0 ;;
     *rules/branches/*)
       if [ -f "$STUB_DIR/rules-fails" ]; then echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi
       cat "$STUB_DIR/rules.json"; exit 0 ;;
@@ -101,6 +102,7 @@ describe('main branch status', () => {
     runs([]);
     writeFileSync(join(dir, 'checks.json'), JSON.stringify({ total_count: 0, check_runs: [] }));
     writeFileSync(join(dir, 'rules.json'), '[]');
+    writeFileSync(join(dir, 'statuses.json'), '{"statuses":[]}');
     repo = join(dir, 'repo');
     mkdirSync(repo);
     git(repo, 'init', '-q', '-b', 'main');
@@ -521,6 +523,41 @@ describe('main branch status', () => {
         expect(lines('run list').filter((l) => l.includes(HEAD_SHA))).toEqual([]);
       });
 
+      // Such as `saved secrets`, which tropis-saved-secrets.yml sets.
+      describe('when a required check is a commit status', () => {
+        const status = (state) => writeFileSync(join(dir, 'statuses.json'), JSON.stringify({
+          statuses: [{ context: 'saved secrets', state, target_url: 'https://github.com/acme/example/actions/runs/42' }],
+        }));
+        beforeEach(() => {
+          requires(GATE, 'saved secrets');
+          checks([GATE, 'success']);
+          runs([done(RUN_URL), mergedRun()]);
+        });
+
+        it.each(['pending', 'success'])('goes on waiting while it is %s', (state) => {
+          pulls(pull({}), MERGED);
+          status(state);
+          const r = cli('--pull-request', '7', ...settles);
+          expect([r.status, r.stdout]).toEqual([0, GREEN]);
+        });
+
+        it.each(['failure', 'error'])('stops with exit 4 when it is %s', (state) => {
+          pulls(pull({}));
+          status(state);
+          const r = cli('--pull-request', '7', ...settles);
+          expect(r.status).toBe(4);
+          expect(r.stdout).toBe('Pull request #7: did not merge — the check saved secrets failed on feed000. '
+            + 'Run: https://github.com/acme/example/actions/runs/42\n');
+        });
+
+        it('stops when nothing set it', () => {
+          pulls(pull({}));
+          const r = cli('--pull-request', '7', ...settles);
+          expect(r.status).toBe(4);
+          expect(r.stdout).toContain('without the required check saved secrets, and nothing will start it now');
+        });
+      });
+
       it('goes on waiting when the rules cannot be read, and asks only once', () => {
         pulls(pull({}), pull({}), MERGED);
         writeFileSync(join(dir, 'rules-fails'), '');
@@ -575,6 +612,14 @@ describe('main branch status', () => {
         expect(r.status).toBe(4);
         expect(r.stdout).toBe(LINE);
         expect(lines('run list').some((l) => l.includes(`--commit ${HEAD_SHA}`))).toBe(true);
+      });
+
+      it('stops though the saved secrets job ran on the head, since it runs on a draft too', () => {
+        pulls(pull({ mergeable_state: 'clean' }));
+        checks(['pipeline / plan', 'skipped'], ['pipeline / gate', 'skipped'], ['saved-secrets', 'success']);
+        runs([SKIPPED_RUN]);
+        const r = cli('--pull-request', '7', ...now);
+        expect([r.status, r.stdout]).toEqual([4, LINE]);
       });
 
       it('stops when the head has no check and no run at all', () => {

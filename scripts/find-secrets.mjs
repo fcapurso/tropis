@@ -443,20 +443,24 @@ export const isListedName = (given, list) => {
  *   `secrets`: the job's secrets by name. `notPasswords`: names that are no password, exactly
  *   or with a leading `*`. `typed`: what tests typed, from `typedValues`, in any file.
  *   `allowedKeys`: the keys the project declared made up or replaced, from known-keys.mjs.
- * @returns {{ tooShort: string[], inText: (text: string) => string[], inCoverage: (text: string) => string[], inBytes: (data: Buffer) => string[], findings: (text: string) => { kind: string, text: string, values: string[] }[], known: { kind: string, forms: string[] }[] }}
- *   `tooShort` names the secrets not searched for. `inText` looks for everything, `inCoverage`
- *   for values and real tokens only, `inBytes` for the values as written. Each answers with
- *   the kinds found, each once. `findings` gives what `inText` finds by its shape or its field,
- *   with the text itself, and `known` the values searched for in every form: both for a caller
- *   that takes them out, and never for a message. A private key is only in `inText`.
+ * @returns {{ tooShort: string[], unsearched: string[], searched: number, inText: (text: string) => string[], inValues: (text: string) => string[], inCoverage: (text: string) => string[], inBytes: (data: Buffer) => string[], findings: (text: string) => { kind: string, text: string, values: string[] }[], known: { kind: string, forms: string[] }[] }}
+ *   `tooShort` names the secrets not searched for, `unsearched` those that are no password, and
+ *   `searched` counts the others. `inText` looks for everything, `inValues` for the secrets'
+ *   values only, `inCoverage` for values and real tokens only, `inBytes` for the values as
+ *   written. Each answers with the kinds found, each once. `findings` gives what `inText` finds
+ *   by its shape or its field, with the text itself, and `known` the values searched for in
+ *   every form: both for a caller that takes them out, and never for a message. A private key
+ *   is only in `inText`.
  */
 export function createSearch({ secrets = {}, notPasswords = [], typed = [], allowedKeys = [] } = {}) {
   const known = [];
   const tooShort = [];
+  const unsearched = [];
   for (const [name, raw] of Object.entries(secrets)) {
     const value = raw == null ? '' : String(raw).trim();
-    if (value === '' || isListedName(name, notPasswords)) continue;
-    if (value.length < SHORTEST) tooShort.push(name);
+    if (value === '') continue;
+    if (isListedName(name, notPasswords)) unsearched.push(name);
+    else if (value.length < SHORTEST) tooShort.push(name);
     else known.push({ kind: `the value of the secret ${name}`, forms: formsOf(value) });
   }
   const typedForms = [];
@@ -475,6 +479,9 @@ export function createSearch({ secrets = {}, notPasswords = [], typed = [], allo
       ...views(text).flatMap((view) => [...headersIn(view), ...tokensIn(view), ...realTokenFindings(view, allowedKeys)]),
       ...typedValues(text).filter((value) => !isMadeUp(value)).map((value) => finding(TYPED, value)),
     ],
+    unsearched,
+    searched: known.length,
+    inValues: (text) => values(views(text)),
     inText(text) {
       const all = views(text);
       const kinds = new Set(values(all));

@@ -848,6 +848,64 @@ describe('take-version.mjs', () => {
     for (const rel of paths) expect(existsSync(join(w.project, rel))).toBe(true);
   }), SLOW);
 
+  describe('the record of what starts the saved secrets check', () => {
+    const WORKFLOW = '.github/workflows/tropis-saved-secrets.yml';
+    const RECORD = '.github/workflow-triggers.yaml';
+    const OWN = 'triggers:\n  - workflow: own.yml\n    event: schedule\n    starts: Nightly.\n    bills: A minute.\n    why: A report.\n    exception: none\n';
+    /** A project that took a release from before the workflow, with its own record or none. */
+    const before = (w, record) => {
+      rmSync(join(w.project, WORKFLOW));
+      rmSync(join(w.project, RECORD));
+      if (record !== null) write(w.project, RECORD, record);
+      const installed = JSON.parse(read(w.project, '.tropis/installed.json'));
+      delete installed.files[WORKFLOW];
+      write(w.project, '.tropis/installed.json', `${JSON.stringify(installed, null, 2)}\n`);
+      w.commit('from before the saved secrets check');
+      w.release('v0.2.1', bumpNext);
+      return w.take('v0.2.1');
+    };
+
+    // covers integration: a-saved-secret-in-a-pull-request-holds-the-merge#10
+    it('gains the entry when the workflow arrives, and once', () => inWorld({}, (w) => {
+      const r = before(w, OWN);
+      expect([r.status, r.stderr]).toEqual([0, '']);
+      expect(r.stdout).toContain('Workflow triggers:\n  added the entry of .github/workflows/tropis-saved-secrets.yml');
+      const after = read(w.project, RECORD);
+      expect(after.startsWith(OWN)).toBe(true);
+      expect(after.match(/- workflow: /g)).toHaveLength(2);
+      expect(after).toContain('\n  - workflow: tropis-saved-secrets.yml\n    event: pull_request_target\n');
+      w.commit('taken');
+      w.release('v0.2.2', (root) => edit(root, 'commands/next.md', (t) => `${t}\nAnother line.\n`));
+      expect(w.take('v0.2.2').stdout).not.toContain('Workflow triggers:');
+      expect(read(w.project, RECORD)).toBe(after);
+    }), SLOW);
+
+    // covers integration: a-saved-secret-in-a-pull-request-holds-the-merge#10
+    it('is written where the project has none', () => inWorld({}, (w) => {
+      expect(before(w, null).status).toBe(0);
+      expect(read(w.project, RECORD)).toContain('\ntriggers:\n  - workflow: tropis-saved-secrets.yml\n');
+    }), SLOW);
+
+    it('is left alone in a shape it cannot add to, and the entry is printed', () => inWorld({}, (w) => {
+      const r = before(w, 'triggers: none\n');
+      expect(r.status).toBe(0);
+      expect(read(w.project, RECORD)).toBe('triggers: none\n');
+      const needs = r.stdout.slice(r.stdout.indexOf('Needs a decision:'));
+      expect(needs).toContain('.github/workflow-triggers.yaml has a shape this cannot add to');
+      expect(needs).toContain('- workflow: tropis-saved-secrets.yml\n    event: pull_request_target\n');
+    }), SLOW);
+
+    it('gains nothing in a project that deleted the workflow', () => inWorld({}, (w) => {
+      rmSync(join(w.project, WORKFLOW));
+      write(w.project, RECORD, OWN);
+      w.commit('does without the check');
+      w.release('v0.2.1', bumpNext);
+      expect(w.take('v0.2.1').status).toBe(0);
+      expect(existsSync(join(w.project, WORKFLOW))).toBe(false);
+      expect(read(w.project, RECORD)).toBe(OWN);
+    }), SLOW);
+  });
+
   it('with --from, writes a shipped file the project never had, even when the new version left it unchanged', () => inWorld({}, (w) => {
     w.release('v0.2.1', bumpNext);
     rmSync(join(w.project, '.claude/commands/idea.md'));

@@ -66,6 +66,7 @@ describe('framework integrity', () => {
           ref === '.github/workflows/tropis-framework-checks.yml' ||
           ref === '.github/workflows/tropis-staging.yml' ||
           ref === '.github/workflows/tropis-docs.yml' ||
+          ref === '.github/workflows/tropis-saved-secrets.yml' ||
           ref === '.github/workflows/pipeline.yml' ||
           ref === '.github/workflows/staging.yml' ||
           ref === '.github/workflows/project-pipeline.yml' ||

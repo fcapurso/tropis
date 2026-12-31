@@ -72,6 +72,16 @@ does not find an ordinary password, and it does not search older commits: a key 
 your history still has to be replaced. The search runs in your own CI and sends nothing
 anywhere.
 
+A second check, in private repositories, compares what each pull request adds with the values
+of the secrets you saved on GitHub, and reports it as the status `saved secrets`. It holds the
+merge once you make that status required. Because this check is given every secret, it runs from
+your main branch, where a pull request cannot change it, always on a new machine of GitHub's, and
+it installs nothing. It names the file and the secret, never the value. For a pull request
+from a fork, and in a public repository, it compares nothing and says so, since the answer
+would tell an outsider which guess was right. A password that is not one of your saved
+secrets is not found. It costs about one billed minute for each push to a pull request. How to
+require it, and how to do without it, is in the operator guide under *The pipeline*.
+
 What a stage leaves for a person to look at, its test evidence and its coverage report, is
 searched before it is uploaded: for the value of each secret the stage received, for cookies,
 sign-in headers and tokens, and for what a test typed into a password or code field. When

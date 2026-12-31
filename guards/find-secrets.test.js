@@ -304,6 +304,14 @@ describe('written over several lines, or in a field of another name', () => {
   });
 });
 
+// covers unit: a-saved-secret-in-a-pull-request-holds-the-merge#1, a-saved-secret-in-a-pull-request-holds-the-merge#9
+it('searches for the given values only, and names the secrets it does not search for', () => {
+  const search = createSearch({ secrets: { A: 'made-up-value', SITE_URL: 'https://example.com', PIN: 'abc', NONE: '' }, notPasswords: ['*_url'] });
+  expect([search.searched, search.unsearched, search.tooShort]).toEqual([1, ['SITE_URL'], ['PIN']]);
+  expect(search.inValues(`Authorization: Bearer made-up-9 ${JWT} https://example.com`)).toEqual([]);
+  expect(search.inValues(encodeURIComponent('p=made-up-value'))).toEqual(['the value of the secret A']);
+});
+
 it('answers with kinds, never with a value', () => {
   const text = `cookie: sid=Zq8made\nAuthorization: Bearer made-up-9\n${JWT} Fill "Tr0ub4dor&3" getByLabel('Password') made-up-value`;
   const said = kinds(text, { secrets: { A: 'made-up-value' } }).join('\n');

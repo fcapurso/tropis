@@ -284,21 +284,17 @@ export function eachLine(root, args, read) {
 export class Unread extends Error {}
 
 /**
- * Every known key the commits `revisions` selects add, the newest commit first, each
- * file, kind and value once.
+ * Reads what each commit adds, the newest first, and gives `take` one `{ commit, file, lines }`
+ * at a time: each hunk, and each commit's message with MESSAGE as its file. Runs no program a
+ * repository or its attributes name: git's own reading of the text only.
  * @param {string} root
  * @param {string[]} revisions as `git log` takes them
+ * @param {(added: { commit: string, file: string, lines: { line: number, text: string, added?: boolean }[] }) => void} take
+ *   each line's `text` holds one character for each byte. `added: false` is a line around an added one.
  */
-export async function searchCommits(root, revisions) {
-  const found = new Map();
-  const keep = (commit, file, keys) => {
-    for (const key of keys) {
-      const id = `${file}\0${key.kind}\0${key.sha256}`;
-      if (!found.has(id)) found.set(id, { file, commit, ...key });
-    }
-  };
+export async function readAdded(root, revisions, take) {
   const mark = 'commit \0';
-  const reader = hunkReader(mark, ({ commit, file, lines }) => keep(commit, file, findKeys(lines)));
+  const reader = hunkReader(mark, take);
   // Every option that a project's or a machine's git settings could turn another way is
   // given. --text: a file marked binary, by its content or in .gitattributes, is searched too.
   const log = ['-c', 'core.quotePath=false', '-c', 'log.showSignature=false', 'log', '--no-color'];
@@ -313,8 +309,24 @@ export async function searchCommits(root, revisions) {
   if (messages.status !== 0) throw new Unread(`git log exited ${messages.status}`);
   for (const entry of messages.stdout.split('\0').slice(1)) {
     const [commit, ...lines] = entry.split('\n');
-    keep(commit, MESSAGE, findKeys(lines.map((text, i) => ({ line: i + 1, text }))));
+    take({ commit, file: MESSAGE, lines: lines.map((text, i) => ({ line: i + 1, text })) });
   }
+}
+
+/**
+ * Every known key the commits `revisions` selects add, the newest commit first, each
+ * file, kind and value once.
+ * @param {string} root
+ * @param {string[]} revisions as `git log` takes them
+ */
+export async function searchCommits(root, revisions) {
+  const found = new Map();
+  await readAdded(root, revisions, ({ commit, file, lines }) => {
+    for (const key of findKeys(lines)) {
+      const id = `${file}\0${key.kind}\0${key.sha256}`;
+      if (!found.has(id)) found.set(id, { file, commit, ...key });
+    }
+  });
   return [...found.values()];
 }
 
@@ -410,7 +422,7 @@ function holds(root, commit) {
  * A pull request's are those neither its base nor the default branch holds, so what it
  * merged in from the main branch, and an old key there, is not its own.
  */
-function eventCommits(root, name, event) {
+export function eventCommits(root, name, event) {
   const shallow = git(root, ['rev-parse', '--is-shallow-repository']).stdout.trim() === 'true';
   const need = (commit, whose) => {
     if (!COMMIT.test(commit ?? '')) throw new Unread(`the event names no ${whose}`);

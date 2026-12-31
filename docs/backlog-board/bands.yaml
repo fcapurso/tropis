@@ -10,17 +10,6 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
-a-saved-secret-in-a-pull-request-holds-the-merge:
-  band: A
-  value: 4
-  valueWhy: "It catches an ordinary password, which no search for known kinds of keys can."
-  effort: 4
-  effortWhy: "A workflow of its own on a sensitive trigger, and a test for each protection."
-  verdict: "Do now, in release 1, after the known-key check. It reverses part of FW-087, for a reason its decision record gives."
-  evidence: "2026-12-30: GitHub's documentation says pull_request_target takes the workflow from the default branch and is blocked by default in public repositories."
-  seen:
-    status: building
-    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3

@@ -6424,3 +6424,59 @@ ended is ended by the system when it writes. Standard output and standard error 
 GitHub's runner already does, so two lines written to both at one moment may change places. The
 output of the three scripts whose answers `pipeline.mjs` reads itself is not cleaned. It needs
 `mkfifo`, which Linux and macOS have.
+
+## FW-163: A workflow of the main branch's own, given every secret, compares each pull request with their values
+
+**Covers:** saved secrets, passwords, pull_request_target, saved-secrets.mjs, commit status, required check, forks, auto-merge
+
+**Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
+`a-saved-secret-in-a-pull-request-holds-the-merge`. Extends FW-157.
+
+**Context:** FW-157 finds keys by their form, and an ordinary password has none: only its
+value tells. GitHub gives a workflow the values, but on `pull_request` that workflow is the
+pull request's own copy, so whoever is judged could change the judge, or print the values.
+
+**Decision:** `tropis-saved-secrets.yml` runs on `pull_request_target`, which takes the
+workflow from the default branch. FW-087 turned that trigger down for the branch sweep, whose
+job was to run the project's own scripts with its secrets; this job runs one shipped script and
+nothing of a pull request. Its protections stand in the workflow's text, and a guard fails when
+any is missing: the default branch checked out and no token kept; commits read as git data, with no
+diff program the repository names; no package, no cache, and no action but GitHub's checkout
+at an exact commit; the values given to one step; a token that reads the code and sets a
+commit status; always a machine of GitHub's, whatever `TROPIS_RUNS_ON` says. Output names a
+file and a secret. An error is printed by its type alone, because the message of `JSON.parse`
+quotes its input. A fork's pull request and a public repository are compared with nothing,
+since pass or fail would answer an outsider's guess.
+
+**The result is a commit status, `saved secrets`, on the pull request's head.** A required
+check has to be on the head. The run belongs to the default branch's commit, and GitHub's
+documentation does not say where its own check is shown. The job has no `if`, since GitHub
+counts a skipped check as passed: a step decides, and says why.
+
+**A required status changes what the merge scripts read.** `main-status.mjs` reads commit
+statuses beside check runs. `auto-merge.mjs` took a pull request that reads blocked for one
+whose pipeline has started; this check runs on drafts too, so where it is required the script
+waits until it has passed, reads the pull request again, and sets nothing where it failed.
+Otherwise a pull request whose pipeline run was lost would merge untested once this check
+passed, because the draft's skipped gate counts as passed.
+
+**Rejected:**
+- *Comparing in the framework stage.* A pull request can change what runs there.
+- *An optional feature.* It would start switched off, and the project that most needs it
+  would not know. A project that wants none deletes the file, and updates respect that.
+- *Comparing with a hash of each value.* The hashes of short passwords can be guessed, and
+  would have to be kept somewhere.
+- *Making the status required during the update.* No pull request open at that moment has
+  it, so each would be held until its next push.
+
+**Consequences:** About one billed minute for each push to a pull request. Only secrets the
+repository or its organisation holds are compared: those of a GitHub environment are not given
+to this job, and the run names the ones the project's list knows of. A password saved nowhere is
+not found. A replaced secret stops holding its pull request at the next run, since the
+comparison is with today's values. A pull request stacked on another is compared without the
+other's commits, as in FW-157, and one pointed at another branch is compared again only at its
+next push. The name of a file is compared only when lines are added to it. Anyone who can push
+to the repository could set a commit status of the same name by hand: this check catches a
+mistake, not someone set on getting a password in. In a merge queue the status is never set, so
+it cannot be required there. The whole path has run only against a server the tests start; its
+first run on GitHub is in a project that takes the release.

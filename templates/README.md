@@ -192,7 +192,8 @@ fail, naming the workflow and the event, on a trigger it does not record, an ent
 for a trigger that is gone, any `workflow_run`, and a `push` or pull request trigger
 with no branch, path or tag filter outside `pipeline.yml`; an entry's `exception`
 lets one of the last two through, saying why. `.tropis/templates/workflow-triggers.yaml`
-holds the entries for the pipeline's own triggers.
+holds the entries for the pipeline's own triggers. Setup and an update write the entry for
+`tropis-saved-secrets.yml` (*The pipeline*), the one shipped workflow that starts by itself.
 
 When two plans are built at once, `node .tropis/scripts/plan-overlap.mjs --claim <plan>`
 runs as a backlog item moves to `building`: where the plan shares a file with a plan
@@ -597,7 +598,7 @@ where an update merges one or moves it, its report says so.
 
 | File | What reads it | Format |
 |---|---|---|
-| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `allowedKeys` the framework stage's search for keys and the commit hook's search for secrets; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs; `evidence` the search of test evidence and which pictures stay | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The pipeline*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
+| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `allowedKeys` the framework stage's search for keys and the commit hook's search for secrets; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs; `evidence` the search of test evidence, which pictures stay and, for `notPasswords`, the check for saved secrets | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The pipeline*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
 | `.tropis/README.md`, this guide | the people who work on the project; `operator-guide.mjs` | Markdown: *Keeping this guide up to date* |
 | `.tropis/worktree-setup.txt` | the prompt `/dispatch` prints, for each worktree a plan creates | one command per line, `#` for comments: *Setting up a working copy* |
 | `AGENTS.md` | every agent session, through `CLAUDE.md`; the entry-file check; `generate-rules.mjs` for the files it imports | Markdown, starting with the workflow's `@` import |
@@ -950,7 +951,8 @@ What it does not do:
 - **It does not search old commits.** A key already in your history does not hold a merge,
   and still has to be replaced: whoever can read the repository can read it.
 - **It does not find an ordinary password**, or a key with no recognisable form, such as a
-  random text in a variable named `secret`.
+  random text in a variable named `secret`. The check for saved secrets, below, finds
+  those your project saved on GitHub.
 - **It runs on GitHub Actions only.** Before a push, or on another host's CI, run
   `node .tropis/scripts/known-keys.mjs check --base origin/<the main branch>`, which exits 1
   on a finding.
@@ -996,9 +998,55 @@ file and the line, never the value.
 
 To allow one finding that is no secret, run `node .tropis/scripts/commit-secrets.mjs entries`.
 It prints an entry for each finding in the checkout's changes. Put the one you mean in
-`allowedKeys` with your reason: the hook and the pull request's check read the same list.
+`allowedKeys` with your reason: the hook and the pull request's search for
+keys read the same list. The check for saved secrets, below, does not.
 Do it only for a value that may be public, because the entry holds its SHA-256, from which a
 short password can be guessed.
+
+**A saved secret in a pull request is found by a check of its own.** On GitHub, in a private
+repository, `.github/workflows/tropis-saved-secrets.yml` compares every line and message that
+a pull request's commits add with the values of the repository's and organisation's secrets,
+as they are and as a URL, base64 or JSON would write them. It starts when a pull request
+opens, a draft included, and at each push to it. A value that a later commit took out again
+still counts. Its result is the status `saved secrets` on the pull request, and its run names
+the file and the secret, never the value or the line.
+
+When it finds one, replace that secret first, where it was issued, and save the new value on
+GitHub: it was pushed, so treat it as known to others. Then run the check again. It compares
+with the new value, so the old one no longer holds the merge. A secret that is no password,
+such as an address, goes under `notPasswords` in `.tropis/project.json` (above), on the main
+branch.
+
+**Let it hold the merge.** Until you require it, the status only shows. Make `saved secrets`
+required only after it has reported on one pull request opened since the workflow reached your
+main branch: required earlier, it holds every open pull request that has had no push since. On
+GitHub, open the ruleset of the main branch, and under *Require status checks to pass* add
+`saved secrets` beside `pipeline / gate`. Don't require it where the main branch has a merge
+queue: the status is set on the pull request's commit and never on the queue's.
+
+What to know about it:
+
+- **It costs about one billed minute for each push to a pull request.** Every other job can
+  run on a machine of your own; this one always runs on a new machine of GitHub's, because it
+  is given every secret. If you don't want it, take `saved secrets` out of the ruleset if you
+  required it, then delete the workflow and its entry in `.github/workflow-triggers.yaml`. An
+  update doesn't bring the workflow back.
+- **A password that is not one of the project's saved secrets is not found**, such as one
+  somebody uses to sign in or one that only stands in a file on their computer.
+- **It names what it leaves out**: a secret listed under `notPasswords`, one with a value
+  shorter than six characters, and one that `pipeline/secrets.txt` names but GitHub doesn't
+  give it, because only a GitHub environment holds it or nobody has set it.
+- **It compares nothing for a pull request from a fork, or in a public repository**, and says
+  so: the answer would tell an outsider which guess at a secret was right. The status passes.
+  It also says so when GitHub gives it no secrets, as for some of Dependabot's pull requests.
+- **A pull request cannot change it.** It runs from the main branch, checks out nothing else,
+  installs nothing, and reads the pull request's commits as text. So a change to the workflow,
+  to its script or to `notPasswords` counts only once it is on the main branch. Add no step to
+  it: a step there could reach every secret.
+- **It sees a pull request's own commits.** Those of another branch it is stacked on are
+  compared in that branch's pull request, if it has one. After you point a pull request at
+  another branch, push to it: the change alone starts no check, and a re-run still compares with
+  the old branch.
 
 A plan that has a handover report and no review record does not stop the code stages.
 The framework checks leave that finding to the gate: the stages run, and the gate holds

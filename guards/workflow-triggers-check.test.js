@@ -176,6 +176,7 @@ describe('the templates', () => {
   const t = (p) => read(`templates/${p}`);
   const own = ['tropis-pipeline.yml', 'tropis-framework-checks.yml', 'tropis-staging.yml']
     .map((file) => ({ file, text: t(`github/${file}`) }));
+  const startsItself = { file: 'tropis-saved-secrets.yml', text: t('github/tropis-saved-secrets.yml') };
 
   // covers unit: a-workflow-starts-only-when-it-may-have-work#4
   it("pass with Tropis's own workflows and no record", () => {
@@ -186,6 +187,7 @@ describe('the templates', () => {
   it('pass with the callers and the shipped record', () => {
     const all = [
       ...own,
+      startsItself,
       { file: 'pipeline.yml', text: t('pipeline-caller.yml') },
       { file: 'staging.yml', text: t('staging-caller.yml') },
     ];

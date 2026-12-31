@@ -151,6 +151,8 @@ paths:
     automated: guards/set-up-project.test.js
   - path: scripts/sprint.mjs
     automated: guards/sprint.test.js
+  - path: scripts/saved-secrets.mjs
+    automated: guards/saved-secrets.test.js
   - path: scripts/stage-lock.mjs
     automated: guards/stage-lock.test.js
   - path: scripts/stage-secrets.mjs
@@ -332,6 +334,8 @@ paths:
   - path: guards/set-up-project.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/sprint.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/saved-secrets.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/stage-lock.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy

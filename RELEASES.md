@@ -87,6 +87,19 @@ below: once the list exists, the checks fail for such a job, naming it.
   `DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}`, in place of `toJSON(secrets)`, and what
   `pipeline/install.sh` needs in the first step that runs one of your scripts.
 
+**Let the check for saved secrets hold your merges.** Skip this step in a public repository,
+where the check compares nothing, and where your main branch has a merge queue. The update adds
+`.github/workflows/tropis-saved-secrets.yml`, which starts by itself, and records what starts
+it in `.github/workflow-triggers.yaml`. If it could not add to that file, it prints the entry
+for you to add.
+
+- Merge the update. Then open a pull request, or push to one, and wait until it shows the
+  status `saved secrets`.
+- Only then add `saved secrets` to the required checks of your main branch, in its ruleset on
+  GitHub. Required sooner, it holds every open pull request that has had no push since the update.
+- It costs about one billed minute for each push to a pull request. To do without it, delete the
+  workflow and its entry; later updates leave it out.
+
 ### What you can now do
 
 - **Leave nothing on a runner of your own.** Each job now ends by deleting what it left in
@@ -111,6 +124,11 @@ below: once the list exists, the checks fail for such a job, naming it.
   names the file and the line, never the value. A commit you make outside such a session
   is not read. It starts with the first session after the update. The other commit hooks
   now also see a commit that follows a blank line or a command in brackets.
+- **Stop one of your saved passwords before it reaches your main branch.** In a private
+  repository on GitHub, each pull request is compared with the values of the secrets you saved
+  there, so an ordinary password is found too. The result is the status `saved secrets`; once
+  you require it, a pull request that holds one cannot merge. It names the file and the
+  secret, never the value. A password you have not saved as a secret is not found.
 - **Give each pipeline script only the secrets it needs.** `/update` reads your scripts, drafts
   a list of which secret each one uses, asks you about any it cannot place, and writes it as
   `pipeline/secrets.txt` with your yes. From then on a script receives only what its line names,

@@ -51,8 +51,9 @@ features:
       The CI the project runs today: which checks, on which events, and whether anything
       waits for them. The workflows whose names start with tropis- are Tropis's own.
     adopt: >-
-      Write `.github/workflows/pipeline.yml` from `.tropis/templates/pipeline-caller.yml`,
-      `.github/workflow-triggers.yaml` from `.tropis/templates/workflow-triggers.yaml`,
+      Write `.github/workflows/pipeline.yml` from `.tropis/templates/pipeline-caller.yml`, add
+      the entries of `.tropis/templates/workflow-triggers.yaml` that
+      `.github/workflow-triggers.yaml` lacks to it, and write
       `pipeline/prose.txt` from `.tropis/templates/prose.txt` and `pipeline/secrets.txt` from
       `.tropis/templates/stage-secrets.txt`, and run
       `node .tropis/scripts/stage-secrets.mjs write`. Then give the developer the
