@@ -12296,8 +12296,8 @@
 # there, each only adds protection, and nothing a project does today fails on the first
 # day.
 - id: own-workflows-upload-only-what-is-approved
-  title: An upload in a project's own workflow is approved once before it can run
-  status: building
+  title: An upload in a project's own workflow is approved once before it can merge
+  status: shipped
   value: A new upload step is looked at by a person before it can carry anything out of
     the project. The pipeline's own uploads are checked, and one added to another
     workflow is seen by nobody.
@@ -12309,7 +12309,12 @@
     - The message names the workflow, the step and how to approve it.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/workflow-uploads.mjs
+    - scripts/take-version.mjs
+    - scripts/check-version.mjs
+    - guards/own-workflow-uploads.test.js
+    - templates/README.md
   refs:
     - docs/superpowers/plans/2026-12-31-own-workflows-upload-only-what-is-approved.md
 

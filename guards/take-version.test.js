@@ -24,6 +24,7 @@ import { reviewRecordFindings } from '../scripts/review-records.js';
 import { todayIn } from '../scripts/today.js';
 import { appendMissingLines, compareHookList, translateHookList } from '../scripts/take-version.mjs';
 import { SKELETON } from '../scripts/user-docs.mjs';
+import { projectFindings as projectUploads } from '../scripts/workflow-uploads.mjs';
 import YAML from 'yaml';
 
 const blueprint = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -903,6 +904,82 @@ describe('take-version.mjs', () => {
       expect(w.take('v0.2.1').status).toBe(0);
       expect(existsSync(join(w.project, WORKFLOW))).toBe(false);
       expect(read(w.project, RECORD)).toBe(OWN);
+    }), SLOW);
+  });
+
+  describe('the first record of what the project\'s own workflows upload', () => {
+    const SCRIPT = '.tropis/scripts/workflow-uploads.mjs';
+    const NIGHTLY = '.github/workflows/nightly.yml';
+    const STEP = { file: NIGHTLY, step: 'report / Keep the report', uploads: 'actions/upload-artifact with path: report/' };
+    const TEXT = 'on: workflow_dispatch\njobs:\n  report:\n    steps:\n      - name: Keep the report\n        uses: actions/upload-artifact@v7\n        with:\n          path: report/\n';
+    /** A project from before the check, with `workflow` as its own, and the yaml package or none. */
+    const before = (w, { workflow = TEXT, packages = true, own } = {}) => {
+      rmSync(join(w.project, SCRIPT));
+      const installed = recordOfProject(w.project);
+      delete installed.files[SCRIPT];
+      write(w.project, '.tropis/installed.json', `${JSON.stringify(installed, null, 2)}\n`);
+      if (workflow) write(w.project, NIGHTLY, workflow);
+      if (own) edit(w.project, '.tropis/project.json', (t) => JSON.stringify({ ...JSON.parse(t), allowedUploads: own }));
+      if (packages) {
+        mkdirSync(join(w.project, '.tropis/node_modules'));
+        symlinkSync(realpathSync(join(blueprint, 'node_modules/yaml')), join(w.project, '.tropis/node_modules/yaml'));
+      }
+      w.commit('from before the check of uploads');
+      w.release('v0.2.1', bumpNext);
+      const r = w.take('v0.2.1');
+      expect([r.status, r.stderr]).toEqual([0, '']);
+      return r.stdout;
+    };
+    const settingsAfter = (w) => JSON.parse(read(w.project, '.tropis/project.json'));
+
+    // covers integration: own-workflows-upload-only-what-is-approved#2
+    it('is written when the check arrives, and once, so the check passes', () => inWorld({}, (w) => {
+      const settings = settingsAfter(w);
+      const said = before(w);
+      expect(settingsAfter(w)).toEqual({
+        ...settings, allowedUploads: [{ ...STEP, reason: 'there before v0.2.1 brought this check; nobody has looked at it yet' }],
+      });
+      expect(said).toContain(`Uploads in your own workflows:\n  ${NIGHTLY}, step "${STEP.step}": ${STEP.uploads}\n  Each is recorded`);
+      expect(projectUploads(w.project, YAML)).toEqual([]);
+      edit(w.project, NIGHTLY, (t) => t.replace('path: report/', 'path: .'));
+      w.commit('taken, and another path');
+      w.release('v0.2.2', bumpNext);
+      expect(w.take('v0.2.2').stdout).not.toContain('Uploads in your own workflows');
+      expect(settingsAfter(w).allowedUploads).toHaveLength(1);
+      expect(projectUploads(w.project, YAML)).toHaveLength(1);
+      // Deleting the list does not have a later take approve everything again.
+      edit(w.project, '.tropis/project.json', (t) => JSON.stringify({ ...JSON.parse(t), allowedUploads: undefined }));
+      w.commit('taken, and no list');
+      w.release('v0.2.3', bumpNext);
+      w.take('v0.2.3');
+      expect(settingsAfter(w).allowedUploads).toBeUndefined();
+    }), SLOW);
+
+    it('says which workflow it could not read', () => {
+      const unread = `Uploads in your own workflows:\n  ${NIGHTLY}: not valid YAML, so what it uploads was not read\n`;
+      inWorld({}, (w) => expect(before(w, { workflow: 'a: [\n' })).toContain(unread));
+      inWorld({}, (w) => {
+        write(w.project, '.github/workflows/send.yml', TEXT);
+        expect(before(w, { workflow: 'a: [\n' })).toContain(`${unread}  .github/workflows/send.yml, step`);
+      });
+    }, SLOW);
+
+    it('is empty without uploads, and leaves a list the project has', () => {
+      inWorld({}, (w) => {
+        expect(before(w, { workflow: null })).not.toContain('Uploads in your own workflows');
+        expect(settingsAfter(w).allowedUploads).toEqual([]);
+      });
+      inWorld({}, (w) => {
+        before(w, { own: [{ ...STEP, reason: 'ours' }] });
+        expect(settingsAfter(w).allowedUploads).toEqual([{ ...STEP, reason: 'ours' }]);
+      });
+    }, SLOW);
+
+    // covers integration: own-workflows-upload-only-what-is-approved#2
+    it('is left to a command the report names where the packages are missing', () => inWorld({}, (w) => {
+      const said = before(w, { packages: false });
+      expect(settingsAfter(w).allowedUploads).toBeUndefined();
+      expect(said.slice(said.indexOf('Next:'))).toContain('\n  node .tropis/scripts/workflow-uploads.mjs record\n');
     }), SLOW);
   });
 

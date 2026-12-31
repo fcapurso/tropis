@@ -6591,3 +6591,51 @@ repository's copy still exists, so the guide says what to look at before deletin
 signs in to a cloud without a saved key sends another subject once it runs in an environment. A
 secret that another script needs too cannot move. The check for saved secrets does not see one that
 moved (FW-163).
+
+## FW-167: A project approves each upload of its own workflows once, for what it uploads
+
+**Covers:** uploads, own workflows, allowedUploads, workflow-uploads.mjs, artifacts, composite actions, first record
+
+**Date:** 2026-12-31 · **Status:** Accepted; built by the backlog item
+`own-workflows-upload-only-what-is-approved`. Stands beside FW-164.
+
+**Context:** What a stage of the pipeline uploads is searched first (FW-159), and a project's own
+workflow can ask for the same (FW-164). One that does not ask is seen by nobody, and an upload
+step is three lines in a diff.
+
+**Decision:** (1) A framework check lists each step of the project's own workflows that uploads
+files, and fails on one that `allowedUploads` in `.tropis/project.json` does not approve with a
+reason. (2) An entry names the file, the step and what it uploads: the action without its version
+and the values it is given, apart from secrets and settings that say nothing of the files, or the
+command's line. A step that passes values to a local action or workflow that uploads is listed with
+them. (3) What counts is a stated list of
+actions and commands; a line that could be a download counts. The steps of a local action are read
+too. (4) The take that brings the check records what the project has, once, with a reason that says
+nobody has looked at it. A project without uploads gets an empty list, so that nothing later is
+recorded unseen.
+
+**Alternatives considered:**
+
+- *Approving a step by its name alone.* Its path could then grow from a report to the whole folder
+  with nobody asked.
+- *Comparing the whole step.* Each new version of an action would ask again, and a question asked too
+  often is answered without looking.
+- *Recording only the inputs whose names say which files.* An input nobody thought of would change
+  with nobody asked; recorded, it asks once too often.
+- *Refusing any upload that does not run `run-own` first.* A build or a page is no test evidence, and
+  a project may have good reason to upload one.
+- *A file of its own beside `workflow-triggers.yaml`.* The take runs where no package is installed,
+  and writes JSON by itself. The approved keys stand in the settings already.
+- *Failing on what a project has today, or passing until it writes a list.* The first turns every
+  project red on the day of the update; the second is a check that deleting the list switches off.
+- *Failing on an entry whose step is gone.* Taking an upload out would turn a run red, to guard
+  against an upload that was approved once.
+
+**Consequences:** An upload in a script that a step starts, or in another repository's action under
+a name that does not say so, is not seen, and neither is a command outside the list or a
+value or a folder set outside the step, such as an input's default; the guide says it. A recognisable key in an upload's line is
+replaced by its kind, since the entry is committed and the message printed. The take reads the workflows with
+the project's own `yaml` package, so `check-version.mjs` keeps its scratch copy's packages for it; a
+take without them names the command to run. The check holds a merge: a workflow that the pull request
+starts has run by then. A new way to upload is a release of Tropis, and may find a step in a project
+that nothing found before.

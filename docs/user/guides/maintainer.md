@@ -64,7 +64,9 @@ Choices you can make later, each in *The pipeline*:
 merged pull request between two dates, by workflow and by job, and with `--compare` sets
 two periods side by side. Every automatic trigger of your own workflows is recorded, with
 what it costs, in `.github/workflow-triggers.yaml`, and the checks fail on one that is
-not. Details: *What to type*.
+not. Details: *What to type*. In the same way, each step of your own workflows that uploads
+files is approved once, with a reason, as
+[Secrets and permissions in CI](../data-and-security.md#secrets-and-permissions-in-ci) explains.
 
 ## Release your product
 

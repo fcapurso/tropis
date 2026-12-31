@@ -41,6 +41,10 @@ for the action's name only, since the commit changes with releases of Tropis.
   changes. *The pipeline* in `.tropis/templates/operator-guide.md` has the steps in the order in
   which no deploy loses its secret. A private repository needs a paid GitHub plan for this. No
   project's deploy has run this way yet, so read the first one.
+- **Know what your own workflows upload.** A new step that uploads files, in a workflow you wrote,
+  holds the merge until you approve it with a reason in `.tropis/project.json`, and so does an
+  approved one that names other files. The update records the uploads you have today,
+  so nothing fails, and lists them for you to look at.
 
 ## [0.22.0] — 2026-12-31
 

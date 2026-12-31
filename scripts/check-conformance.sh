@@ -84,6 +84,7 @@ clause-unknown-entry:rule-claims
 orphan-assertion:rule-claims
 undrained-flush:flush-drained
 unrecorded-trigger:workflow-triggers
+unapproved-upload:own-workflow-uploads
 disallowed-licence:dependency-licences
 unwatched-endpoint:test-coverage-file
 unsampled-release:stored-data-file

@@ -128,6 +128,13 @@ same search when the workflow runs them through Tropis's command `run-own` and n
 secrets and the folders it uploads there. Without the command they get neither. The operator
 guide shows a whole job.
 
+An upload in a workflow of your own is looked at by a person once. Tropis's checks fail on a
+step that uploads files until `allowedUploads` in `.tropis/project.json` approves it with a
+reason, and ask again when the step names other files. The uploads you had when the check
+arrived are recorded for you to look at. The check holds the merge: a workflow that the pull
+request itself starts has already run. It knows common upload actions and commands, not what a
+script or somebody else's action does inside, nor a path set outside the step.
+
 The main branch's ruleset refuses force pushes, deletion and any merge whose checks have
 not passed, and lets nobody bypass it. The release tag ruleset stops a pushed tag being
 moved by anyone but a repository administrator, so a version names the code that was

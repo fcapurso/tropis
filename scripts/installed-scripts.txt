@@ -35,6 +35,7 @@ today.js
 ci-minutes.mjs
 workflow-triggers.js
 workflow-runners.mjs
+workflow-uploads.mjs
 user-docs.mjs
 user-docs-languages.mjs
 user-docs-words.mjs

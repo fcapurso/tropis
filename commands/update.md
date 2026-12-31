@@ -292,6 +292,11 @@ Then discard the clone. Print:
 - when the take's Replaced list includes `.github/workflows/tropis-pipeline.yml` and the
   project has `.github/workflows/project-pipeline.yml`: say that Tropis's pipeline changed
   in this release, and offer to show the difference between the two
+- the take's *Uploads in your own workflows* list, when it printed one, step by step: the update
+  approved each as it stood, so that the checks pass, and nobody has looked at it. Ask the
+  developer to look at what the files of each can hold, and say that they then write their own
+  reason in `allowedUploads` in `.tropis/project.json`, or take the step and its entry out. Never
+  write that reason for them
 - the lines `node .tropis/scripts/pipeline.mjs branch check` prints, run in the
   worktree after the commit, when it prints anything but the line saying there is no
   `pipeline/branch/` or the line saying nothing is missing: say that they are for the

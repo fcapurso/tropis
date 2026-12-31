@@ -25,7 +25,8 @@ that creates the worktree instead. Your own commands in a terminal are not affec
 `.tropis/project.json` holds the project's own settings: `name`, `public`, `ungated`,
 `optionalFeatures` (*Your choice of optional features*), `operatorGuide` (*Keeping this
 guide up to date*), `timeZone`, `tagFolders` (*What to type*), `allowedKeys` (*The
-pipeline*, and *A commit that adds a secret* there) and `testPatterns`, an
+pipeline*, and *A commit that adds a secret* there), `allowedUploads` (*An upload in a workflow
+of your own* there) and `testPatterns`, an
 array of globs for test files beyond the usual conventions, which a plan must mark when it
 edits one that exists.
 No update replaces it; an update moves an older `.claude/project.json` into it.
@@ -598,7 +599,7 @@ where an update merges one or moves it, its report says so.
 
 | File | What reads it | Format |
 |---|---|---|
-| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `allowedKeys` the framework stage's search for keys and the commit hook's search for secrets; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs; `evidence` the search of test evidence, which pictures stay and, for `notPasswords`, the check for saved secrets | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The pipeline*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
+| `.tropis/project.json` | `name` the backlog board; `public` the commit and push hook, review records and `/release`; `ungated` the commit hook and the pipeline's `host` step; `timeZone` the plan date check; `testPatterns` the plan checks and the test replay; `tagFolders` the board, the testing page and the check on shipping; `allowedKeys` the framework stage's search for keys and the commit hook's search for secrets; `allowedUploads` the check on uploads in your own workflows; `userDocs` `user-docs.mjs`; `testCoverage` `test-coverage.mjs`; `optionalFeatures` `optional-features.mjs`, which `/update` runs; `operatorGuide` `operator-guide.mjs`, which `/update` runs; `evidence` the search of test evidence, which pictures stay and, for `notPasswords`, the check for saved secrets | JSON object, each key optional: *Setting up a working copy*, *What to type*, *The pipeline*, *The product's user documentation*, *Your test strategy*, *Your choice of optional features*, *Keeping this guide up to date* |
 | `.tropis/README.md`, this guide | the people who work on the project; `operator-guide.mjs` | Markdown: *Keeping this guide up to date* |
 | `.tropis/worktree-setup.txt` | the prompt `/dispatch` prints, for each worktree a plan creates | one command per line, `#` for comments: *Setting up a working copy* |
 | `AGENTS.md` | every agent session, through `CLAUDE.md`; the entry-file check; `generate-rules.mjs` for the files it imports | Markdown, starting with the workflow's `@` import |
@@ -884,8 +885,9 @@ outside the pipeline, such as after a merge or on a pull request from outside, a
 so nothing above happens by itself. `pipeline.mjs run-own` runs their command with its log
 cleaned, and searches the folders the workflow uploads, by the same rules and with the same
 settings in `.tropis/project.json`. A whole job, whose workflow needs its entry in
-`.github/workflow-triggers.yaml` like any that starts by itself. It names actions by their
-version, because nobody but you would bring a commit written here up to date:
+`.github/workflow-triggers.yaml` like any that starts by itself, and whose upload needs your
+approval (below). It names actions by their version, because nobody but you would bring a commit
+written here up to date:
 
 ```yaml
 name: after-merge
@@ -958,6 +960,53 @@ A workflow that does not use the command names its secrets to the picture helper
 without spaces. Nothing then cleans its log or searches what it uploads. On another host than
 GitHub, set `CI`, and `GITHUB_OUTPUT` to a file of the job, and upload only when that file says
 `evidence=checked`.
+
+**An upload in a workflow of your own is approved once.** A file a workflow uploads can be read by
+everyone who can read the upload. So the framework checks fail on each step of a workflow you
+wrote that uploads files and that `.tropis/project.json` does not approve. The message names the
+workflow, the step and what it uploads, and prints the entry to add to the list
+`allowedUploads`. Look at what those files can hold, then write why it is right:
+
+```json
+{ "allowedUploads": [{
+  "file": ".github/workflows/after-merge.yml",
+  "step": "tests / actions/upload-artifact",
+  "uploads": "actions/upload-artifact with path: end-to-end-evidence/",
+  "reason": "searched by run-own first"
+}] }
+```
+
+- **An entry approves that step for what it uploads.** A new version of the action asks nothing.
+  Another path or another command line does, since you approved the first one, and so does any other
+  input or variable of the step, except a setting such as an input called `name` or how long to keep
+  the files, and a value whose name says it is a secret. An `actions/github-script` that uploads asks
+  at any change to its script. A step is known by its `name`, else by its `id`, so give each upload a
+  name.
+- **A step that passes values to an action or a workflow kept in your repository** is asked about too,
+  when that one uploads files: the values may say which.
+- **The update that brought the check recorded what you had**, with a reason that says nobody has
+  looked at it yet. Look at each, and write your own reason or take the step out. An entry whose
+  step is gone fails nothing; remove it.
+- **`node .tropis/scripts/workflow-uploads.mjs list`** prints each such step, approved or not.
+- **What it counts as an upload:** an action whose name says `upload`, and well-known ones that
+  publish files, such as those for GitHub releases, GitHub Pages and Codecov; an
+  `actions/github-script` whose script says `upload`; in a command, `gh
+  release create` and `upload`, `gh gist create`, `curl` and `wget` sending a file, copies with
+  `aws s3`, `gsutil`, `gcloud storage`, `az storage`, `azcopy` and `rclone`, and `scp`, `sftp` and
+  `rsync`. It also reads the steps of an action kept in your repository that a workflow uses. A
+  download with one of those commands is asked about too, and so is a line that only names one, such
+  as its installation.
+- **What it does not see:** any other command that sends files; an upload inside a script that a step
+  starts, inside an action of yours written in JavaScript, or inside somebody else's action or
+  workflow under another name; a container image or a package; a cache. Tropis's own workflows are
+  not listed, because their uploads are searched first. A copy of the pipeline that you own is listed.
+- **It sees what the step itself says, not what stands elsewhere.** `$FILES` in a command, or
+  `${{ matrix.folder }}` in an action's `path`, is approved as it is written. Where its value is set
+  by a matrix, the workflow's or the job's `env`, an input's default or another line of the script,
+  it can change with nobody asked. So can what `sftp` is told on the lines after it, and the folder,
+  by a `cd` before the command or the job's `defaults`. Write the path in the upload step.
+- **It holds the merge, not the run.** A workflow that a pull request itself starts, or that
+  someone starts by hand on a branch, runs with its new step before anyone has approved it.
 
 A failure can be read without the job's log, which some readers may not open: an
 agent session in the cloud, for one, may read a run's checks and annotations but not
@@ -1719,6 +1768,8 @@ file, and an update tells you when that file changed. The workflows Tropis ships
 each outside action, such as `actions/checkout`, by an exact commit, and an update brings
 the newer ones. Your copy keeps the commits it was made with until you change them, so
 take over the new ones when an update says the file changed.
+The upload steps of the copy are your own too: approve each (*An upload in a workflow of your own is
+approved once*, above).
 
 Commands you will type here: `/idea`, `/feature`, `/next`, `/refresh-board`,
 `/refresh-readme`, `/dispatch`, `/sprint`, `/capture-learning`.
