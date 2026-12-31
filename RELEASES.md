@@ -17,149 +17,150 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.22.0] — 2026-12-31
+
+This release keeps passwords, keys and sign-ins out of the places a project shares: its
+commits, its pipeline's logs, and the test evidence it uploads. Most of it works as soon as
+you update, and the steps below are for projects whose tests sign in, whose tests take
+pictures, or that have workflows of their own. The new checks have automated tests but have
+not yet run in a real project's pipeline on GitHub, so read the first runs after you update.
+
 ### What to do by hand
 
-**Decide about browser traces, in the change that takes this release.** Skip this step if
-your integration and end-to-end stages write no trace, network recording (HAR), saved
-sign-ins or HTML report with a trace inside. From this release those are left out of what a
-run uploads, and named in the run, because they hold what your tests typed and the cookies
-the browser sent.
+**1. Keep what your tests type into password fields out of what they leave.** Skip this step
+if your end-to-end and integration stages leave nothing in `end-to-end-evidence/` or
+`integration-evidence/`, or no test of theirs types a password or a code. From this release a
+stage fails, and uploads nothing, when a file it leaves there shows such a value. Playwright's
+HTML report does, also for a test that passed, and so does the page report it writes when a
+test fails.
+
+- Do this in the change that takes this release. *The pipeline* in
+  `.tropis/templates/operator-guide.md` has a short function for your tests and a command for
+  your stage's script.
+- Or leave only screenshots and a list of results in those folders.
+- A made-up password that says so, such as `wrong-password-1`, does not fail the stage.
+
+**2. Decide whether to keep browser traces.** Skip this step if those stages leave no trace,
+network recording (HAR), saved sign-ins, or HTML report with a trace inside. From this release
+these are left out of what a run uploads, and the run names them, because they hold what your
+tests typed and the cookies the browser sent.
 
 - To go without them, do nothing.
-- To still download the HTML report, set Playwright's `trace` to `'off'` where the pipeline
-  runs it, and keep what your tests type into password and code fields out of it: a report
-  that shows such a value now fails the stage. *The pipeline* in the operator guide has a
-  short function for the tests and a command for your script.
+- To still get the HTML report, set Playwright's `trace` to `'off'` where the pipeline runs it.
 - To keep them, have your end-to-end script clean them first, and add
   `"evidence": { "recordings": true }` to `.tropis/project.json`. They are then searched like
-  any other file, and a secret left in one fails the stage. *The pipeline* in the operator
-  guide says what to clean.
+  any other file, and a secret left in one fails the stage. *The pipeline* in
+  `.tropis/templates/operator-guide.md` says what to clean.
 
-**Check which secrets are not passwords.** The update marks secrets whose names end in
-`_EMAIL`, `_USER` and `_HOST` as not a password, under `evidence` in `.tropis/project.json`,
-so their values may stand in a report.
+**3. Check which of your secrets are not passwords.** The value of every secret is now searched
+for in test evidence and removed from logs, apart from those marked as not a password. The
+update marks the names that end in `_EMAIL`, `_USER` and `_HOST`, as `notPasswords` under
+`evidence` in `.tropis/project.json`.
 
 - Take an ending out if a password of yours has it.
 - Add the name of any other secret whose value is normal in a report, such as a site's
   address. Otherwise a report that holds the value fails its stage.
 
-**Have your tests' pictures cover secrets, then turn the picture rule on.** Skip this step if
-no stage writes pictures, videos or PDFs to `end-to-end-evidence/` or `integration-evidence/`.
-No search can read a picture, so until you do this a run warns when it keeps one no list names.
-The rule is meant to be on in every project, and a new one starts with it on.
+**4. Have your tests' pictures cover secrets, then turn the picture rule on.** Skip this step
+if no stage leaves pictures, videos or PDFs in `end-to-end-evidence/` or
+`integration-evidence/`. No search can read a picture, so until you do this each run warns when
+it keeps one. The rule is meant to be on in every project, and a new one starts with it on.
 
-1. Check the names under `notPasswords` in `.tropis/project.json`. Every secret not marked
-   there is covered in every picture, and one shorter than six characters stops all pictures.
-2. Have a helper in your tests take the pictures, covering secrets and listing each picture,
-   and set Playwright's `screenshot` to `'off'`. Tropis ships no helper: *The pipeline* in the
-   operator guide says what it must do and what it writes.
-3. Add `"onlyListedPictures": true` under `evidence` in `.tropis/project.json`. Videos and PDFs
-   then go too, apart from those you name there.
+- First do step 3: every secret not marked there is covered in every picture, and one shorter
+  than six characters stops all pictures.
+- Have a helper in your tests take the pictures, covering secrets and listing each picture, and
+  set Playwright's `screenshot` to `'off'`. Tropis ships no helper: *The pipeline* in
+  `.tropis/templates/operator-guide.md` says what it must do and what it writes.
+- Then add `"onlyListedPictures": true` under `evidence` in `.tropis/project.json`. From then on
+  a picture the helper did not list is left out, and so are videos and PDFs, apart from those
+  you name there.
 
-**Make your own copy of the pipeline wait for the search.** Skip this step if your workflows
-call the ones Tropis ships. The search runs with `pipeline.mjs run` in yours too, but your
-uploads do not wait for it.
+**5. Bring your own copy of the pipeline up to date.** Skip this step if your
+`.github/workflows/pipeline.yml` calls `tropis-pipeline.yml` and you keep no `project-` copy of
+another Tropis workflow. Your copy searches the evidence too, but its uploads do not wait for
+the answer. Copy each of these from the same job of the `tropis-` workflow:
 
-- Give the step that runs each stage `id: stage`, and the marked block around
-  `TROPIS_SECRETS` if it has none, its two marker lines included, as in
-  `.github/workflows/tropis-pipeline.yml`. Without it no secret's value is searched for, and
-  the run warns.
-- Give each upload of `coverage/`, `integration-evidence/` and `end-to-end-evidence/` the
-  condition `steps.stage.outputs.evidence == 'checked'`, beside the one it has.
+- `id: stage` on the step that runs each stage, and the marked block around `TROPIS_SECRETS`,
+  its two marker lines included. Without `TROPIS_SECRETS` no secret's value is searched for,
+  and the run warns.
+- The condition `steps.stage.outputs.evidence == 'checked'` on each upload of `coverage/`,
+  `integration-evidence/` and `end-to-end-evidence/`, beside the one it has.
+- The step that runs `pipeline.mjs install`.
+- The step called `clean` that ends each job, if you run jobs on a machine of your own.
 
-**If you own a copy of the pipeline and run it on a machine of your own**, add the clean-up
-step to it. Skip this step if your `.github/workflows/pipeline.yml` calls
-`tropis-pipeline.yml`.
+**6. Name the secrets in workflows that are all your own.** Skip this step if none of them
+passes `toJSON(secrets)` to a job that runs a script under `pipeline/`. Do it when you add the
+list of secrets, `pipeline/secrets.txt`, which the update offers to draft with you: once the
+list exists, the checks fail for such a job, naming it.
 
-- In your `project-pipeline.yml`, end each job with the step called `clean` that ends each
-  job of `.github/workflows/tropis-pipeline.yml`.
+- In each step that runs `pipeline.mjs run`, copy the marked block around `TROPIS_SECRETS` from
+  the same step of the `tropis-` workflow. Then run
+  `node .tropis/scripts/stage-secrets.mjs write`, which fills the blocks from your list, those
+  in step 5's copies included.
+- In any other step, such as a deploy, replace `toJSON(secrets)` with each secret it needs, as
+  in `DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}`. Name what `pipeline/install.sh` needs in the
+  first step that runs one of your scripts.
 
-**Bring your own workflows up to date.** Skip this step if no workflow of yours, such as a
-`project-` copy of a Tropis workflow or your own promote workflow, passes `toJSON(secrets)` to a
-job that runs a script under `pipeline/`. Do it when you add the list of secrets described
-below: once the list exists, the checks fail for such a job, naming it.
-
-- In a copy of a Tropis workflow, copy the marked block around `TROPIS_SECRETS` from the same
-  step of the `tropis-` workflow, and the step that runs `pipeline.mjs install`. Then run
-  `node .tropis/scripts/stage-secrets.mjs write` to fill the blocks from your list.
-- In a workflow that is all your own, copy the same block into each step that runs
-  `pipeline.mjs run`. In any other step, such as a deploy, name each secret it needs, as in
-  `DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}`, in place of `toJSON(secrets)`, and what
-  `pipeline/install.sh` needs in the first step that runs one of your scripts.
-
-**Let the check for saved secrets hold your merges.** Skip this step in a public repository,
+**7. Let the check for saved secrets hold your merges.** Skip this step in a public repository,
 where the check compares nothing, and where your main branch has a merge queue. The update adds
-`.github/workflows/tropis-saved-secrets.yml`, which starts by itself, and records what starts
-it in `.github/workflow-triggers.yaml`. If it could not add to that file, it prints the entry
-for you to add.
+the workflow `.github/workflows/tropis-saved-secrets.yml`, which starts by itself and costs
+about one billed minute for each push to a pull request. It also records what starts it in
+`.github/workflow-triggers.yaml`, or prints the entry for you to add if it could not.
 
-- Merge the update. Then open a pull request, or push to one, and wait until it shows the
-  status `saved secrets`.
+- Merge the update. Then open a pull request, or push to one, and wait until it shows the status
+  `saved secrets`.
 - Only then add `saved secrets` to the required checks of your main branch, in its ruleset on
-  GitHub. Required sooner, it holds every open pull request that has had no push since the update.
-- It costs about one billed minute for each push to a pull request. To do without it, delete the
-  workflow and its entry; later updates leave it out.
+  GitHub. Required sooner, it holds every open pull request that has had no push since the
+  update.
+- To do without the check, delete the workflow and its entry. Later updates leave it out.
 
 ### What you can now do
 
-- **Leave nothing on a runner of your own.** Each job now ends by deleting what it left in
-  the project's folder: evidence, test results, saved sign-ins. It does so after a failure
-  too. If your scripts write files elsewhere on that machine, name them in
-  `pipeline/clean.txt`.
-- **Keep test output and `.env` files out of commits.** Your `.gitignore` gains the evidence
-  folders, `test-results/`, `.auth/` and `.env` files. `.env.example` stays allowed, and
-  so does any other `.env` file a line of your own allows, such as `!.env.sample`. If you
-  keep files of your own in a folder named `test-results` or `.auth`, add a line such as
-  `!fixtures/test-results/` to the end of your `.gitignore` after the update.
+- **Catch a password before it leaves your computer.** In a session with Tropis's hooks, a
+  commit that adds a value from one of your ignored `.env` files, or a recognisable key, is
+  refused, and one that gives a text to something named password, secret or token asks you first.
 - **Stop a pasted key before it reaches your main branch.** On GitHub, a pull request whose
-  commits add a recognisable key or token, such as an AWS or GitHub one or a private key,
-  can no longer merge, and you turn nothing on. The message names the file, the line and
-  the kind of key, never the value. A made-up key in a test is allowed one at a time, with a
-  reason. Only new commits are searched, so a key already in your history holds nothing up,
-  and still has to be replaced. An ordinary password is not found.
-- **Catch a password before it leaves your computer.** In a session with Tropis's hooks,
-  a commit that adds a value from one of your ignored `.env` files, or a recognisable
-  key, is refused, and nothing has to be replaced yet. One that gives a text to
-  something whose name ends in password, secret or token asks you first. The message
-  names the file and the line, never the value. A commit you make outside such a session
-  is not read. It starts with the first session after the update. The other commit hooks
-  now also see a commit that follows a blank line or a command in brackets.
-- **Stop one of your saved passwords before it reaches your main branch.** In a private
-  repository on GitHub, each pull request is compared with the values of the secrets you saved
-  there, so an ordinary password is found too. The result is the status `saved secrets`; once
-  you require it, a pull request that holds one cannot merge. It names the file and the
-  secret, never the value. A password you have not saved as a secret is not found.
-- **Give each pipeline script only the secrets it needs.** `/update` reads your scripts, drafts
-  a list of which secret each one uses, asks you about any it cannot place, and writes it as
-  `pipeline/secrets.txt` with your yes. From then on a script receives only what its line names,
-  GitHub's own token included. Until you have the list your pipeline works as before, and each
-  run warns.
-- **Keep production's secrets out of a pull request's build.** Mark a secret `production-only`
-  in the list, and the checks fail if the list would give it to a pull request's build.
-- **Install packages without your scripts' secrets.** Your pipeline now runs
-  `pipeline/install.sh` in a step of its own, and once you have the list that step receives only
-  what the list names for `install`. A script that installs packages itself still works,
-  and the run warns; the update offers to move that install.
-- **Keep test evidence without giving away a password with it.** What a stage leaves for you
-  to look at, and its coverage report, is searched for your secrets, for cookies, sign-in
-  headers and tokens, and for what a test typed into a password or code field, before
-  anything is uploaded. If one is found, nothing is uploaded and the stage fails, naming the
-  file and never the value. Pictures, videos and PDFs cannot be searched; the run names those
-  it kept.
-- **Upload a screenshot only when secrets were covered in it.** With the picture rule on, a run
-  keeps a picture only when the helper that took it listed it, whatever a report renamed it to,
-  and names what it left out. Your stage's script gets the names of the secrets to cover in
-  `TROPIS_SECRET_NAMES`. You can still keep the video of one test, or PDFs made from made-up data.
-- **Share a failed run's log without giving away a session with it.** Your secrets, cookies,
-  sign-in headers, tokens and what a test typed into a password or code field are now removed
-  from what your pipeline's scripts print, from annotations and from the run's summary, and
-  `[removed]` stands in their place. You turn nothing on, and each line still appears as it is
-  printed. A process a script leaves running can no longer print to the log: give it a file.
-- **Protect the tests in your own workflows the same way.** If you run tests outside the
-  pipeline, such as after a merge, start them with `pipeline.mjs run-own`, naming the
-  workflow's secrets and the folders it uploads. Their log is then cleaned and the folders are
-  searched before the upload. *The pipeline* in the operator guide shows a whole job to copy.
-  You still name each secret yourself, and delete what the job leaves on a runner of your own.
+  commits add a recognisable key or token, such as an AWS or GitHub one, can no longer merge,
+  and you allow a made-up one in a test with a reason.
+- **Stop one of your saved passwords too.** In a private repository on GitHub, each pull request
+  is compared with the secrets you saved there, so an ordinary password is found as well.
+- **Share test evidence without giving away a password.** What a stage leaves for you to look at,
+  and its coverage report, is searched for secrets, cookies, sign-in headers and typed passwords
+  before it is uploaded.
+- **Keep only pictures in which secrets were covered.** With the picture rule on, a run uploads a
+  picture only when the helper that took it listed it, and names what it left out.
+- **Share a failed run's log.** Your secrets, cookies, sign-in headers, tokens and typed
+  passwords are replaced with `[removed]` in what your pipeline's scripts print, in annotations
+  and in the run's summary.
+- **Give each pipeline script only the secrets it needs.** The update drafts the list
+  `pipeline/secrets.txt` from your scripts and writes it with your yes; until you have it your
+  pipeline works as before, and each run warns.
+- **Keep production's secrets out of a pull request's build.** Mark a secret `production-only` in
+  that list, and the checks fail if the list would give it to one.
+- **Install packages without your scripts' secrets.** `pipeline/install.sh` now runs in a step of
+  its own, which receives only what the list names for `install`.
+- **Protect the tests in your own workflows the same way.** Start them with
+  `pipeline.mjs run-own`, and their log is cleaned and their evidence searched before the upload.
+- **Leave nothing on a runner of your own.** Each job now ends by deleting what it left in the
+  project's folder, and what you name in `pipeline/clean.txt` elsewhere on that machine.
+- **Keep test output and `.env` files out of commits.** Your `.gitignore` gains the evidence
+  folders, `test-results/`, `.auth/` and `.env` files, apart from `.env.example`; to keep another
+  one in git, add a line such as `!.env.sample` at the end.
+
+The section *The pipeline* in the current operator guide,
+`.tropis/templates/operator-guide.md`, says how each of these works and what it cannot find.
+
+### Smaller corrections
+
+- The hooks that read a commit now also see one that follows a blank line or a command in
+  brackets.
+- A process that a pipeline script leaves running can no longer print to the log: give it a file
+  for its output.
+
+Tried on this repository: v0.22.0-rc.1, passed
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.21.0] — 2026-12-24
 
