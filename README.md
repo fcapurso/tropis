@@ -39,8 +39,9 @@ things are the way they are.
   material.
 - **A main branch that takes only checked changes, cheaply.** One pipeline for every
   project, which runs only what a change needs and reports what it costs, a host that
-  refuses a merge whose checks have not passed, dependencies held to the licences you
-  allow, and agents that see each merge through to a green main branch.
+  refuses a merge whose checks have not passed, a search for passwords and keys in commits
+  and test evidence, dependencies held to the licences you allow, and agents that see each
+  merge through to a green main branch.
 - **Releases you can take safely.** `/update` runs your project's own checks against a
   release before you take it, and its notes say briefly what changed and in full what
   you must do. Each of your own releases can publish your product's user documentation
