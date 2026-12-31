@@ -456,6 +456,9 @@
       "What follows a cookie on its line may be removed with it.",
       "A few rare header forms still get through; filed as the idea log-filter-reads-the-rarer-forms-of-a-header.",
       "It first runs for real once the release is installed."
+    ],
+    "a-saved-secret-in-a-pull-request-holds-the-merge": [
+      "Updating adds the check to every project. Deleting its workflow removes it for good."
     ]
   },
   "models": {
