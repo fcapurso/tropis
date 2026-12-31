@@ -461,6 +461,9 @@
       "Updating adds the check to every project. Deleting its workflow removes it for good.",
       "It blocks merges only once a project makes the 'saved secrets' status required; the release notes say when.",
       "Not yet run on GitHub: Tropis is public, so the check compares nothing here. Its first real run is in a private project that takes the release."
+    ],
+    "own-workflows-can-run-the-same-secret-checks": [
+      "The workflow must name its secrets and the folders it uploads. If it leaves out the secrets, the command (pipeline.mjs run-own) stops."
     ]
   },
   "models": {
