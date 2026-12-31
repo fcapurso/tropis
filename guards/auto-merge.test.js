@@ -28,7 +28,9 @@ const GRAPHQL_403 = 'non-200 OK status code: 403 Forbidden body: "{\\"message\\"
 // An `api` call whose path is exactly repos/{owner}/{repo}/pulls/<n>, with no further
 // segment, is the pull request read: each one appends a line to pull-reads, and the n-th
 // prints pull.<n>.json where that file exists and pull.json otherwise, or fails with a 404
-// while the file pull-fails exists; every other `api` call answers as above.
+// while the file pull-fails exists. The base branch's rules answer with rules.json, and the
+// n-th read of a commit's statuses with statuses.<n>.json where that file exists and
+// statuses.json otherwise. Every other `api` call answers as above.
 const STUB_GH = `#!/usr/bin/env bash
 for a in "$@"; do printf '%s\\n' "$a" >> "$STUB_DIR/gh.log"; done
 echo -- >> "$STUB_DIR/gh.log"
@@ -42,6 +44,12 @@ case "$1 $2" in
 esac
 if [ "$1" = api ]; then
   case "$2" in
+    */rules/branches/*) cat "$STUB_DIR/rules.json"; exit 0 ;;
+    */commits/*/status*)
+      echo read >> "$STUB_DIR/status-reads"
+      n=$(( $(wc -l < "$STUB_DIR/status-reads") ))
+      if [ -f "$STUB_DIR/statuses.$n.json" ]; then cat "$STUB_DIR/statuses.$n.json"; else cat "$STUB_DIR/statuses.json"; fi
+      exit 0 ;;
     repos/*/pulls/[0-9]*)
       case "\${2#repos/*/*/pulls/}" in
         *[!0-9]*) ;;
@@ -99,6 +107,8 @@ describe('auto-merge', () => {
     writeFileSync(join(dir, 'bin/gh'), STUB_GH);
     chmodSync(join(dir, 'bin/gh'), 0o755);
     writeFileSync(join(dir, 'gh.log'), '');
+    writeFileSync(join(dir, 'rules.json'), '[]');
+    writeFileSync(join(dir, 'statuses.json'), '{"statuses":[]}');
     repo = join(dir, 'repo');
     mkdirSync(repo);
     git(repo, 'init', '-q', '-b', 'main');
@@ -332,6 +342,98 @@ describe('auto-merge', () => {
       expect(r.exit).toBe(0);
       expect(said).toEqual([]);
       expect(reads()).toHaveLength(1);
+    });
+
+    describe('where `saved secrets`, which runs on drafts too, is required', () => {
+      const status = (state, file = 'statuses.json') => writeFileSync(join(dir, file), JSON.stringify({
+        statuses: state === undefined ? [] : [{ context: 'saved secrets', state }],
+      }));
+      beforeEach(() => {
+        writeFileSync(join(dir, 'rules.json'), JSON.stringify([
+          { type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'pipeline / gate' }, { context: 'saved secrets' }] } },
+        ]));
+        mkdirSync(join(repo, '.github/workflows'), { recursive: true });
+        writeFileSync(join(repo, '.github/workflows/tropis-saved-secrets.yml'), 'name: Saved secrets\n');
+      });
+
+      it('does not take blocked for a run that has started until it has finished', () => {
+        status('success');
+        status('pending', 'statuses.1.json');
+        const r = autoMerge(repo, opts, { env, waitMs: 60000, intervalMs: 20, say });
+        expect(r.exit).toBe(0);
+        expect(said).toEqual([`auto-merge: the check saved secrets has not finished on ${short()}, and until it does nothing `
+          + "shows whether the pipeline's run has started; waiting up to 1 minute"]);
+        expect(merges()).toHaveLength(1);
+      });
+
+      it.each(['pending', undefined])('sets nothing when it is still %s at the end of the wait', (state) => {
+        status(state);
+        const r = run();
+        expect(r.exit).toBe(1);
+        expect(r.line).toBe(`Pull request #17: not set to merge itself — the check saved secrets has not finished on ${short()} `
+          + 'after 0.005 minutes. Read its run, then run this again.');
+        expect(merges()).toEqual([]);
+      });
+
+      it('goes ahead when it passed and a second read is still blocked, at the end of the wait too', () => {
+        status('success');
+        expect(autoMerge(repo, opts, { env, waitMs: 0, intervalMs: 20, say }).exit).toBe(0);
+        expect(reads()).toHaveLength(2);
+        expect(said).toEqual([]);
+      });
+
+      it.each([['failure', 'failed'], ['error', 'could not finish']])('sets nothing when it is %s: a second blocked would show nothing of the run', (state, how) => {
+        status(state);
+        const r = run();
+        expect(r.exit).toBe(1);
+        expect(r.line).toBe(`Pull request #17: not set to merge itself — the check saved secrets ${how} on ${short()}. `
+          + 'Read its run, fix what it names, then run this again.');
+        expect(merges()).toEqual([]);
+      });
+
+      it('waits for a second run of it that starts between the two reads', () => {
+        status('success');
+        status('pending', 'statuses.2.json');
+        expect(autoMerge(repo, opts, { env, waitMs: 60000, intervalMs: 20, say }).exit).toBe(0);
+        expect(reads()).toHaveLength(4);
+      });
+
+      it('sets nothing when it was all that blocked, and the pull request reads clean once it has finished', () => {
+        status('success');
+        pullIs(codeSha, baseSha, 'clean');
+        pullIs(codeSha, baseSha, 'blocked', 'pull.1.json');
+        const r = run();
+        expect(r.exit).toBe(1);
+        expect(r.line).toContain('it still reads clean');
+        expect(merges()).toEqual([]);
+        expect(routes()).toEqual([]);
+      });
+
+      it('takes rules it cannot read for ones that require it', () => {
+        writeFileSync(join(dir, 'rules.json'), 'no JSON');
+        status('pending');
+        expect(run().exit).toBe(1);
+        expect(merges()).toEqual([]);
+        status('success');
+        expect(run().exit).toBe(0);
+      });
+
+      it('reads a third time when the commit changed between two reads, though both passed', () => {
+        status('success');
+        pullIs(proseSha, baseSha, 'blocked');
+        pullIs(codeSha, baseSha, 'blocked', 'pull.1.json');
+        expect(run({ ...opts }).exit).toBe(0);
+        expect(reads()).toHaveLength(3);
+      });
+
+      it('asks again about a commit pushed meanwhile', () => {
+        status('success');
+        status('pending', 'statuses.2.json');
+        pullIs(proseSha, baseSha, 'blocked');
+        pullIs(codeSha, baseSha, 'blocked', 'pull.1.json');
+        expect(autoMerge(repo, opts, { env, waitMs: 60000, intervalMs: 20, say }).exit).toBe(0);
+        expect(reads()).toHaveLength(4);
+      });
     });
 
     // covers unit: readied-draft-waits-for-its-run#2, readied-draft-waits-for-its-run#3

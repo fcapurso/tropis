@@ -1,7 +1,7 @@
 // Level: unit
 /**
- * Every job in the four shipped workflows runs where the repository variable
- * TROPIS_RUNS_ON says, and on ubuntu-latest when it is unset or empty or the
+ * Every job in the shipped workflows, but for the one that is given every secret, runs
+ * where the repository variable TROPIS_RUNS_ON says, and on ubuntu-latest when it is unset or empty or the
  * repository is public; the plan job warns when it is set and ignored; the operator
  * guide says how to choose.
  *
@@ -9,7 +9,7 @@
  * 2026-12-10-project-chooses-where-its-jobs-run); this holds every job to that text.
  * Checks the templates in this repository, not a project: it is not installed.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import YAML from 'yaml';
@@ -30,6 +30,14 @@ describe('where the shipped jobs run', () => {
     for (const [id, job] of runners) {
       expect([id, job['runs-on']]).toEqual([id, RUNS_ON]);
     }
+  });
+
+  // covers unit: a-saved-secret-in-a-pull-request-holds-the-merge#7
+  it('leaves out one workflow, whose job says why it stays on GitHub', () => {
+    const shipped = readdirSync(resolve(blueprint, 'templates/github')).filter((name) => name.endsWith('.yml')).map((name) => name.slice(0, -4));
+    expect(shipped.filter((name) => !WORKFLOWS.includes(name))).toEqual(['tropis-saved-secrets']);
+    expect(jobsOf('tropis-saved-secrets').map(([, job]) => job['runs-on'])).toEqual(['ubuntu-latest']);
+    expect(readFileSync(resolve(blueprint, 'templates/github/tropis-saved-secrets.yml'), 'utf8')).toMatch(/# Stays on GitHub's runners: \S.*\n\s*runs-on: ubuntu-latest\n/);
   });
 
   // covers unit: project-chooses-where-its-jobs-run#3

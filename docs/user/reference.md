@@ -79,6 +79,8 @@ Run from the project's root.
 | `pipeline/clean.txt` | the files outside the project's folder that a job on a runner of your own deletes when it ends | you |
 | `pipeline/secrets.txt` | the secrets each of your pipeline's scripts receives | you; `/update` drafts the first one with you |
 | `.github/workflows/` | the pipeline and its callers | updates, and you for your own |
+| `.github/workflows/tropis-saved-secrets.yml` | the check that compares each pull request with your saved secrets; its status is `saved secrets` | updates only; delete it to do without the check |
+| `.github/workflow-triggers.yaml` | what starts each workflow by itself, how often and at what cost | you; setup and updates add the entry of the check above |
 
 ## Settings
 

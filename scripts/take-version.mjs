@@ -67,6 +67,11 @@
  * the page says it already (framework/DECISIONS.md, FW-136), and says so under Test
  * strategy; a page with no Principles section is named under Needs a decision instead.
  *
+ * Where the project has `.github/workflows/tropis-saved-secrets.yml`, which starts by itself,
+ * its entry is added to `.github/workflow-triggers.yaml`, unless one is there
+ * (saved-secrets.mjs, FW-163). A record of another shape is left alone, and the entry is
+ * printed under Needs a decision.
+ *
  * Every line of the project's entry files, README, operator guide and docs/ that still
  * names a file, folder, command or script option the take removed is listed under Needs a
  * decision (leftover-references.mjs, FW-142). The take changes none of them.
@@ -102,6 +107,7 @@ import {
   blocks, carryBlocks, carryFillIns, fingerprint, recordOf,
 } from './installed-files.js';
 import { FIRST_NOT_PASSWORDS } from './evidence-check.mjs';
+import { entryIn, recordTrigger } from './saved-secrets.mjs';
 import { GuideError, offersIn } from './operator-guide.mjs';
 import { leftoverReferences, stateOf } from './leftover-references.mjs';
 import { checkStamp, joinAdditions } from './rule-areas.js';
@@ -866,6 +872,28 @@ function markFirstNames(project) {
   return [`marked secrets named ${FIRST_NOT_PASSWORDS.join(', ')} as not a password, in .tropis/project.json: the search of test evidence ignores their values. Remove an ending that names a password in this project, and add the names of others that are none`];
 }
 
+/**
+ * Records what starts the saved secrets check, which every project that has its workflow
+ * owes the framework checks. Returns the report's lines, and what is left to a person.
+ */
+function recordSavedSecrets(project, next) {
+  const template = readText(join(next, '.tropis/templates/workflow-triggers.yaml'));
+  if (template === null) return { lines: [], decision: null };
+  const done = recordTrigger(project, template);
+  if (done === 'added') {
+    return {
+      lines: ['added the entry of .github/workflows/tropis-saved-secrets.yml, which starts by itself on every pull request, to .github/workflow-triggers.yaml'],
+      decision: null,
+    };
+  }
+  return {
+    lines: [],
+    decision: done === 'cannot'
+      ? `.github/workflow-triggers.yaml has a shape this cannot add to, and the framework checks fail until its list holds this entry:\n${entryIn(template).trimEnd()}`
+      : null,
+  };
+}
+
 /** `record` with `replayFrom` between `source` (or `version`) and `files`; unchanged for no day. */
 function withReplayFrom(record, day) {
   if (day === null) return record;
@@ -1294,6 +1322,8 @@ function apply(input) {
     ? addShipLine(project, next)
     : { lines: [], decision: null };
 
+  const trigger = recordSavedSecrets(project, next);
+
   const firstNames = added.includes('.tropis/scripts/evidence-check.mjs') ? markFirstNames(project) : [];
 
   const entry = entryFiles(project);
@@ -1351,6 +1381,7 @@ function apply(input) {
   list('User documentation', userDocs);
   list('Test strategy', shipLine.lines);
   list('Test evidence', firstNames);
+  list('Workflow triggers', trigger.lines);
   list('Fill-ins', fillInLines(fillIns));
   list('Needs a decision', [
     ...removedByProject.map((p) => `${p} — removed by the project, not restored`),
@@ -1362,6 +1393,7 @@ function apply(input) {
     ...(entry.decision ? [entry.decision] : []),
     ...(hookList?.decision ? [hookList.decision] : []),
     ...(shipLine.decision ? [shipLine.decision] : []),
+    ...(trigger.decision ? [trigger.decision] : []),
     ...leftovers.map(leftoverLine),
   ]);
   if (entry.reports.length > 0) lines.push(...entry.reports, '');

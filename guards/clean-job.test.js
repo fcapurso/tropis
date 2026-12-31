@@ -341,7 +341,8 @@ describe('pipeline.mjs clean', () => {
 
 describe('the shipped workflows', () => {
   const folder = join(source, 'templates/github');
-  const jobs = readdirSync(folder).filter((name) => name.endsWith('.yml')).flatMap((name) =>
+  // The one job that never runs on a self-hosted runner has nothing to clean (FW-163).
+  const jobs = readdirSync(folder).filter((name) => name.endsWith('.yml') && name !== 'tropis-saved-secrets.yml').flatMap((name) =>
     Object.entries(YAML.parse(readFileSync(join(folder, name), 'utf8')).jobs)
       .filter(([, job]) => job.steps)
       .map(([job, { steps }]) => ({ where: `${name} ${job}`, steps })));

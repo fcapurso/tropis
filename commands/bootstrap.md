@@ -95,8 +95,8 @@ git pull origin main` as a code block before it. Show the block and commit it wi
 setup.
 
 **GitHub.** Offer to write `.github/workflows/pipeline.yml` from
-`.tropis/templates/pipeline-caller.yml` and `.github/workflow-triggers.yaml` from
-`.tropis/templates/workflow-triggers.yaml`, and to create `pipeline/` holding a
+`.tropis/templates/pipeline-caller.yml`, to add to `.github/workflow-triggers.yaml` the
+entries of `.tropis/templates/workflow-triggers.yaml` it lacks, and to create `pipeline/` holding a
 `prose.txt` from `.tropis/templates/prose.txt` and a `secrets.txt` from
 `.tropis/templates/stage-secrets.txt`, then run
 `node .tropis/scripts/stage-secrets.mjs write`: no script receives a secret until

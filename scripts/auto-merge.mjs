@@ -34,6 +34,11 @@
  * marked ready reads clean until its run starts. `gh pr merge --auto` merges a clean pull
  * request at once rather than enabling auto-merge (`isImmediatelyMergeable` in cli/cli),
  * and the cloud route is refused on one. Any other state, or none, goes ahead at once.
+ * One exception (FW-163): where `saved secrets`, the status tropis-saved-secrets.yml sets, is
+ * required, it can be all that blocks, since that check runs on drafts too, and the pull
+ * request would merge untested once it passes. So `blocked` counts only when read after the
+ * check was seen to have passed, and while it still has; where it failed, nothing is set. It
+ * asks only where this checkout has that workflow, so work from an up-to-date main branch.
  *
  * The cloud route answered "enabled" for a pull request already merged (2026-11-05), so
  * its answer is not proof: `main-status.mjs --pull-request` reads auto_merge afterwards
@@ -41,10 +46,10 @@
  * `merge_method` rebase (2026-11-13, Claude Code 2.1.323, Linux x86_64).
  */
 import { spawnSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { originOnGitHub } from './main-status.mjs';
+import { SAVED_SECRETS, originOnGitHub, requiredChecks, statusesOn } from './main-status.mjs';
 import { planStages } from './pipeline.mjs';
 
 const GRAPHQL_REFUSED = 'GitHub GraphQL is not available';
@@ -137,15 +142,41 @@ export function autoMerge(root, { number, subject, body, rebase = false }, {
   if (read.error) return notSet(read.error);
   const started = Date.now();
   let waiting = false;
-  while (WAITS_FOR_RUN.has(read.pull?.mergeable_state)) {
+  let required;
+  let failed;
+  let passedOn;
+  const heldBySavedSecrets = (pull) => {
+    if (pull?.mergeable_state !== 'blocked' || !existsSync(join(root, '.github/workflows', SAVED_SECRETS.workflow))) return false;
+    const options = { env, ghTimeoutMs: 20000 };
+    // Rules that cannot be read are taken to require it: the other way could merge untested.
+    required ??= requiredChecks(root, pull.base?.ref ?? '', options) ?? [SAVED_SECRETS.status];
+    if (!required.includes(SAVED_SECRETS.status)) return false;
+    const state = statusesOn(root, pull.head?.sha, options).get(SAVED_SECRETS.status)?.state;
+    failed = { failure: 'failed', error: 'could not finish' }[state];
+    if (state === 'success' && passedOn === pull.head?.sha) return false;
+    passedOn = state === 'success' ? pull.head?.sha : undefined;
+    return true;
+  };
+  while (WAITS_FOR_RUN.has(read.pull?.mergeable_state) || heldBySavedSecrets(read.pull)) {
     const state = read.pull.mergeable_state;
     const head = String(read.pull?.head?.sha ?? '').slice(0, 7);
-    if (!waiting) {
+    const blocked = state === 'blocked';
+    const passed = blocked && passedOn === read.pull.head?.sha;
+    if (blocked && failed) {
+      return notSet(`the check ${SAVED_SECRETS.status} ${failed} on ${head}. Read its run, fix what it names, then run this again`);
+    }
+    if (!waiting && blocked && !passed) {
+      say(`auto-merge: the check ${SAVED_SECRETS.status} has not finished on ${head}, and until it does nothing shows whether the pipeline's run has started; waiting up to ${minutes(waitMs)}`);
+      waiting = true;
+    } else if (!waiting && !blocked) {
       say(`auto-merge: pull request #${number} reads ${state} on ${head}, which a draft's skipped check also gives; `
         + `waiting up to ${minutes(waitMs)} for its run to make the required check pending`);
       waiting = true;
     }
-    if (Date.now() - started >= waitMs) {
+    if (Date.now() - started >= waitMs && blocked && !passed) {
+      return notSet(`the check ${SAVED_SECRETS.status} has not finished on ${head} after ${minutes(waitMs)}. Read its run, then run this again`);
+    }
+    if (Date.now() - started >= waitMs && !passed) {
       return notSet(`it still reads ${state} on ${head} after ${minutes(waitMs)}, so no run has made its required `
         + 'check pending since it was marked ready, and GitHub would merge it at once or refuse auto-merge. '
         + `If a run on ${head} has passed since it was marked ready, merge it by hand; `

@@ -159,6 +159,8 @@ cp "$BP"/templates/pipeline-caller.yml "$BP"/templates/staging-caller.yml "$BP"/
    "$BP"/templates/test-coverage.yaml "$BP"/templates/prose.txt "$BP"/templates/optional-features.yaml \
    "$BP"/templates/github/main-branch-ruleset.json "$BP"/templates/github/release-tag-ruleset.json \
    "$PROJECT/.tropis/templates/"
+# The one shipped workflow that starts by itself is recorded with the project's own.
+(cd "$PROJECT" && node .tropis/scripts/saved-secrets.mjs record) || echo "set-up-project: the framework checks fail until that entry is there." >&2
 cp "$BP"/templates/backlog-board.html "$BP"/templates/backlog-bands.yaml "$BP"/templates/testing-page.html \
    "$PROJECT/.tropis/templates/"
 # The site generator for the product's user documentation, installed only when it is

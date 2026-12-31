@@ -205,6 +205,7 @@ describe('set-up-project.sh', () => {
         '.github/workflows/tropis-docs.yml',
         '.github/workflows/tropis-framework-checks.yml',
         '.github/workflows/tropis-pipeline.yml',
+        '.github/workflows/tropis-saved-secrets.yml',
         'docs/backlog-board/bands.yaml',
         'CLAUDE.md',
         'AGENTS.md',
@@ -225,8 +226,9 @@ describe('set-up-project.sh', () => {
       expect(existsSync(join(dir, '.github/workflows/pipeline.yml'))).toBe(false);
       expect(existsSync(join(dir, '.github/workflows/staging.yml'))).toBe(false);
       expect(existsSync(join(dir, '.github/workflows/one-test.yml'))).toBe(false);
-      // covers unit: a-workflow-starts-only-when-it-may-have-work#4
-      expect(existsSync(join(dir, '.github/workflow-triggers.yaml'))).toBe(false);
+      // covers unit: a-workflow-starts-only-when-it-may-have-work#4, a-saved-secret-in-a-pull-request-holds-the-merge#10
+      expect(YAML.parse(readFileSync(join(dir, '.github/workflow-triggers.yaml'), 'utf8')).triggers.map(({ workflow }) => workflow))
+        .toEqual(['tropis-saved-secrets.yml']);
       expect(projectFindings(dir)).toEqual([]);
       // covers unit: dependency-licences-are-checked#2
       expect(existsSync(join(dir, 'allowed-licences.yaml'))).toBe(false);
