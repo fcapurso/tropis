@@ -196,3 +196,80 @@ backticks, which `framework-integrity` refuses because no project has that file;
 
 **Outstanding.** This plan merges after `this-repositorys-checks-cannot-write`. The decision's number
 may change then.
+
+## Review record
+
+Written by the session that built the plan, from the report of one fresh Claude Code 2.1.358 subagent
+on Opus (`opus`, claude-opus-5-6). Node v22.24.0, git 2.43.0, Linux x86_64, in a Claude Code cloud
+session. Subagent tokens: 130,864.
+
+### Checks re-run
+
+By the reviewer: `--guard` for shipped-actions (31 passed), framework-checks-workflow (11), coverage (24),
+pipeline (497), saved-secrets (55), clean-job (17), linked-start (38), contributing-page (3),
+decision-titles (17), private-material (30), framework-integrity (1) and release (123); the release guard
+on a full copy, 130 of 130; `shipped-actions.mjs report` against GitHub, exit 0; each pinned commit
+compared with `git ls-remote --tags`, equal to its major tag and its whole version; the replay;
+`dispatch.mjs --check`; `npm --prefix .tropis test`, 370 passed. In throwaway copies a tag, a second
+commit of one action, an update that follows a moved tag, and versions compared as text each turned
+the guard red. It did not open the calls of the fresh-agent check.
+
+By this session: `bash scripts/check-blueprint.sh` on `c5bd4dc` ended in `Self-check passed`. On the
+commit that merges it is the pull request's required check.
+
+### Tests changed
+
+- `guards/framework-checks-workflow.test.js`, changes: the restore step no longer uses
+  `actions/cache@v6` (criterion 1). It failed on that expectation.
+  replay `guards/framework-checks-workflow.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/coverage.test.js`, changes: the upload step no longer uses `actions/upload-artifact@v7`
+  (criterion 1). It failed on that expectation.
+  replay `guards/coverage.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/pipeline.test.js`, changes: the two evidence uploads no longer use
+  `actions/upload-artifact@v7` (criterion 1). Its two cases failed on that expectation, and no other did.
+  replay `guards/pipeline.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/release.test.js`, adapts: its diff, read on its own, adds one case and moves no expectation.
+
+### Found
+
+Public exposure: the reviewer read the whole diff and the commit messages for private material: nothing.
+
+Search guidance: `user-docs.mjs check` passes, with two warnings on settings this repository does not
+set. The changed page keeps its title, description and links, and the new paragraph fits its heading:
+nothing.
+
+1. The number of the decision is used on two other branches — settled at the rebase: whoever merges
+   later takes the next free one.
+2. The plan it merges after was still being built — it has shipped since.
+3. The fresh-agent check belongs in the commit body — fixed: the squash message carries it.
+4. An action left behind on purpose would be reported at every release, with nothing saying that the
+   release may go on — fixed in `/release` and `CONTRIBUTING.md`, which also says to put back every line.
+5. The notes and the user page promised that each release brings the actions up to date — fixed: they say
+   that newer versions are looked for before each one.
+6. The user page said that only GitHub's own actions are used, which no check holds — fixed: it no longer
+   says so.
+7. `/release` ran the report before anything said that the checkout is current — fixed, with a `git pull`.
+8. The script alone does not see a `uses` written in braces — kept: the guard refuses that form, and the
+   script's header now says so.
+9. The operator guide's example names versions and did not say why — fixed.
+10. The cases with real git repositories are tagged `unit` — kept: the script only reads tags there, and
+    what is proved is its own answer. The `release` guard was missing from the plan's table of checks; it
+    ran.
+
+The fixes are to wording, as the reviewer proposed them, and change no code, so they got no review of
+their own.
+
+### Outstanding disposition
+
+No manual check: nothing here has a screen. The workflows first run with these commits when this
+repository installs the next release, and in the candidate try before it. This repository's own
+workflows, `ci.yml` and `try-candidate.yml`, still use version tags: that is an idea in the backlog,
+`own-workflows-name-actions-by-exact-commit`.
+
+### Learnings routed
+
+The decision record holds the reasons, and `CONTRIBUTING.md` the routine. No other durable change.
+
+### Merged because
+
+Every finding is answered above, and none was about what the code does.

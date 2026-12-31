@@ -68,8 +68,9 @@ in an action therefore reaches nobody by itself: somebody here has to look for i
 - **A newer release of the same major version** is work with a backlog item, like any change
   here. Read its release notes and the comparison the report links, for what it does to our
   workflows. Then `node .github/scripts/shipped-actions.mjs update` writes the new commits and
-  versions, and the self-check checks them. To leave one out, put its old line back, and say
-  why in the backlog item.
+  versions, and the self-check checks them. To leave one out, put its old commit and
+  version back on every line that names the action, and say why in a backlog item. The report
+  goes on naming it, and that item is what lets a release go on without it.
 - **A new major version** is only named. It can need changes in the workflows, so it gets a
   backlog item of its own, and the release does not wait for it.
 - **A version that names another commit than ours** was moved or deleted by whoever owns the

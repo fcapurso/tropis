@@ -3,7 +3,7 @@
 // of them, because a commit never changes by itself. Tested by
 // guards/shipped-actions.test.js, which also holds the form. Not shipped to projects.
 // Reads templates/ under the current directory and asks the action's own repository for
-// its tags, over git.
+// its tags, over git. It reads a `uses` only on a line of its own; the guard refuses any other.
 //   node .github/scripts/shipped-actions.mjs report   exit 1 while a commit is not the
 //                                                     newest release of its major version,
 //                                                     or a version's tag names another commit

@@ -30,8 +30,8 @@ for the action's name only, since the commit changes with releases of Tropis.
 - **Know that the pipeline's actions change only when you take a release.** The workflows Tropis
   ships name each outside action by an exact commit, with its version beside it. A version tag
   such as `v7` can be moved to other code by whoever owns the action. The commits are the ones
-  those tags name today, so nothing else about your runs changes, and each release of Tropis
-  brings them up to date.
+  those tags name today, so nothing else about your runs changes, and we look for newer
+  versions of the actions before each release of Tropis.
 - **Your own workflows are not changed.** If you keep a copy of the pipeline in
   `.github/workflows/project-pipeline.yml`, it still names versions. To get the same, take
   the commit and version of each action from `.github/workflows/tropis-pipeline.yml`.

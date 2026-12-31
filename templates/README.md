@@ -884,7 +884,8 @@ outside the pipeline, such as after a merge or on a pull request from outside, a
 so nothing above happens by itself. `pipeline.mjs run-own` runs their command with its log
 cleaned, and searches the folders the workflow uploads, by the same rules and with the same
 settings in `.tropis/project.json`. A whole job, whose workflow needs its entry in
-`.github/workflow-triggers.yaml` like any that starts by itself:
+`.github/workflow-triggers.yaml` like any that starts by itself. It names actions by their
+version, because nobody but you would bring a commit written here up to date:
 
 ```yaml
 name: after-merge
@@ -1651,7 +1652,7 @@ copy `.github/workflows/tropis-pipeline.yml` to
 `.github/workflows/pipeline.yml` at that copy. Tropis keeps installing its own
 file, and an update tells you when that file changed. The workflows Tropis ships name
 each outside action, such as `actions/checkout`, by an exact commit, and an update brings
-those up to date. Your copy keeps the commits it was made with until you change them, so
+the newer ones. Your copy keeps the commits it was made with until you change them, so
 take over the new ones when an update says the file changed.
 
 Commands you will type here: `/idea`, `/feature`, `/next`, `/refresh-board`,
