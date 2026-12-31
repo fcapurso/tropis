@@ -454,7 +454,8 @@
     "stage-output-is-cleaned-before-it-reaches-the-log": [
       "If the project's settings cannot be read, the filter removes every secret and the script still runs.",
       "What follows a cookie on its line may be removed with it.",
-      "A few rare header forms still get through; filed as the idea log-filter-reads-the-rarer-forms-of-a-header."
+      "A few rare header forms still get through; filed as the idea log-filter-reads-the-rarer-forms-of-a-header.",
+      "It first runs for real once the release is installed."
     ]
   },
   "models": {
