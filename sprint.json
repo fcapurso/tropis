@@ -377,7 +377,8 @@
     "this-repositorys-checks-cannot-write": [
       "Two jobs instead of one in both hand-started workflows, the release and the candidate try: one checks and can only read, the other pushes the tag and runs none of the code being checked.",
       "The guard is stricter than asked: it fails on a job that states no permissions, gives no reason for a write permission, or runs the checks with a token that can write.",
-      "The documentation job still builds and publishes with a write token: it is not a check, and its workflow is one Tropis ships."
+      "The documentation job still builds and publishes with a write token: it is not a check, and its workflow is one Tropis ships.",
+      "No release note, since projects using Tropis see no difference."
     ]
   },
   "models": {
