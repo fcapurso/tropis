@@ -150,16 +150,6 @@ only-files-that-hold-tests-count-as-end-to-end-tests:
   seen:
     status: shaped
     blockers: []
-own-workflows-can-run-the-same-secret-checks:
-  band: A
-  value: 3
-  valueWhy: "Tests a project runs outside the pipeline get the same protection."
-  effort: 2
-  effortWhy: "One command over the two checks release 1 builds, and an example job."
-  verdict: "Do now, in release 1, once the evidence and log checks exist."
-  seen:
-    status: shaped
-    blockers: []
 own-workflows-upload-only-what-is-approved:
   band: B
   value: 3

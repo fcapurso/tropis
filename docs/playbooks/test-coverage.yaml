@@ -73,6 +73,8 @@ paths:
     automated: guards/find-secrets.test.js
   - path: scripts/log-filter.mjs
     automated: guards/log-filter.test.js
+  - path: scripts/own-tests.mjs
+    automated: guards/own-tests.test.js
   - path: scripts/picture-lists.mjs
     automated: guards/picture-lists.test.js
   - path: scripts/read-archive.mjs
@@ -252,6 +254,8 @@ paths:
   - path: guards/entry-file.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/evidence-check.test.js
+    none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
+  - path: guards/own-tests.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy
   - path: guards/find-secrets.test.js
     none: it is itself a test; the self-check proves it can fail, by planted defects or on the full copy

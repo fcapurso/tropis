@@ -111,6 +111,11 @@ what a test typed into a password or code field are replaced with `[removed]`, l
 line. It cannot remove a password that nothing marks as one, and it does not clean what
 other steps of your workflows print.
 
+Tests you run in a workflow of your own, outside the pipeline, get the same cleaned log and the
+same search when the workflow runs them through Tropis's command `run-own` and names its
+secrets and the folders it uploads there. Without the command they get neither. The operator
+guide shows a whole job.
+
 The main branch's ruleset refuses force pushes, deletion and any merge whose checks have
 not passed, and lets nobody bypass it. The release tag ruleset stops a pushed tag being
 moved by anyone but a repository administrator, so a version names the code that was

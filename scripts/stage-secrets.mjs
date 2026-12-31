@@ -259,6 +259,8 @@ export function sharedSecrets(list) {
 }
 
 const RUNS_PROJECT_SCRIPT = /pipeline\.mjs\s+(run|branch|staging|install)\b|user-docs\.mjs\s+publish\b|\bpipeline\/[\w./-]+\.sh\b/;
+const RUNS_OWN = /pipeline\.mjs\s+run-own\b/;
+const RUNS_LISTED_JOB = /pipeline\.mjs\s+(run(?!-own)|branch|staging|install)\b|user-docs\.mjs\s+publish\b/;
 // An index that is no literal brings in the whole context too.
 const TAKES_EVERY_SECRET = /\btoJSON\s*\(\s*secrets\s*\)|\bsecrets\s*\[\s*[^'"\s]|\bsecrets\s*\.\s*\*/i;
 
@@ -298,9 +300,10 @@ export async function secretsProblems(root) {
       continue; // GitHub refuses a workflow it cannot parse, and a block's error is named above.
     }
     for (const [id, job] of Object.entries(doc?.jobs ?? {})) {
-      if (!Array.isArray(job?.steps) || !job.steps.some((step) => RUNS_PROJECT_SCRIPT.test(String(step?.run ?? '')))) continue;
+      const runs = (Array.isArray(job?.steps) ? job.steps : []).map((step) => String(step?.run ?? '')).filter((run) => RUNS_PROJECT_SCRIPT.test(run));
+      if (runs.length === 0) continue;
       if (!TAKES_EVERY_SECRET.test(JSON.stringify([doc.env, job]))) continue;
-      problems.push(`${path}: job ${id} runs a script of the project and takes every secret. Copy the block of the same step from .github/workflows/tropis-*.yml, its two marker lines included, and run node .tropis/scripts/stage-secrets.mjs write.`);
+      problems.push(`${path}: job ${id} runs a script of the project and takes every secret. ${runs.every((run) => RUNS_OWN.test(run) && !RUNS_LISTED_JOB.test(run)) ? 'Name each one the step needs under its env, as in APP_PASSWORD: ${{ secrets.APP_PASSWORD }}, and in the --secrets of run-own.' : `Copy the block of the same step from .github/workflows/tropis-*.yml, its two marker lines included, and run node .tropis/scripts/stage-secrets.mjs write.`}`);
     }
   }
   for (const name of list.productionOnly) {

@@ -136,3 +136,121 @@ From `docs/playbooks/test-strategy.md`:
 | 5 | a case that finds both in the guide |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+**Built.** Tasks 1 to 4. `pipeline.mjs run-own` is `scripts/own-tests.mjs`. It calls what a stage
+uses: `runWithCleanLog` for the log, `secretsToCover` for `TROPIS_SECRET_NAMES`, and
+`evidenceChecked`, which now takes its folders from the caller, for the search.
+
+**Decided while building, beyond the plan:**
+
+- A file where `--upload` names a folder fails the step after the command, since only then can it be
+  seen, and `evidence=checked` is not written.
+- Outside CI a name without a variable stops nothing, so the command can be tried on a person's own
+  computer.
+- The guide says to give each such command a step of its own: two in one step share one
+  `$GITHUB_OUTPUT`, and the first's answer would stand for the second.
+- The example job ends with `pipeline.mjs clean` on a runner of the project's own, since deleting
+  files stays the workflow's work.
+
+**Checked** (Linux x86_64, node v22, git 2.43):
+
+- `own-tests`, 26 cases, among them the guide's example step run as it is written; with
+  `evidence-check`, `picture-lists`, `log-filter` and `stage-secrets-check`, 220 cases passed, the
+  last four unchanged. `linked-start`, `host-neutral`, `framework-integrity`, `decision-titles` and
+  `private-material` passed.
+- Playwright 1.63.0 with `CI=true`: a test that types a password, prints it and fails left it nowhere
+  in the output, and its HTML report, which names it, was not left to upload: exit 1, no
+  `evidence=checked`. A test with nothing secret kept its report: exit 0 and `evidence=checked`.
+
+**After the first review**, each with a case in `guards/own-tests.test.js`:
+
+- `--upload /` stood for the project itself; it is refused, and so is a pattern such as `results/*`.
+- `evidence=checked` is written only when a folder that `--upload` names was there to search, and the
+  run says which was not. Decision 5 had an absent folder pass as checked, so a slip in the name
+  would have let the upload take another folder unsearched.
+- A folder that a link leads out of the project fails the step and is left as it is.
+- A message about a wrong argument does not print what does not look like a name or an option,
+  except a folder given to `--upload`.
+- A step that runs a stage and `run-own` is told to copy the block, as before.
+
+**After the second review**, the first two with a case each:
+
+- The checks told a job that starts `pipeline/<name>.sh` through `run-own` to copy the block of a
+  stage, which `run-own` refuses; they say to name the secrets again.
+- A link inside the project led past the refusal of the project itself, `.git` and `.tropis`; what a
+  folder's path really leads to is compared too.
+- The guide and FW-164 say that a wrong folder name beside a right one is not caught, and the user
+  documentation that the folders are named.
+
+**Left for the review and the merge:** the plan merges after another that touches four of the same
+files. The decision's number may change then.
+
+## Review record
+
+Written by the session that built the plan, from the reports of three fresh Claude Code 2.1.358
+subagents on Opus (`opus`, claude-opus-5-6): one of the whole change, two of the fixes the one before
+had led to. Node v22.24.0, git 2.43.0, Linux x86_64, in a Claude Code cloud session.
+
+Subagent tokens: 126,951, 149,534 and 99,002.
+
+### Checks re-run
+
+By the reviewers: the guards own-tests, evidence-check, picture-lists, log-filter,
+stage-secrets-check, linked-start, host-neutral, private-material, framework-integrity,
+decision-titles, pipeline and user-docs passed; the command in several dozen throwaway repositories;
+the code broken in 24 ways in throwaway copies, each caught by `own-tests`.
+
+By this session: the full self-check passed before the first review's fixes, and `own-tests` and
+`stage-secrets-check` after each round. The self-check on the commit that merges is the pull request's
+required check.
+
+### Tests changed
+
+None: `guards/own-tests.test.js` is new.
+
+### Found
+
+Public exposure: all three reviewers read the diff for private material: none.
+
+Search guidance: `user-docs.mjs check` passes, with two warnings on settings this repository does
+not set. The changed page keeps its title, description and links, and the new paragraph stands
+under a heading that says what it holds: nothing to fix.
+
+1. `--upload /` stood for the project itself, which the search would have moved and could have
+   deleted — fixed, with a case.
+2. A slip in the name of the only folder let the upload take another one unsearched — fixed, with a
+   case: `evidence=checked` needs a folder that was there. A pattern is refused.
+3. A wrong name beside a right one is not caught — kept: tests may leave no evidence, so a missing
+   folder is no error. The log names it, and the guide and FW-164 say so.
+4. A value given in place of a name was printed — fixed, with a case. One in capitals alone still
+   is — kept: it cannot be told from a name, whose spelling the message has to show.
+5. The guide's example lacked its entry in `.github/workflow-triggers.yaml` — fixed: the guide says it.
+6. A job that takes every secret got the wrong advice in some mixes of commands — fixed for a step
+   that also runs a stage, and for `run-own` that starts a script under `pipeline/`, each with a case.
+   Kept for one step with `run-own` and, on another line, a stage's script started directly: the job is
+   still reported.
+7. A link led `--upload` out of the project, to the project itself, or into `.git` and `.tropis` —
+   fixed, with cases. One to the root of the file system was missed and is fixed without a case, since
+   the case would search the whole computer if it failed.
+8. Two names for one folder through a link fail with a message that does not say why — kept: nothing
+   is uploaded.
+9. Settings that cannot be used pass when no folder was left — kept, as for a stage; `evidence=checked`
+   is no longer written then.
+10. The user documentation did not say that the folders are named — fixed.
+
+### Outstanding disposition
+
+No manual check: nothing here has a screen. The command first runs on GitHub in a project that
+installs the release and has such a workflow.
+
+### Learnings routed
+
+FW-164 holds the decision, and FW-159 and FW-162 name it. The operator guide says how to use the
+command and what stays the project's own. No other durable change.
+
+### Merged because
+
+Every finding of the three reviews is answered above, and the last review found nothing that had to
+change before the merge.

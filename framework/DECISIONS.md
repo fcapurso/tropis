@@ -6233,7 +6233,7 @@ is limited by it.
 
 **Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
 `evidence-is-searched-before-it-is-uploaded`. Amends FW-074 and FW-111. FW-162 cleans the job's log
-with the same search.
+with the same search, and FW-164 gives both to a project's own workflow.
 
 **Context:** The pipeline uploaded a stage's evidence folder and coverage report as they were.
 GitHub hides the secrets it knows in a job's log, but not in a file a job uploads, and it never
@@ -6384,7 +6384,8 @@ could still write a picture of a test into its coverage report, where only the g
 **Covers:** secrets, job log, annotations, run summary, masks, background processes, Playwright, pipeline
 
 **Date:** 2026-12-30 · **Status:** Accepted; built by the backlog item
-`stage-output-is-cleaned-before-it-reaches-the-log`.
+`stage-output-is-cleaned-before-it-reaches-the-log`. FW-164 gives the filter to a project's own
+workflow.
 
 **Context:** `pipeline.mjs` handed each script the job's log directly, so nothing could read what
 it printed first. GitHub hides the values it holds as secrets, as they are written. It never knows a
@@ -6480,3 +6481,42 @@ to the repository could set a commit status of the same name by hand: this check
 mistake, not someone set on getting a password in. In a merge queue the status is never set, so
 it cannot be required there. The whole path has run only against a server the tests start; its
 first run on GitHub is in a project that takes the release.
+
+## FW-164: A project's own workflow gets the evidence search and the log filter from one command that is told the secrets and the folders
+
+**Covers:** secrets, own workflows, run-own, evidence, job log, TROPIS_SECRET_NAMES, artifacts, GITHUB_OUTPUT
+
+**Date:** 2026-12-31 · **Status:** Accepted; built by the backlog item
+`own-workflows-can-run-the-same-secret-checks`. Extends FW-159, FW-161 and FW-162.
+
+**Context:** The search and the filter came only with `pipeline.mjs run <stage>`, which takes its
+secrets from the project's list by the stage's name and runs that stage's script. Tests that run
+elsewhere, such as after a merge, are no stage. Each project would build a check of its own, or
+have none there.
+
+**Decision:** (1) `pipeline.mjs run-own --secrets <names> --upload <folder> -- <command>` runs any
+command with its log cleaned, then searches the named folders, with the code and the settings a
+stage uses. (2) The secrets are named as the step's variables, and their values are read from
+there. (3) The names cannot be left out: a step without secrets says `none`, and in CI a name the
+step does not have stops it. (4) The folders are named too, and `evidence=checked` is written only
+when one of them was there to search, so a slip in the only name uploads nothing. (5) The status is
+the command's, or 1 when only the search failed.
+
+**Alternatives considered:**
+
+- *Taking `TROPIS_SECRETS`, as a stage does.* The workflow would write each secret into a JSON text,
+  and again under `env` for the tests to read. The block that `stage-secrets.mjs` fills is written
+  from a line of the project's list, and a workflow Tropis does not know has none.
+- *A line of its own in the project's list for each such workflow.* Tropis would have to follow
+  workflows it neither ships nor starts.
+- *Two commands, one before the tests and one after.* A step that is forgotten or skipped would
+  leave a workflow that looks protected, and the exit status would be split.
+- *Searching fixed folders only.* The project's tests write where they like, and a folder the
+  command did not look in would be uploaded beside one it did.
+- *Going on without the names, with a warning.* The upload would say it was checked.
+
+**Consequences:** A secret the workflow does not name is neither searched for nor removed: only the
+workflow knows which of its variables is one. Where several folders are named, one that was not
+there is only named in the log, because tests may leave none; so a wrong name beside a right one is
+not caught. The command covers its own step. Deleting what a job leaves on a project's own runner stays
+a step of the workflow, since the upload comes between.
