@@ -385,6 +385,9 @@
       "The script only names a new major version, and never follows a version tag that was moved to another commit.",
       "A project's own workflows are not changed, and the guide's example for them keeps version tags.",
       "Tropis's own two workflows that still use version tags are filed as a separate idea."
+    ],
+    "shipped-deploys-can-use-a-github-environment": [
+      "The project names the environments in its own pipeline.yml and staging.yml, so a change goes through a pull request. Without a name nothing changes, and a pull request's build never gets one."
     ]
   },
   "models": {
