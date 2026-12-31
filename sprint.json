@@ -373,7 +373,11 @@
       "state": "planning"
     }
   },
-  "notes": {},
+  "notes": {
+    "this-repositorys-checks-cannot-write": [
+      "Two jobs instead of one in both hand-started workflows, the release and the candidate try: one checks and can only read, the other pushes the tag and runs none of the code being checked."
+    ]
+  },
   "models": {
     "this-repositorys-checks-cannot-write": "opus",
     "shipped-workflows-name-actions-by-exact-commit": "opus",
