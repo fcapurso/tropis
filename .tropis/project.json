@@ -28,5 +28,12 @@
       "on": "2026-12-23",
       "why": "this repository ships no npm dependencies"
     }
+  },
+  "evidence": {
+    "notPasswords": [
+      "*_EMAIL",
+      "*_USER",
+      "*_HOST"
+    ]
   }
 }

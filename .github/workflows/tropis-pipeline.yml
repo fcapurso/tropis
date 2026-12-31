@@ -29,10 +29,19 @@ on:
 # pipeline/keep.txt, the runner and the Node version (pipeline.mjs keep), and on an
 # exact hit sets TROPIS_PACKAGES_READY so install.sh does not run. No restore-keys: a
 # changed lock file installs from scratch.
+# Secrets: a step that runs a project's script has a TROPIS_SECRETS line in a block of its
+# own, naming the jobs of pipeline/secrets.txt it serves. Without that list the line passes
+# every secret of the repository, and each run warns. With it, stage-secrets.mjs write
+# fills in the names listed and nothing else, and a script finds only those in its step.
+# Packages are installed in a step before, with what the list gives install.
 # Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
 # label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
 # is unset or empty, or the repository is public, where a runner of your own would
 # run any fork's code. The operator guide's pipeline section says how to choose.
+# Clean: a runner of your own keeps its disk between jobs, so there every job ends, also
+# after a failure, by deleting what it left (pipeline.mjs clean, FW-156). It stays the
+# last step, after the uploads. A commit from before the release that brought it has no
+# such script, and the step is then skipped.
 jobs:
   plan:
     # A push, or a pull request's event other than its close, once the pull request
@@ -271,6 +280,9 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs host --summary "$GITHUB_STEP_SUMMARY"
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   sanity:
     needs: plan
@@ -298,21 +310,32 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
-      - run: node .tropis/scripts/pipeline.mjs run sanity
+      - run: node .tropis/scripts/pipeline.mjs install sanity
         env:
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
+      - id: stage
+        run: node .tropis/scripts/pipeline.mjs run sanity
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for sanity
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
       - if: ${{ !cancelled() }}
         run: node .tropis/scripts/coverage-summary.mjs sanity >> "$GITHUB_STEP_SUMMARY"
       # Keeps the stage's coverage report, the test tool's whole folder, as a
-      # download on the run.
-      - if: ${{ !cancelled() }}
+      # download on the run, once the stage's step has searched it for secrets.
+      - if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-sanity
           path: coverage/sanity/
           if-no-files-found: ignore
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   unit:
     needs: plan
@@ -340,21 +363,32 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
-      - run: node .tropis/scripts/pipeline.mjs run unit
+      - run: node .tropis/scripts/pipeline.mjs install unit
         env:
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
+      - id: stage
+        run: node .tropis/scripts/pipeline.mjs run unit
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for unit
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
       - if: ${{ !cancelled() }}
         run: node .tropis/scripts/coverage-summary.mjs unit >> "$GITHUB_STEP_SUMMARY"
       # Keeps the stage's coverage report, the test tool's whole folder, as a
-      # download on the run.
-      - if: ${{ !cancelled() }}
+      # download on the run, once the stage's step has searched it for secrets.
+      - if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-unit
           path: coverage/unit/
           if-no-files-found: ignore
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   integration:
     needs: plan
@@ -382,28 +416,40 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
-      - run: node .tropis/scripts/pipeline.mjs run integration
+      - run: node .tropis/scripts/pipeline.mjs install integration
         env:
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
+      - id: stage
+        run: node .tropis/scripts/pipeline.mjs run integration
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for integration
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
       - if: ${{ !cancelled() }}
         run: node .tropis/scripts/coverage-summary.mjs integration >> "$GITHUB_STEP_SUMMARY"
       # Keeps the stage's coverage report, the test tool's whole folder, as a
-      # download on the run.
-      - if: ${{ !cancelled() }}
+      # download on the run, once the stage's step has searched it for secrets.
+      - if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-integration
           path: coverage/integration/
           if-no-files-found: ignore
-      - if: failure()
+      # Only on a failure, and only once the stage's step has searched it for secrets.
+      - if: ${{ failure() && steps.stage.outputs.evidence == 'checked' }}
         uses: actions/upload-artifact@v7
         with:
           name: integration-evidence
           path: integration-evidence/
           retention-days: 7
           if-no-files-found: ignore
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   end-to-end:
     needs: plan
@@ -450,20 +496,29 @@ jobs:
         env:
           COMMIT: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
+      - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
+        run: node .tropis/scripts/pipeline.mjs install end-to-end
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       # Where the project keeps pipeline/end-to-end-reach.txt, the tests a pull request's
       # change reaches, or those the main branch owes; every test otherwise.
-      - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
+      - id: stage
+        if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
         run: node .tropis/scripts/pipeline.mjs run end-to-end --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"
         env:
           TESTS: ${{ steps.owed.outputs.end-to-end-tests || needs.plan.outputs.end-to-end-tests || 'all' }}
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for end-to-end
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
       - if: ${{ !cancelled() }}
         run: node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"
       # Keeps the stage's coverage report, the test tool's whole folder, as a
-      # download on the run.
-      - if: ${{ !cancelled() }}
+      # download on the run, once the stage's step has searched it for secrets.
+      - if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-end-to-end
@@ -472,8 +527,10 @@ jobs:
       # Keeps what the stage wrote to end-to-end-evidence/ on every run that was not
       # cancelled, passed or failed: screenshots for a check of how a screen looks are
       # needed exactly when the run passes. An absent or empty folder uploads nothing.
+      # The stage's step searches the folder for secrets first and says evidence=checked
+      # only when it finished and found none; without that nothing is uploaded.
       - id: evidence
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
         uses: actions/upload-artifact@v7
         with:
           name: end-to-end-evidence
@@ -485,6 +542,9 @@ jobs:
         run: echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 days." >> "$GITHUB_STEP_SUMMARY"
         env:
           EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   # Opening or reopening a pull request that is not prose creates the environment,
   # and so does the first push that gives a prose pull request other changes, once
@@ -524,12 +584,22 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install branch-create
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       - run: node .tropis/scripts/pipeline.mjs branch create "$HEAD_REF" --if-open "$PR_NUMBER"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-create
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   # On a pull request with a filled branch slot, the end-to-end stage tests the
   # pull request's own commit in its environment. It waits for the other stages
@@ -565,22 +635,32 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install branch-deploy end-to-end
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       - run: node .tropis/scripts/pipeline.mjs branch deploy "$HEAD_REF"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      - run: node .tropis/scripts/pipeline.mjs run end-to-end --branch "$HEAD_REF" --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-deploy
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
+      - id: stage
+        run: node .tropis/scripts/pipeline.mjs run end-to-end --branch "$HEAD_REF" --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"
         env:
           TESTS: ${{ needs.plan.outputs.end-to-end-tests || 'all' }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for end-to-end
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
       - if: ${{ !cancelled() }}
         run: node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"
       # Keeps the stage's coverage report, the test tool's whole folder, as a
-      # download on the run.
-      - if: ${{ !cancelled() }}
+      # download on the run, once the stage's step has searched it for secrets.
+      - if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-end-to-end
@@ -589,8 +669,10 @@ jobs:
       # Keeps what the stage wrote to end-to-end-evidence/ on every run that was not
       # cancelled, passed or failed: screenshots for a check of how a screen looks are
       # needed exactly when the run passes. An absent or empty folder uploads nothing.
+      # The stage's step searches the folder for secrets first and says evidence=checked
+      # only when it finished and found none; without that nothing is uploaded.
       - id: evidence
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
         uses: actions/upload-artifact@v7
         with:
           name: end-to-end-evidence
@@ -602,6 +684,9 @@ jobs:
         run: echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 days." >> "$GITHUB_STEP_SUMMARY"
         env:
           EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   # The end-to-end tests the main branch owes, in a project with environments that keeps
   # pipeline/end-to-end-reach.txt: on the commit just merged, in an environment kept for
@@ -651,25 +736,38 @@ jobs:
           COMMIT: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
       - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
+        run: node .tropis/scripts/pipeline.mjs install branch-create branch-deploy end-to-end-main
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
+      - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
         run: node .tropis/scripts/pipeline.mjs branch create end-to-end-main
         env:
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-create
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
         run: node .tropis/scripts/pipeline.mjs branch deploy end-to-end-main
         env:
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
-      - if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-deploy
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
+      - id: stage
+        if: ${{ steps.owed.outputs.end-to-end-tests != 'none' }}
         run: node .tropis/scripts/pipeline.mjs run end-to-end --branch end-to-end-main --tests "$TESTS" --summary "$GITHUB_STEP_SUMMARY"
         env:
           TESTS: ${{ steps.owed.outputs.end-to-end-tests }}
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for end-to-end-main
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       # Writes the stage's coverage, per file as its test tool reported it, on the
       # run's summary page. Nothing when the stage left no report.
       - if: ${{ !cancelled() }}
         run: node .tropis/scripts/coverage-summary.mjs end-to-end >> "$GITHUB_STEP_SUMMARY"
       # Keeps the stage's coverage report, the test tool's whole folder, as a
-      # download on the run.
-      - if: ${{ !cancelled() }}
+      # download on the run, once the stage's step has searched it for secrets.
+      - if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
         uses: actions/upload-artifact@v7
         with:
           name: tropis-coverage-end-to-end
@@ -678,8 +776,10 @@ jobs:
       # Keeps what the stage wrote to end-to-end-evidence/ on every run that was not
       # cancelled, passed or failed: screenshots for a check of how a screen looks are
       # needed exactly when the run passes. An absent or empty folder uploads nothing.
+      # The stage's step searches the folder for secrets first and says evidence=checked
+      # only when it finished and found none; without that nothing is uploaded.
       - id: evidence
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
         uses: actions/upload-artifact@v7
         with:
           name: end-to-end-evidence
@@ -691,6 +791,9 @@ jobs:
         run: echo "[End-to-end evidence]($EVIDENCE_URL), kept for 7 days." >> "$GITHUB_STEP_SUMMARY"
         env:
           EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   # A condition with no status function is combined with success(), which is
   # false once an empty stage was skipped. always() runs the gate anyway.
@@ -731,6 +834,9 @@ jobs:
             "integration=$INTEGRATION" "end-to-end=$END_TO_END" "end-to-end-deployed=$END_TO_END_DEPLOYED" \
             "review-record=$REVIEW_RECORD")
           echo "deploy=${decision#deploy=}" >> "$GITHUB_OUTPUT"
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   # !cancelled() rather than always(), so a cancelled run does not deploy.
   # A skipped create is not a failure: a later push still deploys.
@@ -763,15 +869,27 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install ${{ github.event_name == 'pull_request' && 'branch-deploy' || 'deploy' }}
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       - if: github.event_name == 'pull_request'
         run: node .tropis/scripts/pipeline.mjs branch deploy "$HEAD_REF"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-deploy
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       - if: github.event_name != 'pull_request'
         run: node .tropis/scripts/pipeline.mjs run deploy
         env:
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for deploy
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean
 
   # A closed pull request labelled tropis-environment starts this job alone: branch
   # create labels a pull request before it creates its environment, so a pull
@@ -820,10 +938,21 @@ jobs:
           git fetch --no-tags --quiet origin "$PR_HEAD" || true
           node .tropis/scripts/pipeline.mjs plan --closed --base "$PR_BASE" --head "$PR_HEAD" >> "$GITHUB_OUTPUT"
       - if: steps.plan.outputs.branch == 'filled' && steps.plan.outputs.prose != 'yes'
+        run: node .tropis/scripts/pipeline.mjs install branch-remove
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
+      - if: steps.plan.outputs.branch == 'filled' && steps.plan.outputs.prose != 'yes'
         run: node .tropis/scripts/pipeline.mjs branch remove "$HEAD_REF" --summary "$GITHUB_STEP_SUMMARY"
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-remove
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean
   # The net under branch-remove. A pull request closed while in merge conflict starts
   # no run, so branch-remove never runs for it; an event can also be lost, or a removal
   # fail. This removes, through remove.sh, each environment pipeline/branch/list.sh
@@ -863,7 +992,17 @@ jobs:
           key: ${{ steps.keep.outputs.key }}
       - if: ${{ steps.kept.outputs.cache-hit == 'true' }}
         run: echo "TROPIS_PACKAGES_READY=true" >> "$GITHUB_ENV"
+      - run: node .tropis/scripts/pipeline.mjs install branch-list
+        env:
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for install
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
       - run: node .tropis/scripts/pipeline.mjs branch sweep --summary "$GITHUB_STEP_SUMMARY"
         env:
           GH_TOKEN: ${{ github.token }}
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for branch-list, branch-remove
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean

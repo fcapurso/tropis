@@ -29,8 +29,8 @@ session and almost never read, so a defect here is silent by construction.
 - **A hook speaks through `hook-reply.sh`, and only through it.** Source it and call
   `reply_on_exit`; then print as usual. Plain stdout reaches no agent: Claude Code drops
   it. **Never gate a hook by which tool runs it** — one reply shape is written in one
-  place — **and never reply with a permission key**: a hook that answers `"allow"` has
-  approved the call. The table comes from `.tropis/scripts/probe-hook-channels.sh`;
+  place — **and never answer `"allow"`**: a hook that does has approved the call. A hook
+  whose question only a person can answer calls `reply_ask` with it instead. The table comes from `.tropis/scripts/probe-hook-channels.sh`;
   re-run it when Claude Code changes version, and update the table. (Incident:
   `.tropis/rules/incidents/harness-scripts.md#where-the-hook-reply-table-was-measured`)
 
@@ -40,14 +40,14 @@ session and almost never read, so a defect here is silent by construction.
   | `hookSpecificOutput.additionalContext` (what `hook-reply.sh` sends) | heard, Read and Bash |
   | `agent_message`, `permission` keys | ignored |
   | stderr, exit 2 | call refused, stderr shown to agent |
+  | `permissionDecision: "ask"` (what `reply_ask` sends; measured on 2.1.358) | the person is asked; with nobody to ask, as in `claude -p`, call refused, reason shown to agent |
   | `if` on a Bash hook | honoured |
 
   **Rules are not a hook's to deliver.** Claude Code loads each rule by its `paths:`
   header by itself (FW-009); a hook printing rules would deliver them twice (FW-008).
 - **A hook that must stop a call exits 2, with its message on stderr.** It is the one
-  reply measured to stop the call and reach the agent (the table above). A permission
-  key does not refuse the call (the table above), and an author reaching for a refusal
-  tries one first.
+  reply that stops the call whoever is there (the table above). A `permission` key does
+  not refuse the call, and `"ask"` lets the person approve it.
 - **A hook change reaches only sessions started after it, and a subagent counts as
   one**, because it loads its own start. So check a hook in a fresh session — for
   Claude Code, `claude -p` — with its version recorded, never in the session that edited

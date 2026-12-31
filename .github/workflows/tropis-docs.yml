@@ -26,10 +26,15 @@ on:
 
 # npm cache: keyed on the site generator's lock file, and only when it exists.
 # On a self-hosted runner the cache is not used, as in tropis-pipeline.yml.
+# Secrets: as in tropis-pipeline.yml, from the docs line.
 # Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
 # label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
 # is unset or empty, or the repository is public, where a runner of your own would
 # run any fork's code. The operator guide's pipeline section says how to choose.
+# Clean: a runner of your own keeps its disk between jobs, so there every job ends, also
+# after a failure, by deleting what it left (pipeline.mjs clean, FW-156). It stays the
+# last step, after the uploads. A commit from before the release that brought it has no
+# such script, and the step is then skipped.
 jobs:
   docs:
     runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
@@ -56,4 +61,9 @@ jobs:
           NOTES: ${{ inputs.notes }}
       - run: node .tropis/scripts/user-docs.mjs publish --out "$RUNNER_TEMP/tropis-docs"
         env:
-          TROPIS_SECRETS: ${{ toJSON(secrets) }}
+          # project-owned: begin — the secrets pipeline/secrets.txt lists for docs
+          TROPIS_SECRETS: '{}'
+          # project-owned: end
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean

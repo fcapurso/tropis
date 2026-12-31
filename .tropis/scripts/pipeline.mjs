@@ -20,10 +20,20 @@
  * pipeline/end-to-end-reach.txt, a pull request's plan also chooses the end-to-end
  * tests its change reaches, a push runs those the pull requests merged since the main
  * branch last passed did not run (`owed` says which), and `reach` checks the list.
+ * `clean` ends each job on a self-hosted runner: it deletes what the job left.
+ * `run` searches what a stage left for an upload, its evidence folder and its coverage
+ * report, for secrets, once the stage's script has ended: see evidence-check.mjs. The
+ * script finds the names of its secrets in TROPIS_SECRET_NAMES, to cover them in a picture.
+ * `run-own` gives a command of a project's own workflow the same cleaned log and the same
+ * search: see own-tests.mjs.
  * `release-hold` says whether one that failed or has not finished holds a release.
  * `to-main` reads paths on standard input, one per line, and prints `yes <path>` or
  * `no <path>` for each: whether a commit of it may go straight to a main branch that is
  * not gated, from pipeline/prose.txt and the framework paths; the commit hook asks it.
+ * `run framework` also searches the commits a GitHub event brings for known kinds of keys
+ * (known-keys.mjs), and fails on one the project does not allow.
+ * Each script receives the secrets pipeline/secrets.txt lists for it (stage-secrets.mjs),
+ * and `install` runs pipeline/install.sh before any of them is present.
  * The block at the bottom runs only when this file is the program.
  * In GitHub Actions a failing command also ends with an error annotation carrying what it said.
  */
@@ -31,8 +41,11 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  JOBS, SECRETS_LIST, SecretsError, installsPackages, readSecrets, scriptEnv, sharedSecrets, warnNoList, warnOnRun,
+} from './stage-secrets.mjs';
 
 /**
  * In order: framework checks, sanity checks, unit and seam tests, integration
@@ -1297,7 +1310,8 @@ async function deployToStaging(root, summary) {
     process.stderr.write(`staging: ${hash} carries no candidate tag — run pipeline.mjs staging tag <X.Y.Z> first\n`);
     return 1;
   }
-  const env = stageEnv();
+  warnNoList(root);
+  const env = stageEnv(root, 'staging');
   if (!env) return 1;
   env.TROPIS_STAGING_COMMIT = hash;
   env.TROPIS_STAGING_VERSION = candidate.slice(1);
@@ -1634,7 +1648,9 @@ function sweepCommand(root, args) {
     process.stderr.write('branch sweep: needs GITHUB_REPOSITORY\n');
     return 1;
   }
-  const env = stageEnv();
+  // A push's run has a plan, which warned already.
+  if (process.env.GITHUB_EVENT_NAME !== 'push') warnNoList(root);
+  const env = stageEnv(root, 'branch-list');
   if (!env) return 1;
   if (installPackages(root, env) !== 0) {
     process.stderr.write('branch sweep: pipeline/install.sh failed, so nothing is removed\n');
@@ -1684,7 +1700,7 @@ function sweepCommand(root, args) {
       process.stdout.write(`branch sweep: ${entry.name} would be removed — ${entry.reason}\n`);
       continue;
     }
-    const removeEnv = stageEnv();
+    const removeEnv = stageEnv(root, 'branch-remove');
     if (!removeEnv) return 1;
     removeEnv.TROPIS_ENVIRONMENT = entry.name;
     removeEnv.TROPIS_BRANCH = entry.branch;
@@ -1910,14 +1926,17 @@ function readyCommand(root, branch, rest) {
   }
   const headRun = git(root, ['rev-parse', 'HEAD']);
   const head = headRun.stdout.trim();
-  const env = stageEnv();
-  if (!env) return 1;
-  env.TROPIS_ENVIRONMENT = resolved.name;
-  env.TROPIS_BRANCH = branch;
+  warnNoList(root);
+  const envFor = (job) => {
+    const own = stageEnv(root, job);
+    return own && { ...own, TROPIS_ENVIRONMENT: resolved.name, TROPIS_BRANCH: branch };
+  };
+  const [tests, creation, env] = ['one-test', 'branch-create', 'branch-deploy'].map(envFor);
+  if (!tests || !creation || !env) return 1;
   const installed = installPackages(root, env);
   if (installed !== 0) return installed;
   if (file !== undefined) {
-    const listed = listSelectedTests(root, { file, titles, summary }, env);
+    const listed = listSelectedTests(root, { file, titles, summary }, tests);
     if (listed !== 0) return listed;
   }
   const asked = spawnSync('bash', [deployed], {
@@ -1944,7 +1963,7 @@ function readyCommand(root, branch, rest) {
   } else {
     if (printed === '') {
       if (!labelForEnvironment(repository, pull.number, 'the job in .github/workflows/one-test.yml, as .tropis/templates/one-test-caller.yml')) return 1;
-      const created = runScript(root, slotScript('create'), env);
+      const created = runScript(root, slotScript('create'), creation);
       if (created !== 0) return created;
       line = `branch: ${resolved.name} had no environment; created it and deployed ${head}`;
     } else {
@@ -2057,7 +2076,7 @@ function branchCommand(root, action, branch, rest = []) {
     }
     if (!labelForEnvironment(repository, openNumber, 'the job that calls the pipeline, as .tropis/templates/pipeline-caller.yml')) return 1;
   }
-  const env = stageEnv();
+  const env = stageEnv(root, `branch-${action}`);
   if (!env) return 1;
   env.TROPIS_ENVIRONMENT = resolved.name;
   env.TROPIS_BRANCH = branch;
@@ -2164,32 +2183,20 @@ function projectRoot() {
 }
 
 /**
- * Environment for a stage. A JSON object in `TROPIS_SECRETS` supplies
- * variables the stage does not already have. The payload itself is never
- * passed on, and nothing here writes it.
+ * The environment for the script of `job`, a name of the project's secrets list
+ * (stage-secrets.mjs, `scriptEnv`), or null, with the reason on stderr.
+ * @param {string} root
+ * @param {string} job
  * @returns {NodeJS.ProcessEnv | null}
  */
-function stageEnv() {
-  const env = { ...process.env };
-  const raw = env.TROPIS_SECRETS;
-  delete env.TROPIS_SECRETS;
-  if (raw === undefined) return env;
-  let parsed;
+function stageEnv(root, job) {
   try {
-    parsed = JSON.parse(raw);
-  } catch {
-    process.stderr.write('pipeline: TROPIS_SECRETS is not a JSON object\n');
+    return scriptEnv(root, job);
+  } catch (e) {
+    if (!(e instanceof SecretsError)) throw e;
+    process.stderr.write(`pipeline: ${e.message}\n`);
     return null;
   }
-  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    process.stderr.write('pipeline: TROPIS_SECRETS is not a JSON object\n');
-    return null;
-  }
-  for (const [key, value] of Object.entries(parsed)) {
-    if (key === 'TROPIS_SECRETS' || env[key] !== undefined || value == null) continue;
-    env[key] = String(value);
-  }
-  return env;
 }
 
 const KEEP_EOF = 'TROPIS_KEEP_EOF';
@@ -2319,11 +2326,41 @@ export function failureAnnotation(command, args, status, said) {
   return errorAnnotation(`${words.join(' ')} failed`, message);
 }
 
+/** Whether this runs in a CI job, and not on a person's own computer. */
+export const inCi = () => ![undefined, '', 'false', '0'].includes(process.env.CI);
+
+/**
+ * Runs a command whose output goes to the log. Where `CI` is set it goes through
+ * log-filter.mjs, which takes the secrets out of it, out of what the command writes for the
+ * run's summary, and out of `files`, paths it may write. On a person's own computer the
+ * command keeps the terminal. Tied to no stage. Started, not imported: this script starts its
+ * commands synchronously, and several guards copy it into a scratch project alone.
+ * @param {string} root the folder to run it in
+ * @param {string} command
+ * @param {string[]} args
+ * @param {NodeJS.ProcessEnv} env the command's environment
+ * @param {{ files?: string[], secrets?: Record<string, unknown> }} [options] `secrets`: the
+ *   job's by name, those of `TROPIS_SECRETS` unless given
+ * @returns {number} its exit status
+ */
+export function runWithCleanLog(root, command, args, env, { files = [], secrets } = {}) {
+  const stdio = 'inherit';
+  if (!inCi()) return spawnSync(command, args, { cwd: root, env, stdio }).status ?? 1;
+  const job = secrets ?? (process.env.TROPIS_SECRETS === undefined ? undefined : JSON.parse(process.env.TROPIS_SECRETS));
+  const filter = join(dirname(realpathSync(fileURLToPath(import.meta.url))), 'log-filter.mjs');
+  return spawnSync(process.execPath, [filter], {
+    cwd: root, stdio, env: { ...env, TROPIS_LOG_FILTER: JSON.stringify({ root, command, args, files, secrets: job }) },
+  }).status ?? 1;
+}
+
 /**
  * Runs pipeline/install.sh once per job, before the first project script, unless the
  * packages are ready: TROPIS_PACKAGES_READY=true (the workflow sets it on an exact cache
  * hit) or an install earlier in this process. A successful install appends the variable
  * to $GITHUB_ENV, so a later pipeline.mjs call in the same job does not install again.
+ * The shipped workflows install in a step of their own (`install`), before a step has the
+ * secrets of a script. Where one does not, a project's secrets list still decides what
+ * install.sh sees.
  * @returns {number} 0, or the failed install's status
  */
 function installPackages(root, env) {
@@ -2334,9 +2371,11 @@ function installPackages(root, env) {
     readyReported = true;
     return 0;
   }
+  const listed = process.env.TROPIS_SECRETS !== undefined && existsSync(join(root, SECRETS_LIST));
+  const own = listed ? stageEnv(root, 'install') : env;
+  if (!own) return 1;
   process.stdout.write('install: pipeline/install.sh\n');
-  const ran = spawnSync('bash', [install], { cwd: root, env, stdio: 'inherit' });
-  const status = ran.status ?? 1;
+  const status = runWithCleanLog(root, 'bash', [install], own);
   if (status !== 0) {
     process.stderr.write('install: pipeline/install.sh failed\n');
     return status;
@@ -2347,11 +2386,36 @@ function installPackages(root, env) {
   return 0;
 }
 
+/**
+ * `install <job>...`: pipeline/install.sh, in a step of its own before the steps that have
+ * the secrets of those jobs' scripts. The jobs are names of the secrets list; when none of
+ * their scripts exists nothing is installed.
+ * @param {string} root
+ * @param {string[]} jobs
+ * @returns {number}
+ */
+function installCommand(root, jobs) {
+  const unknown = jobs.find((job) => job === 'install' || !Object.hasOwn(JOBS, job));
+  if (jobs.length === 0 || unknown !== undefined) {
+    process.stderr.write(`install: ${unknown === undefined ? 'needs the jobs whose scripts run next' : `no job ${unknown}`}: ${Object.keys(JOBS).filter((job) => job !== 'install').join(', ')}\n`);
+    return 2;
+  }
+  if (!jobs.some((job) => JOBS[job].scripts.some((script) => existsSync(join(root, script))))) {
+    process.stdout.write(`install: no script for ${jobs.join(' or ')}, so nothing is installed\n`);
+    return 0;
+  }
+  const env = stageEnv(root, 'install');
+  return env ? installPackages(root, env) : 1;
+}
+
 function runScript(root, script, env) {
   const installed = installPackages(root, env);
   if (installed !== 0) return installed;
-  const ran = spawnSync('bash', [script], { cwd: root, env, stdio: 'inherit' });
-  return ran.status ?? 1;
+  if (existsSync(script) && installsPackages(readFileSync(script, 'utf8'))) {
+    const path = script.slice(root.length + 1);
+    warnOnRun(`${path} installs packages itself, so their install scripts see the secrets it was given. Move the install to pipeline/install.sh, which runs in a step before them.`);
+  }
+  return runWithCleanLog(root, 'bash', [script], env, { files: env.TROPIS_FAILED_TESTS ? [env.TROPIS_FAILED_TESTS] : [] });
 }
 
 /** A stage's script, after the packages; a failure of the script itself is named. */
@@ -2415,6 +2479,75 @@ function chosenTests(root, value) {
   }
   const wrong = tests.map((test) => testFileProblem(root, test)).find((problem) => problem !== null);
   return wrong ? { error: wrong.replace('--file', '--tests') } : { tests };
+}
+
+/** Says which secrets both a pull request's build and a deploy or publication receive. */
+function reportSharedSecrets(root) {
+  let list;
+  try {
+    list = readSecrets(root);
+  } catch {
+    return; // The installed check names the error.
+  }
+  for (const line of list === null ? [] : sharedSecrets(list)) {
+    process.stdout.write(process.env.GITHUB_ACTIONS === 'true' ? `::notice::${line}\n` : `framework: ${line}\n`);
+  }
+}
+
+/**
+ * The name of the secrets list a stage's script runs under. The end-to-end script has
+ * three: the main branch's own environment is named by its branch, and only the one-test
+ * run gives both a branch and a file.
+ * @param {string} stage
+ * @param {{ branch?: string, file?: string }} given
+ * @returns {string}
+ */
+function secretsJob(stage, { branch, file }) {
+  if (stage !== 'end-to-end' || branch === undefined) return stage;
+  if (branch === END_TO_END_MAIN) return END_TO_END_MAIN;
+  return file === undefined ? stage : 'one-test';
+}
+
+/**
+ * Searches the commits this GitHub event brings for known kinds of keys, before the
+ * framework's tests, so a failure there does not hide a key. Imported here, not at the
+ * top: several guards copy this script into a scratch project without known-keys.mjs.
+ * @returns {Promise<number>} 0 when they add none, or outside GitHub Actions
+ */
+async function newKeys(root) {
+  if (process.env.GITHUB_ACTIONS !== 'true') return 0;
+  const { checkEvent } = await import('./known-keys.mjs');
+  const { lines, exit } = await checkEvent(root);
+  (exit === 0 ? process.stdout : process.stderr).write(lines.map((line) => `${line}\n`).join(''));
+  return exit;
+}
+
+/** The framework's own tests, the project's framework script and, for the gate, the missing review records. */
+async function frameworkChecks(root, script, env, output) {
+  delete env.TROPIS_REVIEW_RECORD;
+  if (output !== undefined) env.TROPIS_REVIEW_RECORD = 'gate';
+  const status = runWithCleanLog(root, 'npm', ['--prefix', '.tropis', 'test'], env);
+  if (status !== 0) {
+    process.stderr.write(`framework: npm --prefix .tropis test exited ${status}\n`);
+    return status;
+  }
+  reportSharedSecrets(root);
+  if (existsSync(script)) {
+    const scripted = stageScript(root, 'framework', script, env);
+    if (scripted !== 0) return scripted;
+  }
+  if (output === undefined) return 0;
+  // The same call the review-record guard makes, so the gate names what the guard left
+  // out. Imported here, not at the top: several guards copy this script into a scratch
+  // .tropis/scripts/ without review-records.js and its imports.
+  const { onPullRequest, reviewRecordFindings } = await import('./review-records.js');
+  const missing = reviewRecordFindings(root, { pullRequest: onPullRequest() }).missing
+    .map((entry) => entry.slice(0, entry.indexOf(': a handover report')));
+  for (const name of missing) {
+    process.stderr.write(`framework: ${name} has a handover report and no review record; the code stages run, and the gate holds until the record is written\n`);
+  }
+  appendFileSync(output, `review-record=${missing.join(' ')}\n`);
+  return 0;
 }
 
 /**
@@ -2540,12 +2673,14 @@ async function runCommand(root, stage, rest = []) {
     if (resolved.status) return resolved.status;
     environment = resolved.name;
   }
-  const env = stageEnv();
+  const env = stageEnv(root, secretsJob(stage, { branch, file }));
   if (!env) return 1;
+  const secrets = process.env.TROPIS_SECRETS === undefined ? undefined : JSON.parse(process.env.TROPIS_SECRETS);
   if (branch !== undefined) {
     env.TROPIS_ENVIRONMENT = environment;
     env.TROPIS_BRANCH = branch;
   }
+  const tooShort = stage === 'framework' || stage === 'deploy' ? [] : await nameSecrets(root, stage, { job: secretsJob(stage, { branch, file }), env, secrets });
   delete env.TROPIS_TEST_FILE;
   delete env.TROPIS_TEST_TITLES;
   delete env.TROPIS_TEST_FILES;
@@ -2554,37 +2689,95 @@ async function runCommand(root, stage, rest = []) {
   if (titles !== undefined) env.TROPIS_TEST_TITLES = titles;
   const script = join(root, 'pipeline', `${stage}.sh`);
   if (stage === 'framework') {
-    delete env.TROPIS_REVIEW_RECORD;
-    if (output !== undefined) env.TROPIS_REVIEW_RECORD = 'gate';
-    const tests = spawnSync('npm', ['--prefix', '.tropis', 'test'], { cwd: root, env, stdio: 'inherit' });
-    const status = tests.status ?? 1;
-    if (status !== 0) {
-      process.stderr.write(`framework: npm --prefix .tropis test exited ${status}\n`);
-      return status;
-    }
-    if (existsSync(script)) {
-      const scripted = stageScript(root, stage, script, env);
-      if (scripted !== 0) return scripted;
-    }
-    if (output === undefined) return 0;
-    // The same call the review-record guard makes, so the gate names what the guard left
-    // out. Imported here, not at the top: several guards copy this script into a scratch
-    // .tropis/scripts/ without review-records.js and its imports.
-    const { onPullRequest, reviewRecordFindings } = await import('./review-records.js');
-    const missing = reviewRecordFindings(root, { pullRequest: onPullRequest() }).missing
-      .map((entry) => entry.slice(0, entry.indexOf(': a handover report')));
-    for (const name of missing) {
-      process.stderr.write(`framework: ${name} has a handover report and no review record; the code stages run, and the gate holds until the record is written\n`);
-    }
-    appendFileSync(output, `review-record=${missing.join(' ')}\n`);
-    return 0;
+    const keys = await newKeys(root);
+    const checks = await frameworkChecks(root, script, env, output);
+    return checks || keys;
   }
   if (!existsSync(script)) {
     process.stdout.write(`${stage}: empty — no pipeline/${stage}.sh\n`);
     return 0;
   }
-  if (stage === 'end-to-end') return endToEndScript(root, script, env, summary);
-  return stageScript(root, stage, script, env);
+  const status = stage === 'end-to-end' ? endToEndScript(root, script, env, summary) : stageScript(root, stage, script, env);
+  if (stage === 'deploy') return status;
+  return evidenceChecked(root, stage, {
+    folders: uploadedFolders(root, stage), secrets, tooShort, summary, status,
+  });
+}
+
+/**
+ * Sets TROPIS_SECRET_NAMES for a stage's script: the names, without their values, of the
+ * secrets it receives that are not marked as no password, for the helper that covers them
+ * in a picture. Separated by commas, empty for none. A step given no TROPIS_SECRETS takes
+ * them from the project's list; without one either, what the caller set stays.
+ * @returns {Promise<string[]>} those too short to be covered in a picture, where the project
+ *   keeps only listed ones: it then keeps none
+ */
+async function nameSecrets(root, stage, { job, env, secrets }) {
+  const list = readSecrets(root);
+  const own = secrets === undefined && list === null;
+  const given = own ? (env.TROPIS_SECRET_NAMES ?? '').split(',') : list?.jobs[job] ?? Object.keys(secrets);
+  const received = given.filter((name) => env[name]);
+  if (!own) env.TROPIS_SECRET_NAMES = '';
+  if (received.length === 0) return [];
+  // Imported here: several guards copy this script without it into a scratch .tropis/scripts/.
+  const { secretsToCover } = await import('./evidence-check.mjs');
+  const { names, tooShort } = secretsToCover(root, Object.fromEntries(received.map((name) => [name, env[name]])));
+  if (!own) env.TROPIS_SECRET_NAMES = names.join(',');
+  if (['integration', 'end-to-end'].includes(stage)) sayTooShort(tooShort);
+  return tooShort;
+}
+
+/** Says on the run that it keeps no picture, where a secret is too short to be covered in one. */
+export function sayTooShort(tooShort) {
+  if (tooShort.length === 0) return;
+  const text = `No picture of this run is kept, because the value of ${tooShort.join(', ')} is too short to be covered in one. Give it six characters or more, or mark its name under "notPasswords" if it is no password.`;
+  process.stdout.write(`evidence: ${text}\n`);
+  warnOnRun(text);
+}
+
+/** The folders a stage left that the workflows upload: its coverage report, and its evidence where it is one that keeps any. */
+const uploadedFolders = (root, stage) => [
+  ...(stage === 'integration' || stage === 'end-to-end' ? [`${stage}-evidence`] : []),
+  `coverage/${stage}`,
+].filter((folder) => existsSync(join(root, folder)));
+
+/**
+ * After a stage's script, or a command of a project's own workflow, whether it passed or
+ * failed: searches the folders it left for secrets, and leaves there only what may be uploaded.
+ * When that finished and found nothing, writes `evidence=checked` to the file
+ * `$GITHUB_OUTPUT` names, which every upload of the shipped workflows waits for. Where `CI`
+ * is not set, as on a person's own computer, it moves and removes nothing.
+ * @param {string} root
+ * @param {string} who the stage, or what a message calls the command
+ * @param {{ folders: string[], unit?: string, secrets?: Record<string, unknown>, tooShort: string[], summary?: string, status: number }} left
+ *   `folders`: those that exist, from the root. `unit`: see `checkStage`.
+ * @returns {Promise<number>} the script's status, or 1 when it passed and the check stops the upload
+ */
+export async function evidenceChecked(root, who, {
+  folders, unit, secrets, tooShort, summary = process.env.GITHUB_STEP_SUMMARY, status,
+}) {
+  if (folders.length > 0) {
+    // Imported here: several guards copy this script alone into a scratch .tropis/scripts/.
+    const { checkStage } = await import('./evidence-check.mjs');
+    const passed = checkStage(root, who, {
+      folders,
+      unit,
+      secrets,
+      tooShort,
+      enforce: inCi(),
+      log: (text) => process.stdout.write(text),
+      fail: (text) => process.stderr.write(text),
+      // A stage's own line on the summary may lack its line end.
+      summarise: (text) => { if (summary) appendFileSync(summary, `\n\n${text}`); },
+      warn: warnOnRun,
+    });
+    if (!passed) return status || 1;
+  }
+  if (folders.length > 0 && secrets === undefined) {
+    warnOnRun('The step that ran this stage has no TROPIS_SECRETS, so what it left was not searched for the values of secrets. Copy the marked block around it from the same step of a workflow Tropis ships.');
+  }
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, '\nevidence=checked\n');
+  return status;
 }
 
 function parseGateArgs(argv) {
@@ -3331,13 +3524,22 @@ function commandList() {
     'node .tropis/scripts/pipeline.mjs permissions',
     '# In each job that runs a stage, before it, where the host keeps files between jobs. Prints key= and paths for the host\'s cache; on an exact hit, set TROPIS_PACKAGES_READY=true for the steps after it.',
     'node .tropis/scripts/pipeline.mjs keep',
+    '# Then, in a step of its own before any secret is present, naming what the job runs next: installs what pipeline/install.sh says. Without it, the first script\'s step installs.',
+    'node .tropis/scripts/pipeline.mjs install "$STAGE"',
+    '# Last in every job, also after a failure, on a machine that keeps its disk between jobs. Deletes every file the job left in its checkout, and those pipeline/clean.txt names. Not on GitHub Actions: set RUNNER_ENVIRONMENT=self-hosted and GITHUB_WORKSPACE to the checkout for this command alone.',
+    'node .tropis/scripts/pipeline.mjs clean',
     '# When the plan says framework=run, before the framework stage.',
     'npm --prefix .tropis ci',
-    '# When the plan says framework=run. It says skipped only on a push whose files passed. --output names the plans that lack a review record, for the gate.',
+    '# When the plan says framework=run. It says skipped only on a push whose files passed. In GitHub Actions it also searches the new commits for known kinds of keys, and needs the whole history: fetch-depth 0. --output names the plans that lack a review record, for the gate.',
     'node .tropis/scripts/pipeline.mjs run framework --output "$OUTPUT"',
   ];
   for (const stage of STAGES) {
     if (stage === 'framework' || stage === 'deploy') continue;
+    if (stage === 'sanity') {
+      lines.push(
+        '# Each stage below searches the coverage and evidence folders it left for secrets, where the host sets CI, and leaves there only what may be uploaded. Upload them only when the command wrote evidence=checked to the file $GITHUB_OUTPUT names; set that variable to a file of the job on another host.',
+      );
+    }
     lines.push(`# When the plan says ${stage}=run.`, `node .tropis/scripts/pipeline.mjs run ${stage}`);
     if (stage === 'end-to-end') {
       lines.push(
@@ -3347,6 +3549,8 @@ function commandList() {
     }
   }
   lines.push(
+    '# In a workflow of the project\'s own, not in this order: runs its tests with the log cleaned, and searches the folder it uploads as for a stage. Name each secret the step has under env.',
+    'node .tropis/scripts/pipeline.mjs run-own --secrets APP_PASSWORD,API_TOKEN --upload end-to-end-evidence -- npm run test:after-merge',
     '# After the five stages. Reads the plan on stdin, one result per stage, and whether the slot is filled.',
     'node .tropis/scripts/pipeline.mjs gate --plan - --event "$EVENT" --branch "$SLOT" '
       + 'framework="$FRAMEWORK" sanity="$SANITY" unit="$UNIT" '
@@ -3523,8 +3727,8 @@ if (ranDirectly) (async () => {
   const [command, ...args] = process.argv.slice(2);
   // In GitHub Actions, what this script writes to stderr itself is kept, and a failing
   // command ends with one annotation carrying it: a session that may not read a job's
-  // log still reads the run's annotations. A stage script's own output goes straight
-  // to the inherited stream and is not kept. Annotations go to stderr because the
+  // log still reads the run's annotations. A stage script's own output goes to the
+  // log through its filter and is not kept. Annotations go to stderr because the
   // workflow captures stdout into variables and $GITHUB_OUTPUT.
   const annotate = process.env.GITHUB_ACTIONS === 'true';
   const said = [];
@@ -3594,6 +3798,8 @@ if (ranDirectly) (async () => {
         }
       }
     }
+    // Here once for the whole run, so no stage repeats it. A plan that failed runs no script.
+    if (!process.exitCode) warnNoList(projectRoot());
   } else if (command === 'run') {
     const found = projectRoot();
     if (!found) {
@@ -3601,6 +3807,23 @@ if (ranDirectly) (async () => {
       process.exitCode = 1;
     } else {
       process.exitCode = await runCommand(found, args[0], args.slice(1));
+    }
+  } else if (command === 'run-own') {
+    const root = projectRoot();
+    if (!root) {
+      process.stderr.write('pipeline: not a git repository\n');
+      process.exitCode = 1;
+    } else {
+      const { runOwn } = await import('./own-tests.mjs');
+      process.exitCode = await runOwn(root, args);
+    }
+  } else if (command === 'install') {
+    const root = projectRoot();
+    if (!root) {
+      process.stderr.write('pipeline: not a git repository\n');
+      process.exitCode = 1;
+    } else {
+      process.exitCode = installCommand(root, args);
     }
   } else if (command === 'gate') {
     const parsed = parseGateArgs(args);
@@ -3677,6 +3900,17 @@ if (ranDirectly) (async () => {
       process.exitCode = 1;
     } else {
       process.exitCode = keepCommand(root);
+    }
+  } else if (command === 'clean') {
+    const { cleanCommand, ELSEWHERE } = await import('./clean-job.mjs');
+    // It deletes, so it must find the project's own repository, whatever a job has set.
+    for (const name of ELSEWHERE) delete process.env[name];
+    const root = projectRoot();
+    if (!root) {
+      process.stderr.write('pipeline: not a git repository\n');
+      process.exitCode = 1;
+    } else {
+      process.exitCode = cleanCommand(root, args);
     }
   } else if (command === 'commands') {
     process.stdout.write(commandList());

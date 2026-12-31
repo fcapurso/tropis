@@ -41,7 +41,9 @@ KEYWORDS = {'if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', '{'}
 CONSUMES_NEXT = {'-C', '-c', '-R', '--repo'}
 # shlex with punctuation_chars returns && and || as one token each, and an
 # unquoted newline as its own token. ( opens a command position too.
-SEPARATORS = {'&&', '||', '|', '&', ';', '\n', '('}
+SEPARATORS = {'&&', '||', '|', '|&', '&', ';', '\n', '('}
+_TOUCHING = re.compile(r'[();<>|&\n]{2,}')
+_OPERATORS = re.compile(r'&&|\|\||[|&]?[<>][<>|&]*|\|&|[();|&\n]')
 _ASSIGN = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=')
 _HEREDOC = re.compile(
     r"""(?<!<)<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|([A-Za-z_][A-Za-z0-9_]*))"""
@@ -55,11 +57,18 @@ def is_assignment(token):
 def tokenize(text):
     lexer = shlex.shlex(text, posix=True, punctuation_chars='();<>|&\n')
     lexer.whitespace = ' \t\r\f\v'
+    # Without this a word ends at @, :, + and the like, and in
+    # `git -c user.email=a@example.com commit` what follows the @ ends the options.
+    lexer.whitespace_split = True
     # '#' would swallow the rest of a line. Comments are removed by
     # remove_comments, which knows about quotes; this function stays as it is
     # because branch-in-worktree.sh calls it.
     lexer.commenters = ''
-    return list(lexer)
+    # shlex joins operators that touch, as in `);`, a blank line or `;` and a newline, and
+    # a joined one is no separator: the command after it would not be seen. The quotes are
+    # gone by now, so a quoted word of operators alone is read as operators too.
+    return [part for token in lexer
+            for part in (_OPERATORS.findall(token) if _TOUCHING.fullmatch(token) else [token])]
 
 
 def wrapper_name(token):
@@ -355,8 +364,8 @@ def _backtick(text, start):
     raise ValueError('unbalanced backtick')
 
 
-def extract_substitutions(text):
-    """Lift $(...) and backticks out, including from inside double quotes."""
+def extract_substitutions(text, mark=' '):
+    """Lift $(...) and backticks out, including from inside double quotes, each leaving `mark`."""
     pieces = []
     inners = []
     index = 0
@@ -380,12 +389,12 @@ def extract_substitutions(text):
                 if text.startswith('$(', index):
                     inner, index = _command_substitution(text, index)
                     inners.append(inner)
-                    pieces.append(' ')
+                    pieces.append(mark)
                     continue
                 if text[index] == '`':
                     inner, index = _backtick(text, index)
                     inners.append(inner)
-                    pieces.append(' ')
+                    pieces.append(mark)
                     continue
                 pieces.append(text[index])
                 index += 1
@@ -397,12 +406,12 @@ def extract_substitutions(text):
         if text.startswith('$(', index):
             inner, index = _command_substitution(text, index)
             inners.append(inner)
-            pieces.append(' ')
+            pieces.append(mark)
             continue
         if char == '`':
             inner, index = _backtick(text, index)
             inners.append(inner)
-            pieces.append(' ')
+            pieces.append(mark)
             continue
         pieces.append(char)
         index += 1

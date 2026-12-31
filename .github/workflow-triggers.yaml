@@ -37,3 +37,17 @@ triggers:
     why: >-
       The main branch takes a pull request only once its check passes, and the close
       removes the pull request's environment.
+  - workflow: tropis-saved-secrets.yml
+    event: pull_request_target
+    starts: >-
+      When a pull request opens, a draft included, at each push to it, and when it reopens.
+      A push cancels the run it replaces.
+    bills: >-
+      About a minute for each push to a pull request, always on GitHub's own machines.
+      Nothing in a public repository, where GitHub blocks this trigger unless it is allowed.
+    why: >-
+      A value of one of the project's secrets is found before it is merged, by a check the
+      pull request cannot change.
+    exception: >-
+      Every push to every pull request can add a secret, in any file and towards any branch,
+      so no filter fits.

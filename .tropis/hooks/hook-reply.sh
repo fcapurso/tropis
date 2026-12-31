@@ -15,8 +15,9 @@
 # one reply when it exits, and nothing at all is sent when it printed nothing. Its exit
 # status is untouched.
 #
-# The reply never carries a permission key: a hook that answers "allow" has approved
-# whatever it saw. Claude Code does not hear "agent_message", so it is not sent either.
+# The reply never answers "allow": a hook that does has approved whatever it saw. The one
+# permission it may answer is "ask", through reply_ask, which puts the call in front of a
+# person. Claude Code does not hear "agent_message", so it is not sent either.
 #
 # Do not choose a shape by detecting the tool: the one shape is written here, once.
 
@@ -28,6 +29,18 @@ text = sys.stdin.read()
 print(json.dumps({
     "hookSpecificOutput": {"hookEventName": sys.argv[1], "additionalContext": text},
 }))' "${_hook_reply_event:-PreToolUse}"
+}
+
+# reply_ask <reason> — print the reply that has a person decide on the call. Claude Code
+# shows them the reason; where nobody can answer, as in `claude -p`, the call does not run
+# and the agent receives the reason (measured on 2026-12-30, Claude Code 2.1.358).
+reply_ask() {
+  printf '%s' "$1" | python3 -c '
+import json, sys
+print(json.dumps({
+    "hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask",
+                           "permissionDecisionReason": sys.stdin.read()},
+}))'
 }
 
 # reply_on_exit [event] — capture everything printed from here on, and send it as one
