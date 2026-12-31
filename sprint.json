@@ -452,7 +452,8 @@
       "Tried on real Playwright output but not run on GitHub; the first project that turns it on is the first real run."
     ],
     "stage-output-is-cleaned-before-it-reaches-the-log": [
-      "If the project's settings cannot be read, the filter removes every secret and the script still runs."
+      "If the project's settings cannot be read, the filter removes every secret and the script still runs.",
+      "What follows a cookie on its line may be removed with it."
     ]
   },
   "models": {
