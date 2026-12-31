@@ -390,6 +390,9 @@
       "The project names the environments in its own pipeline.yml and staging.yml, so a change goes through a pull request. Without a name nothing changes, and a pull request's build never gets one.",
       "The operator guide gives the order for moving a secret: limit the environment, add the secret, name the environment, see a deploy work in it, then delete the repository's copy.",
       "Updates offer this as an optional feature."
+    ],
+    "own-workflows-upload-only-what-is-approved": [
+      "An approval, with a reason, in .tropis/project.json covers what the step uploads today. Another path, command or setting asks again; a new version of the action does not."
     ]
   },
   "models": {
