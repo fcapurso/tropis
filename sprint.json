@@ -395,7 +395,8 @@
       "An approval, with a reason, in .tropis/project.json covers what the step uploads today. Another path, command or setting asks again; a new version of the action does not.",
       "The check knows a list of common upload actions and commands; the guide says what it cannot see, such as a path set outside the step or an upload inside a script.",
       "An approval whose step is gone fails nothing.",
-      "An update records the uploads a project already has, so nothing fails on the first day, and asks the developer to look at them."
+      "An update records the uploads a project already has, so nothing fails on the first day, and asks the developer to look at them.",
+      "The item's title now says 'before it can merge', not 'before it can run': the check holds the merge, not the run."
     ]
   },
   "models": {
