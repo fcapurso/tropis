@@ -379,6 +379,9 @@
       "The guard is stricter than asked: it fails on a job that states no permissions, gives no reason for a write permission, or runs the checks with a token that can write.",
       "The documentation job still builds and publishes with a write token: it is not a check, and its workflow is one Tropis ships.",
       "No release note, since projects using Tropis see no difference."
+    ],
+    "shipped-workflows-name-actions-by-exact-commit": [
+      "/release reports newer versions of the shipped actions before each release, and a script updates them; chosen over Dependabot."
     ]
   },
   "models": {
