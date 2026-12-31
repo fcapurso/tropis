@@ -382,7 +382,8 @@
     ],
     "shipped-workflows-name-actions-by-exact-commit": [
       "/release reports newer versions of the shipped actions before each release, and a script updates them; chosen over Dependabot.",
-      "The script only names a new major version, and never follows a version tag that was moved to another commit."
+      "The script only names a new major version, and never follows a version tag that was moved to another commit.",
+      "A project's own workflows are not changed, and the guide's example for them keeps version tags."
     ]
   },
   "models": {
