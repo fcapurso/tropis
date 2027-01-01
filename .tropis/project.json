@@ -35,5 +35,13 @@
       "*_USER",
       "*_HOST"
     ]
-  }
+  },
+  "allowedUploads": [
+    {
+      "file": ".github/workflows/try-candidate.yml",
+      "step": "try / actions/upload-artifact",
+      "uploads": "actions/upload-artifact with path: ${{ runner.temp }}/candidate-entry.md",
+      "reason": "It holds only the report of a release candidate's try, which is meant to be public."
+    }
+  ]
 }

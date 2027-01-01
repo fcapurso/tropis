@@ -6221,7 +6221,8 @@ looks for them can read the secrets of the step that started it, so the step, no
 is the real border. The `deploy` job serves pull requests and the main branch, each through its
 own step: a pull request's run skips the step that names production's secrets, and the file
 still names them in that job. Whether GitHub sends a job the secrets of a step it skips is not
-documented; a job of its own for production would settle it. `actions/checkout` still leaves
+documented; a job of its own for production would settle it, and so does a GitHub environment
+(FW-166), which GitHub opens to a job only when that job runs in it. `actions/checkout` still leaves
 the run's token where git reads it. A pull request can change the list and the workflow
 together, so review stays what decides who gets a secret; `production-only` catches the
 mistake, not intent. On another host than GitHub the list has no workflow to fill, and nothing
@@ -6520,3 +6521,121 @@ workflow knows which of its variables is one. Where several folders are named, o
 there is only named in the log, because tests may leave none; so a wrong name beside a right one is
 not caught. The command covers its own step. Deleting what a job leaves on a project's own runner stays
 a step of the workflow, since the upload comes between.
+
+## FW-165: Shipped workflows name each outside action by commit, and this repository looks for newer ones before each release
+
+**Covers:** GitHub Actions, uses, version tags, pinned commits, Dependabot, shipped workflows, /release
+
+**Date:** 2026-12-31 · **Status:** Accepted; built by the backlog item
+`shipped-workflows-name-actions-by-exact-commit`.
+
+**Context:** The shipped workflows used actions by a version tag, such as `actions/checkout@v7`.
+Whoever owns the action moves that tag at each of its releases, and can move it to anything. So a
+project's pipeline could change on a day the project changed nothing. Naming a commit stops that, and
+stops fixes arriving by themselves too.
+
+**Decision:** (1) Each outside action in a shipped workflow is named by its full commit, with its
+whole version in a comment, and stands at one commit everywhere. The guard `shipped-actions` holds
+it. (2) .github/scripts/shipped-actions.mjs, this repository's own, compares each commit with the
+action's tags and writes newer ones. `/release` here runs it before the pre-flight, because a commit
+reaches a project only with a release. (3) It takes newer releases of the same major version. A new
+major version is named, and gets a backlog item. (4) A version whose tag names another commit than
+ours is reported and never followed. (5) A project's own workflows are left alone, a copy of the
+pipeline it keeps included, and the operator guide says so.
+
+**Rejected:**
+- *Dependabot here.* It opens a pull request whenever an action has a release. The pipeline refuses
+  one without a backlog item, and between two of our releases it helps nobody.
+- *Checking in the release job.* A release of an action in the middle of ours would stop it.
+- *A check in each project.* It would hold a project to a choice about its own workflows.
+- *Only the major version in the comment.* It could not be compared with a tag that stays, and a
+  reader could not tell which release runs.
+
+**Consequences:** Between two releases of Tropis a project does not get a fix made to an action; one
+that cannot wait is a reason to release. The commits hold the actions' own code, not what an action
+fetches while it runs. Tropis's own workflows that are not shipped still use version tags.
+
+## FW-166: The project's own workflow names the GitHub environment a shipped deploy runs in, and a pull request's run never gets it
+
+**Covers:** GitHub environment, deploy secrets, staging, deploy job, workflow inputs, OpenID Connect, branch limit
+
+**Date:** 2026-12-31 · **Status:** Accepted; built by the backlog item
+`shipped-deploys-can-use-a-github-environment`. Extends FW-158.
+
+**Context:** A workflow on any branch can read a secret of the repository. GitHub's answer is an
+environment limited to the main branch, whose secrets reach only a job that names it. A job that
+calls a shared workflow cannot name one, so the shipped `deploy` jobs have to, and only the project
+knows the name.
+
+**Decision:** (1) `tropis-pipeline.yml` takes `deploy-environment` and `tropis-staging.yml` takes
+`staging-environment`, both empty by default, and only the `deploy` job of each reads its own.
+(2) Its value is empty in any run a pull request started, whatever the project wrote. (3) The
+operator guide gives the order: limit the environment, add the secret, name the environment, see a
+deploy work in it, delete the repository's copy. (4) Updates offer it as an optional feature.
+
+**Alternatives considered:**
+
+- *A repository variable, as for the runner.* It changes without a pull request, which suits a
+  runner that is off. Where a deploy's keys live should show in the repository and be reviewed.
+- *A fixed name, such as `production`.* A run that names an environment GitHub does not know creates
+  it, so every project would get one nobody limited.
+- *A second deploy job for the main branch.* The condition already keeps a pull request's run out,
+  and GitHub gives an environment's secrets only to a job in it. The split would change the
+  structure of every copy a project owns.
+- *Checking from the pipeline that the environment exists and is limited.* It would ask GitHub on
+  every run about something set up once, by the person who follows the guide's first step.
+
+**Consequences:** An empty name puts the job in no environment and records no deployment; GitHub
+does not document that, and it was seen in a run there. A misspelt name passes while the
+repository's copy still exists, so the guide says what to look at before deleting it. A deploy that
+signs in to a cloud without a saved key sends another subject once it runs in an environment. A
+secret that another script needs too cannot move. The check for saved secrets does not see one that
+moved (FW-163).
+
+## FW-167: A project approves each upload of its own workflows once, for what it uploads
+
+**Covers:** uploads, own workflows, allowedUploads, workflow-uploads.mjs, artifacts, composite actions, first record
+
+**Date:** 2026-12-31 · **Status:** Accepted; built by the backlog item
+`own-workflows-upload-only-what-is-approved`. Stands beside FW-164.
+
+**Context:** What a stage of the pipeline uploads is searched first (FW-159), and a project's own
+workflow can ask for the same (FW-164). One that does not ask is seen by nobody, and an upload
+step is three lines in a diff.
+
+**Decision:** (1) A framework check lists each step of the project's own workflows that uploads
+files, and fails on one that `allowedUploads` in `.tropis/project.json` does not approve with a
+reason. (2) An entry names the file, the step and what it uploads: the action without its version
+and the values it is given, apart from secrets and settings that say nothing of the files, or the
+command's line. A step that passes values to a local action or workflow that uploads is listed with
+them. (3) What counts is a stated list of
+actions and commands; a line that could be a download counts. The steps of a local action are read
+too. (4) The take that brings the check records what the project has, once, with a reason that says
+nobody has looked at it. A project without uploads gets an empty list, so that nothing later is
+recorded unseen.
+
+**Alternatives considered:**
+
+- *Approving a step by its name alone.* Its path could then grow from a report to the whole folder
+  with nobody asked.
+- *Comparing the whole step.* Each new version of an action would ask again, and a question asked too
+  often is answered without looking.
+- *Recording only the inputs whose names say which files.* An input nobody thought of would change
+  with nobody asked; recorded, it asks once too often.
+- *Refusing any upload that does not run `run-own` first.* A build or a page is no test evidence, and
+  a project may have good reason to upload one.
+- *A file of its own beside `workflow-triggers.yaml`.* The take runs where no package is installed,
+  and writes JSON by itself. The approved keys stand in the settings already.
+- *Failing on what a project has today, or passing until it writes a list.* The first turns every
+  project red on the day of the update; the second is a check that deleting the list switches off.
+- *Failing on an entry whose step is gone.* Taking an upload out would turn a run red, to guard
+  against an upload that was approved once.
+
+**Consequences:** An upload in a script that a step starts, or in another repository's action under
+a name that does not say so, is not seen, and neither is a command outside the list or a
+value or a folder set outside the step, such as an input's default; the guide says it. A recognisable key in an upload's line is
+replaced by its kind, since the entry is committed and the message printed. The take reads the workflows with
+the project's own `yaml` package, so `check-version.mjs` keeps its scratch copy's packages for it; a
+take without them names the command to run. The check holds a merge: a workflow that the pull request
+starts has run by then. A new way to upload is a release of Tropis, and may find a step in a project
+that nothing found before.

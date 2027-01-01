@@ -30,11 +30,11 @@ jobs:
     steps:
       # Full history, so origin/main resolves on a pull request: the plan checks read
       # it to tell the executing branch from a plan already merged.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -46,7 +46,7 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept
         if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.keep.outputs.paths }}
           key: ${{ steps.keep.outputs.key }}

@@ -40,10 +40,10 @@ jobs:
   one-test:
     runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: ${{ runner.environment != 'self-hosted' }}
@@ -51,7 +51,7 @@ jobs:
         run: node .tropis/scripts/pipeline.mjs keep >> "$GITHUB_OUTPUT"
       - id: kept
         if: ${{ steps.keep.outputs.key != '' }}
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.keep.outputs.paths }}
           key: ${{ steps.keep.outputs.key }}
@@ -102,7 +102,7 @@ jobs:
       # only when it finished and found none; without that nothing is uploaded.
       - id: evidence
         if: ${{ !cancelled() && steps.stage.outputs.evidence == 'checked' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: end-to-end-evidence
           path: end-to-end-evidence/

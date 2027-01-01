@@ -382,6 +382,33 @@ features:
       Move the project's own staging deploy into those scripts, and remove the workflow that
       ran it. Change the promote pipeline as taking the feature does. Never run a deploy to staging yourself.
 
+  - id: deploy-environments
+    title: Deploy secrets that only the main branch reaches
+    gives: >-
+      The jobs that deploy the main branch and staging run in a GitHub environment, so their
+      secrets can live there, out of reach of every other branch.
+    templates: []
+    inUse:
+      - path: .github/workflows/*
+        contains: '^\s+(deploy|staging)-environment:[ \t]*[^\s#]'
+    needs: pipeline
+    onlyWhen: >-
+      The repository is on GitHub, and not private on its free plan, and `pipeline/deploy.sh`
+      or a script of `pipeline/staging/` uses a secret that nothing else needs.
+    candidates: []
+    lookFor: >-
+      An `environment:` line in the project's own workflows, and the environments under the
+      repository's settings, with the branches each allows.
+    adopt: >-
+      Give the developer the five steps of `.tropis/README.md`, *Keep the deploy's secrets
+      where only the main branch reaches them*, in that order, with the project's own names
+      and the secrets that can move. Name the environment in the project's workflow only once
+      the developer says that it exists, is limited to the main branch and holds the secrets.
+      Never delete a secret yourself.
+    move: >-
+      The same, with the environment the project already has. Before the workflow names it,
+      check that *Selected branches and tags* limits it to the main branch.
+
   - id: user-docs
     title: Versioned documentation for the product's users
     gives: >-
