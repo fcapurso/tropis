@@ -17,34 +17,47 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.23.0] — 2027-01-01
+
+This release gives you more say over what your pipeline runs, what your workflows upload and
+which branches can reach your deploy's secrets. Most projects have nothing to do by hand: the
+one step below is for a project whose own tests read the workflow files Tropis ships.
+
 ### What to do by hand
 
-**Correct a test of your own that names an action's version.** Skip this step if no test or
+**1. Correct a test of your own that names an action's version.** Skip this step if no test or
 script of yours reads the workflow files Tropis ships. Those files now say, for example,
 `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1` where they said
-`actions/checkout@v7`. A test that looks for `@v7` there fails after the update: have it look
+`actions/checkout@v7`, so a test that looks for `@v7` there fails after the update. Have it look
 for the action's name only, since the commit changes with releases of Tropis.
 
 ### What you can now do
 
 - **Know that the pipeline's actions change only when you take a release.** The workflows Tropis
-  ships name each outside action by an exact commit, with its version beside it. A version tag
-  such as `v7` can be moved to other code by whoever owns the action. The commits are the ones
-  those tags name today, so nothing else about your runs changes, and we look for newer
-  versions of the actions before each release of Tropis.
-- **Your own workflows are not changed.** If you keep a copy of the pipeline in
-  `.github/workflows/project-pipeline.yml`, it still names versions. To get the same, take
-  the commit and version of each action from `.github/workflows/tropis-pipeline.yml`.
-- **Keep your deploy's secrets where only the main branch reaches them.** On GitHub, name a
-  GitHub environment for the job that deploys the main branch, for the one that deploys to
-  staging, or for both. A pull request's build never runs in either, and without a name nothing
-  changes. *The pipeline* in `.tropis/templates/operator-guide.md` has the steps in the order in
-  which no deploy loses its secret. A private repository needs a paid GitHub plan for this. No
-  project's deploy has run this way yet, so read the first one.
-- **Know what your own workflows upload.** A new step that uploads files, in a workflow you wrote,
-  holds the merge until you approve it with a reason in `.tropis/project.json`, and so does an
-  approved one that names other files. The update records the uploads you have today,
-  so nothing fails, and lists them for you to look at.
+  ships name each outside action by an exact commit, because whoever owns an action can move a
+  version tag such as `v7` to other code; we look for newer versions before each release.
+- **Approve each upload in your own workflows once.** A new step that uploads files, in a
+  workflow you wrote, holds the merge until you approve it with a reason in
+  `.tropis/project.json`; the update records the uploads you have today, so nothing fails, and
+  lists them for you to look at.
+- **Keep your deploy's secrets where only the main branch reaches them.** On GitHub, you can name
+  a GitHub environment for the job that deploys the main branch, the one that deploys to staging,
+  or both; without a name nothing changes.
+
+The section *The pipeline* in the current operator guide,
+`.tropis/templates/operator-guide.md`, says how to approve an upload, what that check cannot
+see, and how to move a deploy's secrets without any deploy losing one. A private repository
+needs a paid GitHub plan for those environments, and no project's deploy has run in one yet, so
+read your first one.
+
+Your own workflows are not changed. If you keep a copy of the pipeline in
+`.github/workflows/project-pipeline.yml`, it still names versions: to get the same, take the
+commit and version of each action from `.github/workflows/tropis-pipeline.yml`.
+
+Tried on this repository: v0.23.0-rc.1, passed
+Checked on staging: no — this project does not deploy to staging
 
 ## [0.22.0] — 2026-12-31
 
