@@ -1,8 +1,9 @@
-// The outside actions the shipped workflows use, each named by a full commit with its
-// version beside it: `uses: owner/name@<commit> # vX.Y.Z`. This looks for newer releases
-// of them, because a commit never changes by itself. Tested by
+// The outside actions the shipped workflows and this repository's own use, each named by a
+// full commit with its version beside it: `uses: owner/name@<commit> # vX.Y.Z`. This looks
+// for newer releases of them, because a commit never changes by itself. Tested by
 // guards/shipped-actions.test.js, which also holds the form. Not shipped to projects.
-// Reads templates/ under the current directory and asks the action's own repository for
+// Reads templates/ and .github/workflows/ under the current directory, leaving out the
+// installed copy of a shipped workflow, and asks the action's own repository for
 // its tags, over git. It reads a `uses` only on a line of its own; the guard refuses any other.
 //   node .github/scripts/shipped-actions.mjs report   exit 1 while a commit is not the
 //                                                     newest release of its major version,
@@ -13,10 +14,12 @@
 // Exit 2: a workflow or an action's tags could not be read. When it runs and how an update
 // lands is in CONTRIBUTING.md.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const FOLDER = 'templates';
+const OWN = '.github/workflows';
 const GITHUB = 'https://github.com';
 const USES = /^(\s*(?:-\s+)?uses:\s*)(\S+)(.*)$/;
 const PINNED = /^([\w.-]+\/[\w.-]+)((?:\/[\w.-]+)*)@([0-9a-f]{40})$/;
@@ -52,6 +55,21 @@ export function yamlFiles(folder) {
     .map((entry) => `${entry.parentPath}/${entry.name}`)
     .sort();
 }
+
+/**
+ * This repository's own workflows: every one in .github/workflows/ but the installed copies of
+ * shipped ones, known by a file of the same name in templates/github/. Those change only when
+ * a release is installed. A shipped workflow that templates/github/ renames or drops counts
+ * as this repository's own until the release without it is installed.
+ * @param {string} [root]
+ */
+export function ownWorkflows(root = '.') {
+  const own = join(root, OWN);
+  if (!existsSync(own)) return [];
+  return yamlFiles(own).filter((file) => !existsSync(join(root, FOLDER, 'github', basename(file))));
+}
+
+const workflowFiles = () => [...yamlFiles(FOLDER), ...ownWorkflows()];
 
 /**
  * @param {string} listing what `git ls-remote --tags` prints
@@ -95,7 +113,7 @@ class CannotTell extends Error {}
 
 function readPins() {
   const pins = new Map();
-  for (const file of yamlFiles(FOLDER)) {
+  for (const file of workflowFiles()) {
     for (const one of outsideActions(readFileSync(file, 'utf8'))) {
       if (one.problem) throw new CannotTell(`${file}:${one.line}: ${one.uses} ${one.problem}`);
       const known = pins.get(one.action);
@@ -105,7 +123,7 @@ function readPins() {
       pins.set(one.action, { commit: one.commit, version: one.version });
     }
   }
-  if (!pins.size) throw new CannotTell(`no outside action found under ${FOLDER}/`);
+  if (!pins.size) throw new CannotTell(`no outside action found under ${FOLDER}/ or ${OWN}/`);
   return pins;
 }
 
@@ -150,7 +168,7 @@ function main(command, from) {
   }
   const next = new Map(behind.map(({ action, versions, newest }) =>
     [action, { commit: versions.get(newest), version: newest }]));
-  for (const file of yamlFiles(FOLDER)) {
+  for (const file of workflowFiles()) {
     const text = readFileSync(file, 'utf8');
     const updated = text.split('\n').map((raw) => {
       const [one] = outsideActions(raw);

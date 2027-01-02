@@ -259,17 +259,6 @@ tests-that-check-their-own-run-always-run-along:
   seen:
     status: shaped
     blockers: []
-tropis-own-workflows-name-actions-by-exact-commit:
-  band: B
-  value: 3
-  valueWhy: "The job that pushes a release's tag can write to the repository, and every project takes what it tags."
-  effort: 1
-  effortWhy: "Eight lines in two workflows, and the guard and the report before a release widened to read them."
-  verdict: "Do next. Small, and it finishes what the shipped workflows already have."
-  evidence: "2027-01-02: ci.yml uses an action by version tag three times and try-candidate.yml five times."
-  seen:
-    status: building
-    blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
   value: 2
