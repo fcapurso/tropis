@@ -10,6 +10,17 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
+a-public-repository-has-no-failed-saved-secrets-run:
+  band: B
+  value: 3
+  valueWhy: "A public project that follows the guide and requires the result can merge nothing, and every pull request shows a failed run."
+  effort: 2
+  effortWhy: "The workflow, its guard, and what the guide, the user pages and the update say about public repositories."
+  verdict: "Do next. Its plan has to choose between not installing the workflow in a public repository and keeping it from starting there."
+  evidence: "2027-01-02: the last ten runs of tropis-saved-secrets.yml here all ended in startup_failure, and the guide still says the status passes in a public repository."
+  seen:
+    status: idea
+    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3
@@ -35,6 +46,26 @@ backlog-file-holds-open-work:
     adopter, so it wants a release of its own rather than riding with other changes."
   evidence: "2026-12-21: feature-catalog.yaml is 690,288 bytes, up from 679,336 on
     2026-12-20 and 642,840 on 2026-12-19; its value still says about 583 KB."
+  seen:
+    status: idea
+    blockers: []
+branch-hook-lets-a-listing-of-branches-through:
+  band: B
+  value: 2
+  valueWhy: "An agent is refused a harmless command and told to make a worktree with a nonsense name."
+  effort: 2
+  effortWhy: "The hook's reading of one command, with redirections, brackets and heredocs in its tests."
+  verdict: "Do next. It costs each session that meets it a turn, and loses no work."
+  seen:
+    status: idea
+    blockers: []
+covers-tags-in-files-with-windows-line-endings-count:
+  band: B
+  value: 2
+  valueWhy: "A project with such files is refused a ship for a tag that is there."
+  effort: 1
+  effortWhy: "One reading of lines made tolerant, with a test."
+  verdict: "Do next. Small, and only a project that commits Windows line endings meets it."
   seen:
     status: idea
     blockers: []
@@ -103,6 +134,16 @@ living-documents-stay-current:
     state is allowed only when something keeps it refreshed, so every such document
     counts as living. Still an idea with no criteria: what refreshes each kind is
     undecided. Shape it before anyone builds; product-docs-are-published-per-release already covers the product's user documentation, so its shaping can leave that out, and architecture-page-stays-true gives the architecture page its shape."
+  seen:
+    status: idea
+    blockers: []
+log-filter-reads-the-rarer-forms-of-a-header:
+  band: B
+  value: 2
+  valueWhy: "A token nobody saved as a secret can still be printed, but only in forms seldom met."
+  effort: 3
+  effortWhy: "Several forms, each with tests, in a filter that must stay fast and let ordinary lines through."
+  verdict: "Do next. The common forms are covered, so this closes the rest; each form needs a test that an ordinary line like it still passes."
   seen:
     status: idea
     blockers: []
@@ -196,6 +237,17 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
+shipped-test-tools-are-clear-of-new-advisories:
+  band: B
+  value: 3
+  valueWhy: "Every project that takes Tropis inherits the alerts, one of them high, and has to work out that they are not its own to fix."
+  effort: 2
+  effortWhy: "One override raised, a lockfile refreshed, and the self-check run on the new tools."
+  verdict: "Do next, before the next release, because the fix reaches projects only with one. This repository's own copy is cleared when it installs that release."
+  evidence: "2027-01-02: Dependabot lists eight open alerts here. In a scratch copy, glob overridden to ^15.0.14 and the rest refreshed within range left npm audit at none; Jest was not run on it."
+  seen:
+    status: idea
+    blockers: []
 tests-that-check-their-own-run-always-run-along:
   band: B
   value: 3
@@ -206,6 +258,17 @@ tests-that-check-their-own-run-always-run-along:
   evidence: "2026-12-25: templates/end-to-end-reach.txt has no way to mark a test that always runs along."
   seen:
     status: shaped
+    blockers: []
+tropis-own-workflows-name-actions-by-exact-commit:
+  band: B
+  value: 3
+  valueWhy: "The job that pushes a release's tag can write to the repository, and every project takes what it tags."
+  effort: 1
+  effortWhy: "Eight lines in two workflows, and the guard and the report before a release widened to read them."
+  verdict: "Do next. Small, and it finishes what the shipped workflows already have."
+  evidence: "2027-01-02: ci.yml uses an action by version tag three times and try-candidate.yml five times."
+  seen:
+    status: idea
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
@@ -237,6 +300,17 @@ user-docs-are-reviewed-for-search:
   evidence: "2026-12-23: user-docs.mjs check warns that userDocs.address,
     userDocs.description and userDocs.image are not set, and names no page; docs/user/
     has eleven pages, about 7,900 words."
+  seen:
+    status: idea
+    blockers: []
+version-check-guard-fails-with-nothing-changed:
+  band: B
+  value: 3
+  valueWhy: "A red check that means nothing holds a merge and teaches people to run checks again."
+  effort: 2
+  effortWhy: "Have the guard print the whole report on a failure, then follow the one suspect."
+  verdict: "Do next, starting with the whole report in the log, which is worth having even if the cause stays unknown."
+  evidence: "2027-01-02: run 53036296974 failed on attempt 1 and passed on attempt 2 of the same commit."
   seen:
     status: idea
     blockers: []
