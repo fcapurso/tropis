@@ -28,7 +28,7 @@ session).
 - `templates/docs-site/package-lock.json` already audits clean.
 - `jest-config` asks for glob `^13`, so the override now lifts Jest's glob two majors. Jest calls
   `glob.sync` (jest-config for `projects`, jest-runtime for module paths, `@jest/reporters` for
-  per-path coverage thresholds), and test-exclude calls glob when coverage is collected.
+  per-path coverage thresholds). test-exclude depends on glob too, though no call to it was found on Jest's coverage path.
 
 ## Decisions
 

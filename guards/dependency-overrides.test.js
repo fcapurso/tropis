@@ -141,10 +141,10 @@ describe('dependency overrides in templates/package.json', () => {
     try {
       mkdirSync(join(dir, 'packages', 'one'), { recursive: true });
       writeFileSync(join(dir, 'packages', 'one', 'index.js'), '');
-      // `projects`: a pattern relative to a folder, answered with absolute paths.
-      const projects = glob.sync('packages/*', { absolute: true, cwd: dir, windowsPathsNoEscape: true });
+      // `projects`: the pattern with <rootDir> filled in, so an absolute one.
+      const projects = glob.sync(join(dir, 'packages', '*'), { windowsPathsNoEscape: true });
       expect(projects.map((p) => relative(realpathSync(dir), realpathSync(p)))).toEqual([join('packages', 'one')]);
-      // Module paths and per-path coverage thresholds: an absolute pattern.
+      // Module paths and per-path coverage thresholds.
       const files = glob.sync(`${join(dir, 'packages', 'one', 'index')}.*`, { windowsPathsNoEscape: true });
       expect(files.map((p) => basename(p))).toEqual(['index.js']);
     } finally {
