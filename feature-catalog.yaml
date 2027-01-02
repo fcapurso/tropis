@@ -12430,15 +12430,27 @@
 # guide and the user documentation say the check compares nothing there and says so.
 - id: a-public-repository-has-no-failed-saved-secrets-run
   title: A public repository gets no failed run of the check for saved secrets
-  status: idea
+  status: building
   value: A public project sees no failed run on each push to a pull request, and is not
     told that a check reports there when GitHub blocks it. One that made its result
     required would have every merge held by a status that never comes.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - An update of a project whose settings say it is public takes out the workflow and its
+      entry in the record of triggers, and says to take the status out of the required
+      checks. A workflow the project edited stays, and the update says so. A private project
+      keeps the check.
+    - A project set up as public has neither the workflow nor its entry once its setup is
+      done.
+    - One command takes both out of a project that goes public later, and leaves the
+      project's other entries and comments as they were.
+    - The operator guide and the user documentation say that a public repository does
+      without this check and must not require its status, and how to get it back in one
+      that becomes private.
   type: bug
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2027-01-02-a-public-repository-has-no-failed-saved-secrets-run.md
 
 # 2027-01-02: GitHub's Dependabot page lists eight open alerts, four for each of
 # templates/package-lock.json and .tropis/package-lock.json: js-yaml (high), minimatch and
