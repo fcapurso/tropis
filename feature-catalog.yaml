@@ -12485,9 +12485,11 @@
 # templates/package-lock.json and .tropis/package-lock.json: js-yaml (high), minimatch and
 # glob (moderate) and glob (low). In a scratch copy, glob overridden to ^15.0.14 and the rest
 # refreshed within range left npm audit at none. Nothing else was tried with it.
+# Shipped 2027-01-02: glob overridden to 15.0.14 or later and minimatch to 11.0.25, the rest
+# refreshed within range; npm audit prints 0.
 - id: shipped-test-tools-are-clear-of-new-advisories
   title: The test tools Tropis installs are clear of the advisories published since December
-  status: building
+  status: shipped
   value: A project set up or updated with Tropis has no security alert for the packages
     Tropis put in its .tropis folder, so its own alerts point only at its own
     dependencies. Today every project inherits four, one of them high, for packages that
@@ -12504,7 +12506,10 @@
       from its own .tropis/.
   type: chore
   layer: product
-  modules: []
+  modules:
+    - templates/package.json
+    - templates/package-lock.json
+    - guards/dependency-overrides.test.js
   refs:
     - docs/superpowers/plans/2026-12-17-shipped-test-tools-have-no-known-vulnerabilities.md
     - docs/superpowers/plans/2027-01-02-shipped-test-tools-are-clear-of-new-advisories.md
