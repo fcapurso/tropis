@@ -420,7 +420,8 @@
       "Guide and user pages say not to require the check in a public repository, and how to get it back if it becomes private."
     ],
     "main-branch-finds-the-passed-run-right-after-a-merge": [
-      "If one of the main branch's own runs cannot be read, every test still runs, because that run may have failed."
+      "If one of the main branch's own runs cannot be read, every test still runs, because that run may have failed.",
+      "No retry or wait: the older passed run already gives the answer."
     ]
   },
   "models": {
