@@ -391,7 +391,11 @@
       "state": "planning"
     }
   },
-  "notes": {},
+  "notes": {
+    "tropis-own-workflows-name-actions-by-exact-commit": [
+      "The look for newer action releases before a release now covers ci.yml and try-candidate.yml, and a check refuses a version tag in them."
+    ]
+  },
   "models": {
     "tropis-own-workflows-name-actions-by-exact-commit": "sonnet",
     "shipped-test-tools-are-clear-of-new-advisories": "sonnet",
