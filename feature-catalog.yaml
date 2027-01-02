@@ -12057,18 +12057,33 @@
 
 - id: log-filter-reads-the-rarer-forms-of-a-header
   title: The log's filter and the evidence search read the rarer forms of a header
-  status: idea
+  status: building
   value: A token nobody saved as a secret is still printed in a few forms seldom met. They are
     a header in backticks, or in quotes inside a longer quoted text; one with a semicolon
     after its closing quote; a digest header or a cookie that holds quotes of its own; a list
     of raw headers with the name and the value on lines of their own; a private key with a
     name before each line, as container logs print it; an input element with a greater-than
     sign inside an attribute.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - A sign-in header in backticks, in quotes inside a longer quoted text, or with a
+      semicolon or another sign after its closing quote is removed from the log and found
+      in evidence.
+    - So is the secret part of a digest header, and a cookie that holds quotes of its own,
+      also where quotes stand around the whole header.
+    - So is a header's value in a list of raw headers, with the name and the value side by
+      side or on lines of their own.
+    - So is a private key with the same name or a time before each line, also with another
+      program's lines in between, which stay in the log.
+    - So is a password in an input element with a greater-than sign inside an attribute, on
+      one line or printed an attribute a line.
+    - An ordinary line like each of these, such as a list of header names, is printed as it
+      was and is no finding, and a long line is still read in a few seconds.
   type: improvement
   layer: product
   modules: []
-  refs: [docs/superpowers/plans/2026-12-30-stage-output-is-cleaned-before-it-reaches-the-log.md]
+  refs:
+    - docs/superpowers/plans/2026-12-30-stage-output-is-cleaned-before-it-reaches-the-log.md
+    - docs/superpowers/plans/2027-01-02-log-filter-reads-the-rarer-forms-of-a-header.md
 
 # Release 1.
 - id: own-workflows-can-run-the-same-secret-checks
