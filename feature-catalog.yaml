@@ -12516,3 +12516,34 @@
   untested:
     1: no check runs npm audit, since an advisory published later would turn every unrelated change red (FW-073); the review record holds the audit
     4: a release note, read by the fresh review
+
+# 2027-01-02: tropis-docs.yml has one job, docs, which checks out, installs the site
+# generator's packages, builds, and runs the project's publish.sh. ci.yml here calls it with
+# contents: write. The workflow is shipped, so a project that grants it a write permission
+# has the same job.
+- id: documentation-is-built-without-write-access
+  title: A release's documentation is built by a job that can only read
+  status: shaped
+  value: A compromised package of the site generator cannot change the repository or use the
+    secrets for publishing. Today one job installs the packages, builds the pages and
+    uploads them, so the packages' code runs with whatever the upload was given, which is
+    write access where the pages are pushed to a branch. That holds here and in every
+    project that publishes its documentation this way.
+  acceptanceCriteria:
+    - In the shipped documentation workflow, packages are installed and the pages built in a
+      job whose token can only read the repository and which receives none of the secrets
+      listed for docs.
+    - A second job publishes what the first built. It installs no package and builds nothing,
+      and only it has the permissions the caller grants and the secrets listed for docs.
+    - What is published is what it was before, hidden files and each version's folder included.
+    - A project's pipeline/docs/publish.sh and the job that calls the workflow work
+      unchanged, and a project without publish.sh, or with publishing turned off, still reads
+      that the documentation was built but not published.
+    - A guard fails when the job that builds can write or receives a secret, or when the job
+      that publishes installs or builds.
+    - The operator guide says which job has which rights, and that a package publish.sh
+      installs itself still runs with them.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []
