@@ -421,7 +421,8 @@
     ],
     "main-branch-finds-the-passed-run-right-after-a-merge": [
       "If one of the main branch's own runs cannot be read, every test still runs, because that run may have failed.",
-      "No retry or wait: the older passed run already gives the answer."
+      "No retry or wait: the older passed run already gives the answer.",
+      "The summary no longer blames a missing permission when one run's jobs cannot be read."
     ]
   },
   "models": {
