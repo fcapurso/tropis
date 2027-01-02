@@ -380,6 +380,9 @@
     },
     "main-branch-finds-the-passed-run-right-after-a-merge": {
       "state": "planning"
+    },
+    "shipped-test-tools-are-clear-of-new-advisories": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -394,6 +397,7 @@
   "moved": {
     "a-public-repository-has-no-failed-saved-secrets-run": "2027-01-02T11:35:57Z",
     "log-filter-reads-the-rarer-forms-of-a-header": "2027-01-02T11:36:00Z",
-    "main-branch-finds-the-passed-run-right-after-a-merge": "2027-01-02T11:36:02Z"
+    "main-branch-finds-the-passed-run-right-after-a-merge": "2027-01-02T11:36:02Z",
+    "shipped-test-tools-are-clear-of-new-advisories": "2027-01-02T11:36:04Z"
   }
 }
