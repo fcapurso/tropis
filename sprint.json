@@ -28,6 +28,10 @@
     {
       "id": "version-check-guard-fails-with-nothing-changed",
       "points": 2
+    },
+    {
+      "id": "documentation-is-built-without-write-access",
+      "points": 2
     }
   ],
   "baseline": [
@@ -414,7 +418,8 @@
     "a-public-repository-has-no-failed-saved-secrets-run": "opus",
     "log-filter-reads-the-rarer-forms-of-a-header": "opus",
     "main-branch-finds-the-passed-run-right-after-a-merge": "opus",
-    "version-check-guard-fails-with-nothing-changed": "opus"
+    "version-check-guard-fails-with-nothing-changed": "opus",
+    "documentation-is-built-without-write-access": "opus"
   },
   "moved": {
     "a-public-repository-has-no-failed-saved-secrets-run": "2027-01-02T11:35:57Z",
