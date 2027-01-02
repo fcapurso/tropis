@@ -396,6 +396,9 @@
       "The look for newer action releases before a release now covers ci.yml and try-candidate.yml, and a check refuses a version tag in them.",
       "Installed copies of shipped workflows are left alone; one that is renamed or dropped is checked as ours until that release is installed.",
       "FW-165 amended, no new decision."
+    ],
+    "version-check-guard-fails-with-nothing-changed": [
+      "Git's background upkeep (git 2.47 or later) is switched off in the check's temporary copy, rather than retrying a failed copy. The failed copy was reproduced; that it caused the 31 December failure is inferred."
     ]
   },
   "models": {
