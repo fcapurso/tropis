@@ -28,7 +28,7 @@ session).
 - `templates/docs-site/package-lock.json` already audits clean.
 - `jest-config` asks for glob `^13`, so the override now lifts Jest's glob two majors. Jest calls
   `glob.sync` (jest-config for `projects`, jest-runtime for module paths, `@jest/reporters` for
-  per-path coverage thresholds), and test-exclude calls glob when coverage is collected.
+  per-path coverage thresholds). test-exclude depends on glob too, though no call to it was found on Jest's coverage path.
 
 ## Decisions
 
@@ -95,3 +95,79 @@ From `docs/playbooks/test-strategy.md`:
    (a glob without `sync`) to see it fail. Run the Jest smoke run. Run the full self-check. Write
    the handover report.
 4. Fresh review.
+
+## Handover report
+
+Built by the specifying session in a Claude Code cloud session: npm 10.9.9, node v22.24.0,
+Linux x86_64.
+
+- `npm audit` on a copy of the old pair: `20 vulnerabilities (19 moderate, 1 high)`
+  (`review-evidence/audit-before.txt`). On the new pair: `found 0 vulnerabilities`
+  (`review-evidence/audit-after.txt`).
+- Lockfile: glob 15.0.21, minimatch 11.0.33, js-yaml 3.16.1, path-scurry 4.1.8,
+  `@isaacs/nonrecursive-glob-match` 1.1.15, Jest still 30.5.2. Two packages fall away
+  (`minipass`, and path-scurry's own `lru-cache`); none is added.
+- `--guard dependency-overrides`: 8 passed. The new case failed when the installed glob's
+  `sync` was replaced by one that finds nothing (`1 failed, 7 passed`).
+- Jest smoke run in a scratch folder, on the new pair, with `--coverage`, a `projects` pattern
+  and a per-path threshold: the test ran and the threshold was applied to the file the pattern
+  names, on node v22.24.0 and on node v20.20.2.
+- Full self-check: `Self-check passed` (`review-evidence/selfcheck.txt`).
+- `npm --prefix .tropis test`: 375 passed.
+
+**What the plan got wrong.** Nothing found. Worth knowing: glob 15 offers a `module-sync`
+build, which Node.js 22 loads natively and Jest's own module loader, the guard's included,
+does not. So the guard's case runs the CommonJS build and the smoke run the other.
+
+**Outstanding.** This repository's own alerts on `.tropis/package-lock.json` close when a
+release with this lockfile is installed here.
+
+## Review record
+
+Reviewed by a fresh agent with only the repository and the evidence folder: a Claude Code subagent
+of the building session, on `opus`, in a Claude Code cloud session (node v22.24.0 and v20.20.2,
+Linux x86_64). Reviewed at the branch before its last commit.
+
+### Checks re-run
+
+`npm audit` on the old pair (`20 vulnerabilities (19 moderate, 1 high)`) and on the new one
+(`found 0 vulnerabilities`), `npm ci` on the new pair, the installed versions, the docs site's
+lockfile (audits clean), `--guard dependency-overrides` and `--guard private-material` (passed),
+`npm --prefix .tropis test`, the plan check, the guard broken two ways in a throwaway clone, and a
+Jest run with a `projects` pattern and a per-path threshold on both Node versions. The full
+self-check was left to the pull request's required check.
+
+Public exposure: the whole diff was read; no other project or person, no path, hostname, address or
+secret, and no hint of any leak. Search guidance: not applicable, `docs/user/` is unchanged.
+
+### Found
+
+1. **Fixed.** The guard's new case passed `absolute` and `cwd` to glob for `projects`, which
+   jest-config does not. It now passes the absolute pattern with `windowsPathsNoEscape` alone. The
+   case was broken again afterwards and failed.
+2. **Kept.** The guard tagged for criterion 3 holds that each override has an entry, not that its
+   reason names an advisory. Read by hand: the glob and minimatch reasons name each advisory
+   `npm audit` lists for them. `test-exclude`'s reason, older than this change, is a deprecated
+   release and no advisory.
+3. **Fixed.** The plan said test-exclude calls glob when coverage is collected; no such call was
+   found on Jest's path.
+4. **Kept.** glob 15.0.21 and minimatch 11.0.33 are days old. They are the newest releases in the
+   ranges, the reviewer found no new install script, and the patched floors date from 2026-12-25.
+
+### Outstanding disposition
+
+This repository's own alerts on `.tropis/package-lock.json`: no backlog item. Installing the next
+release closes them.
+
+### Learnings routed
+
+None: nothing here holds beyond this change.
+
+### Merged because
+
+The lockfile audits clean on the day of the merge and the checks above pass.
+
+### Tests changed
+
+- `guards/dependency-overrides.test.js` — **adapts**: two reasons, one new case and two `covers`
+  tags. No expectation moves.

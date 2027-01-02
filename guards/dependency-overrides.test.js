@@ -12,10 +12,13 @@
  * first regeneration of that lockfile after the dependent catches up.
  * Skips outside the blueprint tree.
  */
-import { readFileSync, existsSync } from 'node:fs';
+import {
+  readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { dirname, resolve, join } from 'node:path';
+import { dirname, resolve, join, relative, basename } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = process.env.FRAMEWORK_ROOT ?? resolve(here, '..');
@@ -38,16 +41,18 @@ export const OVERRIDES = {
     via: 'jest-config',
     why:
       'Jest 30 asks for glob 13, which has GHSA-3g3m-2fjr-6pw4 (fixed in 14.0.2), so every ' +
-      'project inherits a Dependabot alert for it. glob 14 runs on the same Node.js. The ' +
-      'floor 14.0.6 also keeps out GHSA-qxr8-q827-836c and GHSA-c6wh-w8c3-cv3g.',
+      'project inherits a Dependabot alert for it. The floor 15.0.14 also keeps out ' +
+      'GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g, GHSA-ph72-6qx5-m2gq and ' +
+      'GHSA-w4g8-mp59-hhc3. glob 15 needs Node.js 20, or 22 and later.',
   },
   minimatch: {
     via: 'test-exclude',
     why:
       'test-exclude 8 asks for minimatch 10, which has GHSA-g3hv-75wg-m249 (fixed in ' +
       '11.0.1), so every project inherits a Dependabot alert for it. minimatch 11 ' +
-      'needs Node.js 20, or 22 and later. The floor 11.0.8 also keeps out ' +
-      'GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75.',
+      'needs Node.js 20, or 22 and later. The floor 11.0.25 also keeps out ' +
+      'GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75, GHSA-p9q2-3w37-w9wr, ' +
+      'GHSA-69rp-mmxg-f33g and GHSA-x3pc-7mcg-p4r2.',
   },
   'test-exclude': {
     via: 'babel-plugin-istanbul',
@@ -121,8 +126,30 @@ describe('dependency overrides in templates/package.json', () => {
   const template = JSON.parse(readFileSync(join(root, 'templates', 'package.json'), 'utf8'));
   const overrides = template.overrides ?? {};
 
+  // covers unit: shipped-test-tools-are-clear-of-new-advisories#3
   it('lists every override here, and only those', () => {
     expect(Object.keys(overrides).sort()).toEqual(Object.keys(OVERRIDES).sort());
+  });
+
+  // The glob override is two majors past the one Jest asks for, and most runs never reach
+  // Jest's calls to it (a `projects` pattern, a per-path coverage threshold).
+  // covers unit: shipped-test-tools-are-clear-of-new-advisories#2
+  it('installs a glob that finds files the way jest-config calls it', () => {
+    const fromJest = createRequire(createRequire(join(here, 'package.json')).resolve('jest-config/package.json'));
+    const { glob } = fromJest('glob');
+    const dir = mkdtempSync(join(tmpdir(), 'glob-'));
+    try {
+      mkdirSync(join(dir, 'packages', 'one'), { recursive: true });
+      writeFileSync(join(dir, 'packages', 'one', 'index.js'), '');
+      // `projects`: the pattern with <rootDir> filled in, so an absolute one.
+      const projects = glob.sync(join(dir, 'packages', '*'), { windowsPathsNoEscape: true });
+      expect(projects.map((p) => relative(realpathSync(dir), realpathSync(p)))).toEqual([join('packages', 'one')]);
+      // Module paths and per-path coverage thresholds.
+      const files = glob.sync(`${join(dir, 'packages', 'one', 'index')}.*`, { windowsPathsNoEscape: true });
+      expect(files.map((p) => basename(p))).toEqual(['index.js']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it.each(Object.entries(OVERRIDES))('%s is still needed', (name, entry) => {

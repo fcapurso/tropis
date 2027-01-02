@@ -237,17 +237,6 @@ setup-offers-to-create-the-repository:
   seen:
     status: idea
     blockers: []
-shipped-test-tools-are-clear-of-new-advisories:
-  band: B
-  value: 3
-  valueWhy: "Every project that takes Tropis inherits the alerts, one of them high, and has to work out that they are not its own to fix."
-  effort: 2
-  effortWhy: "One override raised, a lockfile refreshed, and the self-check run on the new tools."
-  verdict: "Do next, before the next release, because the fix reaches projects only with one. This repository's own copy is cleared when it installs that release."
-  evidence: "2027-01-02: Dependabot lists eight open alerts here. In a scratch copy, glob overridden to ^15.0.14 and the rest refreshed within range left npm audit at none; Jest was not run on it."
-  seen:
-    status: idea
-    blockers: []
 tests-that-check-their-own-run-always-run-along:
   band: B
   value: 3
