@@ -2636,7 +2636,6 @@ On 2027-01-02 new advisories took glob past the major FW-073 chose: the override
 asks for the same Node.js. Since Jest asks for glob 13, a case in the overrides' guard calls the
 installed glob as Jest does.
 
-
 ## FW-074: A pull request's end-to-end stage tests the commit deployed to its environment
 
 **Covers:** end-to-end, branch environment, pipeline, deploy, concurrency
