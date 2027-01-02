@@ -268,7 +268,7 @@ tropis-own-workflows-name-actions-by-exact-commit:
   verdict: "Do next. Small, and it finishes what the shipped workflows already have."
   evidence: "2027-01-02: ci.yml uses an action by version tag three times and try-candidate.yml five times."
   seen:
-    status: idea
+    status: building
     blockers: []
 update-names-a-changed-closed-skeleton:
   band: D
