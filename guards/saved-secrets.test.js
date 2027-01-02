@@ -636,6 +636,8 @@ describe('a public repository', () => {
   it('is set up without the check', () => {
     const stage = textOf('commands/bootstrap.md').split('## Stage 3b')[1];
     expect(stage.slice(stage.indexOf('On yes, write'), stage.indexOf('On no, write nothing'))).toContain(`run \`${COMMAND}\``);
+    // Both places that copy entries from the template, which holds the one just taken out.
+    for (const text of [stage, textOf('templates/optional-features.yaml')]) expect(text).toContain('leaving out any for a workflow the project does not have');
   });
 
   // covers unit: a-public-repository-has-no-failed-saved-secrets-run#4

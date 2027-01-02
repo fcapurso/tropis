@@ -112,6 +112,7 @@ project, and the commit body records it.
 | `templates/github/tropis-saved-secrets.yml` | its comment says a public repository does without it |
 | `templates/workflow-triggers.yaml` | the entry says the same |
 | `commands/bootstrap.md` | runs `remove` when the repository is or will be public |
+| `templates/optional-features.yaml` | the offer of the pipeline copies no entry for a workflow the project lacks |
 | `templates/README.md` | the operator guide: public repositories, going public, going private, doing without the check |
 | `docs/user/data-and-security.md` | the same for users |
 | `docs/user/troubleshooting.md` | the failed run with no job, and the status that never appears |
@@ -150,3 +151,46 @@ project, and the commit body records it.
 | 4 | the case that reads the guide and the user pages |
 
 Append a handover report to this file when the work is committed.
+
+## Handover report
+
+### Task completion
+
+Tasks 1 to 4 are done.
+
+### Verification results
+
+Claude Code 2.1.358, node v22.24.0, git 2.43.0, Linux x86_64, in a Claude Code cloud session.
+
+- `--guard saved-secrets`, `take-version`, `set-up-project`, `linked-start`, `framework-integrity`,
+  `private-material`, `decision-titles`, `operator-guide`, `workflow-triggers-check`: each passed.
+- `node .tropis/scripts/user-docs.mjs check`: no finding; its two warnings are about settings this
+  repository has not set.
+- The fresh-agent check of `/bootstrap`'s stage 3b: a subagent on `opus` (claude-opus-5-6) with only
+  a scratch project that setup made from this branch, told that the repository is on GitHub and
+  public. It wrote `"public": true` and called `node .tropis/scripts/saved-secrets.mjs remove`, which
+  answered `saved-secrets: removed .github/workflows/tropis-saved-secrets.yml and its entry in
+  .github/workflow-triggers.yaml.` Both are gone from its commit, and the project's checks pass. The
+  call and its answer were read from the session's event list.
+- The replay and the full self-check are in the review record.
+
+### Scope
+
+Only files in the File Structure table. Worktree: `../tropis-public-saved-secrets`.
+
+### Judgment calls
+
+- The fresh agent said it had chosen not to add the entry back: the same stage then tells it to add
+  each entry of the template that the record lacks, and the template holds this one. That step, and
+  the same one in the offer of the pipeline, now leave out an entry for a workflow the project does
+  not have.
+- A record whose list stands on the key's own line is left to a person, with a message.
+
+### What the plan got wrong
+
+`templates/optional-features.yaml` was not in its table; it is now.
+
+### Outstanding
+
+This repository's own copy of the workflow goes when the next release is installed here. Until then
+its runs go on failing.

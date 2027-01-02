@@ -99,7 +99,8 @@ setup.
 
 **GitHub.** Offer to write `.github/workflows/pipeline.yml` from
 `.tropis/templates/pipeline-caller.yml`, to add to `.github/workflow-triggers.yaml` the
-entries of `.tropis/templates/workflow-triggers.yaml` it lacks, and to create `pipeline/` holding a
+entries of `.tropis/templates/workflow-triggers.yaml` it lacks, leaving out any for a workflow the
+project does not have, and to create `pipeline/` holding a
 `prose.txt` from `.tropis/templates/prose.txt` and a `secrets.txt` from
 `.tropis/templates/stage-secrets.txt`, then run
 `node .tropis/scripts/stage-secrets.mjs write`: no script receives a secret until
