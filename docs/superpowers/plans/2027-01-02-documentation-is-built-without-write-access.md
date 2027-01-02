@@ -172,3 +172,78 @@ Nothing found.
 
 The shipped workflow itself has not published a release yet. Here it first does at the first release
 made after the one that carries it is installed.
+
+## Review record
+
+Written by the session that built the plan, from the reports of three fresh Claude Code 2.1.358
+subagents on Opus (`opus`, claude-opus-5-6): the first reviewed the whole change, the second the fix
+for the first's finding 1, the third the fix for the second's. Node v22.24.0, git 2.43.0, Linux
+x86_64, in a Claude Code cloud session.
+
+### Checks re-run
+
+- By the reviewers: the guards the plan names, all passed; the new cases against the workflow of
+  `origin/main`; the replay, where each old test failed; the trial's runs on GitHub, whose tokens,
+  order and matching folders they read in the logs. The third broke eleven things one at a time:
+  seven failed the expected case, and the others are finding 11.
+- By this session, after the last fix and the rebase: user-docs, and the guards the changed files
+  belong to. The full self-check is the pull request's required check.
+
+### Tests changed
+
+- `guards/user-docs.test.js`: **adapts**. It gains cases, and the ones it had are unchanged.
+- `guards/stage-secrets-check.test.js`: **changes**. The step given the secrets for docs is in the
+  job `publish`, and the made-up site names its newest version, which `publish` now reads.
+  replay `guards/stage-secrets-check.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/framework-checks-workflow.test.js`: **changes**. The publishing job's setup-node step uses
+  no cache.
+  replay `guards/framework-checks-workflow.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+- `guards/clean-job.test.js`: **changes**. One upload is the built documentation.
+  replay `guards/clean-job.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+
+### Found
+
+Public exposure: all three reviewers read the diff for private material: none.
+
+First review:
+
+1. A failed upload re-run alone after a newer release would have put old pages back in `latest/`.
+   Fixed: `user-docs.mjs publish` refuses such a folder. Re-running `build` was tried on GitHub.
+2. The step by hand missed permissions listed at the top of the calling workflow. Fixed in the
+   release note, the guide, the workflow and FW-168.
+3. Nothing held that the workflow runs once at a time. Fixed, with a case.
+4. The plan said the trial's folder held a file that can be run; the build drops that. Fixed.
+5. The guard knew only some ways to install. Fixed: it lists all that the publishing job may run.
+6. The artifact's name could meet one of the caller's. Kept: it says Tropis's name, and a second
+   upload under it in one run is what re-running `build` needs.
+
+Second review:
+
+7. An older patch of the same version is not refused, and the text said it was. The text is fixed.
+   The behaviour is the one from before this plan, and is filed as
+   `an-older-patchs-documentation-stays-behind-the-newer-one`.
+8. A folder without `latest/` but with an outdated version list was published. Fixed, with cases,
+   and so was a `versions.json` that cannot be read, and two sentences.
+
+Third review:
+
+9. A newer version tagged between the two jobs stops the older one's upload. Kept, and stated in
+   FW-168: it needs two releases within a minute, and the message says what to re-run.
+10. Only the newest version is compared, not the whole list. Kept: comparing it all would refuse
+    more in the case of 9, and it takes a first documented release of an older line to matter.
+11. Four things no case held. Fixed for three; the fourth changes nothing when broken. This last
+    change is to tests and one sentence, and had no review of its own.
+
+### Outstanding disposition
+
+The workflow first publishes in this form at the release after the one that carries it is installed
+here. No backlog item, since nothing is left to build. No manual check: nothing here has a screen.
+
+### Learnings routed
+
+FW-168, and the operator guide. `docs/user/` needs no change: its page names the script and points
+to the guide.
+
+### Merged because
+
+Each criterion has its case, and every finding is answered above.
