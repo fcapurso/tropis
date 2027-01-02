@@ -4,6 +4,9 @@
  * whole version in a comment beside it, so what runs in a project changes only when the
  * project takes a release. One action stands at one commit everywhere.
  *
+ * This repository's own workflows are held to the same, at the same commits, apart from the
+ * installed copies of the shipped ones.
+ *
  * Also: this repository's script that looks for newer releases of those actions, against
  * git repositories made here. It asks GitHub nothing.
  *
@@ -12,10 +15,10 @@
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
-import { outsideActions, standing, versionsOf, yamlFiles } from '../.github/scripts/shipped-actions.mjs';
+import { outsideActions, ownWorkflows, standing, versionsOf, yamlFiles } from '../.github/scripts/shipped-actions.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATES = join(ROOT, 'templates');
@@ -113,6 +116,24 @@ describe('the outside actions in the shipped workflows', () => {
       workflow(`- uses: actions/cache@${COMMIT} # v6.1.0`),
       workflow(`- uses: actions/cache/restore@${OTHER} # v6.1.0`),
     ])).toEqual(['actions/cache']);
+  });
+});
+
+describe("the outside actions in this repository's own workflows", () => {
+  const own = ownWorkflows(ROOT);
+  const text = (file) => readFileSync(file, 'utf8');
+
+  // The self-check's export holds .github/; a composed project never runs this guard.
+  // covers unit: tropis-own-workflows-name-actions-by-exact-commit#1
+  it('are each named by a full commit, with the version in a comment', () => {
+    expect(own.map((file) => basename(file))).toEqual(expect.arrayContaining(['ci.yml', 'try-candidate.yml']));
+    const found = own.flatMap((file) => problems(relative(ROOT, file), text(file)));
+    expect({ found, how: HOW }).toEqual({ found: [], how: HOW });
+  });
+
+  // covers unit: tropis-own-workflows-name-actions-by-exact-commit#1
+  it('stand at the same commit as in the shipped workflows', () => {
+    expect(split([...yamlFiles(TEMPLATES), ...own].map(text))).toEqual([]);
   });
 });
 
@@ -228,6 +249,35 @@ describe('looking for newer releases', () => {
     expect(r.stdout).toContain('actions/checkout v7.0.1: v8.0.0 is a new major version, which update does not take.');
     ask('update');
     expect(read()).toBe(before);
+  });
+
+  // covers unit: tropis-own-workflows-name-actions-by-exact-commit#2
+  it("reads this repository's own workflows too, and leaves the installed copies alone", () => {
+    const folder = join(work, '.github/workflows');
+    mkdirSync(folder, { recursive: true });
+    const line = `      - uses: actions/checkout@${first.checkout} # v7.0.1\n`;
+    writeFileSync(join(folder, 'ci.yml'), line);
+    writeFileSync(join(folder, 'tropis-pipeline.yml'), line);
+    writeFileSync(join(folder, 'tropis-mine.yml'), line);
+    write('on: push\n');
+    writeFileSync(join(work, 'templates/github/tropis-pipeline.yml'), line);
+    const newer = publish('actions/checkout', 'v7.0.2');
+    expect(ask('report').status).toBe(1);
+    expect(ask('update')).toMatchObject({ status: 0, stdout: expect.stringContaining('updated .github/workflows/ci.yml\n') });
+    expect(readFileSync(join(folder, 'ci.yml'), 'utf8')).toBe(`      - uses: actions/checkout@${newer} # v7.0.2\n`);
+    expect(readFileSync(join(folder, 'tropis-pipeline.yml'), 'utf8')).toBe(line);
+    // No shipped workflow has this name, so it is the repository's own.
+    expect(readFileSync(join(folder, 'tropis-mine.yml'), 'utf8')).toContain(newer);
+    // The installed copy now lags the shipped one, which is no fault.
+    expect(ask('report').status).toBe(0);
+  });
+
+  it('refuses a version tag in one of its own workflows', () => {
+    mkdirSync(join(work, '.github/workflows'), { recursive: true });
+    writeFileSync(join(work, '.github/workflows/ci.yml'), '      - uses: actions/checkout@v7\n');
+    expect(ask('report')).toMatchObject({
+      status: 2, stderr: expect.stringContaining('.github/workflows/ci.yml:1: actions/checkout@v7 is not named by a full commit'),
+    });
   });
 
   it('never follows a tag that names another commit than the one pinned', () => {

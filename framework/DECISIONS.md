@@ -6522,12 +6522,15 @@ there is only named in the log, because tests may leave none; so a wrong name be
 not caught. The command covers its own step. Deleting what a job leaves on a project's own runner stays
 a step of the workflow, since the upload comes between.
 
-## FW-165: Shipped workflows name each outside action by commit, and this repository looks for newer ones before each release
+## FW-165: Shipped workflows and this repository's own name each outside action by commit, and this repository looks for newer ones before each release
 
-**Covers:** GitHub Actions, uses, version tags, pinned commits, Dependabot, shipped workflows, /release
+**Covers:** GitHub Actions, uses, version tags, pinned commits, Dependabot, shipped workflows, own workflows, /release
 
 **Date:** 2026-12-31 · **Status:** Accepted; built by the backlog item
 `shipped-workflows-name-actions-by-exact-commit`.
+
+**Amended 2027-01-02 by `tropis-own-workflows-name-actions-by-exact-commit`:** (2) covers this
+repository's own workflows too, which until then used version tags.
 
 **Context:** The shipped workflows used actions by a version tag, such as `actions/checkout@v7`.
 Whoever owns the action moves that tag at each of its releases, and can move it to anything. So a
@@ -6538,7 +6541,11 @@ stops fixes arriving by themselves too.
 whole version in a comment, and stands at one commit everywhere. The guard `shipped-actions` holds
 it. (2) .github/scripts/shipped-actions.mjs, this repository's own, compares each commit with the
 action's tags and writes newer ones. `/release` here runs it before the pre-flight, because a commit
-reaches a project only with a release. (3) It takes newer releases of the same major version. A new
+reaches a project only with a release. This repository's own workflows take the same form, at the
+same commits, and the guard and the script read them too, apart from the installed copies of
+the shipped ones, which follow the release installed. A copy is known by its name in
+`templates/github/`, so one that is renamed or dropped there is read as this repository's own until
+the release without it is installed. (3) It takes newer releases of the same major version. A new
 major version is named, and gets a backlog item. (4) A version whose tag names another commit than
 ours is reported and never followed. (5) A project's own workflows are left alone, a copy of the
 pipeline it keeps included, and the operator guide says so.
@@ -6553,7 +6560,7 @@ pipeline it keeps included, and the operator guide says so.
 
 **Consequences:** Between two releases of Tropis a project does not get a fix made to an action; one
 that cannot wait is a reason to release. The commits hold the actions' own code, not what an action
-fetches while it runs. Tropis's own workflows that are not shipped still use version tags.
+fetches while it runs.
 
 ## FW-166: The project's own workflow names the GitHub environment a shipped deploy runs in, and a pull request's run never gets it
 

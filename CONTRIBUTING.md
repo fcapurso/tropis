@@ -58,7 +58,10 @@ last one, and change only by installing a release.
 
 The workflows in `templates/github/` name each outside action by its full commit, with its
 version in a comment, so what runs in a project changes only when it takes a release. A fix
-in an action therefore reaches nobody by itself: somebody here has to look for it.
+in an action therefore reaches nobody by itself: somebody here has to look for it. This
+repository's own workflows in `.github/workflows/` name theirs the same way, at the same
+commits, and are looked after here too. The installed copies of the shipped workflows there
+are not: they change when a release is installed.
 
 - **When.** Before each release, from `/release`. A new commit reaches a project only with a
   release, so a fix that cannot wait for the next one is a reason to make one.

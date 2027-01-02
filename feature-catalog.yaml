@@ -12412,7 +12412,7 @@
 
 - id: tropis-own-workflows-name-actions-by-exact-commit
   title: The workflows only this repository runs use each outside action at an exact commit
-  status: building
+  status: shipped
   value: The job that tags a release of Tropis can write to the repository, and it still uses
     actions by a version tag that their owner can move to other code. The workflows Tropis ships
     no longer do.
@@ -12424,7 +12424,11 @@
       workflows too, and writes a newer release into them with the shipped ones.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - .github/workflows/ci.yml
+    - .github/workflows/try-candidate.yml
+    - .github/scripts/shipped-actions.mjs
+    - guards/shipped-actions.test.js
   refs: [docs/superpowers/plans/2026-12-31-shipped-workflows-name-actions-by-exact-commit.md,
     docs/superpowers/plans/2027-01-02-tropis-own-workflows-name-actions-by-exact-commit.md]
 

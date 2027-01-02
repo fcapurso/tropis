@@ -25,7 +25,8 @@ version the shipped workflows name, so this change runs the same code as before 
 
 1. **Each of the eight lines takes the shipped workflows' commit and version comment.**
 2. **`shipped-actions.mjs` reads this repository's own workflows too**: every YAML file under
-   `.github/workflows/` whose name does not start with `tropis-`, beside `templates/`. So
+   `.github/workflows/` but those `templates/github/` holds a file of the same name for, beside
+   `templates/`. So
    `/release` names a newer release of them and `update` writes it, in one form and at one commit
    for each action everywhere. A list of file names was rejected: a new workflow would be missed.
 3. **The installed release's files are left out.** They hold the last release's commits, which lag
@@ -99,3 +100,94 @@ From `docs/playbooks/test-strategy.md`:
 |---|---|
 | 1 | the guard's cases on the real workflows |
 | 2 | the guard's case that runs `report` and `update` on an own workflow |
+
+## Handover report
+
+### Task completion
+
+Tasks 1 to 3 are done.
+
+### Verification results
+
+Claude Code 2.1.358, node v22.24.0, git 2.43.0, Linux x86_64, in a Claude Code cloud session, at `35650d0`.
+
+- `--guard shipped-actions` before the script and workflows changed: 3 cases failed, naming the
+  two workflows' tags and the script reading only `templates/`.
+- After: the guards shipped-actions, release, own-workflow-permissions, private-material,
+  framework-integrity, decision-titles, contributing-page and linked-start passed.
+- `shipped-actions.mjs report`: the four actions are each at the newest release of their major
+  version.
+- `npm --prefix .tropis test`: 374 of 374 passed.
+- The full self-check runs as the pull request's required check.
+
+### Scope
+
+The table's files. Worktree: `../tropis-own-pins`.
+
+### Judgment calls
+
+- None beyond the plan's decisions.
+
+### What the plan got wrong
+
+Nothing found.
+
+### Outstanding
+
+Neither workflow has run on GitHub in this form: both start only on the main branch and push tags.
+The next release runs them.
+
+## Review record
+
+Written by the session that built the plan, from the reports of two fresh Claude Code 2.1.358
+subagents on Opus (`opus`, claude-opus-5-6): the first reviewed `2b9fb4e`, the second the fix for
+the first's finding 1. Node v22.24.0, git 2.43.0, Linux x86_64, in a Claude Code cloud session.
+
+### Checks re-run
+
+- By the reviewers: the guards shipped-actions, release, own-workflow-permissions,
+  private-material, framework-integrity, decision-titles, contributing-page and linked-start, and
+  `npm --prefix .tropis test` (374 of 374), all passed. `shipped-actions.mjs report` exited 0.
+  The guard failed on a version tag put back, and `git ls-remote` gave the pinned commit for `v7`.
+- By this session, after the last fix: shipped-actions, decision-titles and private-material.
+  The handover report's results are from before the two fixes. The full self-check is the pull
+  request's required check.
+
+### Tests changed
+
+- `guards/shipped-actions.test.js`: **adapts**. It gains cases for the repository's own workflows,
+  and the ones it had are unchanged.
+
+### Found
+
+Public exposure: both reviewers read the whole diff for private material: none.
+
+1. A workflow of this repository named `tropis-*.yml` was neither checked nor read. Fixed: only
+   the installed copies are left out, known by name in `templates/github/`, with a case. This
+   replaces the rule decision 2 of the plan first named.
+2. FW-165 was rewritten with no dated note, and its title and topics said only shipped. Fixed.
+3. A sentence of `CONTRIBUTING.md` no longer followed. Fixed.
+4. An import split for nothing. Fixed.
+5. The branch commits had no body. Kept: they are working history, and the squash message is
+   written at the merge.
+6. A shipped workflow renamed or dropped leaves its installed copy read as this repository's own
+   until the release without it is installed. Kept, and stated in the function's comment and
+   FW-165: the install record that would tell is not in the export the guard reads, and this
+   happens only on a rename or removal.
+7. No case ran `report` with an installed copy that lags. Fixed.
+8. The handover report predates the fixes. Answered under *Checks re-run*.
+9. An action of this repository under `.github/actions/` would not be read. Kept: there is none,
+   and the item is about workflows.
+
+### Outstanding disposition
+
+Both workflows first run in this form at the next release. No backlog item, since nothing is left
+to build. No manual check: nothing here has a screen.
+
+### Learnings routed
+
+FW-165 is amended and `CONTRIBUTING.md` says which workflows the release's look covers.
+
+### Merged because
+
+Both criteria are held by the guard, and every finding is answered above.
