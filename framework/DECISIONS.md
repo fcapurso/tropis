@@ -2631,6 +2631,12 @@ published. Dependabot on this repository's `templates/package-lock.json` raises 
 them, not all (on 2026-12-17 it had raised seven of the nine `npm audit` reported), so
 a refresh runs `npm audit` by hand.
 
+On 2027-01-02 new advisories took glob past the major FW-073 chose: the override is now
+`^15.0.14` and minimatch's floor `^11.0.25`. No glob 14 release holds those fixes, and glob 15
+asks for the same Node.js. Since Jest asks for glob 13, a case in the overrides' guard calls the
+installed glob as Jest does.
+
+
 ## FW-074: A pull request's end-to-end stage tests the commit deployed to its environment
 
 **Covers:** end-to-end, branch environment, pipeline, deploy, concurrency
