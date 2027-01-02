@@ -416,7 +416,8 @@
     ],
     "a-public-repository-has-no-failed-saved-secrets-run": [
       "The saved-secrets workflow is removed in public repositories, because nothing inside it can stop GitHub from failing it there.",
-      "The project's \"public\": true setting decides: an update removes the workflow and its record, and keeps a workflow the project edited, saying so. Setup does the same; a project that goes public later runs saved-secrets.mjs remove."
+      "The project's \"public\": true setting decides: an update removes the workflow and its record, and keeps a workflow the project edited, saying so. Setup does the same; a project that goes public later runs saved-secrets.mjs remove.",
+      "Guide and user pages say not to require the check in a public repository, and how to get it back if it becomes private."
     ]
   },
   "models": {
