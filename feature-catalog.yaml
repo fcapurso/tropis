@@ -12554,3 +12554,44 @@
   layer: product
   modules: []
   refs: []
+
+# 2027-01-02, read in the code and not tried: in the shipped workflows only
+# tropis-saved-secrets.yml checks out with persist-credentials: false. Everywhere else git
+# keeps the run's token for the whole job. The callers Tropis ships grant contents: write to
+# the deploy to staging, its framework checks and stages included, and pull-requests: write
+# to the one-test run and to every job of the pipeline but plan. The operator guide states
+# this as a limit of pipeline/secrets.txt (FW-158). tropis-docs.yml is the work of
+# documentation-is-built-without-write-access.
+- id: run-token-reaches-only-the-scripts-that-need-it
+  title: GitHub's token for a run reaches only the scripts a project lists for it
+  status: shaped
+  after:
+    - documentation-is-built-without-write-access
+  value: A compromised package, installed or run by a test, cannot use GitHub's token for the
+    run to push to the repository or change a pull request. Today the checkout leaves that
+    token where every later step of the job finds it, whatever pipeline/secrets.txt lists,
+    and in some jobs it may write.
+  acceptanceCriteria:
+    - In every shipped workflow, a package install, a test and a project's script not listed
+      for github_token find no token of the run in the checkout, in git's configuration or in
+      their environment.
+    - A project's script listed for github_token can use git on origin as it can today, the
+      stage lock included, and its token is gone again before the next script starts.
+    - Each step of Tropis's own that reads or writes origin still works, among them the
+      pipeline's plan, the search of new commits for keys, the sweep and the release
+      candidate's tag, in a private repository too.
+    - A job that needs no write permission states that it can only read, whatever the caller
+      grants.
+    - A script that uses git on origin, or the stage lock, without being listed fails with a
+      message that names the line to add, and never leaves a lock held.
+    - The update finds the scripts of a project that use git on origin or the stage lock,
+      proposes their lines, and asks about what is unclear. Nothing changes for a project that
+      has no list yet, but for the warning it already gets.
+    - The release notes give what a project must do by hand, its own copies of the workflows
+      included, and the operator guide no longer states the limit.
+    - A guard fails on a shipped checkout that keeps the token without a stated reason.
+    - The decision record says what this changes in FW-158, with the alternatives rejected.
+  type: improvement
+  layer: product
+  modules: []
+  refs: []

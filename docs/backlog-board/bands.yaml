@@ -216,6 +216,17 @@ release-notes-stay-a-readable-size:
   seen:
     status: idea
     blockers: []
+run-token-reaches-only-the-scripts-that-need-it:
+  band: B
+  value: 4
+  valueWhy: "One bad package in a deploy to staging could push to the repository, in every project that uses the shipped workflow."
+  effort: 5
+  effortWhy: "Nearly every job of five shipped workflows, the stage lock, the release candidate's tag, an update that proposes lines, and a step by hand in projects."
+  verdict: "Do next, in a release of its own that projects can take with care. Tropis has no staging and no end-to-end stage, so it needs a trial in a scratch repository before it ships: a script that loses the token could leave a shared environment locked."
+  evidence: "2027-01-02: of the checkouts in templates/github, only the one in tropis-saved-secrets.yml sets persist-credentials: false. Read, not tried."
+  seen:
+    status: shaped
+    blockers: []
 setup-offers-to-create-the-repository:
   band: C
   value: 2
