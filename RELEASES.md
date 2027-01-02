@@ -40,6 +40,11 @@ For the full development history, see the git log.
 - The test tools Tropis installs in `.tropis/` are updated. Taking this release clears the
   security alerts, one of them high, that the versions before raised on your repository for
   `.tropis/package-lock.json`. You have nothing to do by hand.
+- **Merging no longer repeats the tests that just passed.** Right after a merge, the main branch
+  could run tests of every kind again, and every end-to-end test even for a change of
+  documentation alone, because GitHub could not yet say what became of the run that closing the
+  pull request starts. It now finds the run that passed before that one. When it finds none, every
+  test still runs, and the run's summary names the run that could not be read.
 
 ## [0.23.0] — 2027-01-01
 

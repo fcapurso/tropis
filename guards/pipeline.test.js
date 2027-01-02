@@ -4152,6 +4152,7 @@ case "$*" in
   "api repos/acme/app/actions/workflows/5/runs?event=pull_request&head_sha=$STUB_HEAD&per_page=10") printf '%s' "$STUB_RUNS"; exit 0 ;;
   "api repos/acme/app/actions/runs/"*"/jobs?per_page=100")
     id=\${2#repos/acme/app/actions/runs/}; id=\${id%%/*}
+    case " $STUB_UNREAD " in *" $id "*) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;; esac
     eval "printf '%s' \\"\\$STUB_JOBS_$id\\""; exit 0 ;;
   "api repos/acme/app/commits/"*"/pulls")
     if [ -n "$STUB_FAIL_PULLS" ]; then echo "$STUB_FAIL_PULLS" >&2; exit 1; fi
@@ -4168,7 +4169,8 @@ exit 99
     return { root, bin, log, summary };
   }
 
-  function passed(project, args, { env = {}, runs = [], jobs = {}, pulls = [], summary = true } = {}) {
+  /** `unread` lists the runs whose jobs GitHub does not give yet. */
+  function passed(project, args, { env = {}, runs = [], jobs = {}, unread = [], pulls = [], summary = true } = {}) {
     const jobEnv = Object.fromEntries(Object.entries(jobs).map(([id, list]) => [`STUB_JOBS_${id}`, JSON.stringify({ jobs: list })]));
     return runPipeline(project.root, ['passed', ...args, ...(summary ? ['--summary', project.summary] : [])], {
       env: {
@@ -4183,6 +4185,7 @@ exit 99
         STUB_PULLS: JSON.stringify(pulls),
         STUB_FAIL: '',
         STUB_FAIL_PULLS: '',
+        STUB_UNREAD: unread.join(' '),
         ...jobEnv,
         ...env,
       },
@@ -4231,6 +4234,29 @@ exit 99
     const result = passed(project, ['--merged', MERGED], { pulls, runs: [mine(4)], jobs: { 4: CLOSED } });
     expect(result.stdout).toBe('');
     expect(result.stderr).toBe(`passed: pull request #10 has no green run at ${HEAD.slice(0, 7)}, so every stage runs\n`);
+  });
+
+  // covers unit: main-branch-finds-the-passed-run-right-after-a-merge#1
+  it.each([
+    ['the merge of its pull request', ['--merged', MERGED], `pull request #10 passed at ${HEAD.slice(0, 7)}`],
+    ['its branch', BRANCH, `run 3 passed at ${HEAD.slice(0, 7)}`],
+  ])('finds the older run that passed by %s, past a newer one whose jobs cannot be read', (_, args, found) => {
+    const project = passedProject();
+    const pulls = [{ number: 10, merge_commit_sha: MERGED, head: { sha: HEAD } }];
+    const result = passed(project, args, { pulls, runs: [mine(5), mine(4), mine(3)], unread: [5], jobs: { 4: CLOSED, 3: GREEN } });
+    expect([result.status, result.stdout, result.stderr]).toEqual([0, `${HEAD}\n`, `passed: ${found}\n`]);
+    expect(readFileSync(project.summary, 'utf8')).toBe(`passed: ${found}\n\n`);
+  });
+
+  // covers unit: main-branch-finds-the-passed-run-right-after-a-merge#3
+  it('names the newest run it could not read, and why, when no other passed, and blames no permission', () => {
+    const project = passedProject();
+    const pulls = [{ number: 10, merge_commit_sha: MERGED, head: { sha: HEAD } }];
+    const result = passed(project, ['--merged', MERGED], { pulls, runs: [mine(5), mine(4), mine(3)], unread: [5, 3], jobs: { 4: CLOSED } });
+    const line = 'passed: the jobs of run 5 could not be read: could not ask GitHub '
+      + '(gh api repos/acme/app/actions/runs/5/jobs?per_page=100): gh: Not Found (HTTP 404); nothing is skipped';
+    expect([result.status, result.stdout, result.stderr]).toEqual([0, '', `${line}\n`]);
+    expect(readFileSync(project.summary, 'utf8')).toBe(`${line}\n\n`);
   });
 
   it('for a commit no pull request merged as, prints nothing', () => {
@@ -5582,7 +5608,7 @@ describe('the end-to-end tests a change reaches', () => {
     temps.push(bin);
     writeFileSync(join(bin, 'gh'), `#!/bin/sh
 echo "$2" >> "${bin}/calls"
-cat "${bin}/$(printf '%s' "$2" | tr '/?&=' '____')" && exit 0
+cat "${bin}/$(printf '%s' "$2" | tr '/?&=' '____')" 2>/dev/null && exit 0
 echo "gh: Not Found (HTTP 404)" >&2
 exit 1
 `);
@@ -5598,11 +5624,11 @@ exit 1
       });
     };
     const mainRun = (sha, run) => runsAt('push', sha, RUNS[run]);
-    /** Its branch's runs, newest first, as [commit, end-to-end job, its conclusion]. */
+    /** Its branch's runs, newest first, as [commit, end-to-end job, its conclusion]; [commit] alone is one whose jobs GitHub does not give yet. */
     const branchRuns = (number, ...runs) => answer(`actions/workflows/pipeline.yml/runs?event=pull_request&branch=fix%2F${number}&per_page=10`, {
       workflow_runs: runs.map(([sha, job, conclusion]) => {
         ids += 1;
-        answer(`actions/runs/${ids}/jobs?per_page=100`, { jobs: [{ name: `pipeline / ${job}`, conclusion }, ...GATE_PASSED] });
+        if (job) answer(`actions/runs/${ids}/jobs?per_page=100`, { jobs: [{ name: `pipeline / ${job}`, conclusion }, ...GATE_PASSED] });
         return { id: ids, head_sha: sha, head_repository: { full_name: 'acme/app' } };
       }),
     });
@@ -6013,6 +6039,59 @@ exit 1
       main.branchRuns(7, skipped, [dropped, 'end-to-end', 'success'], [code, 'end-to-end', 'failure'], [before, 'end-to-end', 'success']);
       expect(main.owed().tests).toBe('all');
       main.branchRuns(7, skipped, [code, 'end-to-end-deployed', 'success']);
+      expect(main.owed().tests).toBe('none');
+    });
+
+    // covers unit: main-branch-finds-the-passed-run-right-after-a-merge#2, main-branch-finds-the-passed-run-right-after-a-merge#3
+    it('finds the run that passed the tests past a newer one whose jobs cannot be read, and names that one when none did', () => {
+      const main = mainBranch();
+      const { passed } = main.merge(['src/home.js'], 'running');
+      main.branchRuns(1, [passed], [passed, 'end-to-end', 'success']);
+      expect(main.owed().tests).toEqual(without('e2e/home.spec.js'));
+      main.branchRuns(1, [passed], [passed], [passed, 'end-to-end', 'skipped']);
+      const listed = join(main.bin, 'repos_acme_app_actions_workflows_pipeline.yml_runs_event_pull_request_branch_fix%2F1_per_page_10');
+      const [newest] = JSON.parse(readFileSync(listed, 'utf8')).workflow_runs;
+      const { tests, summary } = main.owed();
+      expect(tests).toBe('all');
+      expect(summary).toBe(`**Every end-to-end test runs on the main branch:** the jobs of run ${newest.id} could not be read: could not ask GitHub `
+        + `(gh api repos/acme/app/actions/runs/${newest.id}/jobs?per_page=100): gh: Not Found (HTTP 404).\n\n`);
+    });
+
+    // covers unit: main-branch-finds-the-passed-run-right-after-a-merge#3
+    it('is every test when the jobs of a main-branch run cannot be read, whatever passed before it', () => {
+      const main = mainBranch();
+      const { sha } = main.merge(['src/shared/a.js'], 'passed');
+      main.merge(['docs/a.md'], 'running');
+      expect(main.owed().tests).toBe('none');
+      main.answer(`actions/workflows/pipeline.yml/runs?event=push&head_sha=${sha}&per_page=10`, { workflow_runs: [{ id: 900, head_sha: sha, status: 'completed' }] });
+      expect(main.owed()).toMatchObject({ tests: 'all', summary: expect.stringContaining('the jobs of run 900 could not be read: ') });
+    });
+
+    // covers unit: main-branch-finds-the-passed-run-right-after-a-merge#4
+    it('is nothing after a merge of prose, planned by the workflow while the run its closing started cannot be read', () => {
+      const main = mainBranch({ slot: true });
+      const { sha, passed } = main.merge(['docs/a.md'], 'running');
+      const query = `actions/workflows/pipeline.yml/runs?event=pull_request&head_sha=${passed}&per_page=10`;
+      main.answer('actions/runs/77', { workflow_id: 'pipeline.yml' });
+      main.answer('actions/runs/800/jobs?per_page=100', { jobs: GATE_PASSED });
+      main.answer(query, { workflow_runs: [{ id: 801, head_sha: passed, status: 'in_progress' }, { id: 800, head_sha: passed, status: 'completed' }] });
+      mkdirSync(join(main.root, '.tropis'), { recursive: true });
+      symlinkSync(join(blueprint, 'scripts'), join(main.root, '.tropis/scripts'));
+      const step = YAML.parse(readFileSync(join(blueprint, 'templates/github/tropis-pipeline.yml'), 'utf8')).jobs.plan.steps.find(({ id }) => id === 'plan');
+      const output = join(main.bin, 'output');
+      const result = spawnSync('bash', ['-c', step.run], {
+        cwd: main.root,
+        encoding: 'utf8',
+        env: {
+          ...main.env, HOME: process.env.HOME, GITHUB_ACTIONS: 'true', GITHUB_RUN_ID: '77', EVENT_NAME: 'push',
+          PUSH_BEFORE: main.base, PUSH_SHA: sha, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: join(main.bin, 'step-summary'),
+        },
+      });
+      expect(result.status).toBe(0);
+      expect(main.calls()).toContain('repos/acme/app/actions/runs/801/jobs?per_page=100');
+      const lines = readFileSync(output, 'utf8').split('\n');
+      for (const line of [`passed=${passed}`, 'unit=skipped', 'end-to-end=skipped', 'end-to-end-on=runner']) expect(lines).toContain(line);
+      expect(lines).not.toContain('end-to-end-owed=yes');
       expect(main.owed().tests).toBe('none');
     });
 
