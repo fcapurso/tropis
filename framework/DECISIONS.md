@@ -1723,6 +1723,12 @@ after a release is installed.
 tests, or none, runs that stage all the same; FW-153. It runs the tests the main branch owes;
 FW-154.
 
+**Amended 2027-01-02** — a run whose jobs cannot be read no longer ends the search for the last
+green run: an older green run counts, as it does past a red one. Merging closes the pull request,
+which starts a run whose jobs GitHub answers 404 for at first, just when the main branch asks.
+When no run is green, the line names the newest run that could not be read, without FW-077's
+warning: the list of runs needs the same permission and was answered.
+
 ## FW-049: The merge token is a ref outside branches and tags, taken through the API
 
 **Covers:** merge token, git refs, REST API, force-with-lease, GitHub
@@ -6027,6 +6033,12 @@ because no run that passed is within reach. The first push after a project adds 
 them all too. A run older than one that passed is not looked at, so starting it again by hand
 and having it fail changes nothing. A project whose code reaches the main branch without pull
 requests runs every test each time, as before.
+
+**Amended 2027-01-02** — one exception to point 4's "GitHub does not answer": where a pull
+request's runs are searched for one that passed, a run whose jobs cannot be read is passed over,
+and every test runs only when no run that passed is found. A main-branch run that cannot be read
+still means every test, since it may have failed. A release reads the same answer (FW-155), so
+it is refused in the same cases and no others.
 
 ## FW-155: A release waits for the end-to-end tests the main branch owes
 

@@ -672,19 +672,22 @@ function mainBranchRun(root, github, commit, head) {
  * The run of the pull request's branch GitHub shows in which the end-to-end tests passed on
  * the code of `passed`: at that commit, or at one that differs from it in prose and framework
  * files alone, since a later run then skips them. A pull request of prose on top of another
- * branch's code has none, though its gate is green.
+ * branch's code has none, though its gate is green. A run whose jobs cannot be read is passed
+ * over, as in firstGreenRun.
  * @returns {{ at?: string, error?: string, permission?: string }} `at` is that run's commit
  */
 function pullRequestRanTests(root, github, { commit: passed, branch, from }, prose) {
   const listed = github.runs(`event=pull_request&branch=${encodeURIComponent(branch)}`);
   if (listed.error) return listed;
+  let unread = {};
   for (const run of runsFromRepository(listed.runs, from)) {
     if (!hasCommit(root, run.head_sha) || holdsSameCode(root, run.head_sha, passed, prose) !== true) continue;
     const answer = github.jobsOf(run);
-    if (answer.error) return answer;
-    if (answer.jobs.some((job) => PULL_REQUEST_JOB.test(String(job.name)) && job.conclusion === 'success')) return { at: run.head_sha };
+    if (answer.error) {
+      if (!unread.error) unread = answer;
+    } else if (answer.jobs.some((job) => PULL_REQUEST_JOB.test(String(job.name)) && job.conclusion === 'success')) return { at: run.head_sha };
   }
-  return {};
+  return unread;
 }
 
 /** Whether two commits differ in prose and framework files alone, or not at all; null when git cannot compare them. */
@@ -3159,17 +3162,21 @@ export function runsFromRepository(runs, repository) {
 }
 
 /**
- * The first run, newest first, with a green gate. `jobsOf(run)` returns
- * `{ jobs }` or `{ error, permission? }`; an error ends the search, carrying the permission.
+ * The first run, newest first, with a green gate. `jobsOf(run)` returns `{ jobs }` or
+ * `{ error, permission? }`. A run whose jobs cannot be read is passed over, as a red one is:
+ * GitHub answers 404 for a run that has just started, such as the one the merge starts by
+ * closing the pull request. The newest such answer is returned when no run is green.
  * @returns {{ run?: object, error?: string, permission?: string }}
  */
 export function firstGreenRun(runs, jobsOf) {
+  let unread = {};
   for (const run of runs) {
     const answer = jobsOf(run);
-    if (answer.error) return { error: answer.error, permission: answer.permission };
-    if (gateIsGreen(answer.jobs)) return { run };
+    if (answer.error) {
+      if (!unread.error) unread = answer;
+    } else if (gateIsGreen(answer.jobs)) return { run };
   }
-  return {};
+  return unread;
 }
 
 const PASSED_USAGE = 'passed: use --branch <ref> --repository <owner/name>, or --merged <commit>';
@@ -3226,11 +3233,12 @@ function workflowOnGitHub(repo, workflow) {
     if (!Array.isArray(answer.value?.workflow_runs)) return { error: 'the list of runs had an unexpected shape' };
     return { runs: answer.value.workflow_runs };
   };
-  /** One run's jobs, as `{ jobs }`. */
+  /** One run's jobs, as `{ jobs }`. An error names no permission: the list that gave the run needs the same one. */
   const jobsOf = (run) => {
-    const answer = askWith(`repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`, PASSED_ACTIONS);
-    if (answer.error) return answer;
-    if (!Array.isArray(answer.value?.jobs)) return { error: 'the list of jobs had an unexpected shape' };
+    const answer = askGitHub(['api', `repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`]);
+    const unread = (why) => ({ error: `the jobs of run ${run.id} could not be read: ${why}` });
+    if (answer.error) return unread(answer.error);
+    if (!Array.isArray(answer.value?.jobs)) return unread('the list of jobs had an unexpected shape');
     return { jobs: answer.value.jobs };
   };
   /**

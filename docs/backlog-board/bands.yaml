@@ -147,17 +147,6 @@ log-filter-reads-the-rarer-forms-of-a-header:
   seen:
     status: idea
     blockers: []
-main-branch-finds-the-passed-run-right-after-a-merge:
-  band: A
-  value: 4
-  valueWhy: "Every merge can hit it, and it undoes the saving that running only the owed tests was built for."
-  effort: 2
-  effortWhy: "One search in pipeline.mjs and its warning, with tests for both callers."
-  verdict: "Do now. A merge can repeat the whole end-to-end suite for no reason, about 25 minutes in one adopter's case."
-  evidence: "2026-12-25: firstGreenRun in scripts/pipeline.mjs returns the error of the first run whose jobs cannot be read, without looking at older runs."
-  seen:
-    status: shaped
-    blockers: []
 one-test-run-says-what-it-found-before-deploying:
   band: B
   value: 2
