@@ -403,7 +403,8 @@
       "Left as it is: in a project whose folder is named corrected, the second pass should always fail (read from the code, not tried)."
     ],
     "shipped-test-tools-are-clear-of-new-advisories": [
-      "glob and minimatch are forced to newer versions than Jest asks for, glob by a major version; a test covers the calls Jest makes, also tried on the oldest supported Node.js."
+      "glob and minimatch are forced to newer versions than Jest asks for, glob by a major version; a test covers the calls Jest makes, also tried on the oldest supported Node.js.",
+      "No automatic security audit added, as before, so a new advisory cannot turn unrelated changes red."
     ]
   },
   "models": {
