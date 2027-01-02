@@ -12459,7 +12459,7 @@
 # guide and the user documentation say the check compares nothing there and says so.
 - id: a-public-repository-has-no-failed-saved-secrets-run
   title: A public repository gets no failed run of the check for saved secrets
-  status: building
+  status: shipped
   value: A public project sees no failed run on each push to a pull request, and is not
     told that a check reports there when GitHub blocks it. One that made its result
     required would have every merge held by a status that never comes.
@@ -12477,7 +12477,13 @@
       that becomes private.
   type: bug
   layer: product
-  modules: []
+  modules:
+    - scripts/saved-secrets.mjs
+    - scripts/take-version.mjs
+    - templates/github/tropis-saved-secrets.yml
+    - commands/bootstrap.md
+    - guards/saved-secrets.test.js
+    - guards/take-version.test.js
   refs:
     - docs/superpowers/plans/2027-01-02-a-public-repository-has-no-failed-saved-secrets-run.md
 

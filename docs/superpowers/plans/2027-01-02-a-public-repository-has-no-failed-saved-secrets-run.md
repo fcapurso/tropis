@@ -194,3 +194,81 @@ Only files in the File Structure table. Worktree: `../tropis-public-saved-secret
 
 This repository's own copy of the workflow goes when the next release is installed here. Until then
 its runs go on failing.
+
+## Review record
+
+Written by the session that built the plan, from the reports of two fresh Claude Code 2.1.358
+subagents on Opus (`opus`, claude-opus-5-6). The first reviewed the whole branch, the second the
+fix of its first finding. Node v22.24.0, git 2.43.0, Linux x86_64, in a Claude Code cloud session.
+Subagent tokens: 234,063 for the two reviews, 115,561 for the fresh-agent check.
+
+### Checks re-run
+
+- By the first reviewer: the nine guards of the handover report passed, and the new cases failed on
+  broken copies. In a scratch project, setup, `remove` and the guide's way back each left the
+  project's checks green, and the way back restored both files exactly.
+- By the second: `saved-secrets` and `framework-integrity` passed, and the case the fix added failed
+  on the code before it.
+- By this session: the full self-check on the work before the reviews' fixes ended in `Self-check
+  passed`. On the last code, a comparison of parsed records before and after the entry is taken out:
+  66,152 made-up records that the project's check accepts, each right. The self-check on the
+  commit that merges is the pull request's required check.
+
+### Tests changed
+
+- `guards/saved-secrets.test.js`: **changes**. The script's usage line names one more command;
+  criterion 3 allows it. Its main-branch version fails on that line alone, 1 of 55 cases.
+
+  replay `guards/saved-secrets.test.js`: fails — its main-branch version fails on this branch's code (exit 1)
+
+- `guards/take-version.test.js`: **adapts**. New cases only.
+
+### Found
+
+Public exposure: both reviewers read their whole diff for private material: none.
+
+Search guidance: the first reviewer read the three changed pages of `docs/user/`. Titles,
+descriptions, headings and file names are unchanged and still fit; nothing to fix.
+
+First review:
+
+1. A comment inside the entry ended it early, so taking it out left orphaned keys and reported
+   success — fixed, with a case for each place a comment can stand, and reviewed again.
+2. The user documentation did not say how a repository that becomes private gets the check back —
+   fixed, and the guard now reads it.
+3. The same page did not say that an update keeps a workflow the project edited — fixed.
+4. An entry whose workflow name has a YAML anchor is not recognised — kept: `record` reads entries
+   the same way, and the framework checks name an entry left behind. A whole line of another
+   entry's text that reads exactly like this entry's first key, with no real entry, is reported as
+   one to take out by hand — kept: nothing is changed, and nobody writes that line by chance.
+5. An overlong line in the operator guide — fixed.
+
+Second review:
+
+6. The fix took comments that follow the entry with it, when one of them was indented deeper —
+   fixed, with a case.
+7. A file with Windows line endings and no last newline kept half of one — fixed, with a case.
+8. A flow map over several lines, closed in the dash's column, left its brace behind — fixed: it is
+   now left to a person, with a case. An anchor in this entry that another entry uses would be lost —
+   kept: the framework checks say the file is not valid, and no record Tropis writes has one.
+9. A text kept with `|+` before the entry gains blank lines — kept: they change nothing anyone reads.
+10. A Windows file with a comment on the `triggers:` line was left to a person — fixed, with a case.
+
+Fixes 6, 7, 8 and 10 had no third review: each is the change the reviewer described, has a case of
+its own, and the comparison above ran on the result.
+
+### Outstanding disposition
+
+The first real run is the next release's take in this repository, which is public. Until then the
+runs here go on failing. No backlog item, since nothing is left to build. No manual check: nothing
+here has a screen.
+
+### Learnings routed
+
+FW-163 is amended. The operator guide, the user documentation and the release notes say what
+changed for a project. No rule changes.
+
+### Merged because
+
+Each criterion is held by a case, setup's step was carried out by a fresh agent, and every finding is
+answered above.

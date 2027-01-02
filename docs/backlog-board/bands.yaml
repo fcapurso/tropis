@@ -10,17 +10,6 @@
 # Both are the board going stale; neither fails the build, because banding is a judgment
 # and a new idea should not turn the suite red until somebody has formed one.
 
-a-public-repository-has-no-failed-saved-secrets-run:
-  band: B
-  value: 3
-  valueWhy: "A public project that follows the guide and requires the result can merge nothing, and every pull request shows a failed run."
-  effort: 2
-  effortWhy: "The workflow, its guard, and what the guide, the user pages and the update say about public repositories."
-  verdict: "Do next. Its plan has to choose between not installing the workflow in a public repository and keeping it from starting there."
-  evidence: "2027-01-02: the last ten runs of tropis-saved-secrets.yml here all ended in startup_failure, and the guide still says the status passes in a public repository."
-  seen:
-    status: idea
-    blockers: []
 adopt-into-a-project-with-its-own-framework:
   band: C
   value: 3
