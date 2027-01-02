@@ -12067,7 +12067,7 @@
 
 - id: log-filter-reads-the-rarer-forms-of-a-header
   title: The log's filter and the evidence search read the rarer forms of a header
-  status: building
+  status: shipped
   value: A token nobody saved as a secret is still printed in a few forms seldom met. They are
     a header in backticks, or in quotes inside a longer quoted text; one with a semicolon
     after its closing quote; a digest header or a cookie that holds quotes of its own; a list
@@ -12090,7 +12090,9 @@
       was and is no finding, and a long line is still read in a few seconds.
   type: improvement
   layer: product
-  modules: []
+  modules:
+    - scripts/find-secrets.mjs
+    - scripts/log-filter.mjs
   refs:
     - docs/superpowers/plans/2026-12-30-stage-output-is-cleaned-before-it-reaches-the-log.md
     - docs/superpowers/plans/2027-01-02-log-filter-reads-the-rarer-forms-of-a-header.md

@@ -185,6 +185,153 @@ describe('what is taken out of a line', () => {
     expect(printed(list(one, two))).toBe(list(GONE, GONE));
   });
 
+  // covers unit: log-filter-reads-the-rarer-forms-of-a-header#1
+  it.each([
+    ['in backticks', `sent \`x-api-key: ${KEY}\` to it`],
+    ['in backticks, with a scheme', `sent \`authorization: Bearer ${KEY}\`, and failed`],
+    ['in quotes inside a longer text', `"the call with 'x-api-key: ${KEY}' failed"`],
+    ['in quotes inside a longer text, at its end', `Error: "curl -H 'X-Api-Key: ${KEY}'" failed`],
+    ['in double quotes inside single ones', `'the call with "Private-Token: ${KEY}" failed, (again)'`],
+    ...[';', '; echo done', '.', ':', '|', '>out', '&', '!', '?'].map((sign) => [`with ${sign} after its quote`, `curl -H 'X-Api-Key: ${KEY}'${sign}`]),
+    ['with a scheme and a semicolon', `h="Authorization: Basic ${KEY}="; curl x`],
+  ])('a header %s', (_, line) => {
+    expect(printed(`${line}\n`)).toBe(`${line.replace(new RegExp(`(?:Bearer |Basic )?${KEY}=?`), GONE)}\n`);
+  });
+
+  // covers unit: log-filter-reads-the-rarer-forms-of-a-header#2
+  it.each([
+    [`authorization: Digest username="robin", realm="a b", response="${KEY}"`, `authorization: ${GONE}`],
+    [`-H 'Authorization: Digest username="robin", response="${KEY}"' -o out`, `-H 'Authorization: ${GONE}' -o out`],
+    [`"authorization: Digest username="robin", response="${KEY}"" sent`, `"authorization: ${GONE}" sent`],
+    [`"authorization: Digest username = "robin", response = "${KEY}"" sent`, `"authorization: ${GONE}" sent`],
+    [`\`Authorization: Digest username="robin", cnonce="", response="${KEY}"\` sent`, `\`Authorization: ${GONE}\` sent`],
+  ])('a digest header, whose response is gone from then on: %s', (line, cleaned) => {
+    expect(printed(`${line}\nlater ${KEY}, and robin\n`)).toBe(`${cleaned}\nlater ${GONE}, and robin\n`);
+  });
+
+  it('a credential with a signature beside it is gone from then on, both of them', () => {
+    expect(printed(`authorization: Basic ${KEY}, signature="abcdefgh12"\nlater ${KEY} abcdefgh12\n`)).toBe(`authorization: ${GONE}\nlater ${GONE} ${GONE}\n`);
+  });
+
+  // covers unit: log-filter-reads-the-rarer-forms-of-a-header#2
+  it.each([
+    [`cookie: prefs={"a":"b","c":"${COOKIE}"}`, `cookie: ${GONE}`],
+    [`"cookie: prefs={"a":"b","c":"${COOKIE}"}" sent`, `"cookie: ${GONE}" sent`],
+    [`\`cookie: prefs={'id':'${COOKIE}'}\`; next`, `\`cookie: ${GONE}\`; next`],
+    [`"cookie: p={"a": "b", "c": "${COOKIE}"}" sent`, `"cookie: ${GONE}" sent`],
+    [`"cookie: a="b, c"; sid="${COOKIE}"" -o out`, `"cookie: ${GONE}" -o out`],
+    [`"a 'cookie: a="b c"; sid='${COOKIE}'' b"`, `"a 'cookie: ${GONE}' b"`],
+    [`cookie: sid='"${COOKIE}"'`, `cookie: ${GONE}`],
+  ])('a cookie that holds quotes of its own: %s', (line, cleaned) => {
+    expect(printed(`${line}\n`)).toBe(`${cleaned}\n`);
+  });
+
+  // covers unit: log-filter-reads-the-rarer-forms-of-a-header#3
+  it('a list of raw headers, side by side and on lines of their own, also in a difference', () => {
+    const pairs = [['Host', 'shop.example.com'], ['X-Api-Key', KEY], ['Accept', '*/*'], ['Authorization', `Bearer ${TOKEN}`], ['Cookie', `sid=${COOKIE}`]];
+    const clean = pairs.map(([name, value]) => [name, /Host|Accept/.test(name) ? value : GONE]);
+    for (const write of [
+      (all) => `rawHeaders: [ ${all.flat().map((text) => `'${text}'`).join(', ')} ]\n`,
+      (all) => `${JSON.stringify({ rawHeaders: all.flat() }, null, 2)}\n`,
+      (all) => `[\n${all.flat().map((text) => `-   "${text}",\n`).join('')}]\n`,
+      (all) => `[${all.map(([name, value]) => `(b'${name}', b'${value}')`).join(', ')}]\n`,
+      (all) => `${all.flat().join('\n')}\n`,
+      (all) => all.map(([name, value]) => `  ${name.toLowerCase()}:\n    ${value}\n`).join(''),
+    ]) expect(printed(write(pairs))).toBe(write(clean));
+  });
+
+  // covers unit: log-filter-reads-the-rarer-forms-of-a-header#4
+  it.each([
+    ['a container', () => 'web-1  | '], ['a container in colour', () => '\u001b[36mweb-1  |\u001b[0m '], ['a pod', () => '[pod/web-7f9/app] '],
+    ['a time', (i) => `2031-01-0${i + 1}T00:00:0${i}.${i}12Z `], ['a name and a time', (i) => `web-1 | 10:00:0${i} INFO `],
+  ])('a private key whose every line begins with %s', (_, before) => {
+    const body = Array.from({ length: 4 }, (_each, i) => `${'QmFzZTY0'.repeat(7)}made${i}`);
+    const all = [['-----BEGIN ', 'PRIVATE KEY-----'].join(''), ...body, 'QmFz', ['-----END ', 'PRIVATE KEY-----'].join(''), 'ready'];
+    const out = printed(all.map((line, i) => `${before(i)}${line}\n`).join(''));
+    expect(out).not.toMatch(/QmFz/);
+    expect(out.split('\n')).toHaveLength(all.length + 1);
+    expect(out).toMatch(/PRIVATE KEY-----\n.* ready\n$/);
+    // Another program's lines in between stay, and do not end the key.
+    for (const between of [
+      (i) => `db says checkpoint${i}`, (i) => `${before(i)}GET /health ${i}`, (i) => `${before(i)}db-1 | checkpoint done ${i}`,
+      (i) => `${before(i)}ready`, () => 'web-2  | GET /health 200', () => 'web-db | started ok', () => 'done', () => '=====',
+    ]) {
+      const mixed = printed(all.flatMap((line, i) => [`${before(i)}${line}\n`, `${between(i)}\n`]).join('')).split('\n');
+      expect(mixed.join('\n')).not.toMatch(/QmFz/);
+      expect(mixed.filter((_line, i) => i % 2 === 1)).toEqual(all.map((_line, i) => between(i)));
+    }
+  });
+
+  // covers unit: log-filter-reads-the-rarer-forms-of-a-header#4
+  it('a private key after a name that only its first line has', () => {
+    const [key, end] = ['BEGIN', 'END'].map((word) => `-----${word} ${'PRIVATE KEY'}-----`);
+    const body = 'QmFzZTY0'.repeat(7);
+    expect(printed(`web-1  | KEY="${key}\nweb-1  | ${body}\nweb-1  | QmFz\nweb-1  | ${end}"\nweb-1  | ready\n`))
+      .toBe(`web-1  | KEY="${key}\nweb-1  | ${GONE}\nweb-1  | ${GONE}\nweb-1  | ${GONE}${end}"\nweb-1  | ready\n`);
+    expect(printed(`KEY=${key}\n${body}\nQmFz${end}\nready\n`)).toBe(`KEY=${key}\n${GONE}\n${GONE}${end}\nready\n`);
+    expect(printed(`KEY=${key}\n${body}${end}\nready\n`)).toBe(`KEY=${key}\n${GONE}${end}\nready\n`);
+    expect(printed(`web-1 | ${key}\n-----END CERTIFICATE-----\nweb-1 | ${body}\nweb-1 | ${end}\n`))
+      .toBe(`web-1 | ${key}\n-----END CERTIFICATE-----\nweb-1 | ${GONE}\nweb-1 | ${GONE}${end}\n`);
+    for (const name of ['KEY=', 'web-1  | ', '2031-01-01T00:00:01Z ']) {
+      expect(printed(`${name}${key}\n\n${body}\n${body}\n${end}\n`)).toBe(`${name}${key}\n\n${GONE}\n${GONE}\n${GONE}${end}\n`);
+    }
+  });
+
+  // covers unit: log-filter-reads-the-rarer-forms-of-a-header#5
+  it('a password in an element with a greater-than sign inside an attribute', () => {
+    for (const write of [
+      (value) => `- locator resolved to <input pattern="a>b" type="password" value="${value}"/>\n`,
+      (value) => `<input type=password onclick='() => go()' title="1 < 2" value="${value}"> and\n`,
+      (value) => `<div>\n  <input\n    type="password"\n    pattern=".{8,}>"\n    placeholder="it's > 7"\n    value="${value}"\n  />\n</div>\n`,
+    ]) expect(printed(write(TYPED))).toBe(write(GONE));
+  });
+
+  // covers unit: log-filter-reads-the-rarer-forms-of-a-header#6
+  it('ordinary lines like these are printed to the byte', () => {
+    const header = `-----BEGIN ${'PRIVATE KEY'}-----`;
+    const text = `signed headers: ["authorization", "x-amz-content-sha256", "x-amz-date", "cookie", "host"]
+expose: ['X-Api-Key', 'Content-MD5', 'Authorization', './auth-list2.js', 'X-Auth-Token', 'accessToken2']
+set \`x-api-key: $KEY\`; or \`Authorization: Bearer <token>\`; then "cookie: name=value".
+Authorization
+Basic authentication is not supported on port 8443
+X-Api-Key
+The key of your shop, 20 characters
+Cookie
+Settings = 3
+web-1  | no ${header} found
+web-1  | 0123456789abcdef0123456789abcdef listening
+db-1   | ready
+web-1  | expected ${header}
+web-1  | but found 12 lines
+<input placeholder="a > b" type="text" value="green 12345678">
+['authorization', 'src/auth/login2.js', 'x-api-key', 'com.example.shop.KeyFilter', 'x-api-key', '2026-01-01', 'authorization', '10.0.0.1:8080']
+['authorization', './__tests__/auth2.js', 'x-api-key', 'assets/auth-1a2b3c4d.js', 'x-api-key', '2031-01-01T00:00:00+00:00']
+"authorization","shop:orders:read:all:items"
+Authorization
+src/auth/index2.ts
+Authorization
+2031-01-01T00:00:00Z
+Authorization
+=============================
+Cookie
+NODE_ENV=production
+cookie: opts={ httpOnly: true, path: '/' }
+if (a <input && b > 2) return "x";
+`;
+    expect(printed(text)).toBe(text);
+  });
+
+  // covers unit: log-filter-reads-the-rarer-forms-of-a-header#6
+  it('reads long lines and many lines of near misses in a few seconds', () => {
+    const header = `-----BEGIN ${'PRIVATE KEY'}-----`;
+    const from = performance.now();
+    for (const text of [
+      '`x-api-key: $K` '.repeat(10000), '`cookie: p={"a":"***"}` '.repeat(5000), '`cookie: a={" '.repeat(6000), 'cookie: a=*** '.repeat(6000), '"cookie: a="b c'.repeat(10000), 'cookie: p={"a":"'.repeat(10000), '<input a="b> '.repeat(10000),
+      '<input a="b>\n'.repeat(5000), 'x-api-key\nfoo bar\n'.repeat(5000), `web-1 | ${header}\nweb-1 | x\n`.repeat(1000), `"authorization", "${'a-b1-'.repeat(3000)}!"`,
+    ]) printed(`${text}\n`);
+    expect(performance.now() - from).toBeLessThan(30000);
+  });
+
   // covers unit: stage-output-is-cleaned-before-it-reaches-the-log#1
   it('a command that goes on over long lines, whose last names a password', () => {
     const more = Array.from({ length: 8 }, (_, i) => `  -H "x-${i}: ${'long '.repeat(200)}" \\\n`).join('');

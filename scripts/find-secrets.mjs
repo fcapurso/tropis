@@ -9,7 +9,7 @@
  * script that holds the bare word cookie or authorization is no hit, and neither is text a
  * placeholder such as [removed] already replaced.
  */
-import { findKeys, keysIn } from './known-keys.mjs';
+import { KEY_HEADER, findKeys, keysIn } from './known-keys.mjs';
 
 /** Shorter than this, a value turns up in ordinary text and cannot be searched for safely. */
 export const SHORTEST = 6;
@@ -156,13 +156,16 @@ const names = `(${COOKIE}|${AUTH})`;
 // Between two parts of a header: JSON and Node.js put each on a line of its own, indented as deep as it is.
 const GAP = '\\s{0,200}';
 // cookie: 'a=b', "authorization"="Bearer x", ["set-cookie", "a=b"], headers["cookie"] : ["a=b"]
-const HEADER_QUOTED = new RegExp(`(?<![\\w$-])(["'\`]?)${names}\\1\\]?${GAP}(:|=>|=|,)${GAP}\\[?${GAP}${quoted(4)}`, 'gi');
+// A difference puts its mark before each line, and Python a b before each text of bytes.
+const HEADER_QUOTED = new RegExp(`(?<![\\w$-])(?:b(?=["']))?(["'\`]?)${names}\\1\\]?${GAP}(:|=>|=|,)${GAP}(?:[-+]\\s{1,200})?\\[?${GAP}(?:b(?=["']))?${quoted(4)}`, 'gi');
 const ANY_QUOTED = '(?:"(?:\\\\.|[^"\\\\\\n]){0,16384}"|\'(?:\\\\.|[^\'\\\\\\n]){0,16384}\')';
 // 'set-cookie': ['a=b', 'c=d']: the first value is found above, the others here.
 const HEADER_LIST = new RegExp(`(?<![\\w$-])(["'\`]?)${names}\\1\\]?${GAP}(?::|=>)${GAP}\\[((?:${GAP}${ANY_QUOTED},?){1,200})`, 'gi');
 const IN_LIST = new RegExp(quoted(1), 'g');
 // A line of a request as a log or a dump writes it: "- cookie: a=b", "> Authorization: Basic x"
 const HEADER_LINE = new RegExp(`(^[ \\t>*<|→←-]*|(?<![\\w$.-]))${names}:([ \\t]*)([^\\s"'\`][^\\r\\n]{0,16384})`, 'gim');
+// The name on a line of its own, and the value alone on the next.
+const HEADER_APART = new RegExp(`^[ \\t]{0,200}${names}:?[ \\t]{0,200}\\r?\\n(?=[ \\t]{0,200}([^\\s"'\`][^\\r\\n]{0,16384}))`, 'gim');
 // { "name": "Cookie", "value": "a=b" }, in either order
 const PAIR_NAME = `["']?name["']?${GAP}:${GAP}["'\`]${names}["'\`]`;
 const HEADER_PAIR = new RegExp(`${PAIR_NAME}${GAP},${GAP}["']?value["']?${GAP}:${GAP}${quoted(2)}`, 'gi');
@@ -176,6 +179,11 @@ const CURL = /\bcurl\s(?:"[^"\n]*"|'[^'\n]*'|\\\r?\n|&(?![&\s])|[^\n"'|;&]){0,81
 const CURL_GIVEN = /\s(?:(-[bu]|-[a-zA-Z]{1,8}[bu](?=\s))\s{0,3}|(--cookie|--user)[ =]{1,3})["']?([^\s"']{3,4096})/g;
 const SCHEME = /^(?:bearer|basic|token|digest|jwt|api-?key|negotiate|ntlm|aws4-hmac-sha256|dpop|key)\s+(.*)$/is;
 const OPAQUE = /^[A-Za-z0-9._~+/=:|%-]+$/;
+// Digest username="robin", response="…": what signs in stands in a part of its own.
+const SIGNING_PART = /(?<![\w-])(?:response|signature|mac|token)\s{0,5}=\s{0,5}\\{0,3}["']?([A-Za-z0-9._~+/=-]{8,})/gi;
+const DIGEST_RESPONSE = /(?<![\w-])response\s{0,5}=\s{0,5}\\{0,3}["']?([^"',\s\\]*)/i;
+// What stands in a list beside a header's name and is no value: another name, a word of code, a path, an address.
+const LIST_WORD = /^(?:[-./]{0,3}(?:[a-z]+\d{0,4}|\d[a-z0-9]{0,2})(?:[-_./:]{1,3}(?:[a-z]+\d{0,4}|\d[a-z0-9]{0,2}))*|x-.*|[a-z]+:\/\/.*|[\w./@-]*\/[\w.@-]*\.(?:[cm]?[jt]sx?|json|css|html?|vue|svelte|py|rb|go|java|kt|php|sh|ya?ml|md)|\d{1,4}(?:[-+.:T]\d{1,5})+Z?)$/i;
 
 /** The values a cookie header holds. */
 function cookieIn(value, sets, line) {
@@ -184,8 +192,11 @@ function cookieIn(value, sets, line) {
     const [, name, given] = /^\s*([!#$%&'*+.^_`|~\w-]+)=(.*?)\s*$/s.exec(pair) ?? [];
     if (name === undefined) return [];
     // On an unquoted line the value ends at a space or a quote: what follows is not the header's.
-    const held = line ? given.replace(/^["'`]/, '').split(/[\s"'`]/, 1)[0] : given;
-    return isReplaced(held) ? [] : [held];
+    const held = line ? /^(["'])([^"']+)\1/.exec(given)?.[2] ?? given.replace(/^["'`]/, '').split(/[\s"'`]/, 1)[0] : given;
+    if (!isReplaced(held)) return [held];
+    // {"id":"x"} or '"x"': what its quotes hold, less the names.
+    const inner = line && /^[{["'`]/.test(given) ? given.replace(REPLACED, '').match(/[^\s"'`{}[\],:;\\]{3,}(?![^\s"'`{}[\],:;\\]|\\{0,3}["'`]?\s{0,5}:)/g) ?? [] : [];
+    return inner.filter((part) => !isReplaced(part));
   });
 }
 
@@ -210,20 +221,49 @@ function signInIn(value, loose, named) {
  */
 const finding = (kind, text, values = [text]) => ({ kind, text, values });
 
+/** What can follow a quote that ends a text: nothing, a space, a sign, or the quote of a longer text. */
+const AFTER_QUOTE = /^["'`]{0,3}(?:$|[\s,;)\]}|<>&.:!?])/;
+/** What stands before a quote that opens a text inside a cookie or a digest: `a="b"`, `{"a":"b"}`. */
+const BEFORE_INNER = /(?:^|[;,\s])[\w!#$%&*+.^~|-]{1,200}\s?=\s?$|[{[:,]\s?$/;
+
+/** Where `quote` closes the text that `value` stands in, past the texts it opens and closes inside, or -1. */
+function closes(value, quote) {
+  for (let at = value.indexOf(quote); at >= 0; at = value.indexOf(quote, at + 1)) {
+    if (value[at - 1] === '\\') continue;
+    const after = value.slice(at + 1, at + 5);
+    // `Basic abc="` ends in base64's own sign, and not in an opening quote.
+    if (BEFORE_INNER.test(value.slice(Math.max(at - 200, 0), at)) && !/^(?:$|[\s,;)\]}|<>&.:!?])/.test(after)) {
+      const end = value.indexOf(quote, at + 1);
+      if (end < 0) return -1;
+      at = end;
+    } else if (AFTER_QUOTE.test(after)) return at;
+  }
+  return -1;
+}
+
 /**
  * Where the quote stands that closes the one opened before the header, or -1: the value of
  * `-H 'Cookie: a=b' -H 'X-Api-Key: c'` ends there, and another header can follow.
  */
 function closingQuote(value, before, cookie) {
-  const open = /(?<![\w\\])(["'])(?:(?!\1).)*$/.exec(before)?.[1];
-  if (open === undefined) return -1;
-  // A shell's 'a'"b"'c' goes on after its quote, and so does JSON inside a cookie.
-  const at = value.search(open === '"' ? /(?<!\\)"(?=[\s,)\]]|[}\])]*$)/ : /(?<!\\)'(?=[\s,)\]]|[}\])]*$)/);
+  // No further than the next header: a line can hold many.
+  const own = value.slice(0, nextHeader(value));
+  // Of a quote inside a longer quoted text, the nearer end is the header's.
+  const ends = ['"', "'", '`'].filter((quote) => {
+    const open = before.lastIndexOf(quote);
+    return open >= 0 && !/[\w\\]/.test(before[open - 1] ?? '');
+  }).map((quote) => closes(own, quote)).filter((end) => end >= 0);
+  const at = ends.length === 0 ? -1 : Math.min(...ends);
   if (at < 0 || !cookie) return at;
-  const [rest] = value.slice(at).split(NEXT_HEADER, 1);
+  const rest = own.slice(at);
   return /;\s*(?!charset=)[\w.-]+=/i.test(rest) ? -1 : at;
 }
 const NEXT_HEADER = new RegExp(`(?<![\\w$.-])(?:${COOKIE}|${AUTH}):`, 'i');
+/** Where the next header's name stands in a value, or its length. */
+const nextHeader = (value) => {
+  const at = value.search(NEXT_HEADER);
+  return at < 0 ? value.length : at;
+};
 
 /** An unquoted value without the plain words, counts and times at its end, which are not a header's. */
 function withoutWords(value) {
@@ -238,9 +278,27 @@ function* headerFinding(name, value, loose = false) {
     const held = cookieIn(value, /^set/i.test(name), loose);
     if (held.length > 0) yield finding('a cookie', loose ? withoutWords(value) : value, held);
   } else {
-    const word = signInIn(value, loose, !/authorization$/i.test(name));
-    if (word !== null) yield finding('a sign-in header', value, [word]);
+    const response = /^digest\s/i.test(value.trim()) ? DIGEST_RESPONSE.exec(value) : null;
+    if (response !== null && isReplaced(response[1])) return;
+    const parts = [...value.matchAll(SIGNING_PART)].map(([, part]) => part).filter((part) => !isReplaced(part));
+    // The user's name that a digest begins with is no secret.
+    const word = response !== null && parts.length > 0 ? null : signInIn(value, loose, !/authorization$/i.test(name));
+    if (word !== null) parts.unshift(word);
+    else if (response === null || parts.length === 0) return;
+    yield finding('a sign-in header', value, parts);
   }
+}
+
+/** Whether a whole line after a header's name is its value, and not a sentence below a heading. */
+function standsAlone(name, value) {
+  if (!/[A-Za-z0-9]/.test(value)) return false;
+  if (/cookie/i.test(name)) {
+    const given = /^[\w!#$%&*+.^~|-]{1,200}=(\S.*)$/.exec(value)?.[1];
+    return given !== undefined && !LIST_WORD.test(given);
+  }
+  const [, given] = SCHEME.exec(value) ?? [];
+  if (given === undefined) return !LIST_WORD.test(value);
+  return /^\S{8,}$/.test(given) ? /\d|=$/.test(given) : /^[\w-]{1,40}\s{0,5}=\s{0,5}\S/.test(given);
 }
 
 function* headersIn(text) {
@@ -249,7 +307,7 @@ function* headersIn(text) {
     // document.cookie = "a=b" sets a cookie from a page's own script and is no header.
     if (cookie && separator === '=') continue;
     // A list of names, "authorization", "content-md5", holds no value.
-    if (separator === ',' && (quote === '' || (!cookie && !SCHEME.test(value)))) continue;
+    if (separator === ',' && (quote === '' || (!cookie && !SCHEME.test(value) && LIST_WORD.test(value)))) continue;
     yield* headerFinding(name, value);
   }
   for (const [, , name, list] of text.matchAll(HEADER_LIST)) {
@@ -267,12 +325,21 @@ function* headersIn(text) {
     const [all, before, name, space, value] = match;
     // A line can be long and hold many: only so much before each is read.
     const near = text.slice(Math.max(match.index - 300, 0), match.index + before.length);
-    const end = closingQuote(value, near.slice(near.lastIndexOf('\n') + 1), /cookie/i.test(name));
+    const cookie = /cookie/i.test(name);
+    // A value without a scheme holds no quote, so it ends at the first.
+    const end = cookie || SCHEME.test(value) ? closingQuote(value, near.slice(near.lastIndexOf('\n') + 1), cookie) : value.search(/["'`]/);
     if (end >= 0) lines.lastIndex = match.index + all.length - value.length + end;
     // cookie:n=r is minified code, unless it starts its line.
     if (space === '' && !/^[ \t>*<|→←-]*$/.test(before)) continue;
     if (space === '' && before === '' && /[(){}]/.test(value)) continue;
-    yield* headerFinding(name, end < 0 ? value : value.slice(0, end), true);
+    const found = [...headerFinding(name, end < 0 ? value : value.slice(0, end), true)];
+    yield* found;
+    // Nothing here, such as a value already replaced: the headers after it on the line still count.
+    if (end < 0 && found.length === 0) lines.lastIndex = match.index + all.length - value.length + nextHeader(value);
+  }
+  for (const [, name, given] of text.matchAll(HEADER_APART)) {
+    const value = given.trim();
+    if (standsAlone(name, value)) yield* headerFinding(name, value, true);
   }
   for (const [, name, , value] of text.matchAll(HEADER_PAIR)) yield* headerFinding(name, value);
   for (const [, , value, name] of text.matchAll(HEADER_PAIR_TURNED)) yield* headerFinding(name, value);
@@ -308,9 +375,88 @@ function* tokensIn(text) {
   for (const [, value] of text.matchAll(TOTP_KEY)) yield finding('the key of a two-step code', value);
 }
 
+/**
+ * For a line in which a private key begins after other text, such as a container's name or a
+ * time: what takes the same beginning, digits apart, off a later line, or null where the line
+ * does not begin so. Null itself where nothing but quotes and marks stands before the key.
+ * @param {string} before what stands before the key's header on its line
+ * @returns {((line: string) => { name: string, text: string } | null) | null}
+ */
+export function nameBefore(before) {
+  if (before.length > 300 || /^(?:\/\/|[\s"'`,#*>|+-])*$/.test(before)) return null;
+  // `web-1  | KEY="` begins the first line only: a later one may begin with its first words alone.
+  const words = before.match(/\s*\S+(?:\s+$)?/g).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\d+/g, '\\d+').replace(/\s+/g, '\\s+'));
+  const pattern = new RegExp(`^${words.join('(?:')}${')?'.repeat(words.length - 1)}\\s*`);
+  return (line) => {
+    const [name] = pattern.exec(line) ?? [];
+    return name === undefined ? null : { name, text: line.slice(name.length) };
+  };
+}
+
+/** How many lines of other programs can stand between two lines of a key. */
+export const MOST_BETWEEN = 20;
+const KEY_LINES = 400;
+
+/** What a line inside a private key holds, less the quotes and marks a source file puts around it. */
+export const keyText = (line) => (line.length > 10000 ? line.trim()
+  : uncolour(line).replace(/^(?:\/\/\s|[\s"'`,#*>|+])+/, '').replace(/(?:\\[nr]|["'`,;)|\\\s+])+$/, ''));
+const PEM_FIELD = /^(?:Proc-Type|DEK-Info|Version|Comment|Hash|MessageID|Charset|X-[\w-]+): /;
+/**
+ * Where a private key stands after one more line of it, or null when the line is none of it. A
+ * header alone, in an error, is followed by ordinary lines: only long runs of base64 are a key's,
+ * and after them one shorter run, its last line, and a checksum.
+ * @param {'begun' | 'body' | 'last'} state
+ */
+export function keyAfter(state, line) {
+  const text = keyText(line);
+  if (text === '') return state;
+  if (state === 'begun' && PEM_FIELD.test(text)) return state;
+  if (state !== 'last' && /^[A-Za-z0-9+/=]{20,}$/.test(text)) return 'body';
+  if (state === 'body' && /^[A-Za-z0-9+/=]+$/.test(text)) return 'last';
+  return state !== 'begun' && /^=[A-Za-z0-9+/]{4}$/.test(text) ? 'last' : null;
+}
+/**
+ * The same for a key whose lines begin with a name, which another program's may begin with too: a
+ * short word of theirs does not end the key, and counts as its last line only at a length base64 has.
+ */
+export function namedKeyAfter(state, line) {
+  const text = keyText(line);
+  if (/^[A-Za-z0-9+/=]{20,}$/.test(text)) return 'body';
+  const next = keyAfter(state, line);
+  return next === 'last' && !text.startsWith('=') && text.length % 4 !== 0 ? null : next;
+}
+
+/** The lines of each private key whose lines begin with a name or a time, without it. */
+function* namedKeys(lines) {
+  for (let at = 0; at < lines.length; at += 1) {
+    const header = [...lines[at].matchAll(KEY_HEADER)].at(-1);
+    const named = header === undefined ? null : nameBefore(lines[at].slice(0, header.index));
+    if (named === null) continue;
+    const own = [lines[at].slice(header.index)];
+    let state = 'begun';
+    for (let next = at + 1, between = 0; next < lines.length && own.length < KEY_LINES && between < MOST_BETWEEN; next += 1) {
+      const line = named(lines[next]);
+      if (line !== null && /-----(?:BEGIN|END)/.test(line.text)) {
+        own.push(line.text.split('-----BEGIN', 1)[0]);
+        break;
+      }
+      const after = line === null ? null : namedKeyAfter(state, line.text);
+      if (after === null) between += 1;
+      else {
+        between = 0;
+        state = after;
+        own.push(line.text);
+      }
+    }
+    yield own;
+  }
+}
+
 /** Tokens nothing else looks like: the known kinds and JSON web tokens. */
 function* realTokensIn(text, allowed) {
-  for (const { kind, sha256 } of findKeys(text.split('\n').map((line, i) => ({ line: i + 1, text: line })))) {
+  const lines = text.split('\n');
+  const named = text.includes('PRIVATE KEY') ? [...namedKeys(lines)] : [];
+  for (const { kind, sha256 } of [lines, ...named].flatMap((own) => findKeys(own.map((line, i) => ({ line: i + 1, text: line }))))) {
     if (!allowed.some((entry) => entry.kind === kind && entry.sha256 === sha256)) yield `a known kind of key or token (${kind})`;
   }
   JWT.lastIndex = 0;
@@ -360,6 +506,24 @@ const VALUE_CHECK = /\btoHaveValue\([^\n]{0,80}\n\s{0,20}Locator:\s{0,10}([^\n]{
 // - textbox "Password" [ref=e5]: x
 const PAGE_REPORT = /\b(?:textbox|searchbox|spinbutton)\s+"((?:\\.|[^"\\\n]){1,300})"(?:\s\[[^\]\n]{0,80}\]){0,8}\s{0,3}:([^\n]*)((?:\n\s+- [^\n]*){0,6})/g;
 const INPUT = /<input\b([^<>]{0,3000})>/gi;
+/**
+ * What an `<input` holds from `from` on, up to the `>` that ends it: one inside an attribute's
+ * quotes does not. Null where it does not end, or not as an element.
+ * @returns {{ attributes: string, ends: boolean } | null} `ends`: false where the text stops first
+ */
+export function inputAt(text, from) {
+  const last = Math.min(text.length, from + 3000);
+  for (let at = from; at < last; at += 1) {
+    const sign = text[at];
+    if (sign === '>') return { attributes: text.slice(from, at), ends: true };
+    if (sign === '<') return null;
+    if ((sign === '"' || sign === "'") && /=\s{0,20}$/.test(text.slice(Math.max(at - 21, from), at))) {
+      at = text.indexOf(sign, at + 1);
+      if (at < 0) return text.length <= last ? { attributes: text.slice(from), ends: false } : null;
+    }
+  }
+  return text.length <= last ? { attributes: text.slice(from), ends: false } : null;
+}
 const SNAPSHOT_VALUE = '__playwright_value_';
 
 /** The values typed into a field for a password or a code, as one view of a text shows them. */
@@ -381,7 +545,12 @@ function* typedIn(text) {
     const value = raw.trim() || (/\n\s+- text: ([^\n]*)/.exec(below)?.[1] ?? '');
     if (isSecretField(field, value)) yield value;
   }
-  for (const [, attributes] of text.matchAll(INPUT)) {
+  const inputs = new Set([...text.matchAll(INPUT)].map(([, attributes]) => attributes));
+  for (const { index } of text.matchAll(/<input\b/gi)) {
+    const element = inputAt(text, index + 6);
+    if (element?.ends) inputs.add(element.attributes);
+  }
+  for (const attributes of inputs) {
     const value = /\bvalue\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(attributes);
     if (value && isSecretInput(attributes)) yield value[1] ?? value[2] ?? value[3] ?? '';
   }
