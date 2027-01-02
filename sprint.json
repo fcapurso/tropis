@@ -383,6 +383,9 @@
     },
     "shipped-test-tools-are-clear-of-new-advisories": {
       "state": "planning"
+    },
+    "tropis-own-workflows-name-actions-by-exact-commit": {
+      "state": "planning"
     }
   },
   "notes": {},
@@ -398,6 +401,7 @@
     "a-public-repository-has-no-failed-saved-secrets-run": "2027-01-02T11:35:57Z",
     "log-filter-reads-the-rarer-forms-of-a-header": "2027-01-02T11:36:00Z",
     "main-branch-finds-the-passed-run-right-after-a-merge": "2027-01-02T11:36:02Z",
-    "shipped-test-tools-are-clear-of-new-advisories": "2027-01-02T11:36:04Z"
+    "shipped-test-tools-are-clear-of-new-advisories": "2027-01-02T11:36:04Z",
+    "tropis-own-workflows-name-actions-by-exact-commit": "2027-01-02T11:36:06Z"
   }
 }
