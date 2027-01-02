@@ -24,6 +24,11 @@ For the full development history, see the git log.
   never appears and holds every merge. The update takes the workflow out if
   `.tropis/project.json` says `"public": true`. If your repository is public and that file does
   not say so, add it and run `node .tropis/scripts/saved-secrets.mjs remove`.
+- **Let the job that publishes your documentation read the repository.** Skip this step if no
+  workflow of yours calls `tropis-docs.yml`, or if neither the job that does nor the top of its
+  workflow lists `permissions:`. Otherwise make sure the job's list, or the workflow's where the
+  job has none, includes `contents: read` or `contents: write`. Without either, GitHub does not
+  start your promote pipeline at all: nothing is tagged or deployed.
 
 ### What you can now do
 
@@ -31,6 +36,10 @@ For the full development history, see the git log.
   works only in a private repository, so a public project no longer gets its workflow. To do
   without the check in a private one, or when you go public, run
   `node .tropis/scripts/saved-secrets.mjs remove`.
+- **Publish your documentation without giving its packages your upload's rights.** The workflow now
+  builds the pages in a job that can only read your repository and has none of your secrets, and a
+  second job runs your `pipeline/docs/publish.sh` on the result. Your script stays as it is. The new
+  form ran on GitHub in a trial that uploaded nothing, so read your first release's run.
 
 ### Smaller corrections
 

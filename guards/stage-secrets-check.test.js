@@ -132,7 +132,7 @@ describe('the shipped workflows', () => {
         'one-test: branch ready = one-test, branch-create, branch-deploy',
         'one-test: run end-to-end = one-test',
       ],
-      'tropis-docs.yml': ['docs: publish = docs'],
+      'tropis-docs.yml': ['publish: publish = docs'],
     });
   });
 
@@ -299,7 +299,7 @@ describe('what a script receives once the project has a list', () => {
     const staging = step(q, ['staging', 'deploy'], { env: READY });
     expect([staging.stderr, staging.status]).toEqual(['', 0]);
     expect(staging.had).toEqual(['staging: STAGE_KEY']);
-    q.write('site/versions.json', '[]\n');
+    q.write('site/versions.json', '{"latest":"1.0","versions":["1.0"]}\n');
     q.write('pipeline/docs/publish.sh', spy('docs'));
     q.write('.tropis/scripts/x', '');
     for (const f of readdirSync(join(repo, 'scripts'))) if (/^(user-docs.*|stage-secrets)\.mjs$/.test(f)) q.write(`.tropis/scripts/${f}`, read(`scripts/${f}`));

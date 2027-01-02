@@ -8,8 +8,9 @@
 # job publishes the release's documentation to gh-pages through tropis-docs.yml, when
 # the installed release can. The checks run what the commit and its packages carry, so
 # their token can only read, and the release job, whose token can push, runs none of it:
-# guards/own-workflow-permissions.test.js holds that. The docs job builds the
-# documentation, packages included, in the job that pushes it: tropis-docs.yml is one job.
+# guards/own-workflow-permissions.test.js holds that. The docs job grants its write to
+# tropis-docs.yml, which from FW-168 on builds the documentation, packages included, in a
+# job that can only read; an installed release from before it builds in the job that pushes.
 # It is started by hand, on main, by the developer — never by an agent:
 #   gh workflow run ci.yml --ref main -f version=<X.Y.Z> -f commit=<full hash>
 name: Self-check and release

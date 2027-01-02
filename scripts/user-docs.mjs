@@ -25,7 +25,9 @@
  * `pipeline/docs/publish.sh`, run from the project root with the folder's absolute path
  * and the environment a pipeline stage gets. Uploading is the project's: nothing here
  * names a host. Without the script, or with `publishing` turned off, it says the
- * documentation was built but not published. What it says is also appended to
+ * documentation was built but not published. It refuses a folder
+ * built before a newer major.minor was tagged, as when a failed upload is run again later: its
+ * version list, and its `latest/` where it has one, are out of date. What it says is also appended to
  * `GITHUB_STEP_SUMMARY` when that is set.
  *
  * The generator, VitePress, is installed into `.tropis/docs-site/node_modules/` the first
@@ -697,6 +699,19 @@ function option(args, name) {
   return args[i + 1];
 }
 
+const releaseTags = (root) => (git(root, 'tag', '--list', 'v*').stdout ?? '').split('\n').filter(Boolean);
+const docsAt = (root, tag) => git(root, 'cat-file', '-e', `${tag}^{tree}:${SOURCE}/index.md`).status === 0;
+
+/** The newest version a built folder's versions.json names. */
+function newestIn(path) {
+  let latest;
+  try {
+    latest = JSON.parse(readFileSync(path, 'utf8'))?.latest;
+  } catch { /* refused below */ }
+  if (typeof latest !== 'string' || !VERSION.test(latest)) refuse(`${path} names no newest version: build the documentation again.`);
+  return latest;
+}
+
 /** The environment for `pipeline/docs/publish.sh`: the secrets the project lists for `docs`. */
 function publishEnv(root) {
   try {
@@ -730,6 +745,11 @@ function publish(root, args, off) {
   if (!existsSync(join(root, PUBLISH_SCRIPT))) {
     report(`user-docs: the documentation was built but not published: this project has no ${PUBLISH_SCRIPT}. Add one that uploads the folder it is given to your host, keeping every earlier version's folder there.`);
     return 0;
+  }
+  const built = newestIn(join(dest, 'versions.json'));
+  const { latest } = publishedVersions(releaseTags(root), (tag) => docsAt(root, tag), built);
+  if (latest !== built) {
+    refuse(`this documentation was built while ${built} was the newest version, and ${latest} has been released since: publishing it would name ${built} as the newest again. Build it again; on GitHub, re-run the job build, and publishing follows it.`);
   }
   warnNoList(root);
   const env = publishEnv(root);
@@ -877,8 +897,8 @@ export function main(argv, root) {
   // Under GitHub Actions each warning is also an annotation, so the release run shows it.
   if (process.env.GITHUB_ACTIONS === 'true') for (const warning of warnings) process.stdout.write(`::warning::${warning}\n`);
   install(site);
-  const tags = (git(root, 'tag', '--list', 'v*').stdout ?? '').split('\n').filter(Boolean);
-  const hasDocs = (tag) => git(root, 'cat-file', '-e', `${tag}^{tree}:${SOURCE}/index.md`).status === 0;
+  const tags = releaseTags(root);
+  const hasDocs = (tag) => docsAt(root, tag);
   const published = publishedVersions(tags, hasDocs, version);
   const languagesAt = (tag) => (!hasDocs(tag) ? null
     : (git(root, 'ls-tree', '-d', '--name-only', `${tag}:${SOURCE}`).stdout ?? '').split('\n').filter((name) => isLanguage(name)

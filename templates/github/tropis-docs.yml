@@ -5,6 +5,12 @@
 # no host. Without that script, or with publishing turned off in .tropis/project.json,
 # the run says the documentation was built but not published. Nothing else builds the
 # documentation: a pull request or a push to the main branch costs nothing here.
+#
+# Two jobs, so that a compromised package of the site generator cannot use what the upload
+# was given (FW-168). `build` installs the packages and builds the pages: its token can only
+# read the repository, and it names no secret. `publish` has the permissions the calling job
+# grants and the secrets listed for docs, and installs and builds nothing. Where the
+# calling job or its workflow lists permissions, they include `contents: read` at least.
 
 name: Tropis user documentation
 
@@ -24,8 +30,16 @@ on:
         type: string
         default: '22'
 
+# One release's documentation at a time, build included: a build decides whether its version
+# is the newest from the tags it sees, so one that publishes after a newer release's would
+# put the older pages back in latest/.
+concurrency:
+  group: tropis-docs-${{ github.repository }}
+  cancel-in-progress: false
+
 # npm cache: keyed on the site generator's lock file, and only when it exists.
-# On a self-hosted runner the cache is not used, as in tropis-pipeline.yml.
+# On a self-hosted runner the cache is not used, as in tropis-pipeline.yml. The publish job
+# uses none: what the build left there could reach a package publish.sh installs.
 # Secrets: as in tropis-pipeline.yml, from the docs line.
 # Runner: every job runs where the repository variable TROPIS_RUNS_ON says — a
 # label, or a JSON list or object as runs-on takes it — and on ubuntu-latest when it
@@ -36,11 +50,10 @@ on:
 # last step, after the uploads. A commit from before the release that brought it has no
 # such script, and the step is then skipped.
 jobs:
-  docs:
+  build:
     runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
-    concurrency:
-      group: tropis-docs-${{ github.repository }}
-      cancel-in-progress: false
+    permissions:
+      contents: read
     steps:
       # The whole history and every tag: the version picker lists each published
       # version from the release tags, and the build refuses a shallow clone.
@@ -48,6 +61,7 @@ jobs:
         with:
           ref: ${{ inputs.commit }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
@@ -59,6 +73,54 @@ jobs:
       - run: node .tropis/scripts/user-docs.mjs build --out "$RUNNER_TEMP/tropis-docs" --notes "$NOTES"
         env:
           NOTES: ${{ inputs.notes }}
+      # One archive, because an artifact of loose files leaves out hidden ones and
+      # refuses some names. With the documentation turned off there is no folder, and the archive is empty.
+      - name: pack
+        run: |
+          mkdir -p "$RUNNER_TEMP/tropis-docs"
+          tar -cf "$RUNNER_TEMP/tropis-docs.tar" -C "$RUNNER_TEMP/tropis-docs" .
+      # Kept a week, so that a failed upload can be run again alone. Publishing refuses the
+      # folder when a newer major.minor was released since; re-running the job build builds it again.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tropis-docs
+          path: ${{ runner.temp }}/tropis-docs.tar
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - name: clean
+        if: ${{ always() && runner.environment == 'self-hosted' && hashFiles('.tropis/scripts/clean-job.mjs') != '' }}
+        run: node .tropis/scripts/pipeline.mjs clean
+
+  publish:
+    needs: build
+    runs-on: ${{ vars.TROPIS_RUNS_ON && github.event.repository.visibility != 'public' && ((startsWith(vars.TROPIS_RUNS_ON, '[') || startsWith(vars.TROPIS_RUNS_ON, '{')) && fromJSON(vars.TROPIS_RUNS_ON) || vars.TROPIS_RUNS_ON) || 'ubuntu-latest' }}
+    steps:
+      # What publish.sh may use, as before: the whole history, the tags and the token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node-version }}
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tropis-docs
+          path: ${{ runner.temp }}/tropis-docs-built
+      # The build never leaves a link, and one could make the upload read a file of this
+      # job, the token's included.
+      - name: unpack
+        run: |
+          mkdir "$RUNNER_TEMP/tropis-docs"
+          tar -xf "$RUNNER_TEMP/tropis-docs-built/tropis-docs.tar" -C "$RUNNER_TEMP/tropis-docs"
+          other=$(find "$RUNNER_TEMP/tropis-docs" ! -type d ! \( -type f -links 1 \))
+          if [ -n "$other" ]; then
+            echo "::error::The built documentation holds something that is neither a file nor a folder, so nothing is published."
+            printf '%s\n' "$other"
+            exit 1
+          fi
       - run: node .tropis/scripts/user-docs.mjs publish --out "$RUNNER_TEMP/tropis-docs"
         env:
           # project-owned: begin — the secrets pipeline/secrets.txt lists for docs

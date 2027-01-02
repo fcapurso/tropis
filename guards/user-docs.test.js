@@ -10,7 +10,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import {
-  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync,
+  chmodSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -385,6 +385,38 @@ describe('publish', () => {
     expect(() => main(['publish', '--out', empty], p.root)).toThrow(/no versions\.json/);
   });
 
+  // covers unit: documentation-is-built-without-write-access#3
+  it('refuses a folder built before a newer version was released, and no other', () => {
+    const p = project({ script: 'exit 0\n' });
+    const git = (...a) => expect(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: p.root }).status).toBe(0);
+    const publish = () => main(['publish', '--out', p.built], p.root);
+    const names = (latest) => writeFileSync(join(p.built, 'versions.json'), JSON.stringify({ latest, versions: [latest] }));
+    git('init', '-q');
+    git('commit', '-qm', 'nothing yet', '--allow-empty');
+    git('tag', 'v3.0.0');
+    git('add', 'docs');
+    git('commit', '-qm', 'docs');
+    git('tag', 'v1.0.0');
+    git('tag', 'v2.0.0-rc.1');
+    // v3.0.0 has no documentation and v2.0.0-rc.1 is no release.
+    expect(publish()).toBe(0);
+    git('tag', 'v1.1.0');
+    expect(publish).toThrow(/built while 1\.0 was the newest version, and 1\.1 has been released since.*re-run the job build/);
+    // 1.0's own folder, without latest/, built with 1.1 known: right until 1.2 is released.
+    names('1.1');
+    expect(publish()).toBe(0);
+    git('tag', 'v1.2.0');
+    expect(publish).toThrow(/built while 1\.1 was the newest version, and 1\.2 has been released since/);
+    names('1.3');
+    expect(publish()).toBe(0);
+  });
+
+  it.each(['{', 'null', '{}', '{"latest":null}', '{"latest":1.5}'])('refuses a versions.json of %s', (text) => {
+    const p = project({ script: 'exit 0\n' });
+    writeFileSync(join(p.built, 'versions.json'), text);
+    expect(() => main(['publish', '--out', p.built], p.root)).toThrow(/^user-docs: .*versions\.json names no newest version/);
+  });
+
   // covers unit: product-docs-are-published-per-release#9
   it('writes what it says into the job summary', () => {
     const p = project();
@@ -430,6 +462,172 @@ describe('the shipped workflow', () => {
     const outOf = (r) => /--out\s+(\S+)/.exec(r)?.[1];
     expect(outOf(runs[pub])).toBe(outOf(runs[build]));
     expect(outOf(runs[build])).toBeTruthy();
+  });
+
+  const DOCS = readFileSync(join(workflows, 'tropis-docs.yml'), 'utf8');
+
+  /** All the publishing job may run and use: anything else could install or build. */
+  const PUBLISHING = {
+    runs: [/^node \.tropis\/scripts\/user-docs\.mjs publish --out "\$RUNNER_TEMP\/tropis-docs"$/, /^node \.tropis\/scripts\/pipeline\.mjs clean$/],
+    uses: /^actions\/(?:checkout|setup-node|download-artifact)@/,
+  };
+  /** A secret or the run's token, in any expression: `${{ secrets.X }}`, `${{ github['token'] }}`, all of `github`. */
+  const SECRET = /\bsecrets\b|\bgithub\s*(?:\.\s*token\b|\[|\))/i;
+  const expressions = (value) => (JSON.stringify(value ?? null).match(/\$\{\{.*?\}\}/g) ?? []).join('\n');
+
+  /** What breaks the split between the job that builds and the one that publishes; [] when it holds. */
+  function splitProblems(text) {
+    const flow = YAML.parse(text);
+    const { jobs, on, ...whole } = flow;
+    const found = [];
+    if ('permissions' in whole) found.push('the workflow states permissions of its own');
+    if (SECRET.test(expressions(whole))) found.push('the whole workflow is given a secret');
+    for (const [id, job] of Object.entries(jobs)) {
+      const steps = job.steps ?? [];
+      const publishes = steps.some((step) => /user-docs\.mjs publish\b/.test(step.run ?? ''));
+      if (publishes) {
+        if ('permissions' in job) found.push(`${id} publishes, and states permissions in place of its caller's`);
+        for (const step of steps) {
+          const line = step.run?.trim();
+          if (line !== undefined && step.name !== 'unpack' && !PUBLISHING.runs.some((known) => known.test(line))) found.push(`${id} publishes, and also runs: ${line}`);
+          if (step.uses !== undefined && !PUBLISHING.uses.test(step.uses)) found.push(`${id} publishes, and also uses: ${step.uses}`);
+          if (step.with?.cache !== undefined || (/^actions\/setup-node@/.test(step.uses ?? '') && step.with?.['package-manager-cache'] !== false)) {
+            found.push(`${id} publishes, and restores a cache a build can write`);
+          }
+        }
+        continue;
+      }
+      if (JSON.stringify(job.permissions) !== '{"contents":"read"}') found.push(`${id} may do more than read the repository`);
+      const { uses, secrets, ...rest } = job;
+      if (uses !== undefined || secrets !== undefined || SECRET.test(expressions(rest))) found.push(`${id} is given a secret`);
+      for (const step of steps) {
+        if (/^actions\/checkout@/.test(step.uses ?? '') && step.with?.['persist-credentials'] !== false) {
+          found.push(`${id} leaves its token in the checkout`);
+        }
+      }
+    }
+    return found;
+  }
+
+  // covers unit: documentation-is-built-without-write-access#1, documentation-is-built-without-write-access#2, documentation-is-built-without-write-access#4
+  it('builds in a job that only reads and has no secret, and publishes in a second with the caller\'s rights', () => {
+    expect(splitProblems(DOCS)).toEqual([]);
+    const { jobs } = YAML.parse(DOCS);
+    expect(Object.keys(jobs)).toEqual(['build', 'publish']);
+    const steps = (id) => jobs[id].steps.map((step) => step.uses?.replace(/@.*/, '') ?? step.name ?? step.run.replace(/^node \S+\/(\S+ \w+) .*$/, '$1'));
+    expect(steps('build')).toEqual(['actions/checkout', 'actions/setup-node', 'user-docs.mjs build', 'pack', 'actions/upload-artifact', 'clean']);
+    expect(steps('publish')).toEqual(['actions/checkout', 'actions/setup-node', 'actions/download-artifact', 'unpack', 'user-docs.mjs publish', 'clean']);
+    // The unpacking installs nothing: these are all the programs it starts.
+    expect(jobs.publish.steps.find((step) => step.name === 'unpack').run.match(/^ *(?:other=\$\()?[a-z]+/gm).map((w) => w.replace(/.*\(/, '').trim()))
+      .toEqual(['mkdir', 'tar', 'find', 'if', 'echo', 'printf', 'exit', 'fi']);
+    expect(jobs.publish.needs).toBe('build');
+    // A failed upload can be run again within the week, and the build again in the same run.
+    const upload = jobs.build.steps.find((step) => /^actions\/upload-artifact@/.test(step.uses ?? ''));
+    expect(upload.with).toMatchObject({ overwrite: true, 'retention-days': 7, 'if-no-files-found': 'error' });
+    // publish.sh finds the checkout it always had: the history, the tags and the token.
+    const checkout = jobs.publish.steps.find((step) => /^actions\/checkout@/.test(step.uses ?? ''));
+    expect(checkout.with).toEqual({ ref: '${{ inputs.commit }}', 'fetch-depth': 0 });
+  });
+
+  it('runs one release at a time, its build included, and never stops one half way', () => {
+    const { concurrency, jobs } = YAML.parse(DOCS);
+    expect(concurrency).toEqual({ group: 'tropis-docs-${{ github.repository }}', 'cancel-in-progress': false });
+    expect(Object.values(jobs).filter((job) => 'concurrency' in job)).toEqual([]);
+  });
+
+  // covers unit: documentation-is-built-without-write-access#5
+  it.each([
+    ['the build may write', '      contents: read\n', '      contents: write\n', 'build may do more than read the repository'],
+    ['the build may do something else too', '      contents: read\n', '      contents: read\n      id-token: write\n', 'build may do more than read the repository'],
+    ['the build has its caller\'s permissions', '    permissions:\n      contents: read\n', '', 'build may do more than read the repository'],
+    ['a step of the build gets every secret', '          NOTES: ${{ inputs.notes }}\n', '          NOTES: ${{ inputs.notes }}\n          ALL: ${{ toJSON(secrets) }}\n', 'build is given a secret'],
+    ['the build gets the run\'s token', '          NOTES: ${{ inputs.notes }}\n', '          GH_TOKEN: ${{ github.token }}\n', 'build is given a secret'],
+    ['the build gets the token inside all of github', '          NOTES: ${{ inputs.notes }}\n', '          ALL: ${{ toJSON(github) }}\n', 'build is given a secret'],
+    ['the whole workflow gets a secret', 'jobs:\n', 'env:\n  KEY: ${{ secrets.KEY }}\njobs:\n', 'the whole workflow is given a secret'],
+    ['the build keeps its token', '          persist-credentials: false\n', '', 'build leaves its token in the checkout'],
+    ['the publishing job installs', '      - name: unpack\n', '      - run: npm ci\n      - name: unpack\n', 'publish publishes, and also runs: npm ci'],
+    ['the publishing job uses an action that installs', '      - name: unpack\n', '      - uses: some/setup@v1\n      - name: unpack\n', 'publish publishes, and also uses: some/setup@v1'],
+    ['the publishing job builds', '      - name: unpack\n', '      - run: node .tropis/scripts/user-docs.mjs build --out x\n      - name: unpack\n', 'publish publishes, and also runs: node .tropis/scripts/user-docs.mjs build --out x'],
+    ['the publishing job restores a cache', '          package-manager-cache: false\n', '', 'publish publishes, and restores a cache a build can write'],
+  ])('fails when %s', (_, from, to, problem) => {
+    expect(DOCS.split(from)).toHaveLength(2);
+    expect(splitProblems(DOCS.replace(from, () => to))).toEqual([problem]);
+  });
+
+  // covers unit: documentation-is-built-without-write-access#5
+  it('fails on one job that does both', () => {
+    const both = 'jobs:\n  docs:\n    steps:\n      - run: node .tropis/scripts/user-docs.mjs build --out x\n      - run: node .tropis/scripts/user-docs.mjs publish --out x\n';
+    expect(splitProblems(both)).toEqual(['docs publishes, and also runs: node .tropis/scripts/user-docs.mjs build --out x', 'docs publishes, and also runs: node .tropis/scripts/user-docs.mjs publish --out x']);
+  });
+
+  describe('hands the folder from one job to the other', () => {
+    const { jobs } = YAML.parse(DOCS);
+    const step = (job, name) => jobs[job].steps.find((s) => s.name === name).run;
+    const inJob = (temp, run) => spawnSync('bash', ['-e', '-o', 'pipefail', '-c', run], { env: { PATH: process.env.PATH, RUNNER_TEMP: temp }, encoding: 'utf8' });
+    const listing = (dir) => readdirSync(dir, { recursive: true }).map(String).sort().map((rel) => {
+      const at = lstatSync(join(dir, rel));
+      return [rel, (at.mode & 0o777).toString(8), at.isFile() ? readFileSync(join(dir, rel), 'utf8') : 'folder'];
+    });
+    /** Packs what `fill` leaves in a build's folder, and unpacks it in a second job's. */
+    const handOver = (fill) => {
+      const [first, second] = ['build', 'publish'].map((name) => mkdtempSync(join(tmpdir(), `user-docs-${name}-`)));
+      const built = join(first, 'tropis-docs');
+      fill(built);
+      expect(inJob(first, step('build', 'pack'))).toMatchObject({ status: 0, stderr: '' });
+      // What the artifact does: the one file, in the folder the download names.
+      const upload = jobs.build.steps.find((s) => /^actions\/upload-artifact@/.test(s.uses ?? ''));
+      const download = jobs.publish.steps.find((s) => /^actions\/download-artifact@/.test(s.uses ?? ''));
+      expect(download.with.name).toBe(upload.with.name);
+      const at = (path, temp) => path.replace('${{ runner.temp }}', temp);
+      mkdirSync(at(download.with.path, second));
+      writeFileSync(join(at(download.with.path, second), 'tropis-docs.tar'), readFileSync(at(upload.with.path, first)));
+      return { built, arrived: join(second, 'tropis-docs'), result: inJob(second, step('publish', 'unpack')) };
+    };
+
+    // covers unit: documentation-is-built-without-write-access#3
+    it('as it was built: each version, hidden files, odd names and which files can be run', () => {
+      const { built, arrived, result } = handOver((dir) => {
+        for (const folder of ['1.0', 'latest', 'latest/.well-known', 'latest/empty']) mkdirSync(join(dir, folder), { recursive: true });
+        for (const file of ['index.html', 'versions.json', '1.0/index.html', 'latest/index.html', 'latest/.hidden', 'latest/.well-known/security.txt', 'latest/a: b?.txt', 'latest/run.sh']) {
+          writeFileSync(join(dir, file), `${file}\n`);
+        }
+        chmodSync(join(dir, 'latest/run.sh'), 0o755);
+      });
+      expect(result).toMatchObject({ status: 0, stdout: '', stderr: '' });
+      expect(listing(built)).toHaveLength(12);
+      expect(listing(arrived)).toEqual(listing(built));
+    });
+
+    // covers unit: documentation-is-built-without-write-access#4
+    it('as an empty one when the documentation is off, so publishing still says so', () => {
+      const { arrived, result } = handOver(() => {});
+      expect(result.status).toBe(0);
+      expect(readdirSync(arrived)).toEqual([]);
+    });
+
+    // covers unit: documentation-is-built-without-write-access#2
+    // The links stay inside the folder: some tars already unpack one that leads out as a file.
+    it.each([
+      ['a link', (dir) => symlinkSync('index.html', join(dir, 'page.html'))],
+      ['a link to a folder', (dir) => symlinkSync('.', join(dir, 'again'))],
+      ['a second name of one file', (dir) => linkSync(join(dir, 'index.html'), join(dir, 'again.html'))],
+    ])('and stops on %s', (_, plant) => {
+      const { result } = handOver((dir) => {
+        mkdirSync(dir);
+        writeFileSync(join(dir, 'index.html'), 'x\n');
+        plant(dir);
+      });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain('::error::The built documentation holds something that is neither a file nor a folder');
+    });
+  });
+
+  // covers unit: documentation-is-built-without-write-access#6
+  it('is described in the operator guide: which job has which rights, and what publish.sh installs', () => {
+    const guide = readFileSync(join(blueprint, 'templates/README.md'), 'utf8').replace(/\s+/g, ' ');
+    expect(guide).toContain('The first, `build`, installs the site generator\'s packages and builds the pages. Its token can only read the repository, and it gets none of your secrets.');
+    expect(guide).toContain('The second, `publish`, has the permissions your job grants and the secrets `pipeline/secrets.txt` lists for `docs`');
+    expect(guide).toContain('A package your script installs itself still runs with those rights');
   });
 
   // covers unit: product-docs-are-published-per-release#3

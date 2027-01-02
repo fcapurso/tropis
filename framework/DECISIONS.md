@@ -4078,7 +4078,8 @@ Built by the backlog item `product-docs-are-published-per-release`.
 
 **Covers:** user documentation, tropis-docs.yml, publish.sh, promote pipeline, tags
 
-**Status:** Amended by FW-158: the upload script receives only the secrets listed for it.
+**Status:** Amended by FW-158: the upload script receives only the secrets listed for it; and by
+FW-168: the pages are built in a job of their own, which can only read.
 
 **Context:** FW-108 builds a project's user documentation into one folder per
 major.minor version, and leaves the upload to the project. The backlog item
@@ -6685,3 +6686,39 @@ the project's own `yaml` package, so `check-version.mjs` keeps its scratch copy'
 take without them names the command to run. The check holds a merge: a workflow that the pull request
 starts has run by then. A new way to upload is a release of Tropis, and may find a step in a project
 that nothing found before.
+
+## FW-168: The documentation is built in a job that can only read, and a second job publishes the folder it is handed
+
+**Covers:** user documentation, tropis-docs.yml, publish.sh, job permissions, secrets, artifacts, compromised packages
+
+**Date:** 2027-01-02 · **Status:** Accepted; built by the backlog item
+`documentation-is-built-without-write-access`. Amends FW-109.
+
+**Context:** The one job of `tropis-docs.yml` installed the site generator's packages and then ran the
+project's upload script, so a compromised package ran with what the upload was given: often write
+access to the repository, and the secrets listed for `docs`.
+
+**Decision:** (1) `build` installs and builds. Its token can only read the repository, it names no
+secret, and its checkout keeps no token. (2) `publish` has the permissions the calling job grants and
+the secrets for `docs`. It installs and builds nothing, and restores no package cache, which a build
+can write. (3) The folder travels as one tar archive in an artifact, and `publish` refuses one that
+holds a link or a file with a second name, which the build never leaves. (4) The whole workflow runs
+once at a time, as the one job did, since a build decides from the tags whether it is the newest.
+(5) `user-docs.mjs publish` refuses a folder built before a newer major.minor was tagged: a failed
+upload can be run again alone, and would otherwise put old pages back in `latest/`. A newer patch of
+the same version is not seen, as before the split: both have one folder, and the guide says so. A newer version tagged in the
+moment between the two jobs stops the older one's upload too, and the message says what to re-run.
+
+**Alternatives considered:**
+
+- *An artifact of loose files.* It leaves out hidden files unless told, and refuses some names.
+- *No permissions at all for the build.* A private repository could not be checked out.
+- *Dropping the rights between two steps of one job.* A job's token is one for all its steps, and what
+  a step leaves running or changed on the machine is there for the next.
+- *Checking the built pages before publishing.* Nothing can tell a page a bad package changed from a
+  good one; the split protects the repository and the secrets.
+
+**Consequences:** A release costs two short jobs. A calling job that lists permissions, or whose workflow does, must include
+`contents: read`, or GitHub does not start the run; that was needed in a private repository already.
+What `publish.sh` installs itself still runs with its rights. On a runner of the project's own both
+jobs may share a machine, and the split is then weaker. The guide says all three.

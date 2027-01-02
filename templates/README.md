@@ -409,12 +409,36 @@ A release publishes the documentation. Your promote pipeline calls
         with:
           commit: <the tagged commit>
 
-That job checks the commit out with its tags, builds it, and runs
-`pipeline/docs/publish.sh <folder>`, with the secrets `pipeline/secrets.txt` lists for `docs`
-as environment variables (*The pipeline*). Your script uploads the folder to the host you
-chose, adding to what is there. Without the script, the run says the documentation was
-built but not published. Nothing builds it on a pull request or a push, so it costs one
-job per release.
+That workflow has two jobs, so that a compromised package of the site generator cannot use
+what your upload was given:
+
+- The first, `build`, installs the site generator's packages and builds the pages. Its token
+  can only read the repository, and it gets none of your secrets.
+- The second, `publish`, has the permissions your job grants and the secrets
+  `pipeline/secrets.txt` lists for `docs`, as environment variables (*The pipeline*). It
+  installs and builds nothing. It takes the folder the first one built, and runs
+  `pipeline/docs/publish.sh <folder>`.
+
+A package your script installs itself still runs with those rights, so name its exact version
+there, or use a tool the runner already has. On a runner of your own, both jobs may run on one
+machine, where what the first leaves running could reach the second. What the build made is
+published as it is: the split protects your repository and your secrets, not the pages.
+
+Your job needs no `permissions:` for this. Where the job lists some, because your script
+pushes a branch say, or its workflow does at the top, include `contents: read` or
+`contents: write`: otherwise GitHub does not start the run, and none of the promote
+pipeline's jobs run.
+
+When only the upload failed, re-run the failed job within a week. Later, or once a newer
+major.minor is released, re-run the job `build` of the same run, for as long as GitHub lets you,
+and publishing follows it. Publishing refuses pages built before that newer version, which would
+replace its pages in `latest/`. Once a newer patch of the same version is released, such as
+1.4.1 after 1.4.0, re-run neither: both have one folder, and the older pages would replace the
+newer ones.
+
+Your script uploads the folder to the host you chose, adding to what is there. Without the
+script, the run says the documentation was built but not published. Nothing builds it on a
+pull request or a push, so it costs two short jobs per release.
 
 To turn any of it off, list it in `.tropis/project.json`:
 

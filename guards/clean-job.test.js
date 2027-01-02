@@ -369,9 +369,12 @@ describe('the shipped workflows', () => {
       steps.filter((step) => /^actions\/upload-artifact@/.test(step.uses ?? '')).map((step) => ({ where, with: step.with })));
     const evidence = uploads.filter((upload) => upload.with.name.endsWith('-evidence'));
     const coverage = uploads.filter((upload) => upload.with.name.startsWith('tropis-coverage-'));
+    // The built documentation, which one job hands to the next, is no evidence.
+    const docs = uploads.filter((upload) => upload.with.name === 'tropis-docs');
     expect(evidence.length).toBeGreaterThan(0);
     expect(coverage.length).toBeGreaterThan(0);
-    expect(evidence.length + coverage.length).toBe(uploads.length);
+    expect(docs.length).toBe(1);
+    expect(evidence.length + coverage.length + docs.length).toBe(uploads.length);
     for (const upload of evidence) expect([upload.where, upload.with['retention-days']]).toEqual([upload.where, 7]);
     for (const upload of coverage) expect([upload.where, 'retention-days' in upload.with]).toEqual([upload.where, false]);
   });

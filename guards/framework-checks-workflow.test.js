@@ -196,6 +196,11 @@ describe('the caches on a self-hosted runner', () => {
     expect([...new Set(setups.map((s) => s.name))].sort()).toEqual([...SHIPPED].sort());
     for (const { name, job, step } of setups) {
       const where = `${name} ${job}`;
+      // The job that publishes the documentation uses no cache anywhere: the build before it can write one.
+      if (where === 'tropis-docs.yml publish') {
+        expect(step.with).toEqual({ 'node-version': expect.any(String), 'package-manager-cache': false });
+        continue;
+      }
       expect({ where, auto: step.with?.['package-manager-cache'] }).toEqual({ where, auto: `\${{ ${ON_GITHUB} }}` });
       if (step.with?.cache !== undefined) {
         expect({ where, cache: step.with.cache.startsWith(`\${{ ${ON_GITHUB} && hashFiles(`) }).toEqual({ where, cache: true });
