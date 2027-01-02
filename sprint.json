@@ -399,7 +399,8 @@
     ],
     "version-check-guard-fails-with-nothing-changed": [
       "Git's background upkeep (git 2.47 or later) is switched off in the check's temporary copy, rather than retrying a failed copy. The failed copy was reproduced; that it caused the 31 December failure is inferred.",
-      "The answer stays 'not now' when the second pass cannot run, and the report now says why."
+      "The answer stays 'not now' when the second pass cannot run, and the report now says why.",
+      "Left as it is: in a project whose folder is named corrected, the second pass should always fail (read from the code, not tried)."
     ]
   },
   "models": {
