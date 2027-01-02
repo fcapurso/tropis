@@ -11714,7 +11714,7 @@
 # every test runs when GitHub gives no answer at all.
 - id: main-branch-finds-the-passed-run-right-after-a-merge
   title: Right after a merge, the main branch finds the run that passed and repeats no tests
-  status: shaped
+  status: building
   value: A merge costs only the end-to-end tests still owed, as promised. Today it can cost
     all of them. Merging closes the pull request, which starts one more pipeline run on
     the same commit, and for its first seconds GitHub answers 404 when asked for that
@@ -11735,7 +11735,8 @@
   type: bug
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2027-01-02-main-branch-finds-the-passed-run-right-after-a-merge.md
 
 # Raised by adopter-053214's upstream flush (2026-12-25). Adds to FW-153 and FW-154.
 - id: tests-that-check-their-own-run-always-run-along
