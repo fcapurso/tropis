@@ -398,7 +398,8 @@
       "FW-165 amended, no new decision."
     ],
     "version-check-guard-fails-with-nothing-changed": [
-      "Git's background upkeep (git 2.47 or later) is switched off in the check's temporary copy, rather than retrying a failed copy. The failed copy was reproduced; that it caused the 31 December failure is inferred."
+      "Git's background upkeep (git 2.47 or later) is switched off in the check's temporary copy, rather than retrying a failed copy. The failed copy was reproduced; that it caused the 31 December failure is inferred.",
+      "The answer stays 'not now' when the second pass cannot run, and the report now says why."
     ]
   },
   "models": {
