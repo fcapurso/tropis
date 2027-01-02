@@ -1180,7 +1180,8 @@ What to know about it:
   shorter than six characters, and one that `pipeline/secrets.txt` names but GitHub doesn't
   give it, because only a GitHub environment holds it or nobody has set it.
 - **It compares nothing for a pull request from a fork**, and says so: the answer would tell an
-  outsider which guess at a secret was right. The status passes. It also says so when GitHub gives it no secrets, as for some of Dependabot's pull requests.
+  outsider which guess at a secret was right. The status passes. It also says so when GitHub
+  gives it no secrets, as for some of Dependabot's pull requests.
 - **A pull request cannot change it.** It runs from the main branch, checks out nothing else,
   installs nothing, and reads the pull request's commits as text. So a change to the workflow,
   to its script or to `notPasswords` counts only once it is on the main branch. Add no step to

@@ -53,9 +53,11 @@ repository on GitHub.
 
 One check is for private repositories only: the one that compares a pull request with your
 saved secrets, described below. GitHub blocks the event that starts it in a public repository.
-Setup and updates leave it out of a project that says it is public. If yours goes public later,
-run `node .tropis/scripts/saved-secrets.mjs remove`, and take the status `saved secrets` out of
-the checks your main branch requires, if you required it.
+Setup and updates leave it out of a project that says it is public, unless you edited its
+workflow. If yours goes public later, run `node .tropis/scripts/saved-secrets.mjs remove`, and
+take the status `saved secrets` out of the checks your main branch requires, if you required it.
+If it becomes private later, the operator guide says how to get the check back, under *The
+pipeline*.
 
 ## Secrets and permissions in CI
 

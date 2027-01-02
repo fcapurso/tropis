@@ -570,6 +570,27 @@ describe('a project that does without the check', () => {
   });
 
   // covers unit: a-public-repository-has-no-failed-saved-secrets-run#3
+  it('leaves no part of the entry behind, whatever comment or blank line stands in it', () => {
+    const lines = entry.trimEnd().split('\n');
+    for (const note of ['# ours', '  # ours', '    # ours', '', '\n  # ours\n']) {
+      for (let at = 1; at < lines.length; at += 1) {
+        // Inside a folded text a line starting with # is text, and one further left ends it.
+        const noted = [...lines.slice(0, at), note, ...lines.slice(at)].join('\n');
+        let was;
+        try {
+          was = YAML.parse(`triggers:\n${own('a.yml')}${noted}\n${own('b.yml')}`);
+        } catch {
+          continue;
+        }
+        const left = withoutEntry(`triggers:\n${own('a.yml')}${noted}\n${own('b.yml')}`);
+        expect([note, at, left]).toEqual([note, at, `triggers:\n${own('a.yml')}${own('b.yml')}`]);
+        expect(was.triggers).toHaveLength(3);
+        expect(entries(withoutEntry(`triggers:\n${noted}\n`))).toEqual([]);
+      }
+    }
+  });
+
+  // covers unit: a-public-repository-has-no-failed-saved-secrets-run#3
   it('keeps a list the checks can read when the entry was the only one', () => {
     for (const head of ['triggers:', 'triggers: # mine', 'triggers:\r']) {
       const text = withoutEntry(`${head}\n${entry}`);
@@ -649,6 +670,7 @@ describe('a public repository', () => {
     expect(guide).not.toMatch(/compares nothing for a pull request from a fork, or in a public/);
     const user = textOf('docs/user/data-and-security.md');
     expect(user).toContain('One check is for private repositories only');
+    expect(user).toContain('If it becomes private later');
     expect(user).not.toContain('in a public repository, it compares nothing');
     for (const page of ['data-and-security', 'troubleshooting']) expect(textOf(`docs/user/${page}.md`)).toContain(COMMAND);
   });

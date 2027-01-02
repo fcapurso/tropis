@@ -334,9 +334,12 @@ export function withoutEntry(text) {
   for (let n = at + 1; n < lines.length; n += 1) {
     const line = lines[n];
     if (startsItem(line)) {
+      // A blank line, or a comment further left, is the item's own only when more of the item follows it.
       let end = n + 1;
-      while (end < lines.length && (depth(lines[end]) < 0 || depth(lines[end]) > indent)) end += 1;
-      while (depth(lines[end - 1]) < 0) end -= 1;
+      for (let i = end; i < lines.length; i += 1) {
+        if (depth(lines[i]) > indent) end = i + 1;
+        else if (depth(lines[i]) >= 0 && !/^\s*#/.test(lines[i])) break;
+      }
       // The item's own keys stand in one column; deeper lines are a value's text.
       const column = /^ *- */.exec(line)[0].length;
       const own = lines.slice(n, end).filter((one, i) => i === 0 || depth(one) === column);
