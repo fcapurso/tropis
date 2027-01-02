@@ -50,6 +50,10 @@ a review record's *Found* opens with a `Public exposure:` line; and `/release` l
 anything private in the release window before drafting the notes. Without the key, or
 with anything but `true`, none of this happens.
 
+On GitHub, also run `node .tropis/scripts/saved-secrets.mjs remove` when you write that key:
+the check for saved secrets cannot run in a public repository (*The pipeline*). Setup does it
+with your answer, and the next update does it for a project that has not.
+
 ## What to type
 
     npm --prefix .tropis run next
@@ -1158,16 +1162,25 @@ What to know about it:
 - **It costs about one billed minute for each push to a pull request.** Every other job can
   run on a machine of your own; this one always runs on a new machine of GitHub's, because it
   is given every secret. If you don't want it, take `saved secrets` out of the ruleset if you
-  required it, then delete the workflow and its entry in `.github/workflow-triggers.yaml`. An
-  update doesn't bring the workflow back.
+  required it, then run `node .tropis/scripts/saved-secrets.mjs remove`, which deletes the
+  workflow and its entry in `.github/workflow-triggers.yaml`, and commit. An update doesn't
+  bring the workflow back.
+- **A public repository does without it.** GitHub blocks the event that starts it there, so each
+  run would fail before it has a job and the status would never appear. If you required the
+  status, every merge would wait for it. Where an owner allows the event, the check still
+  compares nothing: the answer would tell anyone which guess at a secret was right. So setup and
+  updates take the workflow and its entry out of a project whose `.tropis/project.json` says
+  `"public": true`, and keep a workflow you edited, saying so. If the repository becomes private
+  later, take that key out, copy `templates/github/tropis-saved-secrets.yml` from the Tropis
+  release you hold into `.github/workflows/`, and run
+  `node .tropis/scripts/saved-secrets.mjs record`, which adds the entry.
 - **A password that is not one of the project's saved secrets is not found**, such as one
   somebody uses to sign in or one that only stands in a file on their computer.
 - **It names what it leaves out**: a secret listed under `notPasswords`, one with a value
   shorter than six characters, and one that `pipeline/secrets.txt` names but GitHub doesn't
   give it, because only a GitHub environment holds it or nobody has set it.
-- **It compares nothing for a pull request from a fork, or in a public repository**, and says
-  so: the answer would tell an outsider which guess at a secret was right. The status passes.
-  It also says so when GitHub gives it no secrets, as for some of Dependabot's pull requests.
+- **It compares nothing for a pull request from a fork**, and says so: the answer would tell an
+  outsider which guess at a secret was right. The status passes. It also says so when GitHub gives it no secrets, as for some of Dependabot's pull requests.
 - **A pull request cannot change it.** It runs from the main branch, checks out nothing else,
   installs nothing, and reads the pull request's commits as text. So a change to the workflow,
   to its script or to `notPasswords` counts only once it is on the main branch. Add no step to

@@ -16,7 +16,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import {
-  STATUS, WORKFLOW, compareCommits, compareEvent, entryIn, leftAlone, recordTrigger, resultOf, withEntry,
+  STATUS, WORKFLOW, compareCommits, compareEvent, entryIn, leftAlone, recordTrigger, removeCheck, resultOf, withEntry,
+  withoutEntry,
 } from '../scripts/saved-secrets.mjs';
 import { createSearch } from '../scripts/find-secrets.mjs';
 import { SAVED_SECRETS } from '../scripts/main-status.mjs';
@@ -377,7 +378,7 @@ describe('the steps', () => {
   it('says how it is used', () => {
     for (const args of [[], ['toString'], ['compare', 'more']]) {
       const r = spawnSync('node', [SCRIPT, ...args], { env: ENV, encoding: 'utf8' });
-      expect([r.status, r.stderr]).toEqual([2, 'usage: node .tropis/scripts/saved-secrets.mjs prepare | compare | report | record\n']);
+      expect([r.status, r.stderr]).toEqual([2, 'usage: node .tropis/scripts/saved-secrets.mjs prepare | compare | report | record | remove\n']);
     }
   });
 });
@@ -535,6 +536,119 @@ describe("the entry in a project's record of triggers", () => {
     expect(recordTrigger(dir, TEMPLATE)).toBe('cannot');
     expect(readFileSync(join(dir, '.github/workflow-triggers.yaml'), 'utf8')).toBe('triggers: none\n');
     expect(entryIn(TEMPLATE)).toMatch(/^ {2}- workflow: tropis-saved-secrets\.yml\n/);
+  });
+});
+
+describe('a project that does without the check', () => {
+  const RECORD = '.github/workflow-triggers.yaml';
+  const own = (name) => `  # About ${name}.\n  - workflow: ${name}\n    event: schedule\n    starts: >-\n      Nightly.\n\n      workflow: ${WORKFLOW} is another.\n    bills: A minute.\n    why: A report.\n`;
+  const entry = entryIn(TEMPLATE);
+  const entries = (text) => YAML.parse(text).triggers.map(({ workflow }) => workflow);
+
+  // covers unit: a-public-repository-has-no-failed-saved-secrets-run#3
+  it('loses its entry, and nothing else of the record', () => {
+    const forms = {
+      last: ['', `${own('a.yml')}`, ''],
+      first: ['', '', own('a.yml')],
+      between: ['# mine\n', own('a.yml'), own('b.yml')],
+      'before another key': ['', own('a.yml'), 'other: 1\n'],
+      'before a blank line and a comment': ['', own('a.yml'), '\n# the end\n'],
+    };
+    for (const [form, [head, before, after]] of Object.entries(forms)) {
+      const [start, end] = [`${head}triggers:\n${before}`, after];
+      for (const change of [(t) => t, (t) => t.replaceAll('\n', '\r\n'), (t) => t.replace(/^ {2}(?=\S| {2})/gm, '')]) {
+        const left = withoutEntry(change(`${start}${entry}${end}`));
+        expect([form, left]).toEqual([form, change(`${start}${end}`)]);
+      }
+    }
+    for (const quoted of [`"${WORKFLOW}"`, `'${WORKFLOW}'`, `${WORKFLOW} # Tropis's`]) {
+      expect(withoutEntry(`triggers:\n${own('a.yml')}${entry.replace(WORKFLOW, quoted)}`)).toBe(`triggers:\n${own('a.yml')}`);
+    }
+    for (const one of [`  - { event: pull_request_target, workflow: ${WORKFLOW} }\n`, `  - event: pull_request_target\n    workflow: ${WORKFLOW}\n    why: a\n`]) {
+      expect(withoutEntry(`triggers:\n${one}${own('a.yml')}`)).toBe(`triggers:\n${own('a.yml')}`);
+    }
+  });
+
+  // covers unit: a-public-repository-has-no-failed-saved-secrets-run#3
+  it('keeps a list the checks can read when the entry was the only one', () => {
+    for (const head of ['triggers:', 'triggers: # mine', 'triggers:\r']) {
+      const text = withoutEntry(`${head}\n${entry}`);
+      expect(entries(text)).toEqual([]);
+      expect(triggerFindings([], text)).toEqual([]);
+      expect(entries(withEntry(text, TEMPLATE))).toEqual([WORKFLOW]);
+    }
+  });
+
+  it('takes out what was put in', () => {
+    for (const text of [`triggers:\n${own('a.yml')}`, `# mine\ntriggers:\n${own('a.yml')}${own('b.yml')}`]) {
+      expect(withoutEntry(withEntry(text, TEMPLATE))).toBe(text);
+    }
+  });
+
+  it('leaves alone a record that has no entry, or one it could break', () => {
+    for (const text of ['', 'triggers: none\n', `triggers:\n${own('a.yml')}`, `# workflow: ${WORKFLOW}\ntriggers: []\n`, `triggers:\n  - workflow: ${WORKFLOW}.bak\n`]) {
+      expect([text, withoutEntry(text)]).toEqual([text, text]);
+    }
+    for (const text of [`triggers: [{ workflow: ${WORKFLOW} }]\n`, `triggers: [\n  { workflow: ${WORKFLOW} }]\n`, `triggers:\n  a:\n    workflow: ${WORKFLOW}\n`, `- workflow: ${WORKFLOW}\n`]) {
+      expect([text, withoutEntry(text)]).toEqual([text, null]);
+    }
+  });
+
+  const run = (dir) => {
+    const r = spawnSync(process.execPath, [SCRIPT, 'remove'], { cwd: dir, env: ENV, encoding: 'utf8' });
+    return [r.status, r.stdout, r.stderr];
+  };
+  const project = (files) => {
+    const dir = scratch();
+    git(dir, ['init', '-q']);
+    put(dir, files);
+    return dir;
+  };
+  const required = `saved-secrets: If your main branch requires the status "${STATUS}", take it out of the required checks: nothing sets it now, and it would hold every merge.\n`;
+
+  // covers integration: a-public-repository-has-no-failed-saved-secrets-run#3
+  it('runs one command, which says what to do on GitHub', () => {
+    const other = '.github/workflows/a.yml';
+    const dir = project({ [`.github/workflows/${WORKFLOW}`]: WORKFLOW_TEXT, [other]: 'on: schedule\n', [RECORD]: `triggers:\n${own('a.yml')}${entry}` });
+    expect(run(dir)).toEqual([0, `saved-secrets: removed .github/workflows/${WORKFLOW} and its entry in ${RECORD}.\n${required}`, '']);
+    expect(existsSync(join(dir, '.github/workflows', WORKFLOW))).toBe(false);
+    expect(existsSync(join(dir, other))).toBe(true);
+    expect(readFileSync(join(dir, RECORD), 'utf8')).toBe(`triggers:\n${own('a.yml')}`);
+    expect(run(dir)).toEqual([0, 'saved-secrets: nothing to remove.\n', '']);
+    expect(removeCheck(project({ 'a.txt': 'a\n' }))).toEqual({ workflow: false, entry: 'none' });
+  });
+
+  it('is told when the entry is left to take out by hand', () => {
+    const text = `triggers: [{ workflow: ${WORKFLOW} }]\n`;
+    const dir = project({ [`.github/workflows/${WORKFLOW}`]: WORKFLOW_TEXT, [RECORD]: text });
+    const [status, said, left] = run(dir);
+    expect([status, said]).toEqual([1, `saved-secrets: removed .github/workflows/${WORKFLOW}.\n${required}`]);
+    expect(left).toBe(`saved-secrets: ${RECORD} has a shape this cannot edit, and the framework checks fail until the entry of ${WORKFLOW} is taken out of its list by hand.\n`);
+    expect(readFileSync(join(dir, RECORD), 'utf8')).toBe(text);
+  });
+});
+
+describe('a public repository', () => {
+  const COMMAND = 'node .tropis/scripts/saved-secrets.mjs remove';
+  const textOf = (path) => readFileSync(join(source, path), 'utf8').replace(/\s+/g, ' ');
+
+  // covers unit: a-public-repository-has-no-failed-saved-secrets-run#2
+  it('is set up without the check', () => {
+    const stage = textOf('commands/bootstrap.md').split('## Stage 3b')[1];
+    expect(stage.slice(stage.indexOf('On yes, write'), stage.indexOf('On no, write nothing'))).toContain(`run \`${COMMAND}\``);
+  });
+
+  // covers unit: a-public-repository-has-no-failed-saved-secrets-run#4
+  it('is told that it does without the check, and how a private one gets it back', () => {
+    const guide = textOf('templates/README.md');
+    for (const said of ['**A public repository does without it.**', 'the status would never appear', 'If the repository becomes private later', COMMAND]) {
+      expect([said, guide.includes(said)]).toEqual([said, true]);
+    }
+    expect(guide).not.toMatch(/compares nothing for a pull request from a fork, or in a public/);
+    const user = textOf('docs/user/data-and-security.md');
+    expect(user).toContain('One check is for private repositories only');
+    expect(user).not.toContain('in a public repository, it compares nothing');
+    for (const page of ['data-and-security', 'troubleshooting']) expect(textOf(`docs/user/${page}.md`)).toContain(COMMAND);
   });
 });
 

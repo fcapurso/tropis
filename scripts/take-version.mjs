@@ -70,7 +70,9 @@
  * Where the project has `.github/workflows/tropis-saved-secrets.yml`, which starts by itself,
  * its entry is added to `.github/workflow-triggers.yaml`, unless one is there
  * (saved-secrets.mjs, FW-163). A record of another shape is left alone, and the entry is
- * printed under Needs a decision.
+ * printed under Needs a decision. A project whose settings say `"public": true` loses that
+ * workflow and its entry instead, and a later take does not mention them: GitHub blocks the
+ * event there. A workflow the project edited is kept, and named under Needs a decision.
  *
  * The take that brings `.tropis/scripts/workflow-uploads.mjs` writes the uploads of the
  * project's own workflows into `allowedUploads` in `.tropis/project.json`, unless the
@@ -114,7 +116,9 @@ import {
   blocks, carryBlocks, carryFillIns, fingerprint, recordOf,
 } from './installed-files.js';
 import { FIRST_NOT_PASSWORDS } from './evidence-check.mjs';
-import { entryIn, recordTrigger } from './saved-secrets.mjs';
+import {
+  BY_HAND, NOT_REQUIRED, WORKFLOW as SAVED_SECRETS, entryIn, recordTrigger, removeCheck,
+} from './saved-secrets.mjs';
 import { GuideError, offersIn } from './operator-guide.mjs';
 import { leftoverReferences, stateOf } from './leftover-references.mjs';
 import { checkStamp, joinAdditions } from './rule-areas.js';
@@ -468,10 +472,12 @@ export function takeVersion({ project, from = null, acceptBreaking = false, pack
 
   const move = settingsToMove(project);
   // The settings as they will stand after the take: the moved file's keys included.
-  const userDocs = settingsOf(move.settings !== null
+  const settingsText = move.settings !== null
     ? JSON.stringify(move.settings)
-    : readText(join(project, '.tropis/project.json')));
+    : readText(join(project, '.tropis/project.json'));
+  const userDocs = settingsOf(settingsText);
   if (userDocs.error) refuse(userDocs.error);
+  const isPublic = JSON.parse(settingsText ?? '{}')?.public === true;
 
   let secrets;
   try {
@@ -497,7 +503,7 @@ export function takeVersion({ project, from = null, acceptBreaking = false, pack
     const replayDay = keptDay ?? (replayDayNew ? projectToday(project) : null);
     const applied = apply({
       project, target, held, fromRecord, baseline, next, nextFiles, projectSettings,
-      projectAreas, move, userDocsOff: userDocs.off, replayDay, replayDayNew, secrets, packages,
+      projectAreas, move, userDocsOff: userDocs.off, replayDay, replayDayNew, secrets, packages, isPublic,
     });
     return {
       status: applied.status,
@@ -902,6 +908,34 @@ function recordSavedSecrets(project, next) {
   };
 }
 
+const SAVED_SECRETS_PATH = `.github/workflows/${SAVED_SECRETS}`;
+
+/**
+ * Takes the saved secrets check out of a public project, where GitHub blocks the event that
+ * starts it and its script compares nothing. A workflow the project edited is kept. Returns
+ * whether the take has nothing more to do with the workflow, the report's lines, and what is
+ * left to a person.
+ */
+function dropSavedSecrets(project, baseline, nextFiles) {
+  const text = readText(join(project, SAVED_SECRETS_PATH));
+  const shipped = [baseline[SAVED_SECRETS_PATH], nextFiles[SAVED_SECRETS_PATH]];
+  const why = 'GitHub blocks the event that starts it in a public repository';
+  if (text !== null && !shipped.includes(fingerprint(text))) {
+    return {
+      dropped: false,
+      lines: [],
+      decision: `${SAVED_SECRETS_PATH} — kept because you changed it, but ${why}. To take it and its entry out: node .tropis/scripts/saved-secrets.mjs remove`,
+    };
+  }
+  const { workflow, entry } = removeCheck(project);
+  const done = [...(workflow ? [SAVED_SECRETS_PATH] : []), ...(entry === 'removed' ? ['its entry in .github/workflow-triggers.yaml'] : [])];
+  return {
+    dropped: true,
+    lines: done.length > 0 ? [`removed ${done.join(' and ')}: ${why}`, NOT_REQUIRED] : [],
+    decision: entry === 'cannot' ? BY_HAND : null,
+  };
+}
+
 const UPLOADS_SCRIPT = '.tropis/scripts/workflow-uploads.mjs';
 
 /**
@@ -1134,6 +1168,8 @@ function apply(input) {
   } = input;
   const projectAreas = input.projectAreas ?? {};
   const move = input.move ?? { settings: null, setup: false };
+  // Before the state is read: the operator guide goes on naming the workflow, rightly.
+  const check = input.isPublic ? dropSavedSecrets(project, baseline, nextFiles) : null;
   const before = stateOf(project);
   const replaced = [];
   const added = [];
@@ -1164,6 +1200,7 @@ function apply(input) {
 
   const paths = [...new Set([...Object.keys(baseline), ...Object.keys(nextFiles)])].sort();
   for (const rel of paths) {
+    if (rel === SAVED_SECRETS_PATH && check?.dropped) continue;
     const inB = rel in baseline;
     const inN = rel in nextFiles;
     const dest = abs(project, rel);
@@ -1430,6 +1467,7 @@ function apply(input) {
   list('Test strategy', shipLine.lines);
   list('Test evidence', firstNames);
   list('Workflow triggers', trigger.lines);
+  list('Check for saved secrets', check?.lines ?? []);
   list('Uploads in your own workflows', uploads.lines);
   list('Fill-ins', fillInLines(fillIns));
   list('Needs a decision', [
@@ -1443,6 +1481,7 @@ function apply(input) {
     ...(hookList?.decision ? [hookList.decision] : []),
     ...(shipLine.decision ? [shipLine.decision] : []),
     ...(trigger.decision ? [trigger.decision] : []),
+    ...(check?.decision ? [check.decision] : []),
     ...leftovers.map(leftoverLine),
   ]);
   if (entry.reports.length > 0) lines.push(...entry.reports, '');

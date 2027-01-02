@@ -54,7 +54,7 @@ triggers:
       A push cancels the run it replaces.
     bills: >-
       About a minute for each push to a pull request, always on GitHub's own machines.
-      Nothing in a public repository, where GitHub blocks this trigger unless it is allowed.
+      A public repository does without this workflow: GitHub blocks its trigger there.
     why: >-
       A value of one of the project's secrets is found before it is merged, by a check the
       pull request cannot change.

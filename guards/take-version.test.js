@@ -905,6 +905,74 @@ describe('take-version.mjs', () => {
       expect(existsSync(join(w.project, WORKFLOW))).toBe(false);
       expect(read(w.project, RECORD)).toBe(OWN);
     }), SLOW);
+
+    describe('in a project that says it is public', () => {
+      const makePublic = (w) => {
+        edit(w.project, '.tropis/project.json', (t) => JSON.stringify({ ...JSON.parse(t), public: true }));
+        w.commit('public');
+      };
+
+      // covers integration: a-public-repository-has-no-failed-saved-secrets-run#1
+      it('goes with the workflow, and no later take mentions either', () => inWorld({}, (w) => {
+        edit(w.project, RECORD, (t) => t.replace('triggers:\n', `${OWN}`));
+        makePublic(w);
+        w.release('v0.2.1', (root) => { bumpNext(root); edit(root, `templates/github/tropis-saved-secrets.yml`, (t) => `${t}# newer\n`); });
+        const r = w.take('v0.2.1');
+        expect([r.status, r.stderr]).toEqual([0, '']);
+        expect(r.stdout).toContain(`Check for saved secrets:\n  removed ${WORKFLOW} and its entry in ${RECORD}: GitHub blocks the event that starts it in a public repository\n  If your main branch requires the status "saved secrets", take it out`);
+        expect(r.stdout.split('tropis-saved-secrets')).toHaveLength(2);
+        expect(existsSync(join(w.project, WORKFLOW))).toBe(false);
+        expect(YAML.parse(read(w.project, RECORD)).triggers.map(({ workflow }) => workflow)).toEqual(['own.yml']);
+        w.commit('taken');
+        w.release('v0.2.2', bumpNext);
+        const later = w.take('v0.2.2').stdout;
+        expect(later).not.toMatch(/saved.secrets/);
+        expect(existsSync(join(w.project, WORKFLOW))).toBe(false);
+      }), SLOW);
+
+      // covers integration: a-public-repository-has-no-failed-saved-secrets-run#1
+      it('is never added when the release that brings the workflow arrives', () => inWorld({}, (w) => {
+        makePublic(w);
+        const r = before(w, OWN);
+        expect([r.status, r.stderr]).toEqual([0, '']);
+        expect(r.stdout).not.toContain('tropis-saved-secrets');
+        expect(existsSync(join(w.project, WORKFLOW))).toBe(false);
+        expect(read(w.project, RECORD)).toBe(OWN);
+      }), SLOW);
+
+      // covers integration: a-public-repository-has-no-failed-saved-secrets-run#1
+      it('stays with a workflow the project edited, and the report says why it is of no use', () => inWorld({}, (w) => {
+        edit(w.project, WORKFLOW, (t) => `${t}# ours\n`);
+        makePublic(w);
+        const record = read(w.project, RECORD);
+        w.release('v0.2.1', bumpNext);
+        const r = w.take('v0.2.1');
+        expect(r.status).toBe(0);
+        expect(read(w.project, WORKFLOW)).toMatch(/# ours\n$/);
+        expect(read(w.project, RECORD)).toBe(record);
+        expect(r.stdout.slice(r.stdout.indexOf('Needs a decision:'))).toContain(`${WORKFLOW} — kept because you changed it, but GitHub blocks the event that starts it in a public repository. To take it and its entry out: node .tropis/scripts/saved-secrets.mjs remove\n`);
+      }), SLOW);
+
+      it('is left to a person in a shape it cannot edit', () => inWorld({}, (w) => {
+        write(w.project, RECORD, 'triggers: [{ workflow: tropis-saved-secrets.yml }]\n');
+        makePublic(w);
+        w.release('v0.2.1', bumpNext);
+        const r = w.take('v0.2.1');
+        expect(existsSync(join(w.project, WORKFLOW))).toBe(false);
+        expect(r.stdout.slice(r.stdout.indexOf('Needs a decision:'))).toContain(`${RECORD} has a shape this cannot edit`);
+      }), SLOW);
+    });
+
+    // covers integration: a-public-repository-has-no-failed-saved-secrets-run#1
+    it.each([['says nothing', undefined], ['says false', false], ['says "true" as text', 'true']])('stays in a project that %s about being public', (_, value) => inWorld({}, (w) => {
+      if (value !== undefined) edit(w.project, '.tropis/project.json', (t) => JSON.stringify({ ...JSON.parse(t), public: value }));
+      const record = read(w.project, RECORD);
+      if (value !== undefined) w.commit('private');
+      w.release('v0.2.1', bumpNext);
+      expect(w.take('v0.2.1').stdout).not.toContain('Check for saved secrets');
+      expect(existsSync(join(w.project, WORKFLOW))).toBe(true);
+      expect(read(w.project, RECORD)).toBe(record);
+    }), SLOW);
   });
 
   describe('the first record of what the project\'s own workflows upload', () => {

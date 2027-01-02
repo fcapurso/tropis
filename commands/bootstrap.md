@@ -77,7 +77,10 @@ Ask where the repository is hosted, and whether it is or will be public. On yes,
 may have written the name). From then on the agent is told at
 every `git commit` and `git push` to read what is going out for private material, a
 review record says the diff was read, and `/release` lists anything private in the window
-before drafting. On no, write nothing: a project whose `.tropis/project.json` holds no `"public": true` is
+before drafting. On yes, also run `node .tropis/scripts/saved-secrets.mjs remove` and commit
+what it changes with the setup: GitHub blocks the event that starts the workflow
+`tropis-saved-secrets.yml` in a public repository, so every run of it would fail, and its
+status must not be required there. On no, write nothing: a project whose `.tropis/project.json` holds no `"public": true` is
 not public.
 
 **The merge commands.** From the host's answer, write the project's merge commands into
