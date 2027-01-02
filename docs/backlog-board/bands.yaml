@@ -137,16 +137,6 @@ living-documents-stay-current:
   seen:
     status: idea
     blockers: []
-log-filter-reads-the-rarer-forms-of-a-header:
-  band: B
-  value: 2
-  valueWhy: "A token nobody saved as a secret can still be printed, but only in forms seldom met."
-  effort: 3
-  effortWhy: "Several forms, each with tests, in a filter that must stay fast and let ordinary lines through."
-  verdict: "Do next. The common forms are covered, so this closes the rest; each form needs a test that an ordinary line like it still passes."
-  seen:
-    status: idea
-    blockers: []
 one-test-run-says-what-it-found-before-deploying:
   band: B
   value: 2

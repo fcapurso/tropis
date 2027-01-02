@@ -32,7 +32,10 @@ import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import { fileURLToPath } from 'node:url';
 import { SettingsError, evidenceSettings, placeOf } from './evidence-check.mjs';
-import { SHORTEST, base64Forms, createSearch, formsOf, isOrdinary, uncolour } from './find-secrets.mjs';
+import {
+  MOST_BETWEEN, SHORTEST, base64Forms, createSearch, formsOf, inputAt, isOrdinary, keyAfter, nameBefore,
+  namedKeyAfter, uncolour,
+} from './find-secrets.mjs';
 import { KEY_HEADER } from './known-keys.mjs';
 
 const GONE = '[removed]';
@@ -62,6 +65,8 @@ const LIST_BEGINS = /(?:cookies|cookie2?|authorization|api-key|(?:auth|access|se
 /** Where the secret follows within a few lines: a header, an option or a field still to get its value, a call still open. */
 const NEAR_BEGINS = /(?:cookie2?|authorization|api-key|(?:auth|access|session|security|private|vault)-token)["'`]?\]?\s*(?:=>|[:=,])?\s*$|(?:selector|locator)["']?\s{0,5}:.*["'],?\s*$|(?:getBy\w+|locator)\(.*\)\s*\.?\s*$|\b(?:fill|type|pressSequentially)\([^)]*$|[:(]\s*$/i;
 const NEAR_LINES = 8;
+/** A header's name on a line of its own, whose value may be all of the next. */
+const NAME_ALONE = /^\s*(?:set-cookie2?|cookie|[\w-]*(?:authorization|api-key|-token)):?\s*$/i;
 /** A command that goes on in the next line. */
 const GOES_ON = /\\\s*$/;
 /** A line that can end what a line before it began: it quotes something, or gives an option or a field its value. */
@@ -70,10 +75,16 @@ const ENDS = /["'`]|^\s*- text:|\bvalue\s*=|\s-[a-zA-Z]*[bu]|--(?:cookie|user)\b
  * Lines printed only once a later one has come, each with what that one holds: a value whose name
  * or use comes after it, as Node.js prints a cookie, and an element printed an attribute a line.
  */
+const VALUE_BEGINS = /(?:^|[\s{,[(])["']?value["']?\s{0,5}:\s{0,5}["'`][^}]*$/;
 const HOLDS = [
-  { from: /(?:^|[\s{,[(])["']?value["']?\s{0,5}:\s{0,5}["'`][^}]*$/, to: '}' },
-  { from: /<input\b[^<>]*$/i, to: '>' },
+  { begins: (text) => VALUE_BEGINS.test(text), ends: (lines) => lines.at(-1).includes('}') },
+  { begins: inputIsOpen, ends: (lines) => !inputIsOpen(lines.join('\n')) },
 ];
+/** Whether the text stops inside its last `<input`. */
+function inputIsOpen(text) {
+  const at = text.toLowerCase().lastIndexOf('<input');
+  return at >= 0 && !/\w/.test(text[at + 6] ?? '') && inputAt(text, at + 6)?.ends === false;
+}
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -136,25 +147,6 @@ function commandIn(line) {
 
 /** The workflow commands GitHub knows, whose names stay as they are. */
 const COMMANDS = /^(?:error|warning|notice|debug|group|endgroup|section|command|echo|set-output|save-state|set-env|add-path|add-mask|stop-commands|add-matcher|remove-matcher)$/i;
-
-/** What a line inside a private key holds, less the quotes and marks a source file puts around it. */
-const keyText = (line) => (line.length > 10000 ? line.trim()
-  : uncolour(line).replace(/^(?:\/\/\s|[\s"'`,#*>|+])+/, '').replace(/(?:\\[nr]|["'`,;)|\\\s+])+$/, ''));
-const KEY_FIELD = /^(?:Proc-Type|DEK-Info|Version|Comment|Hash|MessageID|Charset|X-[\w-]+): /;
-/**
- * Where a private key stands after one more line of it, or null when the line is none of it. A
- * header alone, in an error, is followed by ordinary lines: only long runs of base64 are a key's,
- * and after them one shorter run, its last line, and a checksum.
- * @param {'begun' | 'body' | 'last'} state
- */
-function keyAfter(state, line) {
-  const text = keyText(line);
-  if (text === '') return state;
-  if (state === 'begun' && KEY_FIELD.test(text)) return state;
-  if (state !== 'last' && /^[A-Za-z0-9+/=]{20,}$/.test(text)) return 'body';
-  if (state === 'body' && /^[A-Za-z0-9+/=]+$/.test(text)) return 'last';
-  return state !== 'begun' && /^=[A-Za-z0-9+/]{4}$/.test(text) ? 'last' : null;
-}
 
 /**
  * What takes the secrets out of texts, and remembers each value it met in any of them.
@@ -285,15 +277,19 @@ export function createLogFilter({ secrets = {}, notPasswords = [], allowedKeys =
     let partial = '';
     let dropping = false;
     let key = null;
+    // What takes the name off a line of the key, where its first line began with one, and how
+    // many lines without it came since.
+    let named = null;
+    let between = 0;
     let held = [];
-    let heldTo = '';
+    let heldTo = null;
     let heldEnds = [];
     const context = [];
 
     /** What was printed that `lines` can go on from, or nothing. */
     const contextFor = (lines) => {
       const plain = lines.map(uncolour);
-      if (!plain.some((line) => ENDS.test(line))) return '';
+      if (!plain.some((line) => ENDS.test(line))) return context.at(-1)?.name ? `${context.at(-1).text}\n` : '';
       const endsCall = plain.some((line) => CALL_ENDS.test(line));
       let chain = context.length;
       while (chain > 0 && context[chain - 1].goesOn) chain -= 1;
@@ -304,7 +300,7 @@ export function createLogFilter({ secrets = {}, notPasswords = [], allowedKeys =
     const printed = (lines, ends) => {
       for (const line of lines) {
         const text = uncolour(line).slice(0, LONGEST_CONTEXT_LINE);
-        context.push({ text, call: CALL_BEGINS.test(text), list: LIST_BEGINS.test(text), near: NEAR_BEGINS.test(text), goesOn: GOES_ON.test(text) });
+        context.push({ text, call: CALL_BEGINS.test(text), list: LIST_BEGINS.test(text), near: NEAR_BEGINS.test(text), goesOn: GOES_ON.test(text), name: NAME_ALONE.test(text) });
       }
       if (context.length > CONTEXT_LINES) context.splice(0, context.length - CONTEXT_LINES);
       return lines.map((line, i) => `${line}${ends[lines.length === ends.length ? i : ends.length - 1]}`).join('');
@@ -358,13 +354,29 @@ export function createLogFilter({ secrets = {}, notPasswords = [], allowedKeys =
         return `${release()}${cleanCommand(given, command)}${end}`;
       }
       let text = given;
-      if (key !== null) {
-        const over = given.indexOf('-----END');
-        key = over >= 0 ? null : keyAfter(key, given);
-        if (over >= 0 || (key !== null && given.trim() !== '')) count(['a private key']);
-        if (key !== null) return `${release()}${printed([given.trim() === '' ? given : GONE], [end])}`;
+      let own = null;
+      let other = false;
+      if (key !== null && named !== null) {
+        own = named(uncolour(given));
+        const goesOn = own === null ? keyAfter(key, given) !== null : own.text.includes('-----END') || namedKeyAfter(key, own.text) !== null;
+        // `KEY=` stands before the first line only: then the next has no name.
+        if (own === null && key === 'begun' && between === 0 && given.trim() !== '' && (goesOn || /-----END [A-Z0-9 ]{0,40}PRIVATE KEY/.test(given))) named = null;
+        // Another program's line, between two of the key's.
+        else other = own === null || !goesOn;
+      }
+      if (other) {
+        if (given.trim() !== '') between += 1;
+        if (between >= MOST_BETWEEN) key = null;
+      } else if (key !== null) {
+        between = 0;
+        const [name, rest] = own === null ? ['', given] : [own.name, own.text];
+        const over = rest.indexOf('-----END');
+        if (over >= 0) key = null;
+        else key = own === null ? keyAfter(key, rest) : namedKeyAfter(key, rest);
+        if (over >= 0 || (key !== null && rest.trim() !== '')) count(['a private key']);
+        if (key !== null) return `${release()}${printed([rest.trim() === '' ? given : `${name}${GONE}`], [end])}`;
         // What follows its end is read like any line.
-        if (over >= 0) text = `${GONE}${given.slice(over)}`;
+        if (over >= 0) text = `${name}${GONE}${rest.slice(over)}`;
       }
       const header = [...text.matchAll(KEY_HEADER)].at(-1);
       if (header !== undefined) {
@@ -372,6 +384,8 @@ export function createLogFilter({ secrets = {}, notPasswords = [], allowedKeys =
         const over = text.indexOf('-----END', from);
         const rest = text.slice(from, over < 0 ? undefined : over);
         key = over < 0 ? keyAfter('begun', rest) : null;
+        named = nameBefore(uncolour(text.slice(0, header.index)));
+        between = 0;
         if (rest.length >= 40) {
           text = `${text.slice(0, from)}${GONE}${over < 0 ? '' : text.slice(over)}`;
           count(['a private key']);
@@ -380,11 +394,11 @@ export function createLogFilter({ secrets = {}, notPasswords = [], allowedKeys =
       if (held.length > 0) {
         held.push(text);
         heldEnds.push(end);
-        return uncolour(text).includes(heldTo) || held.length >= MOST_HELD ? release() : '';
+        return heldTo(held.map(uncolour)) || held.length >= MOST_HELD ? release() : '';
       }
-      const hold = HOLDS.find(({ from }) => from.test(uncolour(text)));
+      const hold = HOLDS.find(({ begins }) => begins(uncolour(text)));
       if (hold !== undefined) {
-        heldTo = hold.to;
+        heldTo = hold.ends;
         held.push(text);
         heldEnds.push(end);
         return '';

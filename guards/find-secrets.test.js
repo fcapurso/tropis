@@ -4,6 +4,7 @@
  * counts as a cookie, a sign-in header, a token or a typed password, and what does not. Not
  * installed. Every secret here is made up, and none that a scanner knows stands whole.
  */
+import { createHash } from 'node:crypto';
 import { inspect } from 'node:util';
 import { createSearch, formsOf, typedValues } from '../scripts/find-secrets.mjs';
 
@@ -104,6 +105,65 @@ describe('cookies and sign-in headers', () => {
     ['a cookie being cleared', 'set-cookie: sid=; Max-Age=0; Path=/'],
     ['a quoted line in code', "body: 'cookie: a=[removed]; b=***',contentType:'text/plain'"],
     ['an empty header', 'cookie:\nauthorization:\n'],
+  ])('no hit in %s', (_, text) => {
+    expect(kinds(text)).toEqual([]);
+  });
+});
+
+describe('the rarer forms of a header, a key and an element', () => {
+  const KEY = 'Zt93kfPq28LmVb6Yw1nC4e';
+  const MARK = (word) => `-----${word} ${'PRIVATE KEY'}-----`;
+  const BODY = Array.from({ length: 3 }, (_, i) => `${'QmFzZTY0'.repeat(7)}made${i}`);
+  // covers unit: log-filter-reads-the-rarer-forms-of-a-header#1, log-filter-reads-the-rarer-forms-of-a-header#2, log-filter-reads-the-rarer-forms-of-a-header#3
+  it.each([
+    ['a sign-in header', `sent \`x-api-key: ${KEY}\` to it`],
+    ['a sign-in header', `"the call with 'x-api-key: ${KEY}' failed"`],
+    ['a sign-in header', `curl -H 'X-Api-Key: ${KEY}'; echo done`],
+    ['a sign-in header', `"authorization: Digest username="robin", response="${KEY}""`],
+    ['a sign-in header', `rawHeaders: [\n  'Host',\n  'x',\n  'X-Api-Key',\n  '${KEY}'\n]`],
+    ['a sign-in header', `Host\nx\nX-Api-Key\n${KEY}\n`],
+    ['a cookie', `cookie: prefs={"id":"${KEY}"}`],
+    ['a cookie', `Cookie\nsid=${KEY}\n`],
+    ['a sign-in header', `[(b'x-api-key', b'${KEY}')]`],
+    ['a sign-in header', `['x-api-key', '/${KEY}==']`],
+    ['a sign-in header', `'cookie: a=***, x-api-key: ${KEY}'`],
+  ])('%s counts in %s', (kind, text) => {
+    expect(kinds(text)).toEqual([kind]);
+  });
+
+  // covers unit: log-filter-reads-the-rarer-forms-of-a-header#4
+  it('a private key behind a name or a time, also between another program\'s lines, and one the project allows is none', () => {
+    const lines = [MARK('BEGIN'), ...BODY, MARK('END')];
+    const plain = createSearch().inText(lines.join('\n'));
+    expect(plain).toHaveLength(1);
+    for (const text of [
+      lines.map((line) => `web-1  | ${line}`).join('\n'),
+      lines.map((line, i) => `2031-01-01T00:00:0${i}Z ${line}`).join('\n'),
+      lines.flatMap((line, i) => [`web-1  | ${line}`, `db-1   | checkpoint ${i}`]).join('\n'),
+      lines.flatMap((line, i) => [`10:00:0${i} web-1 | ${line}`, `10:00:0${i} db-1 | ready ${i}`, `10:00:0${i} web-1 | ready`]).join('\n'),
+    ]) {
+      expect(kinds(text)).toEqual(plain);
+      const allowedKeys = [{ kind: 'private key', sha256: createHash('sha256').update(BODY.join('')).digest('hex') }];
+      expect(kinds(text, { allowedKeys })).toEqual([]);
+    }
+    expect(kinds(`web-1  | ${MARK('BEGIN')}\n${'db-1   | checkpoint\n'.repeat(30)}web-1  | ready`)).toEqual([]);
+  });
+
+  // covers unit: log-filter-reads-the-rarer-forms-of-a-header#5
+  it('a password in an element with a greater-than sign inside an attribute', () => {
+    expect(typedValues('<input pattern="a>b" type="password" value="Zq8made99x">')).toEqual(['Zq8made99x']);
+    expect(typedValues('<input\n  type="password"\n  title="it\'s > 1"\n  value="Zq8made99x"\n/>')).toEqual(['Zq8made99x']);
+    expect(typedValues('<input pattern="a>b" type="text" value="Zq8made99x">')).toEqual([]);
+  });
+
+  // covers unit: log-filter-reads-the-rarer-forms-of-a-header#6
+  it.each([
+    ['names in a list', '["authorization","x-amz-content-sha256","x-ms-version-2","x-api-key","content-md5","cookie"]'],
+    ['names, a path and a word in code', "['authorization', './auth-list2.js', 'x-api-key', 'accessToken2', 'x-auth-token', 'https://shop.example.com/v1']"],
+    ['headings', 'Authorization\nBearer tokens are described in chapter 12\nX-Api-Key\nyour-key-1234\nCookie\nSettings = 3\n'],
+    ['a cleaned cookie with quotes', 'cookie: prefs={"id":"[removed]"}; sid="***"'],
+    ['cleaned forms', '`x-api-key: [removed]`; "a \'authorization: Bearer [removed]\' b"'],
+    ['a cleaned digest header', 'authorization: Digest username="robin", response="[removed]"'],
   ])('no hit in %s', (_, text) => {
     expect(kinds(text)).toEqual([]);
   });

@@ -31,6 +31,12 @@ For the full development history, see the git log.
   works only in a private repository, so a public project no longer gets its workflow. To do
   without the check in a private one, or when you go public, run
   `node .tropis/scripts/saved-secrets.mjs remove`.
+- **Share a log or test evidence with fewer secrets left in it.** The cleaning of your pipeline's
+  log and the search of its evidence now also read forms seldom met: a sign-in header in
+  backticks or in quotes inside a longer text, a digest header, a cookie with quotes of its own,
+  a list of raw headers, a private key whose every line starts with a container's name or a time,
+  and a password field with a `>` inside one of its attributes. Evidence that holds one of these
+  now stops the stage, as any other secret does.
 
 ### Smaller corrections
 

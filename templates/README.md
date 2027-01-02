@@ -876,9 +876,8 @@ on, and it changes no result: a failed test still fails the stage.
 
 It cannot know what the search above cannot know: the secrets' values come from
 `TROPIS_SECRETS`, less those under six characters and those marked under `notPasswords`. A value
-printed before anything shows that it is secret stays where it was printed, and so does a private
-key whose every line starts with a name, as some container logs print it. An older command that
-hands a value to another step, such as `::set-output`, is cleaned like any line: write to the file
+printed before anything shows that it is secret stays where it was printed, and a header, a key or
+an element laid out in a way programs seldom use can be missed. An older command that hands a value to another step, such as `::set-output`, is cleaned like any line: write to the file
 `$GITHUB_OUTPUT` names instead. It does not clean what your script keeps in files, what
 another step of a workflow prints, or what `pipeline.mjs` reads from a script instead of passing
 on: the answers of `pipeline/branch/list.sh`, `pipeline/branch/deployed.sh` and
