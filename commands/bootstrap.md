@@ -77,7 +77,10 @@ Ask where the repository is hosted, and whether it is or will be public. On yes,
 may have written the name). From then on the agent is told at
 every `git commit` and `git push` to read what is going out for private material, a
 review record says the diff was read, and `/release` lists anything private in the window
-before drafting. On no, write nothing: a project whose `.tropis/project.json` holds no `"public": true` is
+before drafting. On yes, also run `node .tropis/scripts/saved-secrets.mjs remove` and commit
+what it changes with the setup: GitHub blocks the event that starts the workflow
+`tropis-saved-secrets.yml` in a public repository, so every run of it would fail, and its
+status must not be required there. On no, write nothing: a project whose `.tropis/project.json` holds no `"public": true` is
 not public.
 
 **The merge commands.** From the host's answer, write the project's merge commands into
@@ -96,7 +99,8 @@ setup.
 
 **GitHub.** Offer to write `.github/workflows/pipeline.yml` from
 `.tropis/templates/pipeline-caller.yml`, to add to `.github/workflow-triggers.yaml` the
-entries of `.tropis/templates/workflow-triggers.yaml` it lacks, and to create `pipeline/` holding a
+entries of `.tropis/templates/workflow-triggers.yaml` it lacks, leaving out any for a workflow the
+project does not have, and to create `pipeline/` holding a
 `prose.txt` from `.tropis/templates/prose.txt` and a `secrets.txt` from
 `.tropis/templates/stage-secrets.txt`, then run
 `node .tropis/scripts/stage-secrets.mjs write`: no script receives a secret until

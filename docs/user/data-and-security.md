@@ -51,6 +51,14 @@ fork's pull request on your machine. And a pull request from a first-time contri
 fork should wait for your approval before its workflows run, which is a setting of the
 repository on GitHub.
 
+One check is for private repositories only: the one that compares a pull request with your
+saved secrets, described below. GitHub blocks the event that starts it in a public repository.
+Setup and updates leave it out of a project that says it is public, unless you edited its
+workflow. If yours goes public later, run `node .tropis/scripts/saved-secrets.mjs remove`, and
+take the status `saved secrets` out of the checks your main branch requires, if you required it.
+If it becomes private later, the operator guide says how to get the check back, under *The
+pipeline*.
+
 ## Secrets and permissions in CI
 
 Each of your pipeline's scripts receives only the secrets `pipeline/secrets.txt` lists for
@@ -89,8 +97,8 @@ of the secrets you saved on GitHub, and reports it as the status `saved secrets`
 merge once you make that status required. Because this check is given every secret, it runs from
 your main branch, where a pull request cannot change it, always on a new machine of GitHub's, and
 it installs nothing. It names the file and the secret, never the value. For a pull request
-from a fork, and in a public repository, it compares nothing and says so, since the answer
-would tell an outsider which guess was right. A password that is not one of your saved
+from a fork it compares nothing and says so, since the answer would tell an outsider which
+guess was right. A password that is not one of your saved
 secrets is not found. It costs about one billed minute for each push to a pull request. How to
 require it, and how to do without it, is in the operator guide under *The pipeline*.
 

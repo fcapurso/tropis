@@ -20,13 +20,17 @@
  *   saved-secrets.mjs record
  *       Adds this workflow's entry to .github/workflow-triggers.yaml, for setup. Exit 1 when the
  *       file has a shape it cannot add to.
+ *   saved-secrets.mjs remove
+ *       Deletes this workflow and its entry, for a public repository, where GitHub blocks the
+ *       event that starts it, and for a project that does without the check. Exit 1 when the
+ *       entry is left to take out by hand.
  *
  * No output holds a value, the text of a line or an error's own message: `JSON.parse` for
  * one quotes what it was given. Exit 2 on a wrong argument. Node.js alone, and starts only
  * git, once the values have left the environment.
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SettingsError, evidenceSettings } from './evidence-check.mjs';
@@ -40,7 +44,7 @@ export const STATUS = 'saved secrets';
 export const WORKFLOW = 'tropis-saved-secrets.yml';
 const RECORD = '.github/workflow-triggers.yaml';
 const MOST_IN_SUMMARY = 100;
-const USAGE = 'usage: node .tropis/scripts/saved-secrets.mjs prepare | compare | report | record\n';
+const USAGE = 'usage: node .tropis/scripts/saved-secrets.mjs prepare | compare | report | record | remove\n';
 
 /** Why a pull request is not compared at all, or null. */
 export function leftAlone(event) {
@@ -262,6 +266,9 @@ const ENTRY = `  - workflow: ${WORKFLOW}\n`;
 /** This workflow's entry as the shipped template holds it: the last one. */
 export const entryIn = (template) => template.slice(template.indexOf(ENTRY));
 
+/** A line that names this workflow as an entry's `workflow`, in any quotes, or in a flow map of one line. */
+const NAMED = new RegExp(`^\\s*(?:- *)?(?:\\{(?:[^}#]*,)? *)?["']?workflow["']?:\\s*["']?${WORKFLOW.replaceAll('.', '\\.')}["']?\\s*(?:[,}#]|$)`, 'm');
+
 /**
  * A project's record of triggers with this workflow's entry.
  * @param {string | null} text the record, or null for none
@@ -272,7 +279,7 @@ export const entryIn = (template) => template.slice(template.indexOf(ENTRY));
 export function withEntry(text, template) {
   const entry = entryIn(template);
   if (text === null) return `${template.slice(0, template.indexOf('\ntriggers:\n'))}\ntriggers:\n${entry}`;
-  if (new RegExp(`^\\s*(?:- *)?(?:\\{(?:[^}#]*,)? *)?["']?workflow["']?:\\s*["']?${WORKFLOW.replaceAll('.', '\\.')}["']?\\s*(?:[,}#]|$)`, 'm').test(text)) return text;
+  if (NAMED.test(text)) return text;
   const end = text.includes('\r\n') ? '\r\n' : '\n';
   const lines = text.split(/\r?\n/);
   while (lines.length > 0 && lines.at(-1).trim() === '') lines.pop();
@@ -304,6 +311,94 @@ export function recordTrigger(root, template) {
   return 'added';
 }
 
+/**
+ * A project's record of triggers without this workflow's entry. Every other line stays.
+ * @param {string} text the record
+ * @returns {string | null} the same text when no entry is there, null when it cannot be
+ *   taken out safely
+ */
+export function withoutEntry(text) {
+  const lines = text.split('\n');
+  // A list written on the key's own line is not one this edits.
+  if (lines.some((line) => /^triggers:\s*\[/.test(line) && line.replace(/#.*/, '').includes(WORKFLOW))) return null;
+  if (!NAMED.test(text)) return text;
+  const at = lines.findIndex((line) => /^triggers:\s*(?:#[^]*)?$/.test(line));
+  if (at < 0) return null;
+  const first = lines.slice(at + 1).find((line) => line.trim() !== '' && !/^\s*#/.test(line));
+  const indent = /^( *)- /.exec(first ?? '')?.[1].length;
+  if (indent === undefined) return null;
+  const depth = (line) => line.search(/\S/);
+  const startsItem = (line) => depth(line) === indent && /^ *-(?:\s|$)/.test(line);
+  const gone = new Set();
+  let left = 0;
+  for (let n = at + 1; n < lines.length; n += 1) {
+    const line = lines[n];
+    if (startsItem(line)) {
+      // A blank line, or a comment further left, is the item's own only when more of the item
+      // follows it. After such a comment another comment is no sign of more: it may be the next item's.
+      let end = n + 1;
+      let commented = false;
+      for (let i = end; i < lines.length; i += 1) {
+        const comment = /^\s*#/.test(lines[i]);
+        if (depth(lines[i]) > indent && !(comment && commented)) {
+          end = i + 1;
+          commented = false;
+        } else if (comment) commented = true;
+        else if (depth(lines[i]) >= 0) {
+          // The end of a flow map or list that the item opened further up.
+          if (/^\s*[}\]]/.test(lines[i])) return null;
+          break;
+        }
+      }
+      // The item's own keys stand in one column; deeper lines are a value's text.
+      const column = /^ *- */.exec(line)[0].length;
+      const own = lines.slice(n, end).filter((one, i) => i === 0 || depth(one) === column);
+      if (own.some((one) => NAMED.test(one))) for (let i = n; i < end; i += 1) gone.add(i);
+      else left += 1;
+      n = end - 1;
+    } else if (depth(line) >= 0 && !/^\s*#/.test(line)) break; // the list has ended
+  }
+  if (gone.size === 0) return null;
+  if (left === 0) lines[at] = lines[at].replace('triggers:', 'triggers: []');
+  const kept = lines.filter((_, n) => !gone.has(n)).join('\n');
+  // Where the file ended without a newline, the last line kept still has half of its own.
+  return text.endsWith('\n') ? kept : kept.replace(/\r$/, '');
+}
+
+/**
+ * Takes the check out of a project: its workflow, and the entry that records it.
+ * @returns {{ workflow: boolean, entry: 'none' | 'removed' | 'cannot' }} whether there was a
+ *   workflow to delete, and what became of the entry
+ */
+export function removeCheck(root) {
+  const workflow = join(root, '.github/workflows', WORKFLOW);
+  const there = existsSync(workflow);
+  if (there) rmSync(workflow);
+  const path = join(root, RECORD);
+  const before = existsSync(path) ? readFileSync(path, 'utf8') : null;
+  const after = before === null ? null : withoutEntry(before);
+  if (after === before) return { workflow: there, entry: 'none' };
+  if (after === null) return { workflow: there, entry: 'cannot' };
+  writeFileSync(path, after);
+  return { workflow: there, entry: 'removed' };
+}
+
+/** What a project that loses the check has to do on GitHub, where no file shows it. */
+export const NOT_REQUIRED = `If your main branch requires the status "${STATUS}", take it out of the required checks: nothing sets it now, and it would hold every merge`;
+/** What is left to a person when the entry could not be taken out. */
+export const BY_HAND = `${RECORD} has a shape this cannot edit, and the framework checks fail until the entry of ${WORKFLOW} is taken out of its list by hand`;
+
+function remove(root) {
+  const { workflow, entry } = removeCheck(root);
+  const done = [...(workflow ? [`.github/workflows/${WORKFLOW}`] : []), ...(entry === 'removed' ? [`its entry in ${RECORD}`] : [])];
+  process.stdout.write(done.length > 0
+    ? `${LINE} removed ${done.join(' and ')}.\n${LINE} ${NOT_REQUIRED}.\n`
+    : `${LINE} nothing to remove.\n`);
+  if (entry !== 'cannot') return 0;
+  process.stderr.write(`${LINE} ${BY_HAND}.\n`);
+  return 1;
+}
+
 function record(root) {
   const template = readFileSync(join(root, '.tropis/templates/workflow-triggers.yaml'), 'utf8');
   if (recordTrigger(root, template) !== 'cannot') return 0;
@@ -322,7 +417,7 @@ const ranDirectly = (() => {
 
 if (ranDirectly) (async () => {
   const [command, ...rest] = process.argv.slice(2);
-  const commands = { prepare, compare, report: (root, env) => report(env), record };
+  const commands = { prepare, compare, report: (root, env) => report(env), record, remove };
   if (!Object.hasOwn(commands, command ?? '') || rest.length > 0) {
     process.stderr.write(USAGE);
     process.exitCode = 2;

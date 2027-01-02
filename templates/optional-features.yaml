@@ -53,7 +53,8 @@ features:
     adopt: >-
       Write `.github/workflows/pipeline.yml` from `.tropis/templates/pipeline-caller.yml`, add
       the entries of `.tropis/templates/workflow-triggers.yaml` that
-      `.github/workflow-triggers.yaml` lacks to it, and write
+      `.github/workflow-triggers.yaml` lacks to it, leaving out any for a workflow the project
+      does not have, and write
       `pipeline/prose.txt` from `.tropis/templates/prose.txt` and `pipeline/secrets.txt` from
       `.tropis/templates/stage-secrets.txt`, and run
       `node .tropis/scripts/stage-secrets.mjs write`. Then give the developer the

@@ -6499,6 +6499,17 @@ mistake, not someone set on getting a password in. In a merge queue the status i
 it cannot be required there. The whole path has run only against a server the tests start; its
 first run on GitHub is in a project that takes the release.
 
+**Amended 2027-01-02 — a public repository does without the workflow.** Since December 2026 GitHub
+disables `pull_request_target` in a public repository unless its owner allows it. Each run there
+ended before it had a job, and a project that required the status could merge nothing. The
+comparison refuses to run there anyway, so the workflow is of no use. Setup's command, and a take
+in a project whose settings say `"public": true`, delete it and its entry with
+`saved-secrets.mjs remove`; an edited workflow is kept and named. Turned down: another event, since
+no other gives a workflow the secrets and keeps the pull request from changing it; a condition on
+the job, which GitHub reads only after the event; and switching the workflow off on GitHub, a
+setting no file shows. The project's own setting decides, not GitHub's answer, because a take asks
+GitHub nothing. So a public project that never wrote the key keeps the failing runs until it does.
+
 ## FW-164: A project's own workflow gets the evidence search and the log filter from one command that is told the secrets and the folders
 
 **Covers:** secrets, own workflows, run-own, evidence, job log, TROPIS_SECRET_NAMES, artifacts, GITHUB_OUTPUT

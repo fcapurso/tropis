@@ -17,6 +17,21 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
+### What to do by hand
+
+- **In a public repository, stop requiring the status `saved secrets`.** Skip this if your
+  repository is private or you never required it. GitHub blocks the check there, so the status
+  never appears and holds every merge. The update takes the workflow out if
+  `.tropis/project.json` says `"public": true`. If your repository is public and that file does
+  not say so, add it and run `node .tropis/scripts/saved-secrets.mjs remove`.
+
+### What you can now do
+
+- **Open a pull request in a public repository without a failed run.** The check for saved secrets
+  works only in a private repository, so a public project no longer gets its workflow. To do
+  without the check in a private one, or when you go public, run
+  `node .tropis/scripts/saved-secrets.mjs remove`.
+
 ### Smaller corrections
 
 - **The check before an update gives the same answer on a busy machine.** With git 2.47 or later,
