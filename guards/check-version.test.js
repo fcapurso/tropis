@@ -19,7 +19,8 @@ const SLOW = 120000;
 const CHILD = SLOW - 20000;
 
 function git(cwd, ...args) {
-  const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' });
+  // No upkeep after a commit: it goes on in the background, beside the check that clones the repository.
+  const r = spawnSync('git', ['-c', 'maintenance.auto=false', '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(r.stderr || args.join(' '));
   return r.stdout;
 }
@@ -90,6 +91,8 @@ function world({ v020 = {} } = {}) {
     parent,
     tropis,
     project,
+    /** What the last run of the check said, for a case that fails. */
+    report: 'no run of the check',
     release(tag, change) {
       git(tropis, 'checkout', '-q', 'main');
       change(tropis);
@@ -116,6 +119,7 @@ function world({ v020 = {} } = {}) {
           timeout: CHILD,
           killSignal: 'SIGKILL',
         });
+        this.report = `exit ${result.status ?? result.signal}\n${result.stdout}${result.stderr}`;
         expect(readdirSync(scratch).filter(
           (name) => name.startsWith('check-version-') || name.startsWith('take-version-'),
         )).toEqual([]);
@@ -130,10 +134,21 @@ function world({ v020 = {} } = {}) {
   };
 }
 
+/** Adds the report of the last check to an error, in its stack too, which is what Jest prints. */
+function withReport(error, report) {
+  const message = `${error.message}\n\nThe last version check said: ${report}`;
+  const stack = String(error.stack).replace(error.message, () => message);
+  error.message = message;
+  error.stack = stack;
+  return error;
+}
+
 function inWorld(options, fn) {
   const w = world(options);
   try {
     return fn(w);
+  } catch (error) {
+    throw withReport(error, w.report);
   } finally {
     w.clean();
   }
@@ -438,6 +453,79 @@ mkdir -p build && touch -t 200106010000 build/ok
     expect(r.stdout.split('\n')[0]).toMatch(/is not now\.$/);
     expect(r.stdout).toContain("the project's pipeline stage sanity failed against the release");
   }), SLOW);
+
+  // covers integration: version-check-guard-fails-with-nothing-changed#1
+  it('starts no upkeep of git in its scratch copy, where it would change files while they are copied', () => inWorldNamingNotes((w) => {
+    write(w.project, 'pipeline/sanity.sh', '#!/usr/bin/env bash\ngit -c user.name=t -c user.email=t@t commit -q --allow-empty -m "a commit of a stage"\n');
+    w.commit('a stage that commits');
+    w.release('v0.2.1', dropNotes);
+    const trace = join(w.parent, 'git-trace');
+    process.env.GIT_TRACE = trace;
+    try {
+      kept(w, () => w.check('v0.2.1'));
+    } finally {
+      delete process.env.GIT_TRACE;
+    }
+    const ran = readFileSync(trace, 'utf8').split('\n');
+    for (const commit of ['take v0.2.1', '--amend', 'a commit of a stage']) {
+      expect(ran.filter((line) => line.includes('built-in: git commit') && line.includes(commit))).not.toEqual([]);
+    }
+    expect(ran.filter((line) => /git (maintenance|gc)\b/.test(line))).toEqual([]);
+  }), SLOW);
+
+  /** Ways the run without the line cannot start, each brought about by a stage, and what the report calls it. */
+  const NO_SECOND_RUN = [
+    // The stage's folder is the scratch copy, and the second copy goes beside it.
+    ['the copy fails', 'touch ../corrected', 'the scratch copy could not be copied: '],
+    ['its commit is refused', `printf '#!/bin/sh\\n[ "$2" != commit ] || { echo no amending here >&2; exit 1; }\\n' > .git/hooks/prepare-commit-msg
+chmod +x .git/hooks/prepare-commit-msg`, 'the corrected lines could not be committed: no amending here'],
+    // A folder where the run writes its results. What failed is in the middle of the output.
+    ['its checks give no result', 'mkdir -p ../corrected.json', /the checks gave no result:\n(?: {4}.*\n)* {4}.*EISDIR.*\n/],
+  ];
+
+  // covers integration: version-check-guard-fails-with-nothing-changed#2
+  it.each(NO_SECOND_RUN)('says so when the checks could not run a second time without the line: %s', (_, stage, why) => inWorldNamingNotes((w) => {
+    write(w.project, 'pipeline/sanity.sh', `#!/usr/bin/env bash\nmkdir -p .git/hooks\n${stage}\n`);
+    w.commit('a stage that is in the way');
+    w.release('v0.2.1', dropNotes);
+    const r = kept(w, () => w.check('v0.2.1'));
+    expect(r.status).toBe(0);
+    expect(r.stdout.split('\n')[0]).toMatch(/is not now\.$/);
+    expect(r.stdout).toContain(`  failing because of the release:\n    ${INTEGRITY}\n`);
+    const said = 'the checks could not run again without the lines that name what the release removed, so a failure on those lines alone counts against it too: ';
+    expect(r.stdout).toContain(`  ${said}`);
+    expect(r.stdout.slice(r.stdout.indexOf(said) + said.length)).toMatch(typeof why === 'string' ? new RegExp(`^${why}`) : why);
+    // The second scratch copy is gone by then, so the report names the project in its place.
+    expect(r.stdout).not.toContain('corrected/');
+  }), SLOW);
+
+  it('says nothing of a second run when none was needed', () => inWorldNamingNotes((w) => {
+    edit(w.project, 'AGENTS.md', (t) => t.replace(NAMING, NAMING.replaceAll('`', '')));
+    write(w.project, 'pipeline/sanity.sh', `#!/usr/bin/env bash\n${NO_SECOND_RUN[0][1]}\n`);
+    w.commit('a copy that fails, and a line no check fails on');
+    w.release('v0.2.1', dropNotes);
+    const r = kept(w, () => w.check('v0.2.1'));
+    expect(r.stdout.split('\n')[0]).toMatch(/is safe\.$/);
+    expect(r.stdout).not.toContain('could not run again');
+  }), SLOW);
+
+  // covers unit: version-check-guard-fails-with-nothing-changed#3
+  it('prints the whole report when a case of this guard fails', () => {
+    let failure;
+    try {
+      inWorld({}, (w) => {
+        const r = w.check('v0.2.0');
+        expect(r.stdout).toBe('another report');
+      });
+    } catch (error) {
+      failure = error;
+    }
+    for (const text of [failure.message, failure.stack]) {
+      expect(text).toContain('another report');
+      expect(text).toMatch(/The last version check said: exit 0\ncheck-version: .*Nothing to take\./);
+    }
+    expect(failure.stack).toMatch(/\n +at /);
+  }, SLOW);
 
   it('writes nothing through a document that is a link out of the project', () => inWorldNamingNotes((w, step) => {
     const outside = join(w.parent, 'shared.md');

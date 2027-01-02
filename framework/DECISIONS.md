@@ -5479,6 +5479,17 @@ file the take does not search, such as a rule of the project's own, in a documen
 a link out of the project, or where emptying it breaks the file, such as one entry of a
 JSON document. It stays so too when the scratch copy cannot be copied.
 
+**Amended 2027-01-02 — git's own upkeep is off in the scratch copy, and a second run that
+could not be made is reported.** Git 2.47 and later go on with their upkeep in the
+background after a commit, and delete its lock file some milliseconds later. The check
+commits the take and copies the repository at once, so on a busy machine the copying could
+fail on that file, and a safe release read not now with nothing to say why. The scratch copy
+is now cloned with `maintenance.auto` and `gc.auto` off, which its own copy and every stage
+run there inherit: it is deleted minutes later, so upkeep does nothing for it. Where the
+second run still cannot be made, the report names the reason, and the answer stays not now,
+because nothing showed that the lines are the only cause. Rejected: copying again after a
+failure, and waiting for the lock to go, which leave the race in place and hide it.
+
 ## FW-143: An update offers every optional feature with no recorded choice, from one list, and the project keeps its answer
 
 **Covers:** update, optional features, recorded choice, project settings, existing practice, take-version report, setup, upstream proposals
