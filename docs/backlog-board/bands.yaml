@@ -69,6 +69,17 @@ covers-tags-in-files-with-windows-line-endings-count:
   seen:
     status: idea
     blockers: []
+documentation-is-built-without-write-access:
+  band: B
+  value: 3
+  valueWhy: "A bad package of the site generator could push to the repository during a release, here and in projects that publish by pushing a branch."
+  effort: 2
+  effortWhy: "One shipped workflow split in two jobs that hand over the built folder, its guards and a passage of the guide."
+  verdict: "Do next. Not urgent, because the packages are locked and the job runs only at a release, but the fix reaches projects only with a release."
+  evidence: "2027-01-02: the one job of tropis-docs.yml runs npm ci through user-docs.mjs build, then publish.sh, and ci.yml grants it contents: write."
+  seen:
+    status: shaped
+    blockers: []
 document-rule-reaches-a-new-document:
   band: C
   value: 3
