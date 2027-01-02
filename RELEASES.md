@@ -17,7 +17,11 @@ For the full development history, see the git log.
 
 ## [Unreleased]
 
-_Nothing yet._
+### Smaller corrections
+
+- **The check before an update gives the same answer on a busy machine.** With git 2.47 or later,
+  it could say not now for a safe release, when a document of yours names something the release
+  removes. When it cannot tell such a line from a fault of the release, its report now says why.
 
 ## [0.23.0] — 2027-01-01
 

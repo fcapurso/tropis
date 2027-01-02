@@ -399,14 +399,15 @@ function runSuite({ project, clone, resultsPath, command }) {
 /**
  * Copies the scratch clone, for the run without the lines. File times are kept: ignored
  * build output is copied too, and a build tool would take it for newer than what the release
- * changed. Returns null when something in it cannot be copied, and then nothing is excused.
+ * changed.
+ * @returns {{ path: string|null, failure: string[]|null }} the copy, or the lines that say why there is none
  */
 function copyOf(clone, to) {
   try {
     cpSync(clone, to, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
-    return to;
-  } catch {
-    return null;
+    return { path: to, failure: null };
+  } catch (e) {
+    return { path: null, failure: [`the scratch copy could not be copied: ${String(e.message).split('\n')[0]}`] };
   }
 }
 
@@ -447,21 +448,25 @@ function emptyLines(copy, leftovers) {
  * by a check's name, because one check can report such a line and a fault of the release
  * together. The lines must be the only difference between the two runs, so the second has
  * the same start, the same order up to the last broken stage, and one commit for the take.
- * A failure only the emptied lines bring on is ignored.
- * @returns {{ checks: string[], stages: string[] }}
+ * A failure only the emptied lines bring on is ignored. Where the second run cannot be made
+ * nothing is excused, and the lines of `failure` say why.
+ * @returns {{ checks: string[], stages: string[], failure: string[]|null }}
  */
 function failingOnlyOnLeftovers({ project, copy, leftovers, caused, broken, resultsPath }) {
-  const none = { checks: [], stages: [] };
-  if (copy === null || caused.length + broken.length === 0) return none;
-  emptyLines(copy, leftovers);
+  const none = (failure) => ({ checks: [], stages: [], failure });
+  if (copy === null || caused.length + broken.length === 0) return none(null);
+  if (copy.path === null) return none(copy.failure);
+  const clone = copy.path;
+  emptyLines(clone, leftovers);
   // A stage may read committed content only, or what the last commit changed.
-  if (commitInClone(copy, '-a', '--amend', '--no-edit') !== null) return none;
-  const { results } = runSuite({ project, clone: copy, resultsPath, command: 'install' });
-  if (results === null) return none;
+  const refused = commitInClone(clone, '-a', '--amend', '--no-edit');
+  if (refused !== null) return none([`the corrected lines could not be committed: ${refused}`]);
+  const { results, output } = runSuite({ project, clone, resultsPath, command: 'install' });
+  if (results === null) return none(['the checks gave no result:', ...output]);
   const last = Math.max(...broken.map((name) => STAGE_SCRIPTS.indexOf(name)));
-  const stages = runStages(copy, STAGE_SCRIPTS.filter((_, i) => i <= last))
+  const stages = runStages(clone, STAGE_SCRIPTS.filter((_, i) => i <= last))
     .filter((stage) => stage.passed && broken.includes(stage.name)).map((stage) => stage.name);
-  return { checks: passingAmong(caused, results, copy), stages };
+  return { checks: passingAmong(caused, results, clone), stages, failure: null };
 }
 
 /**
@@ -481,7 +486,11 @@ function checkVersion({ project, from = null }) {
   const tmp = mkdtempSync(join(tmpdir(), 'check-version-'));
   const clone = join(tmp, basename(project));
   try {
-    const cloned = run('git', ['clone', '-q', '--no-hardlinks', project, clone]);
+    // Git's own upkeep is off in the scratch copy: after a commit it goes on in the background
+    // and deletes its lock file there, and copying the folder meanwhile fails on that file.
+    const cloned = run('git', [
+      'clone', '-q', '--no-hardlinks', '-c', 'maintenance.auto=false', '-c', 'gc.auto=0', project, clone,
+    ]);
     if (cloned.status !== 0) {
       return { status: 1, text: `check-version: cannot clone ${project}: ${(cloned.stderr || cloned.stdout).trim()}\n` };
     }
@@ -556,7 +565,8 @@ function checkVersion({ project, from = null }) {
     }
 
     // Copied before anything runs on the release, for the run without the lines.
-    const copy = result.leftovers.length > 0 ? copyOf(clone, join(tmp, 'corrected', basename(project))) : null;
+    const corrections = join(tmp, 'corrected', basename(project));
+    const copy = result.leftovers.length > 0 ? copyOf(clone, corrections) : null;
 
     // After the take a project that owns its package file may hold a lockfile that no
     // longer matches it, which ci refuses: install, as the check did before the baseline.
@@ -606,6 +616,13 @@ function checkVersion({ project, from = null }) {
       testLines.push(
         'failing only on lines the update corrects, not counted against the release:',
         ...excused.checks.map((name) => `  ${name}`),
+      );
+    }
+    if (excused.failure !== null) {
+      const [reason, ...output] = excused.failure.map((line) => show(line.replaceAll(corrections, project)));
+      testLines.push(
+        `the checks could not run again without the lines that name what the release removed, so a failure on those lines alone counts against it too: ${reason}`,
+        ...output.map((line) => `  ${line}`),
       );
     }
     if (already.length > 0) {

@@ -292,14 +292,3 @@ user-docs-are-reviewed-for-search:
   seen:
     status: idea
     blockers: []
-version-check-guard-fails-with-nothing-changed:
-  band: B
-  value: 3
-  valueWhy: "A red check that means nothing holds a merge and teaches people to run checks again."
-  effort: 2
-  effortWhy: "Have the guard print the whole report on a failure, then follow the one suspect."
-  verdict: "Do next, starting with the whole report in the log, which is worth having even if the cause stays unknown."
-  evidence: "2027-01-02: run 53036296974 failed on attempt 1 and passed on attempt 2 of the same commit."
-  seen:
-    status: idea
-    blockers: []
