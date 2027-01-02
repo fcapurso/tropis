@@ -401,6 +401,9 @@
       "Git's background upkeep (git 2.47 or later) is switched off in the check's temporary copy, rather than retrying a failed copy. The failed copy was reproduced; that it caused the 31 December failure is inferred.",
       "The answer stays 'not now' when the second pass cannot run, and the report now says why.",
       "Left as it is: in a project whose folder is named corrected, the second pass should always fail (read from the code, not tried)."
+    ],
+    "shipped-test-tools-are-clear-of-new-advisories": [
+      "glob and minimatch are forced to newer versions than Jest asks for, glob by a major version; a test covers the calls Jest makes, also tried on the oldest supported Node.js."
     ]
   },
   "models": {
