@@ -322,7 +322,7 @@ export function withoutEntry(text) {
   // A list written on the key's own line is not one this edits.
   if (lines.some((line) => /^triggers:\s*\[/.test(line) && line.replace(/#.*/, '').includes(WORKFLOW))) return null;
   if (!NAMED.test(text)) return text;
-  const at = lines.findIndex((line) => /^triggers:\s*(?:#.*)?$/.test(line));
+  const at = lines.findIndex((line) => /^triggers:\s*(?:#[^]*)?$/.test(line));
   if (at < 0) return null;
   const first = lines.slice(at + 1).find((line) => line.trim() !== '' && !/^\s*#/.test(line));
   const indent = /^( *)- /.exec(first ?? '')?.[1].length;
@@ -334,11 +334,21 @@ export function withoutEntry(text) {
   for (let n = at + 1; n < lines.length; n += 1) {
     const line = lines[n];
     if (startsItem(line)) {
-      // A blank line, or a comment further left, is the item's own only when more of the item follows it.
+      // A blank line, or a comment further left, is the item's own only when more of the item
+      // follows it. After such a comment another comment is no sign of more: it may be the next item's.
       let end = n + 1;
+      let commented = false;
       for (let i = end; i < lines.length; i += 1) {
-        if (depth(lines[i]) > indent) end = i + 1;
-        else if (depth(lines[i]) >= 0 && !/^\s*#/.test(lines[i])) break;
+        const comment = /^\s*#/.test(lines[i]);
+        if (depth(lines[i]) > indent && !(comment && commented)) {
+          end = i + 1;
+          commented = false;
+        } else if (comment) commented = true;
+        else if (depth(lines[i]) >= 0) {
+          // The end of a flow map or list that the item opened further up.
+          if (/^\s*[}\]]/.test(lines[i])) return null;
+          break;
+        }
       }
       // The item's own keys stand in one column; deeper lines are a value's text.
       const column = /^ *- */.exec(line)[0].length;
@@ -350,7 +360,9 @@ export function withoutEntry(text) {
   }
   if (gone.size === 0) return null;
   if (left === 0) lines[at] = lines[at].replace('triggers:', 'triggers: []');
-  return lines.filter((_, n) => !gone.has(n)).join('\n');
+  const kept = lines.filter((_, n) => !gone.has(n)).join('\n');
+  // Where the file ended without a newline, the last line kept still has half of its own.
+  return text.endsWith('\n') ? kept : kept.replace(/\r$/, '');
 }
 
 /**

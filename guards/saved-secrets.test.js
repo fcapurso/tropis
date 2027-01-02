@@ -591,6 +591,21 @@ describe('a project that does without the check', () => {
   });
 
   // covers unit: a-public-repository-has-no-failed-saved-secrets-run#3
+  it('leaves the comments that follow the entry, however they are indented', () => {
+    for (const after of [`  # About b.\n    # detail\n${own('b.yml')}`, '# To add one:\n#\n    # - workflow: c.yml\n']) {
+      expect(withoutEntry(`triggers:\n${own('a.yml')}${entry}${after}`)).toBe(`triggers:\n${own('a.yml')}${after}`);
+    }
+  });
+
+  it('leaves a whole file where the last line had no newline', () => {
+    for (const end of ['\n', '\r\n']) {
+      const text = `triggers:\n${own('a.yml')}${entry.trimEnd()}`.replaceAll('\n', end);
+      expect(withoutEntry(text)).toBe(`triggers:\n${own('a.yml').trimEnd()}`.replaceAll('\n', end));
+      expect(entries(withoutEntry(`triggers: # mine\n${entry.trimEnd()}`.replaceAll('\n', end)))).toEqual([]);
+    }
+  });
+
+  // covers unit: a-public-repository-has-no-failed-saved-secrets-run#3
   it('keeps a list the checks can read when the entry was the only one', () => {
     for (const head of ['triggers:', 'triggers: # mine', 'triggers:\r']) {
       const text = withoutEntry(`${head}\n${entry}`);
@@ -610,7 +625,7 @@ describe('a project that does without the check', () => {
     for (const text of ['', 'triggers: none\n', `triggers:\n${own('a.yml')}`, `# workflow: ${WORKFLOW}\ntriggers: []\n`, `triggers:\n  - workflow: ${WORKFLOW}.bak\n`]) {
       expect([text, withoutEntry(text)]).toEqual([text, text]);
     }
-    for (const text of [`triggers: [{ workflow: ${WORKFLOW} }]\n`, `triggers: [\n  { workflow: ${WORKFLOW} }]\n`, `triggers:\n  a:\n    workflow: ${WORKFLOW}\n`, `- workflow: ${WORKFLOW}\n`]) {
+    for (const text of [`triggers: [{ workflow: ${WORKFLOW} }]\n`, `triggers:\n  - {\n    workflow: ${WORKFLOW}\n  }\n`, `triggers: [\n  { workflow: ${WORKFLOW} }]\n`, `triggers:\n  a:\n    workflow: ${WORKFLOW}\n`, `- workflow: ${WORKFLOW}\n`]) {
       expect([text, withoutEntry(text)]).toEqual([text, null]);
     }
   });
