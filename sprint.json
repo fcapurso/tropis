@@ -394,7 +394,8 @@
   "notes": {
     "tropis-own-workflows-name-actions-by-exact-commit": [
       "The look for newer action releases before a release now covers ci.yml and try-candidate.yml, and a check refuses a version tag in them.",
-      "Installed copies of shipped workflows are left alone; one that is renamed or dropped is checked as ours until that release is installed."
+      "Installed copies of shipped workflows are left alone; one that is renamed or dropped is checked as ours until that release is installed.",
+      "FW-165 amended, no new decision."
     ]
   },
   "models": {
