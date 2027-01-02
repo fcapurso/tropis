@@ -2310,7 +2310,7 @@
     - docs/superpowers/plans/2026-10-16-framework-moves-to-tropis.md
 - id: version-check-guard-fails-with-nothing-changed
   title: Find out why a test of the version check failed once and then passed
-  status: idea
+  status: building
   value: Someone merging a pull request can trust a red check to mean something is wrong.
     On 2026-12-31 the check-version guard's case about a line naming what the release
     removed failed in pull request 776, which touches nothing it reads (run 53036296974,
@@ -2320,11 +2320,18 @@
     processes beside it on four cores. The first step is to have the guard print the whole
     report when a case fails. One suspect, untested, is a time limit of an inner test
     running out only after the update, which would count against the release.
-  acceptanceCriteria: []
+  acceptanceCriteria:
+    - During a version check, git starts no upkeep of its own in the scratch copy, so nothing
+      there changes while the check copies it.
+    - When the version check cannot run a project's checks a second time without the lines the
+      update corrects, its report says so, and why.
+    - When a case of the version check's guard fails, the log shows the whole report of the check
+      it ran.
   type: bug
   layer: product
   modules: []
-  refs: []
+  refs:
+    - docs/superpowers/plans/2027-01-02-version-check-guard-fails-with-nothing-changed.md
 # 2026-10-16, found by a trial update of this repository from v0.1.0 to v0.2.0: /next,
 # /idea and /feature ask a project to replace a placeholder on adoption, outside any
 # project-owned block, so the installed-files check reads the filled-in value as an edit
