@@ -371,7 +371,11 @@
     "a-public-repository-has-no-failed-saved-secrets-run",
     "shipped-test-tools-are-clear-of-new-advisories"
   ],
-  "marks": {},
+  "marks": {
+    "a-public-repository-has-no-failed-saved-secrets-run": {
+      "state": "planning"
+    }
+  },
   "notes": {},
   "models": {
     "tropis-own-workflows-name-actions-by-exact-commit": "sonnet",
@@ -380,5 +384,8 @@
     "log-filter-reads-the-rarer-forms-of-a-header": "opus",
     "main-branch-finds-the-passed-run-right-after-a-merge": "opus",
     "version-check-guard-fails-with-nothing-changed": "opus"
+  },
+  "moved": {
+    "a-public-repository-has-no-failed-saved-secrets-run": "2027-01-02T11:35:57Z"
   }
 }
